@@ -68,7 +68,7 @@ Without this test a change to a trainer's `champion_spec`, to `IterationStats.to
 
 ### `test_comparison_records_showcases_only_when_it_saves_replays()`
 
-**Why.** A showcase recording is about 8 MB and every trainer keeps one per iteration; the lesson run's process grew by that much per iteration and was killed by the kernel after 63 hours. `_build` therefore turns `record_showcase` off unless the comparison saves replays.
+**Why.** A showcase recording is about 8 MB and every trainer keeps one per iteration; the lesson run's process grew by that much per iteration and was killed by the kernel after 60 hours. `_build` therefore turns `record_showcase` off unless the comparison saves replays.
 
 **`quiet._build(Variant("r", "reinforce")).settings.record_showcase is False`.** A `MethodComparison` with the default `save_replays_every=0` builds a REINFORCE trainer whose settings record nothing.
 

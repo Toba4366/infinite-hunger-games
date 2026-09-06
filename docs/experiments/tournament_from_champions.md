@@ -6,7 +6,7 @@
 
 ## Purpose
 
-A comparison writes `results.csv` and `summary.json` only at the very end, after every variant has trained and the tournament has been played. If the process dies before that, everything it trained is still on disk (each variant's `runs/<name>_<stamp>/` folder holds `learning.json` and `champion.json`) but the numbers the papers are built from are not. The lesson run of 2026-09-03 died that way: the kernel killed it for memory after 63 hours, with six final champions saved and the PPO extensions and the tournament never played. This script rebuilds the two missing files from what was saved, so `analyze_comparison.py`, `render_champions.py` and the paper tooling work on the run unchanged.
+A comparison writes `results.csv` and `summary.json` only at the very end, after every variant has trained and the tournament has been played. If the process dies before that, everything it trained is still on disk (each variant's `runs/<name>_<stamp>/` folder holds `learning.json` and `champion.json`) but the numbers the papers are built from are not. The lesson run of 2026-09-03 died that way: the kernel killed it for memory after 60 hours, with six final champions saved and the PPO extensions and the tournament never played. This script rebuilds the two missing files from what was saved, so `analyze_comparison.py`, `render_champions.py` and the paper tooling work on the run unchanged.
 
 ## Concepts you need
 

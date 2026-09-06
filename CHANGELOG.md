@@ -13,11 +13,15 @@ that way: whenever code, docs or defaults change, add a line under
   replays. Every trainer kept one (about 8 MB) in its history, so the lesson
   run's process grew by 7 MB per iteration, pushed the machine into swap for
   two days (the "stalls" in the log), and was killed by the kernel at iteration
-  7,296 of cold REINFORCE's extension, 63 hours in, before the PPO extensions
+  7,296 of cold REINFORCE's extension, 60 hours in, before the PPO extensions
   and the tournament. `MethodComparison._build` now sets `record_showcase` from
   `save_replays_every`; test in `tests/test_comparison.py`.
 
 ### Added
+- `docs/results/lessons_methods/`: the second experiment's run page and paper (the lesson
+  curriculum, every method trained to graduation, the rebuilt tournament, the
+  memory failure), with its analysis, charts and GIFs; README claims rows and the
+  results index updated.
 - `experiments/tournament_from_champions.py`: rebuilds `results.csv` and
   `summary.json` for a run that died before its tournament, replaying the same
   seeded games for every saved champion and judging the win criterion from the

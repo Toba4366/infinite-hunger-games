@@ -8,6 +8,8 @@
 | [full_methods/README.md](full_methods/README.md) | `results/full_methods_20260903_025758` | Every method, cold and warm, trained to the win criterion with the curriculum and the extension phase, then the 75-game tournament: which method makes sense, which is simplest, how long each needs, and whether warm starts end better |
 | [sizes/README.md](sizes/README.md) | `results/sizes_20260903_135744` | Three hidden-layer shapes (16, 64x32, 128x64) through imitation and warm PPO: how wide the network needs to be to copy the teacher, and which shape fine-tunes best |
 | [initializers/README.md](initializers/README.md) | `results/initializers_20260903_143756` | Xavier uniform, He uniform and all-zero starting weights through imitation and warm PPO: why zeros never learn, and which initialiser fine-tunes best |
+| [lessons_methods/paper.md](lessons_methods/paper.md) | `results/lessons_methods_20260903_201917` | The second paper: every method through the lesson curriculum, trained to graduation, with the cold start that graduated seven lessons, the evolutionary methods that never learned to drink, and the memory failure that ended the run |
+| [lessons_methods/README.md](lessons_methods/README.md) | `results/lessons_methods_20260903_201917` | The run page: the lesson each variant reached and when, the rebuilt 75-game tournament, the learning curves and the cost |
 | [sensitivity/README.md](sensitivity/README.md) | `results/sensitivity_20260903_153031` | Cold REINFORCE and PPO over learning rate, entropy bonus and episodes per epoch: which settings a cold start needs, and why the defaults suit warm starts |
 
 ## Versions and tags
@@ -23,6 +25,7 @@ Two kinds of git tags keep the write-ups reproducible:
 | `exp1-sweep` | `281dda6` | `sensitivity` (2026-09-03) |
 | `v0.7.0` | `f7fa886` | The first paper and the tooling it used |
 | `exp2-lessons` | `ba0a958` | `lessons_methods` and `lessons_sizes` (started 2026-09-03 20:19) |
+| `exp2-lessons-completion` | `5599ee1` | The memory fix and `tournament_from_champions.py`; `lessons_ppo` and `lessons_sizes` via `run_lessons_completion.sh` (started 2026-09-06 09:48) |
 
 Every results page names its tag. When a new experiment starts, tag the commit it runs on before the write-up; when a changelog block ships, tag the release.
 

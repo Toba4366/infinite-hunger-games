@@ -1,7 +1,7 @@
 """tournament_from_champions.py - the tournament and results table of a comparison whose process died.
 
 A comparison writes results.csv and summary.json only after every variant has trained and the tournament has
-been played. The lesson run of 2026-09-03 was killed by the kernel for memory after 63 hours, with six variants'
+been played. The lesson run of 2026-09-03 was killed by the kernel for memory after 60 hours, with six variants'
 final champions on disk and nothing else. This script rebuilds what was lost from the run folder: it replays the
 same seeded tournament (75 games from seed 50000, six copies of each champion, the run's own base config) for
 every champion it finds, recomputes the criterion columns from each variant's learning rows exactly as the

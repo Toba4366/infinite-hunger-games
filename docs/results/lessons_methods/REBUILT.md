@@ -1,0 +1,1 @@
+results.csv and summary.json were rebuilt by experiments/tournament_from_champions.py after the comparison's process was killed before its tournament. Variants whose champion_from is runs_first_budget never had their extension phase; their train_seconds count only the first budget.
