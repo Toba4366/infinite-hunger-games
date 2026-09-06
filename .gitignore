@@ -26,3 +26,5 @@ output/*.gif
 .claude/
 # Reference documents kept next to the code but not published with it (transcripts, research briefs).
 *.docx
+# The reward-engineering brief (a generated research document, not part of the project).
+/Reward Engineering *.md
