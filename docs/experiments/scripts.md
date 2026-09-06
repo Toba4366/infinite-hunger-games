@@ -46,8 +46,21 @@ nohup bash experiments/run_lessons.sh > results/lessons_log.txt 2>&1 &
 
 Expect it to run for days rather than hours: a variant that never graduates uses its full 14 hours, and there can be six of them, then the sizes block.
 
+What happened when it ran (2026-09-03 to 2026-09-06): imitation, REINFORCE cold and warm, the GA cold and warm and NEAT trained to the end and saved their champions; the kernel then killed the process for memory (every trainer kept an 8 MB showcase recording per iteration; the comparison no longer asks for them) before the PPO extensions and the tournament. `tournament_from_champions.py` rebuilt the tournament from the saved champions, and the script below trains what was lost.
+
+## `run_lessons_completion.sh`
+
+The pieces of the second experiment the killed process never reached, on the fixed code: block 1, imitation (the same seed, so the same teacher) with PPO cold and warm on the lessons, the same budgets and per-side settings as `run_lessons.sh`; block 2, the sizes block, which had started when the first process died and was stopped so it would not die the same way.
+
+```bash
+nohup bash experiments/run_lessons_completion.sh > results/completion_log.txt 2>&1 &
+caffeinate -i -w "$(pgrep -of run_comparison)" &
+```
+
+The second line keeps the Mac awake while the run's process is alive; the first run lost 24 minutes to overnight sleeps and its wall-clock caps kept counting through them.
+
 ## Gotchas
 
-- **Both scripts `cd` to the repository root** (`"$(dirname "$0")/.."`), so they can be started from anywhere, and they use `python3 -u` so the log is unbuffered.
+- **Every script `cd`s to the repository root** (`"$(dirname "$0")/.."`), so they can be started from anywhere, and they use `python3 -u` so the log is unbuffered.
 - **The `results/` folder is ignored by git.** Copy the report, `results.csv`, `summary.json`, `config.json` and the charts you cite into `docs/results/<name>/` and write the page, as the existing pages do.
 - **The machine matters.** The timings above were measured with the machine otherwise idle; swapping or a busy browser stretched single iterations from seconds to minutes during the recorded runs.

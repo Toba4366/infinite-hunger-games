@@ -77,6 +77,7 @@ you want to click before you read.
 | [experiments/scripts.md](experiments/scripts.md) | `experiments/run_full.sh`, `experiments/run_sensitivity.sh`, `experiments/run_lessons.sh` | The full experiment, the cold-start sensitivity sweep and the lesson-curriculum experiment as one command each |
 | [experiments/analyze_comparison.md](experiments/analyze_comparison.md) | `experiments/analyze_comparison.py` | Confidence intervals, Fisher tests, learning trends and smoothed charts for a finished comparison |
 | [experiments/render_champions.md](experiments/render_champions.md) | `experiments/render_champions.py` | One tournament-game GIF per champion of a finished comparison |
+| [experiments/tournament_from_champions.md](experiments/tournament_from_champions.md) | `experiments/tournament_from_champions.py` | Rebuilds the tournament and results table of a comparison whose process died before writing them |
 
 ## Tests: `tests/`
 
@@ -97,6 +98,7 @@ you want to click before you read.
 | [tests/test_comparison.md](tests/test_comparison.md) | `test_comparison.py` | The method comparison and tournament |
 | [tests/test_champion.md](tests/test_champion.md) | `test_champion.py` | Stage-aware champion selection |
 | [tests/test_analysis_scripts.md](tests/test_analysis_scripts.md) | `test_analysis_scripts.py` | The post-run statistics |
+| [tests/test_tournament_rebuild.md](tests/test_tournament_rebuild.md) | `test_tournament_rebuild.py` | The rebuilt tournament: the criterion judge and the files the analysis reads |
 | [tests/test_lessons.md](tests/test_lessons.md) | `test_lessons.py` | The lesson curriculum |
 | [tests/test_runner_flags.md](tests/test_runner_flags.md) | `test_runner_flags.py` | The runner's setting flags |
 

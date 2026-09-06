@@ -8,7 +8,22 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+### Fixed
+- Comparisons no longer record a showcase game per iteration unless they save
+  replays. Every trainer kept one (about 8 MB) in its history, so the lesson
+  run's process grew by 7 MB per iteration, pushed the machine into swap for
+  two days (the "stalls" in the log), and was killed by the kernel at iteration
+  7,296 of cold REINFORCE's extension, 63 hours in, before the PPO extensions
+  and the tournament. `MethodComparison._build` now sets `record_showcase` from
+  `save_replays_every`; test in `tests/test_comparison.py`.
+
 ### Added
+- `experiments/tournament_from_champions.py`: rebuilds `results.csv` and
+  `summary.json` for a run that died before its tournament, replaying the same
+  seeded games for every saved champion and judging the win criterion from the
+  learning rows exactly as the comparison does; `experiments/run_lessons_completion.sh`
+  trains the pieces the killed run never reached (the PPO pair, the sizes block).
+  Tests in `tests/test_tournament_rebuild.py`.
 - Git tags for reproducibility: release tags (`v0.7.0`) and experiment tags
   (`exp1-methods`, `exp1-sweep`, `exp2-lessons`) on the commits the
   experiments ran on; every results page names its tag and

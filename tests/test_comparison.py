@@ -130,6 +130,16 @@ class _StubTrainer:
         return stats
 
 
+def test_comparison_records_showcases_only_when_it_saves_replays():
+    """Trainers built by a comparison keep no showcase recordings unless replays are being saved (memory)."""
+    # A comparison that saves no replays: the trainer records nothing.
+    quiet = MethodComparison(SimulationConfig(seed=0), ComparisonConfig(name="t"), [])
+    assert quiet._build(Variant("r", "reinforce")).settings.record_showcase is False
+    # One that saves a replay every iteration: the trainer records.
+    replays = MethodComparison(SimulationConfig(seed=0), ComparisonConfig(name="t", save_replays_every=1), [])
+    assert replays._build(Variant("g", "genetic")).settings.record_showcase is True
+
+
 def test_win_criterion_needs_a_full_window_at_the_final_stage():
     """The wins that earned the final promotion do not count; the window must be played at the final stage."""
     comparison = MethodComparison(

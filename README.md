@@ -106,6 +106,7 @@ bash experiments/run_lessons.sh                                         # every 
 python experiments/run_comparison.py --methods imitation,ppo --pairs --curriculum lessons --iterations 150 --extend-iterations 3000
 python experiments/analyze_comparison.py results/full_methods_<stamp>       # Wilson intervals, Fisher tests, trend slopes, smoothed charts
 python experiments/render_champions.py results/full_methods_<stamp>         # one tournament-game GIF per champion
+python experiments/tournament_from_champions.py results/<run> --workers 6  # results.csv and summary.json for a run that died before its tournament
 python experiments/run_comparison.py --methods imitation,ppo --warm --curriculum --iterations 30
 python experiments/run_comparison.py --methods ppo --sizes 16,64x32,128x64                # network sizes
 python experiments/run_comparison.py --methods ppo --initializers xavier_uniform,he_uniform,zeros

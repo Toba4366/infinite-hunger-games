@@ -11,7 +11,7 @@ Without this test a change to a trainer's `champion_spec`, to `IterationStats.to
 
 ## Concepts you need
 
-**Test discovery.** Three `test_*` functions. The first two take the `tmp_path` fixture so the run folder lands in a temporary directory; the third needs no files.
+**Test discovery.** Four `test_*` functions. The first two take the `tmp_path` fixture so the run folder lands in a temporary directory; the last two need no files.
 
 **The extension phase.** `ComparisonConfig.extended_iterations` lets variants that have not met the win criterion after `iterations` keep training, with the same trainer, once every variant has had its first budget. See [../research/comparison.md](../research/comparison.md).
 
@@ -65,6 +65,14 @@ Without this test a change to a trainer's `champion_spec`, to `IterationStats.to
 **`assert (folder / "runs_first_budget").exists() and (folder / "runs").exists()`.** The first-budget snapshot went to its own folder and the final state to `runs/`.
 
 **`assert "extended" in (folder / "report.md").read_text()`.** The criterion table in the report has its extension column and note.
+
+### `test_comparison_records_showcases_only_when_it_saves_replays()`
+
+**Why.** A showcase recording is about 8 MB and every trainer keeps one per iteration; the lesson run's process grew by that much per iteration and was killed by the kernel after 63 hours. `_build` therefore turns `record_showcase` off unless the comparison saves replays.
+
+**`quiet._build(Variant("r", "reinforce")).settings.record_showcase is False`.** A `MethodComparison` with the default `save_replays_every=0` builds a REINFORCE trainer whose settings record nothing.
+
+**`replays._build(Variant("g", "genetic")).settings.record_showcase is True`.** With `save_replays_every=1` a genetic trainer records, because the replay files need the recordings. Two different methods, so the rule is shown to reach every settings class that has the flag.
 
 ### `_StubCurriculum`, `_StubTrainer` and `test_win_criterion_needs_a_full_window_at_the_final_stage()`
 

@@ -161,6 +161,7 @@ Constructs the trainer for one variant.
 
 1. Looks up the trainer class and default settings in `METHODS`. Uses `variant.settings` if given, else the defaults.
 2. Copies the shared knobs onto the settings: `workers` and `seed` from `ComparisonConfig`, but only if the settings object has that attribute (all five do).
+   Then `record_showcase` is set to `save_replays_every > 0`: a showcase recording is about 8 MB and every trainer keeps one per iteration in its history, so a comparison that saves no replays asks for none (the lesson run of 2026-09-03 was killed for memory at iteration 7,296 of an extension before this rule existed).
 3. Applies `variant.config_overrides` to a copy of `base_config`, then sets `config.seed = comparison.seed`.
 4. Builds the curriculum: a string other than `"opponents"` or `"lessons"` raises `ValueError` (a typo must not silently become the ladder); `Curriculum(CurriculumConfig.lessons())` when `variant.curriculum == "lessons"`, `Curriculum(CurriculumConfig())` (the opponent ladder, promotion on a majority of validation wins, no timeout) when it is `True` or `"opponents"`, else `None`.
 5. Warm start: if `warm_from` names a variant that has already trained, takes its champion spec. The genome is passed only when the kinds match: a NEAT champion goes to a NEAT trainer, a neural champion goes to a non-NEAT trainer. Otherwise `initial_genome` is `None` and the trainer starts fresh.
@@ -344,7 +345,7 @@ The report then has a "Warm start against cold start" table with both tournament
 - **Order matters for warm starts.** `warm_from` only works if the named variant appears earlier in the list. If it does not, or the name is misspelled, the trainer silently starts fresh. Check the first iteration's score against the imitation variant's if you doubt it.
 - **Kinds must match.** A neural champion cannot seed NEAT and a NEAT champion cannot seed a neural method; those combinations start fresh. A genetic variant with `TrainingConfig(brain_name="voting")` has kind `"voting"`, which the rule treats like neural, so do not warm a neural method from a voting-brain champion.
 - **Pairs are matched by name only.** `ppo_cold` and `ppo_warm` are paired whether or not `ppo_warm` actually has a `warm_from`. Name variants carefully.
-- **Settings are mutated.** `_build` sets `workers` and `seed` on the settings object you pass in. Make a new object per variant.
+- **Settings are mutated.** `_build` sets `workers`, `seed` and `record_showcase` on the settings object you pass in. Make a new object per variant, and do not expect a comparison's trainers to carry showcase recordings unless `save_replays_every` is set.
 - **The time budget is checked after each step.** The last step can overrun it. A NEAT generation with a large population can take minutes.
 - **The tournament ignores config overrides.** By design, every champion plays the same base arena, roster size and opponent brain. An override such as `chaos` or `num_players` shapes training only.
 - **Imitation's curriculum flag does nothing.** `ImitationTrainer` stores the curriculum but never resizes its roster and never calls `observe`, so its curriculum is never `finished` and an imitation variant with `curriculum=True` can never meet the criterion. `run_comparison.py` only enables the curriculum for the four reward methods.

@@ -199,6 +199,12 @@ class MethodComparison:
         for name, value in (("workers", self.comparison.workers), ("seed", self.comparison.seed)):
             if hasattr(settings, name):
                 setattr(settings, name, value)
+        # A showcase recording is about 8 MB and every trainer keeps one per iteration in its history, so a
+        # 16,000-iteration extension would hold over 100 GB. The comparison only reads showcases to save replays;
+        # without `save_replays_every` it asks for none (the lesson run of 2026-09-03 was killed for memory at
+        # iteration 7,296 of cold REINFORCE, before the PPO extensions and the tournament).
+        if hasattr(settings, "record_showcase"):
+            settings.record_showcase = self.comparison.save_replays_every > 0
         config = set_overrides(self.base_config, variant.config_overrides)
         config.seed = self.comparison.seed
         # A mistyped curriculum name must fail here, not silently fall back to the opponent ladder.
