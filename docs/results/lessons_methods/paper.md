@@ -1,6 +1,6 @@
 # Lessons before opponents: can a tribute learn the game from scratch if it is taught one thing at a time?
 
-*Experiment of 2026-09-03 to 2026-09-06. Run `lessons_methods_20260903_201917`, produced by `experiments/run_lessons.sh` on the code tagged `exp2-lessons`; the tournament was rebuilt from the saved champions on `exp2-lessons-completion` after the run's process was killed (section 2.8). Every number in this paper is in [results.csv](results.csv), [analysis/stats.md](analysis/stats.md) and [summary.json.gz](summary.json.gz); every chart is in this folder. The PPO extensions, which the killed process never reached, were trained again by `experiments/run_lessons_completion.sh` on `exp2-lessons-completion` and are reported in section 3.10 and on [../lessons_ppo/README.md](../lessons_ppo/README.md); the size comparison from the same script gets its own page.*
+*Experiment of 2026-09-03 to 2026-09-06. Run `lessons_methods_20260903_201917`, produced by `experiments/run_lessons.sh` on the code tagged `exp2-lessons`; the tournament was rebuilt from the saved champions on `exp2-lessons-completion` after the run's process was killed (section 2.8). Every number in this paper is in [results.csv](results.csv), [analysis/stats.md](analysis/stats.md) and [summary.json.gz](summary.json.gz); every chart is in this folder. The PPO extensions, which the killed process never reached, were trained again by `experiments/run_lessons_completion.sh` on `exp2-lessons-completion` and are reported in section 3.10 and on [../lessons_ppo/README.md](../lessons_ppo/README.md); the size comparison from the same script is in section 3.11 and on [../lessons_sizes/README.md](../lessons_sizes/README.md).*
 
 ## Abstract
 
@@ -219,6 +219,21 @@ Cold PPO is the first cold start in this project to graduate the whole curriculu
 
 Warm PPO shows the first paper's un-sharpening at full length. It climbed six lessons in 51 iterations on the teacher's instincts, then sat on "beat 23" for 9,406 iterations while its entropy rose from 0.48 to 1.85, passed it at 9,457, and never held the criterion on generalise in the 6,693 iterations that remained. Its 2 wins are the same 2 the first experiment's warm PPO won (p = 1.0).
 
+### 3.11 The completion run: network size on the lessons
+
+The second block of `experiments/run_lessons_completion.sh`: imitation and warm REINFORCE at hidden layers of 16 (1,088 weights), 64x32 (5,872) and 128x64 (15,824), the same lessons, budgets and criterion ([../lessons_sizes/README.md](../lessons_sizes/README.md)). Every one of the six variants met the criterion.
+
+| variant | criterion at | of which extension | lessons (first iteration on each) | wins / 75 | Wilson interval | survival | kills |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| imitation_16 | 842 | 692 | full field throughout | 8 | 0.055 to 0.196 | 155 | 0.55 |
+| imitation_64x32 | 70 | 0 | full field throughout | 12 | 0.094 to 0.259 | 174 | 0.64 |
+| imitation_128x64 | 60 | 0 | full field throughout | 9 | 0.064 to 0.212 | 172 | 0.61 |
+| reinforce_16 | 301 | 151 | rules 5, beat 1 at 10, beat 3 at 22, beat 7 at 35, beat 11 at 146, beat 23 at 232, generalise at 243 | 18 | 0.157 to 0.348 | 237 | 0.36 |
+| reinforce_64x32 | 52 | 0 | rules 5, beat 1 at 10, beat 3 at 15, beat 7 at 20, beat 11 at 30, beat 23 at 35, generalise at 45 | **22** | 0.202 to 0.404 | 251 | 0.64 |
+| reinforce_128x64 | 102 | 0 | rules 5, beat 1 at 10, beat 3 at 15, beat 7 at 22, beat 11 at 41, beat 23 at 48, generalise at 53 | 11 | 0.084 to 0.245 | 220 | 0.77 |
+
+The 64x32 network is the sweet spot for the warm start on this curriculum: it graduated fastest (52 iterations) and won most (22 of 75), significantly more than 128x64's 11 (p = 0.048) and not distinguishably more than the 16-node network's 18 (p = 0.58). The 16-node imitation copy, which the first experiment wrote off after 80 epochs at 72 percent teacher accuracy, met the criterion given 842; its REINFORCE fine-tune then won 18 games to its own 8 (p = 0.051), the same 18 the first experiment's 16-node PPO won on the opponent ladder (p = 1.0). The biggest network copied the teacher best and won least: its fine-tune has 15,824 weights to move on the same 4 episodes per epoch, and its kills per copy (0.77, the highest of any champion) say it learned the teacher's aggression without the judgement of when to use it.
+
 ## 4. Discussion
 
 ### 4.1 Interpretation against the hypotheses
@@ -228,6 +243,8 @@ Warm PPO shows the first paper's un-sharpening at full length. It climbed six le
 **Hypothesis 2 (warm starts still graduate faster, with a narrower gap) is half supported.** Warm REINFORCE graduated in 45 iterations against cold REINFORCE's 3,798: the gap is two orders of magnitude, not narrower than before, because a warm start skips the lessons the curriculum exists to teach (it passed survive and the rules in five iterations each, the minimum the window allows). Where the gap did narrow is the tournament: 22 against 7 wins is a significant difference (p = 0.003), but 7 is not 0. The two policies are also different animals: the warm one kills like its teacher (0.64 per copy), the cold one hides (0.03) and survives longer than anyone. For PPO the hypothesis is reversed outright: the cold start met the criterion in 1,761 iterations and won 12 of 75, the warm start never met it in 16,150 and won 2 (p = 0.009), because PPO's update erases the copied policy faster than the reward can replace it (entropy 0.48 to 1.85) while it sharpens a random one (2.67 to 0.91).
 
 **Hypothesis 3 (lessons partly help evolution) is not supported.** The survival lesson did give the GA a dense signal, and its survival share rose from 0.13 to 0.39, but at 3.5 ticks per 100 generations, flattening after 1,500. NEAT's share rose to 0.20 while its genomes grew to 105 hidden nodes and 674 connections. Both search the same 5,872-weight space (NEAT a growing one) by random perturbation; the lesson changes what is rewarded, not how many directions there are to try. The warm GA is the sharper diagnosis: it inherited the teacher's instincts, reached beat 3 in 15 generations, and then stood still for 2,255 generations, its entropy falling from 1.28 to 0.59 as selection narrowed the population without finding a better policy. Evolution here needs a smaller network or a smaller interface, which is the growing-network programme queued after this experiment, not more generations.
+
+**Size (section 3.11).** The first paper's finding that 16 hidden nodes fine-tune best was a finding about PPO on the opponent ladder with an 80-iteration imitation budget; on the lessons with REINFORCE and enough imitation epochs, 64x32 wins most and 128x64 least, and the 16-node network is in between. Width helps the copy and hurts the fine-tune, and 64x32 is where the two cross on this reward and batch size.
 
 **Hypothesis 4 (lesson-trained champions are stronger).** Cold REINFORCE, yes (above). Warm REINFORCE's 22 wins against the first experiment's 13 is a difference 75 games cannot establish (p = 0.12); the two champions were trained for 52 and 62 iterations on different curricula and one seed, so the honest statement is that the lesson curriculum did not make the warm start worse and may have made it better.
 
@@ -256,7 +273,7 @@ The zombie-arena video [2] trains PPO from scratch on a curriculum of zombie cou
 
 A curriculum ordered by skill lets a policy-gradient learner bootstrap from random weights in this game: survive, then the rules, then one opponent at a time, and the full field is reached in 3,800 iterations where the opponent ladder gave nothing in 1,150. It does not let evolution bootstrap, and it does not shorten the warm start's path, which was already short. The strongest tribute is still imitation followed by warm REINFORCE, now at 22 of 75 wins; the most interesting ones are the two cold hiders, REINFORCE with 7 wins and PPO, which graduated the whole curriculum in 1,761 iterations and ties the teacher with 12.
 
-Next, in order: the sizes block of the completion run (its own page); the third experiment on the reward (a longer discount horizon and a larger win bonus, shaped against sparse, with combat lessons that teach hunting before the beat lessons); the interface ablation (per-lesson input and action masks); and the growing-network programme for evolution (a growing interface for NEAT, Cascade-NEAT, Net2Wider for the MLP, retention tests), each with its own tag and paper.
+Next, in order: the third experiment on the reward (a longer discount horizon and a larger win bonus, shaped against sparse, with combat lessons that teach hunting before the beat lessons); the interface ablation (per-lesson input and action masks); and the growing-network programme for evolution (a growing interface for NEAT, Cascade-NEAT, Net2Wider for the MLP, retention tests), each with its own tag and paper.
 
 ## References
 

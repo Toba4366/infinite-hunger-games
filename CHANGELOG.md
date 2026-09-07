@@ -18,6 +18,9 @@ that way: whenever code, docs or defaults change, add a line under
   `save_replays_every`; test in `tests/test_comparison.py`.
 
 ### Added
+- `docs/results/lessons_sizes/`: the completion run's size block (imitation and warm REINFORCE
+  at 16, 64x32 and 128x64 on the lessons; every variant met the criterion; 64x32 won most),
+  with the paper's section 3.11, a README claims row and the results index updated.
 - `docs/results/lessons_ppo/`: the completion run's PPO pair (cold PPO graduated the
   curriculum and met the criterion at 1,761 iterations; 12 of 75 in the tournament), with
   the paper's section 3.10, a README claims row and the results index updated.

@@ -11,6 +11,7 @@
 | [lessons_methods/paper.md](lessons_methods/paper.md) | `results/lessons_methods_20260903_201917` | The second paper: every method through the lesson curriculum, trained to graduation, with the cold start that graduated seven lessons, the evolutionary methods that never learned to drink, and the memory failure that ended the run |
 | [lessons_methods/README.md](lessons_methods/README.md) | `results/lessons_methods_20260903_201917` | The run page: the lesson each variant reached and when, the rebuilt 75-game tournament, the learning curves and the cost |
 | [lessons_ppo/README.md](lessons_ppo/README.md) | `results/lessons_ppo_20260906_100937` | The completion run's PPO pair on the lessons: the first cold start to graduate the whole curriculum and hold the criterion (1,761 iterations, 12 of 75), and the warm start that ran to its cap without |
+| [lessons_sizes/README.md](lessons_sizes/README.md) | `results/lessons_sizes_20260907_033126` | Imitation and warm REINFORCE at 16, 64x32 and 128x64 hidden nodes on the lessons: every size graduated; 64x32 graduated fastest and won most (22 of 75), 128x64 copied the teacher best and won least (11) |
 | [sensitivity/README.md](sensitivity/README.md) | `results/sensitivity_20260903_153031` | Cold REINFORCE and PPO over learning rate, entropy bonus and episodes per epoch: which settings a cold start needs, and why the defaults suit warm starts |
 
 ## Versions and tags

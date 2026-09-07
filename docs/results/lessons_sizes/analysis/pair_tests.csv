@@ -1,0 +1,6 @@
+comparison,first,second,first_wins,second_wins,games,difference,fisher_p,significant
+against imitation,imitation_64x32,imitation_16,12,8,75,0.05333333333333333,0.4719633624742077,False
+against imitation,imitation_128x64,imitation_16,9,8,75,0.013333333333333322,1.0,False
+against imitation,reinforce_16,imitation_16,18,8,75,0.1333333333333333,0.050768361834034895,False
+against imitation,reinforce_64x32,imitation_16,22,8,75,0.18666666666666665,0.007264801997648187,True
+against imitation,reinforce_128x64,imitation_16,11,8,75,0.039999999999999994,0.624431986833827,False
