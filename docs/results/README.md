@@ -10,6 +10,7 @@
 | [initializers/README.md](initializers/README.md) | `results/initializers_20260903_143756` | Xavier uniform, He uniform and all-zero starting weights through imitation and warm PPO: why zeros never learn, and which initialiser fine-tunes best |
 | [lessons_methods/paper.md](lessons_methods/paper.md) | `results/lessons_methods_20260903_201917` | The second paper: every method through the lesson curriculum, trained to graduation, with the cold start that graduated seven lessons, the evolutionary methods that never learned to drink, and the memory failure that ended the run |
 | [lessons_methods/README.md](lessons_methods/README.md) | `results/lessons_methods_20260903_201917` | The run page: the lesson each variant reached and when, the rebuilt 75-game tournament, the learning curves and the cost |
+| [lessons_ppo/README.md](lessons_ppo/README.md) | `results/lessons_ppo_20260906_100937` | The completion run's PPO pair on the lessons: the first cold start to graduate the whole curriculum and hold the criterion (1,761 iterations, 12 of 75), and the warm start that ran to its cap without |
 | [sensitivity/README.md](sensitivity/README.md) | `results/sensitivity_20260903_153031` | Cold REINFORCE and PPO over learning rate, entropy bonus and episodes per epoch: which settings a cold start needs, and why the defaults suit warm starts |
 
 ## Versions and tags

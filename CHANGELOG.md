@@ -18,6 +18,9 @@ that way: whenever code, docs or defaults change, add a line under
   `save_replays_every`; test in `tests/test_comparison.py`.
 
 ### Added
+- `docs/results/lessons_ppo/`: the completion run's PPO pair (cold PPO graduated the
+  curriculum and met the criterion at 1,761 iterations; 12 of 75 in the tournament), with
+  the paper's section 3.10, a README claims row and the results index updated.
 - `docs/results/lessons_methods/`: the second experiment's run page and paper (the lesson
   curriculum, every method trained to graduation, the rebuilt tournament, the
   memory failure), with its analysis, charts and GIFs; README claims rows and the
