@@ -78,6 +78,7 @@ you want to click before you read.
 | [experiments/analyze_comparison.md](experiments/analyze_comparison.md) | `experiments/analyze_comparison.py` | Confidence intervals, Fisher tests, learning trends and smoothed charts for a finished comparison |
 | [experiments/render_champions.md](experiments/render_champions.md) | `experiments/render_champions.py` | One tournament-game GIF per champion of a finished comparison |
 | [experiments/tournament_from_champions.md](experiments/tournament_from_champions.md) | `experiments/tournament_from_champions.py` | Rebuilds the tournament and results table of a comparison whose process died before writing them |
+| [experiments/analyze_behaviour.md](experiments/analyze_behaviour.md) | `experiments/analyze_behaviour.py` | The behavioural evaluation vector of every champion: attack share early and late, fight or flight by health, distance kept, draws, deaths by cause |
 
 ## Tests: `tests/`
 
@@ -99,6 +100,7 @@ you want to click before you read.
 | [tests/test_champion.md](tests/test_champion.md) | `test_champion.py` | Stage-aware champion selection |
 | [tests/test_analysis_scripts.md](tests/test_analysis_scripts.md) | `test_analysis_scripts.py` | The post-run statistics |
 | [tests/test_tournament_rebuild.md](tests/test_tournament_rebuild.md) | `test_tournament_rebuild.py` | The rebuilt tournament: the criterion judge and the files the analysis reads |
+| [tests/test_behaviour.md](tests/test_behaviour.md) | `test_behaviour.py` | The behaviour report: ranges, unmeasured states and the files it writes |
 | [tests/test_lessons.md](tests/test_lessons.md) | `test_lessons.py` | The lesson curriculum |
 | [tests/test_runner_flags.md](tests/test_runner_flags.md) | `test_runner_flags.py` | The runner's setting flags |
 | [tests/test_masks.md](tests/test_masks.md) | `test_masks.py` | Per-lesson input and action masks |

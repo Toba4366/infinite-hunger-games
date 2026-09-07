@@ -28,6 +28,8 @@ Two kinds of git tags keep the write-ups reproducible:
 | `v0.7.0` | `f7fa886` | The first paper and the tooling it used |
 | `exp2-lessons` | `ba0a958` | `lessons_methods` and `lessons_sizes` (started 2026-09-03 20:19) |
 | `exp2-lessons-completion` | `5599ee1` | The memory fix and `tournament_from_champions.py`; `lessons_ppo` and `lessons_sizes` via `run_lessons_completion.sh` (started 2026-09-06 09:48) |
+| `v0.8.0` | `8ec28c5` | Lessons, masks, combat lessons, per-side overrides, the memory fix, the second paper and its three results pages |
+| `exp3-rewards` | `8ec28c5` | `rewards_farsighted`, `rewards_shaped`, `rewards_evolution` via `run_rewards.sh` (started 2026-09-07 06:45) |
 
 Every results page names its tag. When a new experiment starts, tag the commit it runs on before the write-up; when a changelog block ships, tag the release.
 

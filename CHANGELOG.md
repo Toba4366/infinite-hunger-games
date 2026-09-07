@@ -8,6 +8,15 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+### Added
+- `experiments/analyze_behaviour.py`: the behavioural evaluation vector the
+  reward-engineering brief asks for, replayed from every champion of a run on
+  the tournament seeds: attack share with most of the field alive and in the
+  final few, attack against flee when hurt and when healthy, distance kept from
+  the nearest tribute, draw rate, kills and deaths by cause, each with the count
+  of decisions behind it and unmeasured states reported as such. Tests in
+  `tests/test_behaviour.py`.
+
 ## 0.8.0 - 2026-09-07 (lessons, masks, combat, and a second experiment completed)
 
 Requested: teach a cold start one thing at a time (the lesson curriculum), fix what
