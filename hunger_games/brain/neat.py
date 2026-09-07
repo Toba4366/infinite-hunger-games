@@ -24,7 +24,7 @@ import numpy as np
 from hunger_games.actions import Action
 from hunger_games.brain.base import Brain
 from hunger_games.brain.initializers import ACTIVATIONS
-from hunger_games.brain.neural import MENU_SIZE, NeuralBrain, softmax
+from hunger_games.brain.neural import MASK_NEUTRAL, MENU_SIZE, NeuralBrain, softmax
 
 # The perception.
 from hunger_games.perception import VECTOR_SIZE, Perception
@@ -447,12 +447,25 @@ class NeatBrain(Brain):
         self.last_probabilities: np.ndarray | None = None
         self.last_index = 0
 
+    def set_masks(self, input_keep: np.ndarray | None, action_allowed: np.ndarray | None) -> None:
+        """Keep only the marked inputs (others are zeroed) and allow only the marked menu items."""
+        # Stored as arrays, or None for "everything".
+        self.input_keep = None if input_keep is None else np.asarray(input_keep, dtype=float)
+        self.action_allowed = None if action_allowed is None else np.asarray(action_allowed, dtype=bool)
+
     def decide_index(self, perception: Perception, rng: np.random.Generator) -> int:
         """Score the menu and pick an index."""
+        # The inputs as this brain sees them (a lesson may hide some).
+        vector = perception.to_vector()
+        if getattr(self, "input_keep", None) is not None:
+            vector = np.where(self.input_keep > 0, vector, MASK_NEUTRAL)
         # Scores.
-        logits = self.genome_data.forward(perception.to_vector())
+        logits = self.genome_data.forward(vector)
         # Pad or trim to the menu size (a genome always has MENU_SIZE outputs, but be safe).
         logits = np.resize(logits, MENU_SIZE)
+        # Forbidden menu items are never chosen.
+        if getattr(self, "action_allowed", None) is not None:
+            logits = np.where(self.action_allowed, logits, -1e9)
         # Probabilities.
         probabilities = softmax(logits, self.chaos) if self.chaos > 0 else np.eye(MENU_SIZE)[int(np.argmax(logits))]
         self.last_probabilities = probabilities

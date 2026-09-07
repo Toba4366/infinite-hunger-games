@@ -56,6 +56,15 @@ class Brain(ABC):
         # By default there is nothing to load into.
         return None
 
+    def set_masks(self, input_keep: np.ndarray | None, action_allowed: np.ndarray | None) -> None:
+        """Restrict what the brain sees (a 0/1 vector over the perception) and may choose (a bool vector over the menu).
+
+        A lesson of the curriculum can hide inputs it does not teach yet and forbid actions it does not need. Brains
+        without a network ignore this.
+        """
+        # By default nothing to restrict.
+        return None
+
     def observe(self, perception: Perception, action: Action, reward: float) -> None:
         """Reinforcement-learning hook, called after each action with a reward.
 

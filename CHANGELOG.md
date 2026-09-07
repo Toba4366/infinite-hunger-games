@@ -8,16 +8,33 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
-### Fixed
-- Comparisons no longer record a showcase game per iteration unless they save
-  replays. Every trainer kept one (about 8 MB) in its history, so the lesson
-  run's process grew by 7 MB per iteration, pushed the machine into swap for
-  two days (the "stalls" in the log), and was killed by the kernel at iteration
-  7,296 of cold REINFORCE's extension, 60 hours in, before the PPO extensions
-  and the tournament. `MethodComparison._build` now sets `record_showcase` from
-  `save_replays_every`; test in `tests/test_comparison.py`.
-
 ### Added
+- Combat lessons. `SimulationConfig.voting_genes` sets the eight genes of
+  every voting opponent (`create_brain`, `Game._make_brain` and
+  `play_rl_episode` pass it through); `Stage.metric` gains `"kills"` and
+  `Curriculum.observe` takes kills per copy from every trainer;
+  `CurriculumConfig.lessons(combat=True)` (`--curriculum lessons_combat`,
+  `lessons_full` with the masks) adds "hunt 1 passive" and "hunt 1
+  aggressive" before "beat 1", passed on kills. The reason: the reward pays
+  surviving to the cutoff as much as winning and the 0.98 discount hides the
+  end of the game from early decisions, so learners hid rather than fought.
+  `run_rewards.sh` also tests discount 0.995 and a win bonus of 10. Tests in
+  `tests/test_combat.py`.
+- Per-lesson input and action masks, a feature curriculum. `NeuralConfig.input_mask`
+  and `action_mask`; `Brain.set_masks` honoured by `NeuralBrain` and
+  `NeatBrain` (masked inputs take their neutral value, forbidden menu items never chosen);
+  `play_rl_episode` applies the episode config's masks to every learner,
+  records the masked vectors and returns `action_allowed`, and the REINFORCE
+  and PPO updates mask the same logits. `CurriculumConfig.lessons(masked=True)`
+  (`--curriculum lessons_masked`): survive sees needs, terrain, water and
+  grass and may only rest, drink, eat, hunt and move; the circle arrives with
+  survive the rules; weapons, loot, threats and the cannon with beat 1;
+  generalise removes the masks. Tests in `tests/test_masks.py`.
+- `run_comparison.py --config`, `--cold-config` and `--warm-config DOTTED=VALUE`:
+  simulation overrides for every variant or for one side (reward shapes, network
+  shape, rules), each value one Python literal on a checked dotted path; the
+  scripts `experiments/run_rewards.sh` (experiment 3) and `run_interface.sh`
+  (experiment 4) use them. Tests in `tests/test_runner_flags.py`.
 - `docs/results/lessons_sizes/`: the completion run's size block (imitation and warm REINFORCE
   at 16, 64x32 and 128x64 on the lessons; every variant met the criterion; 64x32 won most),
   with the paper's section 3.11, a README claims row and the results index updated.
@@ -34,20 +51,14 @@ that way: whenever code, docs or defaults change, add a line under
   learning rows exactly as the comparison does; `experiments/run_lessons_completion.sh`
   trains the pieces the killed run never reached (the PPO pair, the sizes block).
   Tests in `tests/test_tournament_rebuild.py`.
+- Every comparison run's `config.json` records the git commit and nearest
+  tag of the code that produced it (`code_version` in
+  `research/comparison.py`).
 - Git tags for reproducibility: release tags (`v0.7.0`) and experiment tags
   (`exp1-methods`, `exp1-sweep`, `exp2-lessons`) on the commits the
   experiments ran on; every results page names its tag and
   `docs/results/README.md` explains the scheme.
 
-### Changed
-- The lesson curriculum's survival bars are measured rather than guessed:
-  0.6 for "survive" and 0.3 for "survive the rules", the shares six copies
-  of the imitation champion reach (65 to 78 percent without the circle, 30
-  to 40 with it, because the circle ends the game by driving the copies
-  together). The first bar of 0.9 was unreachable even for the teacher and
-  would have held every variant on lesson 0 for its whole budget.
-
-### Added
 - `run_comparison.py --cold-set` and `--warm-set [METHOD.]NAME=VALUE`: give the
   cold and the warm side of a comparison their own trainer settings, because
   the sensitivity sweep showed they want opposite ones; a prefix naming a
@@ -56,7 +67,26 @@ that way: whenever code, docs or defaults change, add a line under
   or 14 hours per variant so slow methods can graduate. Tests in
   `tests/test_runner_flags.py`.
 
+### Changed
+- Comparison progress lines print the survival share next to the validation
+  win rate, because on the survive lessons the win rate is always 1.0 (the
+  last living copy is the sole survivor) and says nothing about progress.
+- The lesson curriculum's survival bars are measured rather than guessed:
+  0.6 for "survive" and 0.3 for "survive the rules", the shares six copies
+  of the imitation champion reach (65 to 78 percent without the circle, 30
+  to 40 with it, because the circle ends the game by driving the copies
+  together). The first bar of 0.9 was unreachable even for the teacher and
+  would have held every variant on lesson 0 for its whole budget.
+
 ### Fixed
+- Comparisons no longer record a showcase game per iteration unless they save
+  replays. Every trainer kept one (about 8 MB) in its history, so the lesson
+  run's process grew by 7 MB per iteration, pushed the machine into swap for
+  two days (the "stalls" in the log), and was killed by the kernel at iteration
+  7,296 of cold REINFORCE's extension, 60 hours in, before the PPO extensions
+  and the tournament. `MethodComparison._build` now sets `record_showcase` from
+  `save_replays_every`; test in `tests/test_comparison.py`.
+
 - `pyproject.toml` declared version 0.3.0 while the changelog had shipped
   0.4.0 through 0.7.0; the package metadata now reads 0.7.0, so an install
   reports the same version the changelog does.

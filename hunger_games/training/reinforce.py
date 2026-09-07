@@ -41,7 +41,7 @@ from hunger_games.brain import Brain, create_brain
 from hunger_games.brain.mlp import MLP, Adam
 
 # The neural brain and the softmax.
-from hunger_games.brain.neural import NeuralBrain, softmax
+from hunger_games.brain.neural import MASK_NEUTRAL, MENU_SIZE, NeuralBrain, softmax
 
 # Settings.
 from hunger_games.config import SimulationConfig
@@ -169,6 +169,15 @@ def play_rl_episode(
     """
     # A config copy with this episode's seed.
     game_config = SimulationConfig(**{**config.to_dict_raw(), "seed": seed})
+    # The lesson's masks as arrays: a 0/1 keep vector over the inputs and a bool allowed vector over the menu.
+    input_keep = None
+    if game_config.neural.input_mask is not None:
+        input_keep = np.zeros(VECTOR_SIZE)
+        input_keep[list(game_config.neural.input_mask)] = 1.0
+    action_allowed = None
+    if game_config.neural.action_mask is not None:
+        action_allowed = np.zeros(MENU_SIZE, dtype=bool)
+        action_allowed[list(game_config.neural.action_mask)] = True
     # The learners' brains, kept so we can read their last choice.
     learners: dict[int, Brain] = {}
     # The learner description: a flat neural genome (the common case) or a LearnerSpec of any kind.
@@ -180,12 +189,19 @@ def play_rl_episode(
         if index in learner_ids:
             # Greedy validation uses chaos 0 (argmax); training samples at temperature 1.
             brain = build_learner(spec, 0.0 if greedy else 1.0, rng)
+            # The lesson's masks, if any, restrict what the learner sees and may do.
+            brain.set_masks(input_keep, action_allowed)
             # Remember it.
             learners[index] = brain
             return brain
         # An opponent.
         return create_brain(
-            game_config.brain_name, game_config.chaos, rng, game_config.neural, game_config.endgame_instinct
+            game_config.brain_name,
+            game_config.chaos,
+            rng,
+            game_config.neural,
+            game_config.endgame_instinct,
+            game_config.voting_genes,
         )
 
     # The game.
@@ -228,8 +244,9 @@ def play_rl_episode(
             perception.thirst < 0.5 and not perception.in_water,
             perception.hunger < 0.5 and perception.food_count == 0,
         )
-        # The vector and the index (decide_index stored the probabilities; the index is recovered from the action).
-        vectors[player.player_id].append(perception.to_vector())
+        # The vector as the learner saw it (masked inputs zeroed) and the index (recovered from the action).
+        seen = perception.to_vector()
+        vectors[player.player_id].append(seen if input_keep is None else np.where(input_keep > 0, seen, MASK_NEUTRAL))
         # The chosen index (every learner brain records it).
         indices[player.player_id].append(getattr(learners[player.player_id], "last_index", 0))
         # A placeholder reward, filled in at the end of the tick.
@@ -306,6 +323,8 @@ def play_rl_episode(
         "outcomes": outcomes,
         "telemetry": telemetry.summary(),
         "recording": recording,
+        # Which menu items were allowed (None: all), so the update masks the same logits the learner did.
+        "action_allowed": action_allowed,
     }
 
 
@@ -423,6 +442,7 @@ class ReinforceTrainer:
         telemetry: dict,
         showcase,
         val_win_rate: float = 0.0,
+        kills: float = 0.0,
     ) -> IterationStats:
         """Append a unified IterationStats, log events, and advance the curriculum."""
         # Mean.
@@ -464,7 +484,7 @@ class ReinforceTrainer:
         # Curriculum (promotion is judged on the validation games when there are any, else on training games).
         judged_win = val_win_rate if self.rl.validation_games > 0 else win_rate
         survival = mean_length / max(1, self.config.ticks_per_game)
-        if self.curriculum is not None and self.curriculum.observe(mean_score, judged_win, survival):
+        if self.curriculum is not None and self.curriculum.observe(mean_score, judged_win, survival, kills):
             self.events.add("curriculum", f"promoted to stage {self.curriculum.stage}: {self.curriculum.describe()}")
         # Done.
         return stats
@@ -536,7 +556,7 @@ class ReinforceTrainer:
     def _update(self, episodes: list[dict]) -> tuple[float, float, float]:
         """One gradient step on the policy and the value network from the collected experience."""
         # Gather every learner trajectory.
-        xs, acts, rets = [], [], []
+        xs, acts, rets, masks = [], [], [], []
         # Each episode.
         for episode in episodes:
             # Each learner.
@@ -547,6 +567,9 @@ class ReinforceTrainer:
                 xs.append(vectors)
                 acts.append(episode["indices"][pid])
                 rets.append(self._returns(episode["rewards"][pid]))
+                # One allowed-vector per state, so masked logits stay masked in the update.
+                allowed = episode.get("action_allowed")
+                masks.append(np.tile(np.ones(MENU_SIZE, dtype=bool) if allowed is None else allowed, (len(vectors), 1)))
         # Nothing collected.
         if not xs:
             return 0.0, 0.0, 0.0
@@ -568,6 +591,8 @@ class ReinforceTrainer:
         advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
         # Policy forward.
         logits, policy_cache = self.policy.forward_cached(states)
+        # Forbidden menu items keep the score the episodes gave them (never chosen, zero gradient).
+        logits = np.where(np.concatenate(masks), logits, -1e9)
         # Probabilities.
         probs = softmax(logits)
         # Log probabilities.
@@ -705,6 +730,7 @@ class ReinforceTrainer:
             telemetry,
             stats.showcase,
             val_win_rate,
+            kill_rate,
         )
         # Done.
         return stats

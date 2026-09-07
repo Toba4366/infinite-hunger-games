@@ -77,6 +77,11 @@ class NeuralConfig:
     init_scale: float = 0.05
     # For the sparse initializer: the fraction of weights that are non-zero.
     sparsity: float = 0.1
+    # Indices of the perception vector the brain may see; None means all 50. The rest are zeroed before the
+    # network sees them, so a lesson can hide what it does not teach yet (a feature curriculum).
+    input_mask: tuple[int, ...] | None = None
+    # Menu indices the brain may choose; None means all 16. The rest cannot be picked or learned about.
+    action_mask: tuple[int, ...] | None = None
 
 
 @dataclass
@@ -175,6 +180,9 @@ class SimulationConfig:
     cannon_and_sky: bool = True
     # The endgame instinct: bold tributes head for the centre once fewer than half remain (off: rely on the cutoff or the circle).
     endgame_instinct: bool = False
+    # The eight voting-brain genes every voting opponent uses (see brain/voting.py GENE_NAMES); None means the
+    # hand-tuned defaults. A lesson can set them, e.g. aggression 0 and caution 1 for opponents that never fight.
+    voting_genes: tuple[float, ...] | None = None
     # ---- nested settings ----
     # The Perlin noise settings (a nested dataclass, so it needs a default factory).
     noise: NoiseConfig = field(default_factory=NoiseConfig)
@@ -251,11 +259,18 @@ class SimulationConfig:
         neural = dict(data.get("neural", {}))
         # JSON has no tuples, so hidden_layers comes back as a list.
         neural["hidden_layers"] = tuple(neural.get("hidden_layers", NeuralConfig.hidden_layers))
+        # The masks are tuples too (or None).
+        for key in ("input_mask", "action_mask"):
+            if neural.get(key) is not None:
+                neural[key] = tuple(int(i) for i in neural[key])
         # Build the neural config.
         data["neural"] = NeuralConfig(**neural)
         # The reward config.
         data["reward"] = RewardConfig(**data.get("reward", {}))
         # Career districts also come back as a list.
         data["career_districts"] = tuple(data.get("career_districts", cls.career_districts))
+        # The opponents' genes come back as a list too, or stay None.
+        if data.get("voting_genes") is not None:
+            data["voting_genes"] = tuple(float(g) for g in data["voting_genes"])
         # Build the config.
         return cls(**data)

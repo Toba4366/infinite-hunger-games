@@ -46,6 +46,44 @@ def parse_settings(specs: list[str]) -> list[tuple[str, object]]:
     return pairs
 
 
+def parse_config_overrides(specs: list[str], base: SimulationConfig) -> dict:
+    """Turn `["reward.approach=0.5", "neural.hidden_layers=(16,)"]` into a dotted-override dictionary.
+
+    Unlike `--set`, the whole value is one literal (so tuples work), and the dotted path must exist on the config.
+    """
+    # The config's dictionary form, to check that each dotted path names a real setting.
+    tree = base.to_dict()
+    overrides: dict = {}
+    for spec in specs:
+        name, _, raw = spec.partition("=")
+        if not name or not raw:
+            raise SystemExit(f"--config expects DOTTED=VALUE (got {spec!r})")
+        # Walk the path.
+        node = tree
+        for part in name.split("."):
+            if not isinstance(node, dict) or part not in node:
+                raise SystemExit(f"--config {name}: no simulation setting called {name!r}")
+            node = node[part]
+        # One literal per flag; anything that is not a literal stays a string (enum values are strings).
+        try:
+            value = ast.literal_eval(raw)
+        except (ValueError, SyntaxError):
+            value = raw
+        overrides[name.strip()] = value
+    return overrides
+
+
+def apply_side_config(variants: list[Variant], everyone: dict, cold: dict, warm: dict) -> list[Variant]:
+    """Merge simulation overrides into each variant: `everyone` first, then the side's own (imitation gets only `everyone`)."""
+    for variant in variants:
+        merged = dict(variant.config_overrides or {})
+        merged.update(everyone)
+        if variant.method != "imitation":
+            merged.update(warm if variant.warm_from else cold)
+        variant.config_overrides = merged
+    return variants
+
+
 def check_known(specs: list[str], methods: list[str]) -> None:
     """Stop with an error when a setting name matches no chosen method, instead of silently doing nothing."""
     for name, _ in parse_settings(specs):
@@ -125,9 +163,12 @@ def main() -> None:
         nargs="?",
         const="opponents",
         default=None,
-        choices=["opponents", "lessons"],
+        choices=["opponents", "lessons", "lessons_masked", "lessons_combat", "lessons_full"],
         help="train the reward methods with a curriculum: 'opponents' (1, 3, 7, 11, 23; the default when the flag "
-        "is given bare) or 'lessons' (survive, survive the rules, beat 1 to 23, generalise)",
+        "is given bare), 'lessons' (survive, survive the rules, beat 1 to 23, generalise) or 'lessons_masked' (the "
+        "same, with each lesson hiding the inputs it does not teach and forbidding the actions it does not need), "
+        "'lessons_combat' (two hunting lessons against a passive and an aggressive opponent, passed on kills, before "
+        "beat 1) or 'lessons_full' (masked and combat)",
     )
     parser.add_argument(
         "--warm",
@@ -160,6 +201,28 @@ def main() -> None:
         default=[],
         metavar="[METHOD.]NAME=VALUE",
         help="the same for every warm-started variant; repeatable",
+    )
+    parser.add_argument(
+        "--config",
+        action="append",
+        default=[],
+        metavar="DOTTED=VALUE",
+        help="override one simulation setting on every variant, e.g. --config reward.approach=0.5 or "
+        "--config neural.hidden_layers=(16,); the whole value is one Python literal; repeatable",
+    )
+    parser.add_argument(
+        "--cold-config",
+        action="append",
+        default=[],
+        metavar="DOTTED=VALUE",
+        help="the same, on cold-started variants only (imitation excluded); repeatable",
+    )
+    parser.add_argument(
+        "--warm-config",
+        action="append",
+        default=[],
+        metavar="DOTTED=VALUE",
+        help="the same, on warm-started variants only; repeatable",
     )
     parser.add_argument("--size", type=int, default=120, help="arena size")
     parser.add_argument("--days", type=int, default=SimulationConfig.max_days)
@@ -229,6 +292,13 @@ def main() -> None:
             variants.append(Variant(method, method, curriculum=curriculum, warm_from="imitation" if can_warm else None))
     # Each side of a cold-against-warm comparison may need its own settings.
     apply_side_settings(variants, args.cold_set, args.warm_set)
+    # And its own simulation overrides (reward shaping, network shape, rules).
+    apply_side_config(
+        variants,
+        parse_config_overrides(args.config, config),
+        parse_config_overrides(args.cold_config, config),
+        parse_config_overrides(args.warm_config, config),
+    )
     # Run.
     comparison = MethodComparison(
         config,

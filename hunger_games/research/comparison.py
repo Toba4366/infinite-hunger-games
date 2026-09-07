@@ -126,6 +126,26 @@ class ComparisonConfig:
     results_dir: str = "results"
 
 
+def code_version() -> dict:
+    """The git commit and nearest tag of the code running, so a run folder says which version produced it."""
+    # Ask git; outside a repository (or without git) the answer is "unknown".
+    import subprocess  # noqa: PLC0415 - only needed here
+
+    def ask(*args: str) -> str:
+        try:
+            return subprocess.run(
+                ["git", *args], capture_output=True, text=True, timeout=5, cwd=Path(__file__).resolve().parent
+            ).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
+    # The short commit, the nearest tag (with a distance suffix when the commit is past it) and whether the tree is dirty.
+    return {
+        "commit": ask("rev-parse", "--short", "HEAD") or "unknown",
+        "describe": ask("describe", "--tags", "--always", "--dirty") or "unknown",
+    }
+
+
 def rolling_mean(values: list[float], window: int) -> list[float]:
     """Each value averaged with the ones before it, up to `window` long (the first entries average fewer)."""
     # One output per input.
@@ -208,10 +228,18 @@ class MethodComparison:
         config = set_overrides(self.base_config, variant.config_overrides)
         config.seed = self.comparison.seed
         # A mistyped curriculum name must fail here, not silently fall back to the opponent ladder.
-        if isinstance(variant.curriculum, str) and variant.curriculum not in ("opponents", "lessons"):
-            raise ValueError(f"unknown curriculum {variant.curriculum!r}: use False, 'opponents' or 'lessons'")
-        if variant.curriculum == "lessons":
-            curriculum = Curriculum(CurriculumConfig.lessons())
+        lesson_kinds = {
+            "lessons": {},
+            "lessons_masked": {"masked": True},
+            "lessons_combat": {"combat": True},
+            "lessons_full": {"masked": True, "combat": True},
+        }
+        if isinstance(variant.curriculum, str) and variant.curriculum not in ("opponents", *lesson_kinds):
+            raise ValueError(
+                f"unknown curriculum {variant.curriculum!r}: use False, 'opponents' or one of {sorted(lesson_kinds)}"
+            )
+        if variant.curriculum in lesson_kinds:
+            curriculum = Curriculum(CurriculumConfig.lessons(**lesson_kinds[variant.curriculum]))
         else:
             curriculum = Curriculum(CurriculumConfig()) if variant.curriculum else None
         initial = None
@@ -371,6 +399,7 @@ class MethodComparison:
                 {
                     "base_config": self.base_config.to_dict(),
                     "comparison": asdict(self.comparison),
+                    "code": code_version(),
                     "variants": [
                         {**asdict(v), "settings": asdict(v.settings) if v.settings is not None else None}
                         for v in self.variants
@@ -388,7 +417,9 @@ class MethodComparison:
                     if isinstance(stats, str)
                     else (
                         f"iteration {i}: stage {stats.stage} ({stats.opponents} opponents), validation win rate "
-                        f"{stats.val_win_rate:.2f}, mean score {stats.mean_score:.2f}, {stats.seconds:.1f}s"
+                        f"{stats.val_win_rate:.2f}, survival share "
+                        f"{stats.mean_length / max(1, self.base_config.ticks_per_game):.2f}, "
+                        f"mean score {stats.mean_score:.2f}, {stats.seconds:.1f}s"
                     ),
                 )
                 if on_progress

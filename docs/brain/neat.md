@@ -357,6 +357,10 @@ def __init__(self, genome: NeatGenome, chaos: float = 0.0) -> None:
 
 Stores the genome as `genome_data` and starts `last_probabilities = None` and `last_index = 0`. The RL episode player reads `last_index` after every decision.
 
+#### `set_masks(input_keep, action_allowed)`
+
+The same masks as `NeuralBrain`: hidden inputs take their `MASK_NEUTRAL` value before the genome's forward pass and forbidden menu items get a logit of `-1e9`.
+
 #### `decide_index(perception, rng)`
 
 ```python

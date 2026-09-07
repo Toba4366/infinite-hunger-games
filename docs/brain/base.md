@@ -56,6 +56,10 @@ The body (`Player.decide`) calls this and remembers the result in `player.last_a
 
 Returns the brain's tunable numbers as a flat float vector. Default: `np.zeros(0, dtype=float)`, an empty array. Override it when your brain has parameters worth evolving.
 
+#### `set_masks(self, input_keep, action_allowed) -> None`
+
+Restrict what the brain sees (a 0/1 vector over the perception; hidden inputs take their neutral "nothing there" value from `MASK_NEUTRAL`) and what it may choose (a bool vector over the menu; forbidden items are never picked). The base class ignores both; `NeuralBrain` and `NeatBrain` honour them. A lesson of the curriculum uses this to hide inputs it does not teach yet, which shrinks the search for evolution and cleans the signal for the gradient methods.
+
 #### `set_genome(self, genome: np.ndarray) -> None`
 
 The reverse of `genome()`. Loads a flat vector back into the brain. Default: does nothing and returns `None`. A genetic algorithm calls this on a fresh brain before each game.

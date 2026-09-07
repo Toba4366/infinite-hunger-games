@@ -27,7 +27,12 @@ BRAIN_REGISTRY: dict[str, type[Brain]] = {
 
 
 def create_brain(
-    name: str, chaos: float, rng: np.random.Generator, neural: NeuralConfig | None = None, endgame: bool = False
+    name: str,
+    chaos: float,
+    rng: np.random.Generator,
+    neural: NeuralConfig | None = None,
+    endgame: bool = False,
+    voting_genes: tuple[float, ...] | None = None,
 ) -> Brain:
     """Build a fresh brain of the given kind."""
     # A NEAT brain without a saved genome starts minimal: inputs wired straight to the outputs.
@@ -45,9 +50,10 @@ def create_brain(
     # The neural brain needs its architecture settings and a generator for its starting weights.
     if name == NeuralBrain.name:
         return NeuralBrain(chaos=chaos, config=neural, rng=rng)
-    # The voting brain has an optional endgame instinct.
+    # The voting brain has an optional endgame instinct and, for curriculum lessons, configurable genes.
     if name == VotingBrain.name:
-        return VotingBrain(chaos=chaos, endgame=endgame)
+        genome = None if voting_genes is None else np.asarray(voting_genes, dtype=float)
+        return VotingBrain(chaos=chaos, genome=genome, endgame=endgame)
     # Every other brain only needs the chaos dial.
     return BRAIN_REGISTRY[name](chaos=chaos)
 

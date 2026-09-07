@@ -91,6 +91,8 @@ class NeuralConfig:
 | `initializer` | `"xavier_uniform"` | How starting weights are drawn (see [brain/initializers.md](brain/initializers.md)). |
 | `init_scale` | `0.05` | Constant or spread for the constant, uniform and normal initializers. |
 | `sparsity` | `0.1` | Fraction of non-zero weights for the sparse initializer. |
+| `input_mask` | `None` | Indices of the 50-value perception the brain may see; the rest read as their neutral "nothing there" value (`MASK_NEUTRAL` in `brain/neural.py`) before the network. `None` means all. Set per lesson by the masked lesson curriculum. |
+| `action_mask` | `None` | Menu indices the brain may choose; the rest can neither be picked nor learned about. `None` means all. |
 
 Why `hidden_layers` is `(64, 32)`: measured with imitation pretraining ([training/imitation.md](training/imitation.md)), a `(64, 32)` network copies the voting brain 80 percent of the time, where a single 16-neuron layer manages 64 percent. The cost is size: 5872 parameters instead of 1088, which makes the genetic algorithm's search space bigger and champion files larger. With 50 inputs and 16 outputs the parameter count is the sum over layers of `n_in * n_out + n_out`.
 
@@ -158,6 +160,7 @@ The master object handed to `Game`, `Runner`, `Renderer` and the dashboard. Ever
 | `intervention_days` | `6.0` | Days of shrinking for the circle to close from the edge to the centre. |
 | `cannon_and_sky` | `True` | Tributes know how many remain and how strong they are. |
 | `endgame_instinct` | `False` | Bold tributes head for the centre once fewer than half remain. |
+| `voting_genes` | `None` | The eight voting-brain genes every voting opponent uses (`GENE_NAMES` in [brain/voting.md](brain/voting.md)); `None` means the hand-tuned defaults. The combat lessons set aggression 0 and caution 1 for opponents that never fight, then aggression 1 and caution 0. |
 | `noise` | `NoiseConfig()` | Perlin noise settings. |
 | `terrain` | `TerrainConfig()` | Terrain thresholds. |
 | `neural` | `NeuralConfig()` | Neural brain architecture. |

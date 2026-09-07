@@ -134,7 +134,8 @@ class Stage:
     overrides: dict = field(default_factory=dict)
     # Override sets one of which is picked at random per episode (the generalisation lesson); empty means none.
     variants: tuple[dict, ...] = ()
-    # What promotion is judged on: "win_rate" (games won), "survival" (share of the game survived) or "score".
+    # What promotion is judged on: "win_rate" (games won), "survival" (share of the game survived), "kills" (per
+    # learner copy per game) or "score".
     metric: str = "win_rate"
     # Promote when the last `window` iterations of that metric average at least this.
     threshold: float = 0.5
@@ -203,6 +204,9 @@ class CurriculumConfig:
         survival_threshold: float = 0.6,
         rules_survival_threshold: float = 0.3,
         window: int = 5,
+        masked: bool = False,
+        combat: bool = False,
+        kills_threshold: float = 0.5,
     ) -> "CurriculumConfig":
         """The lesson curriculum: survive first, then the arena rules, then win against a growing field, then generalise.
 
@@ -216,23 +220,74 @@ class CurriculumConfig:
         """
         # The rules every "win" lesson is played under.
         rules = {"gamemaker_enabled": True, "sponsors_enabled": True}
+        # With `masked`, each lesson also hides the inputs it does not teach and forbids the actions it does not
+        # need (a feature curriculum): the network starts by seeing only needs, terrain, water and grass, and
+        # choosing only rest, drink, eat, hunt and the moves; later lessons unmask the rest.
+        needs_terrain = tuple(range(0, 3)) + (9, 10, 11, 12) + tuple(range(46, 50))
+        water_grass_centre = tuple(range(13, 22))
+        circle_time = tuple(range(35, 41))
+        body_loot_threat_field = tuple(range(3, 9)) + tuple(range(22, 35)) + tuple(range(41, 46))
+        moves = tuple(range(8, 16))
+        survive_inputs = needs_terrain + water_grass_centre
+        survive_actions = (0, 1, 2, 3) + moves
+        rules_inputs = survive_inputs + circle_time
+        fight_inputs = rules_inputs + body_loot_threat_field
+        fight_actions = tuple(range(0, 8)) + moves
+
+        # With `combat`, two hunting lessons sit between the survival lessons and "beat 1": one voting opponent that
+        # never attacks and always flees (aggression 0, caution 1), then one that always attacks (aggression 1,
+        # caution 0); both are passed on kills per copy, because a policy that only outlives its opponents wins
+        # "beat 1" by attrition and then stalls against three hunters.
+        passive = (1.0, 1.0, 1.0, 1.5, 0.6, 0.0, 1.0, 2.0)
+        aggressive = (1.0, 1.0, 1.0, 1.5, 0.6, 1.0, 0.0, 2.0)
+
+        def mask(inputs: tuple[int, ...], actions: tuple[int, ...]) -> dict:
+            # The overrides a masked lesson adds (nothing when masks are off).
+            return {"neural.input_mask": inputs, "neural.action_mask": actions} if masked else {}
+
         stages = (
             # Learn to drink and eat: no opponents, no circle, no gifts; pass by surviving most of the game.
             Stage(
                 "survive",
                 0,
-                {"gamemaker_enabled": False, "sponsors_enabled": False},
+                {"gamemaker_enabled": False, "sponsors_enabled": False, **mask(survive_inputs, survive_actions)},
                 metric="survival",
                 threshold=survival_threshold,
             ),
             # Learn the arena: the circle shrinks and parachutes land.
-            Stage("survive the rules", 0, dict(rules), metric="survival", threshold=rules_survival_threshold),
+            Stage(
+                "survive the rules",
+                0,
+                {**rules, **mask(rules_inputs, survive_actions)},
+                metric="survival",
+                threshold=rules_survival_threshold,
+            ),
             # Learn to win against more and more voting tributes.
-            Stage("beat 1", 1, dict(rules), threshold=win_threshold),
-            Stage("beat 3", 3, dict(rules), threshold=win_threshold),
-            Stage("beat 7", 7, dict(rules), threshold=win_threshold),
-            Stage("beat 11", 11, dict(rules), threshold=win_threshold),
-            Stage("beat 23", 23, dict(rules), threshold=win_threshold),
+            *(
+                (
+                    Stage(
+                        "hunt 1 passive",
+                        1,
+                        {**rules, "voting_genes": passive, **mask(fight_inputs, fight_actions)},
+                        metric="kills",
+                        threshold=kills_threshold,
+                    ),
+                    Stage(
+                        "hunt 1 aggressive",
+                        1,
+                        {**rules, "voting_genes": aggressive, **mask(fight_inputs, fight_actions)},
+                        metric="kills",
+                        threshold=kills_threshold,
+                    ),
+                )
+                if combat
+                else ()
+            ),
+            Stage("beat 1", 1, {**rules, **mask(fight_inputs, fight_actions)}, threshold=win_threshold),
+            Stage("beat 3", 3, {**rules, **mask(fight_inputs, fight_actions)}, threshold=win_threshold),
+            Stage("beat 7", 7, {**rules, **mask(fight_inputs, fight_actions)}, threshold=win_threshold),
+            Stage("beat 11", 11, {**rules, **mask(fight_inputs, fight_actions)}, threshold=win_threshold),
+            Stage("beat 23", 23, {**rules, **mask(fight_inputs, fight_actions)}, threshold=win_threshold),
             # Generalise: the full field, with the layout, the shape and the rules changing from game to game.
             Stage(
                 "generalise",
@@ -302,8 +357,8 @@ class Curriculum:
         # Last stage reached.
         return not self.config.enabled or self.stage >= len(self.stages) - 1
 
-    def observe(self, mean_score: float, win_rate: float = 0.0, survival: float = 0.0) -> bool:
-        """Record an iteration's score, win rate and survival share; returns True when the learner is promoted."""
+    def observe(self, mean_score: float, win_rate: float = 0.0, survival: float = 0.0, kills: float = 0.0) -> bool:
+        """Record an iteration's score, win rate, survival share and kills per copy; True when promoted."""
         # Off or done.
         if self.finished:
             return False
@@ -311,7 +366,7 @@ class Curriculum:
         self.iterations_in_stage += 1
         # Remember the metric this lesson is judged on.
         stage = self.stage_spec
-        judged = {"win_rate": win_rate, "survival": survival, "score": mean_score}[stage.metric]
+        judged = {"win_rate": win_rate, "survival": survival, "kills": kills, "score": mean_score}[stage.metric]
         self.recent.append(judged)
         self.recent = self.recent[-self.config.window :]
         # Ready?

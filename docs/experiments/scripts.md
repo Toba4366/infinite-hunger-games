@@ -59,6 +59,23 @@ caffeinate -i -w "$(pgrep -of run_comparison)" &
 
 The second line keeps the Mac awake while the run's process is alive; the first run lost 24 minutes to overnight sleeps and its wall-clock caps kept counting through them.
 
+## `run_rewards.sh`
+
+The third experiment: rewards and search for the methods the lesson curriculum showed struggling. Block 1a, a far-sighted sparse reward (`--config reward.discount=0.995 --config reward.win=10`: the end of the game reaches early decisions, and winning always beats surviving to the cutoff) on the combat lessons (`--curriculum lessons_combat`: a passive, then an aggressive single opponent, passed on kills, before beat 1). Block 1b, the same plus the dense approach shaping term (`--config reward.approach=0.5`), so shaped against sparse is a clean comparison. Block 2, the GA and NEAT with a survival-weighted fitness (`--cold-set genetic.kills_weight=0 --cold-set genetic.days_weight=3`), three rounds per generation and a 16-node network (`--config "neural.hidden_layers=(16,)"`). Extensions are capped by iterations only (3,000), because the lesson run lost hours of its wall-clock caps to the harness's own memory growth.
+
+```bash
+nohup bash experiments/run_rewards.sh > results/rewards_log.txt 2>&1 &
+caffeinate -i -w "$(pgrep -of run_comparison)" &
+```
+
+## `run_interface.sh`
+
+The interface ablation: the same variants twice, once on the plain lessons and once on the masked lessons (`--curriculum lessons_masked`, each lesson hiding the inputs it does not teach and forbidding the actions it does not need). Block A, imitation with cold and warm REINFORCE and PPO; block B, the GA and NEAT, which the lesson run showed struggling most with the full 50-by-16 interface. Four runs, each with a 3,000-iteration extension cap and a 75-game tournament.
+
+```bash
+nohup bash experiments/run_interface.sh > results/interface_log.txt 2>&1 &
+```
+
 ## Gotchas
 
 - **Every script `cd`s to the repository root** (`"$(dirname "$0")/.."`), so they can be started from anywhere, and they use `python3 -u` so the log is unbuffered.

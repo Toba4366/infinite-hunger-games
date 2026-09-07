@@ -69,3 +69,32 @@ def test_check_known_rejects_unknown_fields_and_methods():
     # REINFORCE is not among the methods being run.
     with pytest.raises(SystemExit):
         runner.check_known(["reinforce.learning_rate=3e-3"], ["ppo"])
+
+
+def test_config_overrides_parse_paths_and_literals():
+    """--config values are single literals on real dotted paths; unknown paths stop the script."""
+    # A shaping weight and a tuple-valued layer shape, both real settings.
+    from hunger_games.config import SimulationConfig
+
+    base = SimulationConfig()
+    overrides = runner.parse_config_overrides(["reward.approach=0.5", "neural.hidden_layers=(16,)"], base)
+    assert overrides == {"reward.approach": 0.5, "neural.hidden_layers": (16,)}
+    # A path that does not exist on the config is an error.
+    with pytest.raises(SystemExit):
+        runner.parse_config_overrides(["reward.nonsense=1"], base)
+
+
+def test_side_config_reaches_only_its_side():
+    """--config reaches every variant, --cold-config only cold ones, --warm-config only warm ones."""
+    # Imitation, one cold variant and one warm variant.
+    variants = [
+        Variant("imitation", "imitation"),
+        Variant("ppo_cold", "ppo"),
+        Variant("ppo_warm", "ppo", warm_from="imitation"),
+    ]
+    runner.apply_side_config(variants, {"max_days": 12}, {"reward.approach": 0.5}, {"reward.approach": 0.1})
+    by_name = {v.name: v for v in variants}
+    # Everyone gets the shared override; each side gets its own shaping weight; imitation gets no side value.
+    assert by_name["imitation"].config_overrides == {"max_days": 12}
+    assert by_name["ppo_cold"].config_overrides == {"max_days": 12, "reward.approach": 0.5}
+    assert by_name["ppo_warm"].config_overrides == {"max_days": 12, "reward.approach": 0.1}

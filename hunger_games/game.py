@@ -141,7 +141,14 @@ class Game:
 
             return NeatBrain(NeatGenome.from_dict(genome), chaos=self.config.chaos)
         # Build the named kind with the config's neural architecture and instinct toggles.
-        brain = create_brain(name, self.config.chaos, self.rng, self.config.neural, self.config.endgame_instinct)
+        brain = create_brain(
+            name,
+            self.config.chaos,
+            self.rng,
+            self.config.neural,
+            self.config.endgame_instinct,
+            self.config.voting_genes,
+        )
         # Load a saved genome if the roster has one.
         if genome is not None:
             brain.set_genome(np.asarray(genome, dtype=float))

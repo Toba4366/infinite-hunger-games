@@ -101,6 +101,8 @@ you want to click before you read.
 | [tests/test_tournament_rebuild.md](tests/test_tournament_rebuild.md) | `test_tournament_rebuild.py` | The rebuilt tournament: the criterion judge and the files the analysis reads |
 | [tests/test_lessons.md](tests/test_lessons.md) | `test_lessons.py` | The lesson curriculum |
 | [tests/test_runner_flags.md](tests/test_runner_flags.md) | `test_runner_flags.py` | The runner's setting flags |
+| [tests/test_masks.md](tests/test_masks.md) | `test_masks.py` | Per-lesson input and action masks |
+| [tests/test_combat.md](tests/test_combat.md) | `test_combat.py` | Combat lessons: opponent genes and the kills metric |
 
 ## Results: `output/`
 

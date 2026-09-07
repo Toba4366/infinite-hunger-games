@@ -107,6 +107,8 @@ python experiments/run_comparison.py --methods imitation,ppo --pairs --curriculu
 python experiments/analyze_comparison.py results/full_methods_<stamp>       # Wilson intervals, Fisher tests, trend slopes, smoothed charts
 python experiments/render_champions.py results/full_methods_<stamp>         # one tournament-game GIF per champion
 python experiments/tournament_from_champions.py results/<run> --workers 6  # results.csv and summary.json for a run that died before its tournament
+bash experiments/run_rewards.sh                                            # experiment 3: far-sighted and shaped rewards, evolution with survival fitness
+bash experiments/run_interface.sh                                          # experiment 4: masked lessons against plain, gradient and evolution
 python experiments/run_comparison.py --methods imitation,ppo --warm --curriculum --iterations 30
 python experiments/run_comparison.py --methods ppo --sizes 16,64x32,128x64                # network sizes
 python experiments/run_comparison.py --methods ppo --initializers xavier_uniform,he_uniform,zeros
@@ -260,6 +262,8 @@ and is one toggle away.
 | `intervention_days` | 6.0 | decision | The circle takes six days of shrinking to close, up from three. |
 | `cannon_and_sky` | `True` | the books | Tributes know how many remain and, having trained together, how strong. |
 | `endgame_instinct` | `False` | decision | Bold tributes head for the centre when few remain; off unless you want it. |
+| `voting_genes` | `None` | decision | The eight genes of every voting opponent; `None` is the hand-tuned brain. The combat lessons set them (a passive, then an aggressive opponent). |
+| `neural.input_mask`, `neural.action_mask` | `None`, `None` | decision | Which perception inputs the learner sees and which menu items it may choose; `None` is everything. The masked lessons set them per lesson. |
 | `noise`, `terrain` | see below | video, tuned | Perlin settings and the relative thresholds. |
 | `neural` | (64, 32), tanh, xavier_uniform | measured | Two hidden layers; 50 inputs, 16 outputs, 5,872 weights. A single 16-neuron layer copies the voting brain 64% of the time after imitation; 64 by 32 reaches 80%. |
 | `reward` | see below | convention | The reinforcement-learning reward function. |

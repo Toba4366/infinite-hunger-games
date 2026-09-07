@@ -144,7 +144,7 @@ This is where the neural brain's use of chaos differs from the voting brain's. T
 
 #### `decide_index(self, perception: Perception, rng: np.random.Generator) -> int`
 
-1. `logits = self.forward(perception.to_vector())`
+1. `logits = self.forward(self.see(perception))`, where `see` is the perception vector with hidden inputs replaced by `MASK_NEUTRAL` (1.0 for the out-of-range distances, 0.5 for the unknown rank, 0 elsewhere) (`set_masks(input_keep, action_allowed)` stores the masks; without them `see` is `to_vector()`). Forbidden menu items then get a logit of `-1e9`, so they are never chosen and carry no gradient.
 2. `probabilities = self.probabilities(logits)`, stored in `self.last_probabilities`
 3. With chaos 0 take the argmax; otherwise `rng.choice(MENU_SIZE, p=probabilities)`
 4. Store in `self.last_index` and return it

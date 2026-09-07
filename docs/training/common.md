@@ -132,7 +132,7 @@ One lesson of a curriculum.
 | `opponents` | required | Voting opponents in every game of the stage; the learner's copies are added on top |
 | `overrides` | `{}` | Dotted `SimulationConfig` overrides applied to every game of the stage, e.g. `{"gamemaker_enabled": False}` |
 | `variants` | `()` | Override sets one of which is picked at random per training episode (the generalisation lesson) |
-| `metric` | `"win_rate"` | What promotion is judged on: `"win_rate"`, `"survival"` (share of the game the copies stayed alive) or `"score"` |
+| `metric` | `"win_rate"` | What promotion is judged on: `"win_rate"`, `"survival"` (share of the game the copies stayed alive), `"kills"` (per learner copy per game) or `"score"` |
 | `threshold` | `0.5` | Promote when the last `window` iterations of that metric average at least this |
 
 ### `apply_overrides(config, overrides)`, `stage_config(base, stage, learners)`, `episode_config(config, stage, seed)`
@@ -157,9 +157,13 @@ class CurriculumConfig:
 | `window` | `5` | Iterations averaged for the promotion test |
 | `max_iterations_per_stage` | `0` | Promote anyway after this many iterations in a stage; `0` means never |
 
-#### `lessons(win_threshold=0.5, survival_threshold=0.6, rules_survival_threshold=0.3, window=5)` (classmethod)
+#### `lessons(win_threshold=0.5, survival_threshold=0.6, rules_survival_threshold=0.3, window=5, masked=False, combat=False, kills_threshold=0.5)` (classmethod)
 
 The lesson curriculum, eight `Stage`s: `survive` (0 opponents, circle and sponsors off, promoted on a survival share of at least 0.6), `survive the rules` (0 opponents, circle and sponsors on, survival share of at least 0.3), `beat 1`, `beat 3`, `beat 7`, `beat 11`, `beat 23` (wins), and `generalise` (23 opponents with one of five variants per episode: cornucopia layout, ring layout, round arena, circle off, sponsors off; wins). The reason is in [../research/README.md](../research/README.md): every cold start of the first full experiment died of thirst before it met its single opponent. The two survival bars are measured, not chosen: six copies of the imitation champion survive 65 to 78 percent of a no-opponent game (they fight each other and hunger bites over 24 days) and 30 to 40 percent once the circle is on (the circle ends the game by driving them together), so the bars ask a learner to survive as long as the teacher would. A bar of 0.9, the first choice, was unreachable even for the teacher.
+
+With `masked=True` every lesson except `generalise` also carries `neural.input_mask` and `neural.action_mask` overrides, a feature curriculum: `survive` shows only needs, terrain, downhill, water, grass and the centre (inputs 0 to 2, 9 to 21, 46 to 49) and allows only rest, drink, eat, hunt and the eight moves; `survive the rules` adds the circle and the day (35 to 40); the `beat` lessons add the body, loot, threat and field inputs (3 to 8, 22 to 34, 41 to 45) and allow every action; `generalise` removes the masks. Hidden inputs are constant (their neutral value), so their weights stop mattering to the fitness and evolution searches a far smaller space on the early lessons.
+
+With `combat=True` two hunting lessons sit between `survive the rules` and `beat 1`: `hunt 1 passive` (one voting opponent with aggression 0 and caution 1, so it flees and never attacks) and `hunt 1 aggressive` (aggression 1, caution 0), both judged on kills per copy against `kills_threshold`. The reason is in the first lesson run: a policy that only outlives its opponents passes `beat 1` by attrition and the circle and then stalls against three hunters, and the reward pays as much for surviving to the cutoff as for winning. The opponents' genes travel as the `voting_genes` config override.
 
 Design reasoning: the zombie video's ladder was 1, 2, 4, 8, 16 zombies. This arena has 24 tributes by default, and the learner keeps 6 copies of itself in every game, so the ladder here is 1, 3, 7, 11 and 23 opponents. The last stage is the full default roster of 23 opponents. Judging on wins rather than score means a stage is cleared only when the learner beats that field, not when it collects points while losing. The default of no timeout means a learner that never wins stays on stage 0; that is a result, not a failure of the curriculum.
 
@@ -201,16 +205,16 @@ def finished(self) -> bool:
 
 `True` when the curriculum is off or `stage` is the last index of `stages`. A finished curriculum never promotes again. The method comparison reads this to decide whether a variant is at the final stage before it tests the win criterion.
 
-#### `observe(mean_score, win_rate=0.0, survival=0.0)`
+#### `observe(mean_score, win_rate=0.0, survival=0.0, kills=0.0)`
 
 ```python
-def observe(self, mean_score: float, win_rate: float = 0.0, survival: float = 0.0) -> bool:
+def observe(self, mean_score: float, win_rate: float = 0.0, survival: float = 0.0, kills: float = 0.0) -> bool:
 ```
 
-Records one iteration's mean score, win rate and survival share (ticks survived divided by `ticks_per_game`, 0 to 1). Returns `True` when the learner is promoted. The rule:
+Records one iteration's mean score, win rate, survival share (ticks survived divided by `ticks_per_game`, 0 to 1) and kills per learner copy. Returns `True` when the learner is promoted. The rule:
 
 1. If `finished`, return `False` without counting anything.
-2. Add one to `iterations_in_stage`. Append the metric the current lesson names (`win_rate`, `survival` or `mean_score`) to `recent` and keep only the last `window` entries.
+2. Add one to `iterations_in_stage`. Append the metric the current lesson names (`win_rate`, `survival`, `kills` or `mean_score`) to `recent` and keep only the last `window` entries.
 3. `good_enough` is true when `recent` has at least `window` entries and their mean is at least the lesson's `threshold` (for the classic ladder that is `win_threshold`, or `threshold` when judging on score).
 4. `timed_out` is true when `max_iterations_per_stage` is greater than 0 and `iterations_in_stage` has reached it. With the default `0` it is never true.
 5. If either holds, add one to `stage`, reset `iterations_in_stage` to 0 and `recent` to empty, and return `True`.

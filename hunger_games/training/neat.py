@@ -248,12 +248,14 @@ class NeatTrainer:
         telemetry = []
         showcase = None
         self._last_wins = []
+        self._last_kills: list[float] = []
         for job_index, result in enumerate(results):
             returns = [o["return"] for o in result["outcomes"].values()]
             totals[owners[job_index]] += float(np.mean(returns)) if returns else 0.0
             counts[owners[job_index]] += 1
             telemetry.append(result["telemetry"])
             self._last_wins.append(int(result.get("learner_won", False)))
+            self._last_kills.extend(float(o["kills"]) for o in result["outcomes"].values())
             if result.get("recording") is not None:
                 showcase = result["recording"]
             if on_progress is not None:
@@ -443,7 +445,8 @@ class NeatTrainer:
         # Curriculum (judged on validation wins when there are validation games).
         judged_win = val_win_rate if self.neat.validation_games > 0 else stats.win_rate
         survival = stats.mean_length / max(1, self.config.ticks_per_game)
-        if self.curriculum is not None and self.curriculum.observe(mean_score, judged_win, survival):
+        kills = float(np.mean(self._last_kills)) if getattr(self, "_last_kills", None) else 0.0
+        if self.curriculum is not None and self.curriculum.observe(mean_score, judged_win, survival, kills):
             self.events.add(
                 "curriculum", f"promoted to stage {self.curriculum.stage}: {self.curriculum.opponents} opponents"
             )

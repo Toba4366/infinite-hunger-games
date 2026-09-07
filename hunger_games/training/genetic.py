@@ -376,6 +376,8 @@ class GeneticTrainer:
             indices = jobs[job_index][0]
             # Score each.
             for genome_index, (placement, kills, days) in zip(indices, outcome, strict=False):
+                # Remember the kills for the curriculum.
+                self._last_kills.append(float(kills))
                 # Add the score.
                 totals[genome_index] += fitness_of(
                     placement,
@@ -486,6 +488,8 @@ class GeneticTrainer:
 
         learners = self._learner_ids()
         jobs, owners = [], []
+        # Kills per learner copy this generation, for the curriculum's kills metric.
+        self._last_kills: list[float] = []
         for index, genome in enumerate(self.population):
             for r in range(self.training.rounds_per_generation):
                 seed = int(self.rng.integers(2**31 - 1))
@@ -706,7 +710,8 @@ class GeneticTrainer:
         # Promotion is judged on validation wins when there are validation games, else on training-game wins.
         judged_win = record.val_win_rate if self.training.validation_games > 0 else record.win_rate
         survival = record.mean_length / max(1, self.config.ticks_per_game)
-        if self.curriculum is not None and self.curriculum.observe(mean_score, judged_win, survival):
+        kills = float(np.mean(self._last_kills)) if getattr(self, "_last_kills", None) else 0.0
+        if self.curriculum is not None and self.curriculum.observe(mean_score, judged_win, survival, kills):
             self.events.add(
                 "curriculum", f"promoted to stage {self.curriculum.stage}: {self.curriculum.opponents} opponents"
             )

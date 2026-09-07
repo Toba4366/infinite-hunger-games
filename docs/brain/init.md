@@ -11,7 +11,7 @@ This file is the front door of the `brain` package. It does two small jobs:
 1. It gathers the three built-in brains into one dictionary, `BRAIN_REGISTRY`, keyed by their `name` strings. That is what lets a config say `brain_name="neural"` or the command line say `--brain voting`.
 2. It provides `create_brain()`, the one function the rest of the simulator calls to build a brain from a name. Callers never write `VotingBrain(...)` or `NeuralBrain(...)` themselves.
 
-Two brains need more than the chaos dial. The neural brain needs a `NeuralConfig` (its layer widths, activation and initializer) and a random generator for its starting weights. The voting brain has an optional endgame instinct switched on by a boolean. `create_brain()` hides both special cases so every caller uses the same five-argument call.
+Two brains need more than the chaos dial. The neural brain needs a `NeuralConfig` (its layer widths, activation and initializer) and a random generator for its starting weights. The voting brain has an optional endgame instinct switched on by a boolean, and optional genes (`voting_genes`, eight floats) so a curriculum lesson can field opponents that never attack or always attack. `create_brain()` hides these special cases so every caller uses the same call.
 
 ## Concepts you need
 
@@ -21,7 +21,7 @@ Two brains need more than the chaos dial. The neural brain needs a `NeuralConfig
 
 **`type[Brain]`.** The type hint `dict[str, type[Brain]]` says the values are *classes* (the blueprint), not instances (a built brain). Calling a class builds an instance.
 
-**Optional arguments.** `neural: NeuralConfig | None = None` and `endgame: bool = False` have defaults, so old two-or-three-argument calls still work. `None` means "use `NeuralConfig()`", and `False` means "no endgame instinct".
+**Optional arguments.** `neural: NeuralConfig | None = None`, `endgame: bool = False` and `voting_genes: tuple[float, ...] | None = None` have defaults, so old two-or-three-argument calls still work. `None` means "use `NeuralConfig()`" and "the default genes", and `False` means "no endgame instinct". `Game._make_brain` and `play_rl_episode` pass the config's `voting_genes` through.
 
 ## Walkthrough
 
@@ -41,7 +41,7 @@ BRAIN_REGISTRY = {
 
 The keys come from each class's `name` attribute, so the string in the config, the key here, and the `brain` column in the results CSV always match. Order matters a little: the dashboard lists brains in this order, and the error message from `create_brain` lists them in this order.
 
-### `create_brain(name: str, chaos: float, rng: np.random.Generator, neural: NeuralConfig | None = None, endgame: bool = False) -> Brain`
+### `create_brain(name: str, chaos: float, rng: np.random.Generator, neural: NeuralConfig | None = None, endgame: bool = False, voting_genes: tuple[float, ...] | None = None) -> Brain`
 
 Builds one fresh brain.
 

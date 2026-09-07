@@ -29,6 +29,12 @@ from hunger_games.perception import VECTOR_SIZE, Perception
 
 # The network chooses from this menu: 6 simple actions, attack, flee, 8 moves.
 MENU_SIZE = len(SIMPLE_ACTIONS) + 2 + len(DIRECTIONS)
+# What a hidden input reads as: the value the perception uses for "nothing there". Most inputs use 0, but the
+# scaled distances (water 15, grass 18, nearby loot 27, threat 31) use 1.0 for "none in range", the alive
+# fraction (41) starts at 1.0, and the rank (45) is 0.5 when unknown; masking to zero would teach a false sense.
+MASK_NEUTRAL = np.zeros(VECTOR_SIZE)
+MASK_NEUTRAL[[15, 18, 27, 31, 41]] = 1.0
+MASK_NEUTRAL[45] = 0.5
 # Index of the "attack nearest" menu item.
 ATTACK_INDEX = len(SIMPLE_ACTIONS)
 # Index of the "flee nearest" menu item.
@@ -139,10 +145,28 @@ class NeuralBrain(Brain):
         # Otherwise a softmax with chaos as the temperature.
         return softmax(logits, self.chaos)
 
+    def set_masks(self, input_keep: np.ndarray | None, action_allowed: np.ndarray | None) -> None:
+        """Keep only the marked inputs (others are zeroed) and allow only the marked menu items."""
+        # Stored as arrays, or None for "everything".
+        self.input_keep = None if input_keep is None else np.asarray(input_keep, dtype=float)
+        self.action_allowed = None if action_allowed is None else np.asarray(action_allowed, dtype=bool)
+
+    def see(self, perception: Perception) -> np.ndarray:
+        """The perception vector as this brain sees it: hidden inputs take their "nothing there" value."""
+        # The full vector.
+        vector = perception.to_vector()
+        # Hide what the lesson hides, with the neutral value each input uses for "none" (not always zero).
+        return (
+            vector if getattr(self, "input_keep", None) is None else np.where(self.input_keep > 0, vector, MASK_NEUTRAL)
+        )
+
     def decide_index(self, perception: Perception, rng: np.random.Generator) -> int:
         """Pick a menu index (the reinforcement learner needs the index, not just the action)."""
-        # Scores.
-        logits = self.forward(perception.to_vector())
+        # Scores from the (possibly masked) inputs.
+        logits = self.forward(self.see(perception))
+        # Forbidden menu items get a score so low they are never chosen.
+        if getattr(self, "action_allowed", None) is not None:
+            logits = np.where(self.action_allowed, logits, -1e9)
         # Probabilities.
         probabilities = self.probabilities(logits)
         # Remember for the dashboard.

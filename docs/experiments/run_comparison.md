@@ -64,13 +64,16 @@ Then the two package imports with `# noqa: E402`, because they must come after t
 | `--pairs` | off | two `Variant`s per method | Train a cold and a warm-started variant of every reward or evolution method; needs `imitation` in `--methods` |
 | `--workers` | `1` | `ComparisonConfig.workers` | CPU workers for trainers and the tournament |
 | `--seed` | `0` | `ComparisonConfig.seed` | Seed for the config and every trainer |
-| `--curriculum [opponents\|lessons]` | off | `Variant.curriculum` | Train `reinforce`, `ppo`, `genetic` and `neat` with a curriculum: the bare flag (or `opponents`) is the 1, 3, 7, 11, 23 ladder; `lessons` is survive, survive the rules, beat 1 to 23, generalise |
+| `--curriculum [opponents\|lessons]` | off | `Variant.curriculum` | Train `reinforce`, `ppo`, `genetic` and `neat` with a curriculum: the bare flag (or `opponents`) is the 1, 3, 7, 11, 23 ladder; `lessons` is survive, survive the rules, beat 1 to 23, generalise; `lessons_masked` is the same with each lesson hiding the inputs it does not teach and forbidding the actions it does not need; `lessons_combat` adds two hunting lessons (a passive, then an aggressive opponent, passed on kills) before beat 1; `lessons_full` is masked and combat together |
 | `--warm` | off | `Variant.warm_from` | Warm-start every method except `imitation` and `neat` from the imitation champion; needs `imitation` in `--methods` |
 | `--sizes` | `None` | `neural.hidden_layers` override | Hidden-layer variants, e.g. `16,64x32,128x64` |
 | `--initializers` | `None` | `neural.initializer` override | Initializer variants, e.g. `xavier_uniform,he_uniform,zeros` |
 | `--set NAME=V1,V2,...` | none (repeatable) | `Variant.settings` | Sweep one trainer setting: one variant per value, named `<method>_<name>_<value>`, for every method whose settings dataclass has that field; imitation keeps one plain variant so the others can warm-start from it |
 | `--cold-set [METHOD.]NAME=VALUE` | none (repeatable) | `Variant.settings` of cold variants | Set one trainer setting on every variant without a warm start (imitation excluded); a `method.` prefix limits it to that method |
 | `--warm-set [METHOD.]NAME=VALUE` | none (repeatable) | `Variant.settings` of warm variants | The same for every warm-started variant |
+| `--config DOTTED=VALUE` | none (repeatable) | `Variant.config_overrides` of every variant | Override one simulation setting, e.g. `reward.discount=0.995` or `neural.hidden_layers=(16,)`; the whole value is one Python literal and the dotted path must exist on `SimulationConfig` |
+| `--cold-config DOTTED=VALUE` | none (repeatable) | `Variant.config_overrides` of cold variants | The same on cold-started variants only (imitation excluded) |
+| `--warm-config DOTTED=VALUE` | none (repeatable) | `Variant.config_overrides` of warm variants | The same on warm-started variants only |
 | `--size` | `120` | `SimulationConfig.width` and `height` | Arena size |
 | `--days` | `24` (`SimulationConfig.max_days`) | `SimulationConfig.max_days` | Day cutoff |
 | `--name` | `comparison` | `ComparisonConfig.name` | Run folder prefix |
@@ -89,13 +92,13 @@ Then the two package imports with `# noqa: E402`, because they must come after t
 
 `--sizes` wins over `--initializers`, and both win over `--pairs`. Under `--pairs`, `imitation` and `neat` still get one plain variant each.
 
-**Run.** `MethodComparison(config, ComparisonConfig(...), variants).run(on_progress=...)`. `until_win_rate` is `None` when `--until-win` is negative, else the given value. The callback prints one line per event. Training lines carry the curriculum stage, the number of voting opponents at that stage, the validation win rate, the mean score and the seconds the iteration took, so a log tail shows at a glance whether a variant is still winning and climbing the ladder:
+**Run.** `MethodComparison(config, ComparisonConfig(...), variants).run(on_progress=...)`. `until_win_rate` is `None` when `--until-win` is negative, else the given value. The callback prints one line per event. Training lines carry the curriculum stage, the number of voting opponents at that stage, the validation win rate, the survival share (mean ticks the learner's copies lived over the game's tick budget, the metric the survival lessons are judged on), the mean score and the seconds the iteration took, so a log tail shows at a glance whether a variant is still winning and climbing the ladder:
 
 ```
-imitation: iteration 1: stage 0 (23 opponents), validation win rate 0.00, mean score -1.56, 16.2s
-imitation: iteration 2: stage 0 (23 opponents), validation win rate 0.00, mean score -1.41, 15.9s
+imitation: iteration 1: stage 0 (23 opponents), validation win rate 0.00, survival share 0.17, mean score -1.56, 16.2s
+imitation: iteration 2: stage 0 (23 opponents), validation win rate 0.00, survival share 0.19, mean score -1.41, 15.9s
 ...
-genetic_warm: iteration 12: stage 2 (4 opponents), validation win rate 1.00, mean score 0.83, 9.7s
+genetic_warm: iteration 12: stage 2 (4 opponents), validation win rate 1.00, survival share 0.41, mean score 0.83, 9.7s
 genetic_warm: iteration 17: reached the win criterion
 ...
 ppo: tournament 5/5
@@ -163,6 +166,8 @@ python experiments/run_comparison.py --methods reinforce,ppo --curriculum --iter
 That makes seven variants per method (three learning rates, two entropy bonuses, two batch sizes; each variant changes one field from the defaults). `experiments/run_sensitivity.sh` ([scripts.md](scripts.md)) is exactly this command. `parse_settings` turns the flag values into `(name, value)` pairs; a method whose settings lack the field is skipped for that pair, and `check_known` stops the script when a field matches no chosen method, or when a `method.` prefix names a method that is not being run, rather than silently doing nothing.
 
 **Different settings for cold and warm starts.** The sensitivity sweep ([../results/sensitivity/README.md](../results/sensitivity/README.md)) showed that a cold start wants more episodes per update and a smaller entropy bonus than a warm start. `apply_side_settings` gives each side its own: `--cold-set` applies to variants without a `warm_from` (imitation is never touched), `--warm-set` to variants with one, and a `method.` prefix narrows a setting to one method. Variant names do not change; the settings are recorded in the run's `config.json`.
+
+**Simulation overrides per side.** `--config`, `--cold-config` and `--warm-config` do for the simulation config what the setting flags do for trainer settings: `parse_config_overrides` turns `reward.discount=0.995` into a dotted override after checking the path exists on `SimulationConfig` (a typo stops the script), reading the whole value as one Python literal so tuples such as `neural.hidden_layers=(16,)` work; `apply_side_config` merges the shared overrides into every variant and the side's own into cold or warm variants (imitation gets only the shared ones). This is how the third experiment tests reward shapes and the evolution block's smaller network.
 
 ```bash
 python experiments/run_comparison.py --methods imitation,reinforce,ppo --pairs --curriculum lessons \

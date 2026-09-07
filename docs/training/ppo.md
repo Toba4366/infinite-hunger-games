@@ -109,9 +109,9 @@ Several clipped policy passes and value passes over the collected experience. Re
 1. **Gather.** For each learner trajectory with at least one decision: `values = self.value.forward(vectors)[:, 0]`, then `advantage, target = self._advantages(rewards, values)`. Collect the vectors, the action indices, the advantages and the targets. Return `(0.0, 0.0, 0.0)` if nothing was collected.
 2. **Stack** into `states` (N x 50), `actions` (N), `advantages` (N), `value_targets` (N).
 3. **Normalise the advantages** to mean 0 and standard deviation 1, as REINFORCE does.
-4. **Freeze the old policy.** `old_log_probs = log(softmax(policy.forward(states))[range(N), actions] + 1e-12)`. This is computed once, before any step, and stays fixed for every pass.
+4. **Freeze the old policy.** `old_log_probs = log(softmax(masked logits)[range(N), actions] + 1e-12)`, where the logits are masked with each episode's `action_allowed` rows (all-true without a lesson mask). This is computed once, before any step, and stays fixed for every pass.
 5. **For each of `update_epochs` passes:** shuffle the N indices with `self.rng.permutation`, then for each minibatch of `minibatch_size`:
-   - Forward the policy with a cache: `logits, cache = policy.forward_cached(x)`, `probs = softmax(logits)`, `log_probs = log(probs + 1e-12)`, and `chosen = log_probs[range(n), a]`.
+   - Forward the policy with a cache: `logits, cache = policy.forward_cached(x)`, mask them with the minibatch's allowed rows, `probs = softmax(logits)`, `log_probs = log(probs + 1e-12)`, and `chosen = log_probs[range(n), a]`.
    - The ratio: `ratio = exp(chosen - old_lp)`.
    - The clipped objective: `clipped = clip(ratio, 1 - clip_ratio, 1 + clip_ratio)` and `surrogate = minimum(ratio * adv, clipped * adv)`.
    - The active mask: `active = (ratio * adv <= clipped * adv)` as floats. A sample is active when the unclipped term is the minimum, which is where the gradient flows.

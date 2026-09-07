@@ -107,9 +107,9 @@ Plays one game with the learner driving `learner_ids` and returns their experien
 
 **The `genome` argument.** It may be a flat neural genome array (the common case) or a `LearnerSpec` of any kind. The function does `spec = genome if isinstance(genome, LearnerSpec) else LearnerSpec("neural", genome, game_config.neural)`. So the imitation trainer passes a plain array, while the REINFORCE, genetic and NEAT trainers and the tournament pass specs.
 
-**Setup.** Copies the config with the episode `seed`. The brain factory gives each learner slot `build_learner(spec, 0.0 if greedy else 1.0, rng)` and keeps it in `learners` so its `last_index` can be read; every other slot gets `create_brain(config.brain_name, config.chaos, ...)`. A `BehaviorTelemetry` tracks only the learner ids. Three per-learner lists are made (`vectors`, `indices`, `rewards`), plus `previous` (bars and kills per learner), `dead_paid` and `last_distances`.
+**Setup.** Copies the config with the episode `seed`, and turns the config's `neural.input_mask` and `neural.action_mask` (set per lesson by the masked lesson curriculum, else `None`) into a 0/1 keep vector and a bool allowed vector; every learner brain gets them through `set_masks`. The brain factory gives each learner slot `build_learner(spec, 0.0 if greedy else 1.0, rng)` and keeps it in `learners` so its `last_index` can be read; every other slot gets `create_brain(config.brain_name, config.chaos, ...)`. A `BehaviorTelemetry` tracks only the learner ids. Three per-learner lists are made (`vectors`, `indices`, `rewards`), plus `previous` (bars and kills per learner), `dead_paid` and `last_distances`.
 
-**Decision hook `on_decision(player, perception, action)`.** Ignores non-learners. For a learner: first the approach shaping (if the learner was thirsty and water was visible before and after, add `reward.approach * (water_before - water_now)` to the *previous* decision's reward; likewise grass while hungry), then update `last_distances`, then append `perception.to_vector()`, the brain's `last_index`, and a placeholder `0.0` reward.
+**Decision hook `on_decision(player, perception, action)`.** Ignores non-learners. For a learner: first the approach shaping (if the learner was thirsty and water was visible before and after, add `reward.approach * (water_before - water_now)` to the *previous* decision's reward; likewise grass while hungry), then update `last_distances`, then append the perception vector as the learner saw it (hidden inputs at their neutral value), the brain's `last_index`, and a placeholder `0.0` reward. The result also carries `action_allowed` (the bool vector or `None`), so the update can mask the same logits.
 
 **Tick hook `on_tick(current)`.** For every learner, with `prev = (thirst, hunger, health, kills)` from the previous tick:
 
@@ -244,7 +244,7 @@ def _update(self, episodes: list[dict]) -> tuple[float, float, float]:
 One gradient step on both networks. Returns `(policy_loss, value_loss, entropy)`.
 
 1. Gather every learner trajectory: vectors, indices and `_returns(rewards)`. Return `(0.0, 0.0, 0.0)` if empty.
-2. `values, value_cache = self.value.forward_cached(states)`.
+2. `values, value_cache = self.value.forward_cached(states)`. The policy's logits are then masked with each episode's `action_allowed` (one row per state, all-true when the episode had no mask) before the softmax, so forbidden items stay at probability zero and get no gradient.
 3. `advantages = returns - values`, normalised to mean 0 and standard deviation 1.
 4. `logits, policy_cache = self.policy.forward_cached(states)`; `probs`, `log_probs`, per-sample `entropy`.
 5. The gradient at the logits: `(probs - one_hot) * advantages[:, None] + entropy_bonus * probs * (log_probs + entropy[:, None])`, divided by N. This uses `d log p(a) / d z_j = 1[j = a] - p_j`.

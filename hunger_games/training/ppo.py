@@ -18,7 +18,7 @@ from dataclasses import dataclass
 import numpy as np
 
 # The softmax.
-from hunger_games.brain.neural import softmax
+from hunger_games.brain.neural import MENU_SIZE, softmax
 
 # The parent trainer and its settings.
 from hunger_games.training.reinforce import ReinforceTrainer, RLConfig
@@ -64,7 +64,7 @@ class PPOTrainer(ReinforceTrainer):
     def _update(self, episodes: list[dict]) -> tuple[float, float, float]:
         """Several clipped policy passes and value passes over the collected experience."""
         # Gather trajectories.
-        xs, acts, advs, targets = [], [], [], []
+        xs, acts, advs, targets, masks = [], [], [], [], []
         for episode in episodes:
             for pid, vectors in episode["vectors"].items():
                 if len(vectors) == 0:
@@ -75,6 +75,9 @@ class PPOTrainer(ReinforceTrainer):
                 acts.append(episode["indices"][pid])
                 advs.append(advantage)
                 targets.append(target)
+                # One allowed-vector per state, so masked logits stay masked in the update.
+                allowed = episode.get("action_allowed")
+                masks.append(np.tile(np.ones(MENU_SIZE, dtype=bool) if allowed is None else allowed, (len(vectors), 1)))
         # Nothing collected.
         if not xs:
             return 0.0, 0.0, 0.0
@@ -83,11 +86,13 @@ class PPOTrainer(ReinforceTrainer):
         actions = np.concatenate(acts)
         advantages = np.concatenate(advs)
         value_targets = np.concatenate(targets)
+        allowed_rows = np.concatenate(masks)
         count = len(states)
         # Normalise the advantages.
         advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
         # The old policy's log-probabilities of the actions taken (fixed for all passes).
-        old_log_probs = np.log(softmax(self.policy.forward(states))[np.arange(count), actions] + 1e-12)
+        old_logits = np.where(allowed_rows, self.policy.forward(states), -1e9)
+        old_log_probs = np.log(softmax(old_logits)[np.arange(count), actions] + 1e-12)
         # Bookkeeping for the record.
         policy_losses, value_losses, entropies = [], [], []
         # Several passes.
@@ -105,8 +110,9 @@ class PPOTrainer(ReinforceTrainer):
                     value_targets[batch],
                 )
                 n = len(batch)
-                # Policy forward.
+                # Policy forward, with the lesson's forbidden menu items masked as in the episodes.
                 logits, cache = self.policy.forward_cached(x)
+                logits = np.where(allowed_rows[batch], logits, -1e9)
                 probs = softmax(logits)
                 log_probs = np.log(probs + 1e-12)
                 chosen = log_probs[np.arange(n), a]
