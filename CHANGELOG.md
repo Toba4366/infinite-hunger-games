@@ -8,6 +8,14 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+## 0.8.0 - 2026-09-07 (lessons, masks, combat, and a second experiment completed)
+
+Requested: teach a cold start one thing at a time (the lesson curriculum), fix what
+the second experiment's failure exposed (a comparison kept every showcase recording),
+and lay the rails for the reward and growing-network programmes (masks, combat lessons,
+per-side simulation overrides). Measured in `docs/results/lessons_methods`, `lessons_ppo`
+and `lessons_sizes`: cold REINFORCE graduated seven lessons and cold PPO all eight.
+
 ### Added
 - Combat lessons. `SimulationConfig.voting_genes` sets the eight genes of
   every voting opponent (`create_brain`, `Game._make_brain` and
