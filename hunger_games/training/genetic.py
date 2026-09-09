@@ -56,6 +56,7 @@ from hunger_games.training.common import (
     episode_config,
     learner_ids,
     stage_config,
+    stage_learners,
 )
 
 
@@ -102,6 +103,8 @@ class TrainingConfig:
     opponents: str = "voting"
     # Learner copies per game in "voting" mode.
     learners_per_game: int = 6
+    # After every promotion, replay this many greedy games on each lesson already passed (see training/retention.py).
+    retention_games: int = 0
 
 
 @dataclass
@@ -336,6 +339,10 @@ class GeneticTrainer:
 
     def evaluate(self, on_progress: Callable[[int, int], None] | None = None) -> np.ndarray:
         """Play every job and return the mean fitness of each genome."""
+        # The curriculum's metrics, collected afresh each generation (kills per copy, hunt and loot flags per game).
+        self._last_kills: list[float] = []
+        self._last_hunts: list[int] = []
+        self._last_loots: list[int] = []
         # The jobs.
         jobs = self._make_jobs()
         # Arguments for each job.
@@ -366,6 +373,15 @@ class GeneticTrainer:
         ) -> None:
             # Unpack.
             outcome, telemetry, recording = job_result
+            # The game-level flags the hunting and recover lessons are judged on: did any learner copy kill anyone,
+            # and did any pick up loot or heal (from the game's telemetry, when the job kept it)?
+            self._last_hunts.append(int(any(kills > 0 for _, kills, _ in outcome)))
+            if telemetry is not None:
+                from hunger_games.research.telemetry import ACTION_NAMES
+
+                counts = telemetry.get("action_counts", [])
+                looted = counts[ACTION_NAMES.index("pick_up")] + counts[ACTION_NAMES.index("heal")] if counts else 0
+                self._last_loots.append(int(looted > 0))
             # Keep the telemetry.
             if telemetry is not None:
                 self._last_telemetry.append(telemetry)
@@ -446,7 +462,7 @@ class GeneticTrainer:
     def _learner_ids(self) -> list[int]:
         """Which tribute slots a genome takes when playing against voting opponents."""
         # Shared rule.
-        return learner_ids(self.config.num_players, self.training.learners_per_game)
+        return learner_ids(self.config.num_players, stage_learners(self.curriculum, self.training.learners_per_game))
 
     def _kind(self) -> str:
         """The learner kind for specs."""
@@ -490,6 +506,10 @@ class GeneticTrainer:
         jobs, owners = [], []
         # Kills per learner copy this generation, for the curriculum's kills metric.
         self._last_kills: list[float] = []
+        # Whether each game saw a copy kill anyone, for the hunt_rate metric.
+        self._last_hunts: list[int] = []
+        # Whether each game saw a copy pick up loot or heal, for the loot_rate metric.
+        self._last_loots: list[int] = []
         for index, genome in enumerate(self.population):
             for r in range(self.training.rounds_per_generation):
                 seed = int(self.rng.integers(2**31 - 1))
@@ -523,6 +543,10 @@ class GeneticTrainer:
             telemetry.append(result["telemetry"])
             lengths += [o["survival"] for o in outcomes]
             wins.append(int(result.get("learner_won", False)))
+            # The curriculum's metrics: kills per copy, and the game-level hunt and loot flags.
+            self._last_kills.extend(float(o["kills"]) for o in outcomes)
+            self._last_hunts.append(int(result.get("learner_hunted", False)))
+            self._last_loots.append(int(result.get("learner_looted", False)))
             if result.get("recording") is not None:
                 showcase = result["recording"]
             if on_progress is not None:
@@ -711,10 +735,30 @@ class GeneticTrainer:
         judged_win = record.val_win_rate if self.training.validation_games > 0 else record.win_rate
         survival = record.mean_length / max(1, self.config.ticks_per_game)
         kills = float(np.mean(self._last_kills)) if getattr(self, "_last_kills", None) else 0.0
-        if self.curriculum is not None and self.curriculum.observe(mean_score, judged_win, survival, kills):
+        hunts = float(np.mean(self._last_hunts)) if getattr(self, "_last_hunts", None) else 0.0
+        loots = float(np.mean(self._last_loots)) if getattr(self, "_last_loots", None) else 0.0
+        if self.curriculum is not None and self.curriculum.observe(
+            mean_score, judged_win, survival, kills, hunts, loots
+        ):
+            # Earned, or forced by the lesson patience: the event says which.
+            how = " (patience ran out)" if self.curriculum.last_promotion_forced else ""
             self.events.add(
-                "curriculum", f"promoted to stage {self.curriculum.stage}: {self.curriculum.opponents} opponents"
+                "curriculum", f"promoted to stage {self.curriculum.stage}: {self.curriculum.opponents} opponents{how}"
             )
+            # Retention: how the champion still does on the lessons it passed, kept in the record's extras.
+            if self.training.retention_games > 0:
+                from hunger_games.training.retention import retention_panel
+
+                record.extra["retention"] = retention_panel(
+                    getattr(self, "_stage_base", self.config),
+                    self.curriculum.stages[: self.curriculum.stage],
+                    self.champion_spec(),
+                    self.training.learners_per_game,
+                    self.training.retention_games,
+                    self.training.validation_seed + 1000,
+                    self.scenario,
+                    self.training.workers,
+                )
 
     def step(self, on_progress: Callable[[int, int], None] | None = None) -> IterationStats:
         """One generation in the shared shape."""

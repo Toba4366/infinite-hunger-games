@@ -85,6 +85,9 @@ Every tally, its shape, and what it means:
 | `games` | int | Games that reached `on_game_end` |
 | `_dead_seen` | set | Ids already counted as dead this game |
 | `_injured_at` | dict | Id to the tick of the first serious injury this game |
+| `first_attack` | list | Decisions made before the first attack, one entry per tracked tribute per game; `-1` for a tribute that never attacked |
+| `_decisions_so_far` | dict | Id to the number of decisions that tribute has made so far this game |
+| `_attacked_at` | dict | Id to the decision count at the moment of its first attack this game (absent until it attacks) |
 
 #### `attach(self, game: Game) -> BehaviorTelemetry`
 
@@ -101,8 +104,9 @@ Called once per decision. In order:
 1. Skip untracked players.
 2. Look up the action column `a`.
 3. Add one to `action_counts[a]` and to the matching cell of `action_by_thirst`, `action_by_hunger`, `action_by_health` and `action_by_alive`, using the bars and alive fraction from the perception.
-4. If `perception.nearest_threat` is not `None`, add that tribute's distance to `proximity_sum[alive_bin]` and one to `proximity_count[alive_bin]`. If the action is `ATTACK` add one to `combat_by_health[health_bin, 0]`; if `FLEE`, to column 1.
-5. If the action is `DRINK`, `EAT` or `HEAL`, add one to the timing histogram at `min(9, int(bar * 10))`.
+4. Bump `_decisions_so_far[pid]` (the tribute's running decision count this game). If the action is `ATTACK` and this tribute is not yet in `_attacked_at`, record `_attacked_at[pid]` as the count *before* this decision (`_decisions_so_far[pid] - 1`), so it reads as "this many decisions happened first", not "this many including the attack itself".
+5. If `perception.nearest_threat` is not `None`, add that tribute's distance to `proximity_sum[alive_bin]` and one to `proximity_count[alive_bin]`. If the action is `ATTACK` add one to `combat_by_health[health_bin, 0]`; if `FLEE`, to column 1.
+6. If the action is `DRINK`, `EAT` or `HEAL`, add one to the timing histogram at `min(9, int(bar * 10))`.
 
 The perception is the one the brain saw, so the tallies describe the state at the moment of choice, not after the action landed. An `ATTACK` chosen with nobody in sight (possible for a neural brain) counts in the action tables but not in `combat_by_health`.
 
@@ -117,7 +121,7 @@ Finally, if `game.is_over`, call `on_game_end(game)`.
 
 #### `on_game_end(self, game: Game) -> None`
 
-Counts the game and records one outcome per tracked tribute: `survival_ticks` from `game.death_ticks` (or the current tick for survivors), `kills`, `wins` (1 only for a sole survivor), `placements` (the game's placing, or the shared survivor placing computed as the number of survivors when the game has not assigned it yet), and for injured survivors a `post_injury_ticks` entry. Then it clears `_dead_seen` and `_injured_at` so the collector can serve the next game.
+Counts the game and records one outcome per tracked tribute: `survival_ticks` from `game.death_ticks` (or the current tick for survivors), `kills`, `wins` (1 only for a sole survivor), `placements` (the game's placing, or the shared survivor placing computed as the number of survivors when the game has not assigned it yet), and for injured survivors a `post_injury_ticks` entry. It also appends `_attacked_at.get(player.player_id, -1)` to `first_attack`, so a tribute that attacked gets the decision count recorded in step 4 of `on_decision`, and one that never attacked gets `-1`. Then it clears `_dead_seen`, `_decisions_so_far`, `_attacked_at` and `_injured_at` so the collector can serve the next game.
 
 #### `entropy(self) -> float`
 
@@ -153,6 +157,7 @@ Every tally converted with `.tolist()` plus derived numbers. This is the format 
 | `wins` | list | One per tribute per game |
 | `placements` | list | One per tribute per game |
 | `post_injury_ticks` | list | One per injured tribute |
+| `first_attack` | list | Decisions before the first attack, one per tracked tribute per game; `-1` for one that never attacked |
 | `entropy` | float | Action entropy in nats |
 | `mean_survival_ticks` | float | Mean of `survival_ticks`, 0.0 if empty |
 | `win_rate` | float | Mean of `wins` |
@@ -161,7 +166,7 @@ Every tally converted with `.tolist()` plus derived numbers. This is the format 
 
 #### `merge(summaries: list[dict]) -> dict` (static)
 
-Adds several summaries into one. Array keys (the fifteen tables and histograms) are summed element by element. The five per-tribute lists are concatenated. `games` and `death_count` are added. `deaths_by_cause` dictionaries are added key by key. Then `entropy`, `mean_survival_ticks`, `win_rate`, `kill_rate` and `mean_death_needs` are recomputed from the merged totals, so they are true totals and not averages of averages. An empty list returns the empty summary of a 1 by 1 collector.
+Adds several summaries into one. Array keys (the fifteen tables and histograms) are summed element by element. The six per-tribute lists, including `first_attack`, are concatenated rather than summed, because `first_attack` is one decision count per tribute per game, not a tally to add up; concatenating keeps every game's entry separate so `mean` and other statistics computed from the merged list are still means over individual tributes. `games` and `death_count` are added. `deaths_by_cause` dictionaries are added key by key. Then `entropy`, `mean_survival_ticks`, `win_rate`, `kill_rate` and `mean_death_needs` are recomputed from the merged totals, so they are true totals and not averages of averages. `first_attack` itself is not reduced to a mean here; a caller that wants one number filters out the `-1` entries first, since averaging them in would understate how long attacks take. An empty list returns the empty summary of a 1 by 1 collector.
 
 ```python
 merged = BehaviorTelemetry.merge([result.telemetry for result in results])
@@ -195,6 +200,7 @@ Things to try:
 - Save a summary with `json.dump(s, open("one_game.json", "w"))` and draw it later with any function in [plots.md](plots.md).
 - Raise `ARMED_THRESHOLD` in your own subclass to see whether only well-armed tributes head for the centre.
 - Compare `mean_death_needs` between two brains. A brain that stops dying of thirst should show a higher thirst bar at death, because deaths shift to other causes.
+- Compare `first_attack` between two policies to see which one fights sooner: `[f for f in s["first_attack"] if f >= 0]`, then take the mean; report how many of the tracked tributes never attacked (the count of `-1` entries) alongside it, since that share changes what the mean of the rest means.
 
 ## Gotchas
 
@@ -206,3 +212,5 @@ Things to try:
 - `on_tick` records positions after actions resolve and after needs drain, not where the tribute stood when it chose.
 - With `tracked_ids=None` the collector measures every tribute, including any driven by the voting brain. In a sweep or a GA run that means part of what you see is hand-coded behaviour, not learned behaviour.
 - The summary does not store the arena size. Keep it in `config.json` next to the summary if you need it later.
+- `first_attack` counts decisions, not ticks. It answers "how many choices did this tribute make before choosing to attack", which is a fair measure across tributes even though a decision does not always take one tick.
+- `-1` in `first_attack` means "never attacked in this game", not "attacked on its first decision". Filter it out before averaging, the same "unmeasured is not zero" rule the rest of the telemetry follows.

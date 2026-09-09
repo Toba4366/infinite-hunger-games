@@ -20,7 +20,7 @@ A comparison writes `results.csv` and `summary.json` only at the very end, after
 
 ### `final_stage(curriculum)`
 
-The index of a variant's last curriculum stage: `None` without a curriculum, 4 for the opponent ladder, the last lesson for any `lessons*` name (built through `CurriculumConfig.lessons`, so it follows the code rather than a hand-typed number).
+The index of a variant's last curriculum stage: `None` without a curriculum, 4 for the opponent ladder, the last lesson for any `lessons*` name (`lessons`, `lessons_masked`, `lessons_combat`, `lessons_full` and `lessons_fine`, each built through `CurriculumConfig.lessons` with the flags the comparison uses for that name, so the index follows the code rather than a hand-typed number; a name it does not know gets the full ladder, since the comparison would have refused it at launch).
 
 ### `criterion(rows, until, window, last_stage)`
 

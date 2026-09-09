@@ -75,14 +75,23 @@ class PPOTrainer(ReinforceTrainer):
                 acts.append(episode["indices"][pid])
                 advs.append(advantage)
                 targets.append(target)
-                # One allowed-vector per state, so masked logits stay masked in the update.
-                allowed = episode.get("action_allowed")
-                masks.append(np.tile(np.ones(MENU_SIZE, dtype=bool) if allowed is None else allowed, (len(vectors), 1)))
+                # One allowed-vector per state, so masked logits stay masked in the update: the per-step masks when
+                # the game recorded them (the legality mask varies by step), else the lesson's mask for every step.
+                rows = episode.get("allowed", {}).get(pid)
+                if rows is not None and len(rows) == len(vectors):
+                    masks.append(np.asarray(rows, dtype=bool))
+                else:
+                    allowed = episode.get("action_allowed")
+                    masks.append(
+                        np.tile(np.ones(MENU_SIZE, dtype=bool) if allowed is None else allowed, (len(vectors), 1))
+                    )
         # Nothing collected.
         if not xs:
             return 0.0, 0.0, 0.0
         # Stack.
         states = np.concatenate(xs)
+        # A panel of recent states, kept for measuring how much a growth event changes the policy.
+        self._last_states = states[:512]
         actions = np.concatenate(acts)
         advantages = np.concatenate(advs)
         value_targets = np.concatenate(targets)

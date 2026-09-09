@@ -56,7 +56,7 @@ class Brain(ABC):
         # By default there is nothing to load into.
         return None
 
-    def set_masks(self, input_keep: np.ndarray | None, action_allowed: np.ndarray | None) -> None:
+    def set_masks(self, input_keep: np.ndarray | None, action_allowed: np.ndarray | None, legal: bool = False) -> None:
         """Restrict what the brain sees (a 0/1 vector over the perception) and may choose (a bool vector over the menu).
 
         A lesson of the curriculum can hide inputs it does not teach yet and forbid actions it does not need. Brains

@@ -121,6 +121,18 @@ def evaluation_vector(results: list[dict], ticks_per_game: int) -> dict:
     proximity = np.where(counts > 0, np.asarray(merged["proximity_sum"]) / np.where(counts > 0, counts, 1), np.nan)
     # A draw: alive at the cutoff without being the sole survivor.
     draws = [1 if o["survival"] >= ticks_per_game and not o["won"] else 0 for o in outcomes]
+    # The first attack: decisions before it per copy per game (-1 never), split into those that attacked.
+    first = list(merged.get("first_attack", []))
+    attacked = [n for n in first if n >= 0]
+    # Thirst at drink: the histogram's ten bins are thirst levels 0.05, 0.15, ..., 0.95.
+    drinks = np.asarray(merged["thirst_at_drink"], dtype=float)
+    thirst_at_drink = float((drinks * (np.arange(10) + 0.5) / 10).sum() / drinks.sum()) if drinks.sum() else np.nan
+    # Deaths from the needs, among all deaths of the copies.
+    causes = merged["deaths_by_cause"]
+    deaths = sum(causes.values())
+    need_deaths = sum(
+        count for cause, count in causes.items() if cause in ("thirst", "hunger", "dehydration", "starvation")
+    )
     # The vector.
     return {
         "games": len(results),
@@ -142,6 +154,14 @@ def evaluation_vector(results: list[dict], ticks_per_game: int) -> dict:
         # Distance kept from the nearest tribute, early and late.
         "proximity_most_alive": float(proximity[4]),
         "proximity_final_few": float(proximity[0]),
+        # Time of first attack: decisions made before it, over the copies that attacked, and the share that did.
+        "first_attack_decisions": float(np.mean(attacked)) if attacked else float("nan"),
+        "attacked_share": float(len(attacked) / len(first)) if first else float("nan"),
+        # Placement (1 is the victor; survivors at the cutoff share the number of survivors).
+        "mean_placement": float(np.mean(merged["placements"])) if merged["placements"] else float("nan"),
+        # Resource competence: how low the thirst bar was at drinks, and deaths from thirst or hunger among deaths.
+        "mean_thirst_at_drink": float(thirst_at_drink) if np.isfinite(thirst_at_drink) else float("nan"),
+        "need_death_share": float(need_deaths / deaths) if deaths else float("nan"),
         # What it dies of.
         "deaths_by_cause": json.dumps(merged["deaths_by_cause"], sort_keys=True),
         # The full tables, for the charts.

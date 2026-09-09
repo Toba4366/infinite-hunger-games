@@ -115,6 +115,11 @@ class BehaviorTelemetry:
         self._dead_seen: set[int] = set()
         # Tick of first serious injury per tribute.
         self._injured_at: dict[int, int] = {}
+        # Decisions made before the first attack, per tracked tribute per game (-1 when it never attacked).
+        self.first_attack: list[int] = []
+        # Bookkeeping for the current game: decisions so far per tribute, and who has attacked.
+        self._decisions_so_far: dict[int, int] = {}
+        self._attacked_at: dict[int, int] = {}
 
     # ---------------------------------------------------------- attaching
 
@@ -143,6 +148,11 @@ class BehaviorTelemetry:
         a = ACTION_INDEX[action.kind]
         # Total.
         self.action_counts[a] += 1
+        # The decision count of this tribute this game, and the first attack when it comes.
+        pid = player.player_id
+        self._decisions_so_far[pid] = self._decisions_so_far.get(pid, 0) + 1
+        if action.kind is ActionType.ATTACK and pid not in self._attacked_at:
+            self._attacked_at[pid] = self._decisions_so_far[pid] - 1
         # By need bins.
         self.action_by_thirst[bin_index(perception.thirst, NEED_BIN_EDGES), a] += 1
         # Hunger.
@@ -236,8 +246,12 @@ class BehaviorTelemetry:
             # Survivors who were injured survived the rest of the game after it.
             if player.alive and player.player_id in self._injured_at:
                 self.post_injury_ticks.append(game.tick - self._injured_at[player.player_id])
+            # When they first attacked, as decisions made before it (-1: never).
+            self.first_attack.append(self._attacked_at.get(player.player_id, -1))
         # Reset the per-game bookkeeping.
         self._dead_seen = set()
+        self._decisions_so_far = {}
+        self._attacked_at = {}
         # Injuries.
         self._injured_at = {}
 
@@ -285,6 +299,7 @@ class BehaviorTelemetry:
             "wins": list(self.wins),
             "placements": list(self.placements),
             "post_injury_ticks": list(self.post_injury_ticks),
+            "first_attack": list(self.first_attack),
             "entropy": self.entropy(),
             "mean_survival_ticks": float(np.mean(self.survival_ticks)) if self.survival_ticks else 0.0,
             "win_rate": float(np.mean(self.wins)) if self.wins else 0.0,
@@ -319,7 +334,7 @@ class BehaviorTelemetry:
             "death_needs",
         ]
         # Keys that are lists to be concatenated.
-        list_keys = ["survival_ticks", "kills", "wins", "placements", "post_injury_ticks"]
+        list_keys = ["survival_ticks", "kills", "wins", "placements", "post_injury_ticks", "first_attack"]
         # Fold in the rest.
         for other in summaries[1:]:
             # Sum the arrays.
@@ -327,7 +342,7 @@ class BehaviorTelemetry:
                 merged[key] = (np.asarray(merged[key]) + np.asarray(other[key])).tolist()
             # Concatenate the lists.
             for key in list_keys:
-                merged[key] = list(merged[key]) + list(other[key])
+                merged[key] = list(merged.get(key, [])) + list(other.get(key, []))
             # Counters.
             merged["games"] += other["games"]
             merged["death_count"] += other["death_count"]

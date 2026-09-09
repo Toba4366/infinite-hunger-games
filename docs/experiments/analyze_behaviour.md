@@ -12,6 +12,8 @@ A tournament win rate says who won; it does not say how. The reward-engineering 
 
 **The evaluation vector.** One row per champion: the win rate, the draw rate (copies alive at the cutoff without being the sole survivor), mean survival and kills; the share of decisions that attack with most of the field alive and in the final few (early avoidance, late convergence); attack as a share of attack-or-flee decisions when hurt (health under 40 percent) and when healthy (over 60 percent), the injury response; the mean distance kept from the nearest visible tribute early and late; and deaths by cause. Every share comes with the count of decisions behind it.
 
+**Timing, placement and resource competence.** Five columns added once the telemetry started tracking them. `first_attack_decisions` is the mean number of decisions a copy made before its first attack, counted only over the copies that attacked at all in a given replay; `attacked_share` is the share of copies, across every replayed game, that attacked at least once, so the first number is never read against copies that stayed passive the whole game. `mean_placement` is the mean of every copy's finish (1 is the win; tied survivors at the time cutoff all share the number of survivors as their placement, so a three-way stalemate places every one of the three at 3, not at 1, 2 and 3). `mean_thirst_at_drink` is the thirst bar's value (1.0 is full, 0.0 is dead, per [../player.md](../player.md)) at the moment a copy chose to drink, estimated from the ten histogram bins the telemetry keeps (bin centres 0.05 up to 0.95, steps of 0.1): a low mean means the champion waits until the bar is nearly empty before it drinks, a high mean means it drinks early and often. `need_death_share` is the share of a champion's own deaths, not games, whose cause was thirst or hunger rather than combat or anything else; the check matches the cause string against `("thirst", "hunger", "dehydration", "starvation")`, but [../player.md](../player.md)'s `tick_needs` only ever sets `"dehydration"` or `"starvation"` as a cause, so the other two names in that tuple are defensive and never fire in this game.
+
 **Unmeasured is not zero.** A share over no decisions (a policy that was never hurt with someone in sight) is reported as `nan` and printed as "unmeasured", following the project's fail-loudly rule: a zero would look like a real measurement.
 
 **The bins.** The telemetry groups the alive fraction into five bins from "final few" to "most alive" and the health bar into five bins of 20 percent; `share` row-normalises those count tables.
@@ -33,6 +35,8 @@ Row-normalises a table of counts; a row with no counts becomes `nan` rather than
 ### `evaluation_vector(results, ticks_per_game)`
 
 Merges the games' telemetry with `BehaviorTelemetry.merge`, then builds the row described above from `action_by_alive`, `combat_by_health`, `proximity_sum` and `proximity_count`, the outcomes and `deaths_by_cause`. Two underscored entries carry the full attack-by-field and attack-versus-flee-by-health tables for the charts and are dropped from the report.
+
+The five newer columns come from three more telemetry tables. `first_attack` holds, per copy per game, the number of decisions made before the first attack, or `-1` if it never attacked; `first_attack_decisions` averages that count over the entries that are not `-1`, and `attacked_share` divides how many entries are not `-1` by how many entries there are. `placements` holds one finishing place per copy per game; `mean_placement` is its plain mean, or `nan` when the list is empty. `thirst_at_drink` is a ten-bin histogram of the thirst bar's value whenever a copy drank; `mean_thirst_at_drink` multiplies each bin's count by that bin's centre (`(index + 0.5) / 10`), sums, and divides by the total count, giving a weighted average with no result when nobody ever drank. `deaths_by_cause`, already in the row, is also reduced here: `need_death_share` sums the counts under the four need-related cause strings and divides by the sum of every cause, `nan` when there were no deaths at all.
 
 ### `draw_charts(rows, folder)`
 
@@ -58,9 +62,11 @@ python experiments/analyze_behaviour.py results/rewards_farsighted_<stamp> --gam
 
 - Thirty games per champion is enough for the shares (thousands of decisions each); the win and draw rates are coarse at that count, so take those from the 75-game tournament instead.
 - Compare the `attack_share_final_few` column across the reward variants: the brief's hypothesis is that a longer discount horizon or a survival reward that decays with the field turns early avoidance into late convergence.
+- The reward sweeps launched from `run_growth.sh` are judged on this vector, not on training return: `experiments/run_damage_sweep.sh` reads `attack_vs_flee_hurt` and `attack_vs_flee_healthy` (does a harsher injury penalty trade health for kills or make the champion hide), and `experiments/run_placement_sweep.sh` reads `mean_placement` and `draw_rate` (does a bigger placement bonus reward stalling out a two-person draw instead of finishing the game).
 
 ## Gotchas
 
-- **Time of first attack is not in the telemetry**, so the vector does not include it; adding it means a new counter in `BehaviorTelemetry`.
+- **`first_attack_decisions` is `nan` whenever `attacked_share` is 0**: a champion that never attacks in any replay has no decisions-before-attack to average. `need_death_share` is `nan` when a champion's copies never die (every one survives to the cutoff), for the same reason: no deaths to take a share of.
+- **`mean_thirst_at_drink` is bucketed, not exact.** It is built from a ten-bin histogram, so it is a weighted average of bin centres and cannot resolve finer than the 0.1-wide bins.
 - **The replays are greedy**, as the tournament is; a policy's sampled behaviour during training can differ.
 - **Cross-run comparisons** are fair only on the same base config, which every comparison shares.

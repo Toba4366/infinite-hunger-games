@@ -53,6 +53,27 @@ def test_criterion_needs_a_full_window_at_the_final_stage():
     assert rebuild.criterion(rows, None, 2, last_stage=1) == (None, None)
 
 
+def test_final_stage_follows_every_lesson_curriculum_kind():
+    """Each lessons_* name resolves to the last index of the curriculum the comparison builds under that name."""
+    # The curriculum builder, to compute the expected last index the same way.
+    from hunger_games.training.common import Curriculum, CurriculumConfig
+
+    # Without a curriculum there is no final stage; the opponent ladder ends at 4.
+    assert rebuild.final_stage(False) is None and rebuild.final_stage("opponents") == 4
+    # Each lesson kind, against the curriculum built with the same flags.
+    kinds = {
+        "lessons": {},
+        "lessons_masked": {"masked": True},
+        "lessons_combat": {"combat": True},
+        "lessons_full": {"masked": True, "combat": True},
+        "lessons_fine": {"masked": True, "combat": True, "fine": True},
+    }
+    for name, flags in kinds.items():
+        assert rebuild.final_stage(name) == len(Curriculum(CurriculumConfig.lessons(**flags)).stages) - 1
+    # The fine curriculum has more lessons than the full one (hydrate, feed and recover replace survive).
+    assert rebuild.final_stage("lessons_fine") > rebuild.final_stage("lessons_full")
+
+
 def test_rebuild_writes_the_comparison_shape_the_analysis_reads(tmp_path: Path):
     """A run folder with one final champion and one first-budget champion gets results.csv and summary.json."""
     # The run's config: a tiny game, two tournament games.

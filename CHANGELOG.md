@@ -8,6 +8,15 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+## 0.9.0 - 2026-09-09 (the lessons fixed, the reward and growing-network programmes, and experiment 3 written up)
+
+Requested: after experiment 3 showed the hunting lessons could not be passed by hunting, fix the lessons
+(a hunt rate, a patience per lesson, fewer hunting copies), add the legality mask, and build experiment 4
+substantially on the two research briefs: reward schedules and potential shaping, retention tests, Net2Wider
+growth with growth on plateau and the KL across each morph, growing-interface and Cascade-NEAT, the finer
+lessons with a loot-and-recovery lesson, topology charts, a fuller behaviour vector, the reward sweep scripts
+and one launcher for the whole of experiment 4. Measured in `docs/results/rewards_*` (the third paper).
+
 ### Added
 - `experiments/analyze_behaviour.py`: the behavioural evaluation vector the
   reward-engineering brief asks for, replayed from every champion of a run on
@@ -27,6 +36,93 @@ that way: whenever code, docs or defaults change, add a line under
   most with six copies against one opponent) and held six of eight learners
   for their whole extension, which the next release fixes; evolution did not
   respond to a survival fitness. README claims rows and results index added.
+- Hunting lessons judged on a hunt rate: the share of games in which a learner
+  copy killed anyone (`Stage.metric` "hunt_rate", `play_rl_episode`'s
+  `learner_hunted` and `opponent_kills`, `_outcome_means` and `observe` carry
+  it), on a 60 by 60 arena (`lessons(combat=True, hunt_threshold, hunt_arena)`);
+  asked for after experiment 3 showed the kills bar could not be met by hunting.
+- Lesson patience: `--lesson-patience N` (`ComparisonConfig.lesson_patience`,
+  the curriculum's `max_iterations_per_stage`) promotes after N iterations in a
+  lesson and records it in `Curriculum.failed`; the promotion event says
+  "(patience ran out)"; the results table gains a `failed_lessons` column.
+  Replaces spending a whole extension budget on one lesson.
+- A per-stage learner count: `Stage.learners`, `stage_learners`,
+  `lessons(..., hunt_learners)` and `--hunt-learners`, so the hunting lessons
+  can play fewer copies (the default stays six).
+- The legality mask: `NeuralConfig.legal_mask` forbids menu items the world
+  cannot carry out this tick, combined with the lesson's mask by logical AND in
+  both brain types (`legal_mask`, `KIND_INDEX`, `set_masks(..., legal)`); the
+  mask of every step is stored with the transition (`allowed`) and used in the
+  REINFORCE and PPO updates. Off by default. Tests in `tests/test_legal.py`.
+- Reward schedules and potential-based shaping (`RewardConfig.survive_decay`,
+  `kill_endgame`, `potential_thirst/hunger/health/weapon`, and the contextual
+  `potential_hazard`, `potential_water_when_thirsty`,
+  `potential_grass_when_hungry`; `potential`, `context_potential`), all 0 by
+  default; the scripts `run_horizon.sh`, `run_ablations.sh`, `run_pareto.sh`,
+  `run_schedules.sh`, `run_kill_sweep.sh`, `run_damage_sweep.sh` and
+  `run_placement_sweep.sh`. Tests in `tests/test_rewards.py`.
+- Retention tests: `training/retention.py` (`retention_panel`), `retention_games`
+  on every trainer's settings, the panel kept in the record's extras after
+  every promotion, and `experiments/analyze_retention.py` (the retention
+  matrix). Tests in `tests/test_retention.py`.
+- Net2WiderNet growth for the policy-gradient learners: `brain/grow.py`
+  (`widen`, `widen_adam`, `deepen`, `deepen_adam`), `RLConfig.grow_on_promotion`
+  and `grow_patience` (growth at promotion and on a validation plateau), the
+  KL divergence across every morph in the growth event and the `morph_kl` extra,
+  `hidden_layers` in every record, `best_neural` so a champion keeps its shape.
+  Tests in `tests/test_grow.py`.
+- Growing-interface NEAT and Cascade-NEAT: `ConnectionGene.trainable`,
+  `InnovationTracker.reserve_interface`, `NeatGenome.minimal` on the active
+  interface, `unlock`, `add_cascade_node`, `trainable_count`;
+  `NeatTrainerConfig.growing_interface` and `cascade`. Tests in
+  `tests/test_neat_growth.py`.
+- Finer lessons: masks by feature and action name (`inputs_named`,
+  `actions_named`), `lessons(fine=True)` with hydrate, feed and a
+  loot-and-recovery lesson `recover` judged on the loot rate (`loot_rate`,
+  `learner_looted`), `--curriculum lessons_fine`, and `normalised_entropy` in
+  the policy-gradient record. Tests in `tests/test_fine_lessons.py`.
+- Topology charts: `plots.topology_over_training` (NEAT nodes and connections
+  per generation, or a grown MLP's layer widths) and `plots.draw_genome` (a
+  NEAT champion as a layered graph), written by `save_run`. Tests in
+  `tests/test_topology_plots.py`.
+- The behaviour vector gains time of first attack (`BehaviorTelemetry.first_attack`,
+  `first_attack_decisions`, `attacked_share`), `mean_placement`,
+  `mean_thirst_at_drink` and `need_death_share`.
+- `experiments/run_growth.sh`, the experiment 4 launcher: growth against size
+  for the gradient methods (fixed against grown from 16 units, masks on for
+  PPO), the genetic algorithm cold and warm and NEAT plain, growing-interface
+  and cascade, the discount sweep 0.95, 0.9715, 0.98, 0.99, 0.995, 0.9975,
+  0.9979 and 0.999 over two seeds with PPO's lambda crossed at 0.995 and 0.999,
+  then the reward sweeps at the discount `experiments/pick_discount.py`
+  favoured. Tests in `tests/test_pick_discount.py`.
+
+### Changed
+- `Curriculum.observe` takes kills, hunts and loots; `_outcome_means` returns
+  six values; the promotion event names a forced promotion.
+- The genetic trainer records the hunt and loot flags of every game in its job
+  callback (it had no hunt count before).
+- `last_distances` in the episode player carries the danger-zone flag for the
+  contextual potentials.
+
+### Fixed
+- The combat lessons' bar of 0.5 kills per copy, unreachable by hunting one
+  opponent with six copies (0.17 at most) and met only by copies killing each
+  other, which held six of experiment 3's eight learners for their whole
+  extension: replaced by the hunt rate on the small arena.
+- The growth hook no longer assumes a curriculum's base config exists.
+- The genetic algorithm in its default `voting` mode never recorded kills,
+  hunts or loots (its results loop cleared the three lists and never filled
+  them), so a GA could pass a hunting or recover lesson only on patience; and
+  in `self` mode the first generation could fail with `AttributeError` because
+  nothing created those lists. Both modes now fill them every generation
+  (`tests/test_combat.py`).
+- `retention_panel` raised `KeyError` for a lesson judged on `hunt_rate` or
+  `loot_rate`; both rates are now computed from the replays, judged on, and
+  written into every row (`tests/test_retention.py`).
+- `tournament_from_champions.py` did not know the `lessons_full` and
+  `lessons_fine` curricula, so rebuilding such a run's tournament would have
+  judged the win criterion at the wrong final lesson; every lessons name the
+  comparison accepts is now listed (`tests/test_tournament_rebuild.py`).
 
 ## 0.8.0 - 2026-09-07 (lessons, masks, combat, and a second experiment completed)
 

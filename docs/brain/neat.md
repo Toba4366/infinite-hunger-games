@@ -61,6 +61,7 @@ class ConnectionGene:
 | `dst` | `int` | required | Destination node id |
 | `weight` | `float` | required | Weight |
 | `enabled` | `bool` | `True` | Disabled connections are kept in the genome (for crossover) but not evaluated |
+| `trainable` | `bool` | `True` | Frozen connections (Cascade-NEAT) are evaluated but never mutated: an earlier lesson's structure is kept as it is |
 
 ### `NeatConfig`
 
@@ -100,7 +101,15 @@ Hands out innovation numbers and node ids, remembering `(src, dst)` pairs within
 def __init__(self, next_innovation: int = 0, next_node: int = 0) -> None:
 ```
 
-Starts the two counters and an empty `seen` dictionary.
+Starts the two counters, an empty `seen` dictionary, and an empty `reserved` dictionary of interface connections whose numbers are fixed for good (see `reserve_interface`).
+
+#### `reserve_interface(inputs, outputs)`
+
+```python
+def reserve_interface(self, inputs: int, outputs: int) -> None:
+```
+
+Fixes the innovation number of every direct connection from an input (or the bias) to an output: source `src` to output `o` is number `src * outputs + o`, and fresh innovations start after that block. `minimal` calls it, so the interface's genes have the same numbers in every genome and every generation. That is what makes a growing interface work: when a lesson unlocks new inputs, `unlock` adds the same genes with the same numbers to every genome in the population, and crossover lines them up as if they had always been there.
 
 #### `innovation(src, dst)`
 
@@ -108,7 +117,7 @@ Starts the two counters and an empty `seen` dictionary.
 def innovation(self, src: int, dst: int) -> int:
 ```
 
-The innovation number for a connection. If `(src, dst)` was already handed out this generation, the same number is returned, so two genomes that invent the same connection in the same generation get matching genes. Otherwise the counter is used and advanced.
+The innovation number for a connection. A reserved interface connection returns its fixed number. Otherwise, if `(src, dst)` was already handed out this generation, the same number is returned, so two genomes that invent the same connection in the same generation get matching genes; and otherwise the counter is used and advanced.
 
 #### `node()`
 
@@ -139,21 +148,31 @@ class NeatGenome:
 | `connections` | `list[ConnectionGene]` | required | The connections |
 | `fitness` | `float` | `0.0` | Fitness after evaluation |
 | `species` | `int` | `-1` | Which species it belongs to |
+| `active_inputs` | `tuple[int, ...] | None` | `None` | Node ids of the inputs the curriculum has unlocked (`None`: all); connections are only ever made from these |
+| `active_outputs` | `tuple[int, ...] | None` | `None` | Node ids of the outputs unlocked (`None`: all); connections are only ever made into these |
 | `_depths` | `dict[int, int] | None` | `None` (`repr=False`, `compare=False`) | Cached node depths, computed on demand |
 | `_plan` | `tuple | None` | `None` (`repr=False`, `compare=False`) | Cached evaluation plan, computed on demand by `_compile` |
 
 Both caches are excluded from `repr` and from equality, so two genomes with the same genes compare equal whether or not one has been evaluated.
 
-#### `minimal(inputs, outputs, rng, config, tracker)` (class method)
+#### `minimal(inputs, outputs, rng, config, tracker, active_inputs=None, active_outputs=None)` (class method)
 
 ```python
 @classmethod
-def minimal(cls, inputs: int, outputs: int, rng: np.random.Generator, config: NeatConfig, tracker: InnovationTracker) -> "NeatGenome":
+def minimal(cls, inputs, outputs, rng, config, tracker, active_inputs=None, active_outputs=None) -> "NeatGenome":
 ```
 
-The starting genome: inputs and a bias fully connected to the outputs. Node ids are `0 .. inputs-1` for the inputs, `inputs` for the bias, and `inputs + 1 + o` for output `o`. The tracker's `next_node` is raised to `inputs + 1 + outputs` so new hidden nodes come after. Every `(input or bias, output)` pair gets a connection with weight `uniform(-0.5, 0.5)` and an innovation number from the tracker.
+The starting genome: inputs and a bias connected to the outputs. Every input and output node is declared whatever the active sets are, so node ids never change; with `active_inputs` and `active_outputs` (node ids) only those are wired, plus the bias. That is how a growing interface starts small: the hydration lesson's 9 inputs and 10 actions give `(9 + 1) * 10 = 100` connections instead of 816, and `unlock` adds the rest as the curriculum unmasks more. The tracker's interface numbers are reserved here (`reserve_interface`). Node ids are `0 .. inputs-1` for the inputs, `inputs` for the bias, and `inputs + 1 + o` for output `o`. The tracker's `next_node` is raised to `inputs + 1 + outputs` so new hidden nodes come after. Every `(input or bias, output)` pair gets a connection with weight `uniform(-0.5, 0.5)` and an innovation number from the tracker.
 
 With `VECTOR_SIZE = 50` and `MENU_SIZE = 16`: inputs are nodes 0 to 49, the bias is 50, outputs are 51 to 66, and there are `51 * 16 = 816` connections. The first population shares one tracker, so every minimal genome gets the same innovation numbers 0 to 815 for the same pairs.
+
+#### `unlock(active_inputs, active_outputs, tracker)`
+
+```python
+def unlock(self, active_inputs, active_outputs, tracker: InnovationTracker) -> int:
+```
+
+Widens the active interface: every newly active input (and the bias) is wired to every active output, and every active input to every newly active output, with weight 0, so the genome behaves exactly as before until mutation finds a use for the new genes. The new active sets are remembered so mutation stays inside them, the caches are invalidated, and the number of connections added is returned. The NEAT trainer calls this on every genome of the population when a lesson unmasks more of the interface, which is the deterministic population-wide unlock the neuroevolution brief asks for: the same genes, with the same reserved numbers, for everyone.
 
 #### `copy()`
 
@@ -267,9 +286,23 @@ Connects two unconnected nodes from lower depth to higher, so the network stays 
 
 - `b` is an input or the bias (nothing may feed into them), or `a` is an output (nothing may leave them), or `a` and `b` are the same node;
 - `depth[a] >= depth[b]`, unless `a` is an input or the bias and `b` is a hidden node at depth 0 (a hidden node with no enabled incoming connection, which may be wired up again);
-- the pair `(a.id, b.id)` already has a connection gene, enabled or not.
+- the pair `(a.id, b.id)` already has a connection gene, enabled or not;
+- with a growing interface, `a` is an input outside `active_inputs` or `b` an output outside `active_outputs` (locked parts of the interface take no part);
+- in cascade mode (anything frozen), `b` is neither an output nor a node that still has trainable incoming connections (the newest cascade node), so the frozen structure is left alone.
 
 The first pair that passes gets a connection with weight `uniform(-weight_range, weight_range)` and an innovation number from the tracker, and the caches are invalidated.
+
+#### `add_cascade_node(rng, config, tracker)`
+
+```python
+def add_cascade_node(self, rng: np.random.Generator, config: NeatConfig, tracker: InnovationTracker) -> int:
+```
+
+Cascade-NEAT's growth step (Kohl and Miikkulainen 2009, after Fahlman and Lebiere's cascade correlation of 1990). Every existing connection is frozen (`trainable = False`), then one hidden node is added, fed by every active input, the bias and every hidden node with random weights, and wired to every active output with weight 0, so the genome behaves exactly as before until the new node's connections mutate. Returns the new node's id. Mutation afterwards only moves trainable genes (`mutate` skips frozen ones), and `_add_connection` only ends at the frontier. The NEAT trainer does this at a promotion when `cascade` is on: the next lesson's population starts from the champion plus one fresh node, so what the earlier lessons built is kept as it is.
+
+#### `trainable_count` (property)
+
+How many enabled connections are still trainable: all of them outside cascade mode, only the newest node's incident connections inside it. The trainer records it in every generation's extras as `trainable`.
 
 #### `crossover(other, rng)`
 
@@ -329,7 +362,7 @@ The same computation through `_values`, mapped back to node ids: `{node.id: valu
 def to_dict(self) -> dict:
 ```
 
-JSON-friendly form: `{"nodes": [[id, kind, activation], ...], "connections": [[innovation, src, dst, weight, enabled], ...], "fitness": fitness}`. The species id and the caches are not saved.
+JSON-friendly form: `{"nodes": [[id, kind, activation], ...], "connections": [[innovation, src, dst, weight, enabled, trainable], ...], "fitness": fitness, "active_inputs": [...] or None, "active_outputs": [...] or None}`. The species id and the caches are not saved.
 
 #### `from_dict(data)` (class method)
 
@@ -338,7 +371,7 @@ JSON-friendly form: `{"nodes": [[id, kind, activation], ...], "connections": [[i
 def from_dict(cls, data: dict) -> "NeatGenome":
 ```
 
-Rebuilds from `to_dict`, casting ids to `int`, weights to `float` and the enabled flag to `bool`. `fitness` defaults to `0.0` when missing. The champion files the NEAT trainer writes, the `LearnerSpec` sent to workers, and the roster entries the dashboard makes all carry this dictionary. A rebuilt genome compiles its plan on its first forward pass.
+Rebuilds from `to_dict`, casting ids to `int`, weights to `float` and the flags to `bool`. Files written before Cascade-NEAT have five entries per connection; the `trainable` flag then defaults to `True`, and a missing `active_inputs` or `active_outputs` means everything, so every champion saved by an earlier release still loads. `fitness` defaults to `0.0` when missing. The champion files the NEAT trainer writes, the `LearnerSpec` sent to workers, and the roster entries the dashboard makes all carry this dictionary. A rebuilt genome compiles its plan on its first forward pass.
 
 ### `NeatBrain`
 
@@ -357,9 +390,9 @@ def __init__(self, genome: NeatGenome, chaos: float = 0.0) -> None:
 
 Stores the genome as `genome_data` and starts `last_probabilities = None` and `last_index = 0`. The RL episode player reads `last_index` after every decision.
 
-#### `set_masks(input_keep, action_allowed)`
+#### `set_masks(input_keep, action_allowed, legal=False)`
 
-The same masks as `NeuralBrain`: hidden inputs take their `MASK_NEUTRAL` value before the genome's forward pass and forbidden menu items get a logit of `-1e9`.
+The same masks as `NeuralBrain`: hidden inputs take their `MASK_NEUTRAL` value before the genome's forward pass and forbidden menu items get a logit of `-1e9`. With `legal` on, the legality mask from [neural.md](neural.md) (`legal_mask` on the raw perception vector) is combined with the lesson's mask by logical AND, so the genome never chooses an action the world cannot carry out this tick.
 
 #### `decide_index(perception, rng)`
 
@@ -367,7 +400,7 @@ The same masks as `NeuralBrain`: hidden inputs take their `MASK_NEUTRAL` value b
 def decide_index(self, perception: Perception, rng: np.random.Generator) -> int:
 ```
 
-Scores the menu with `genome_data.forward(perception.to_vector())`, resizes the result to `MENU_SIZE` with `np.resize` (a genome always has 16 outputs, but be safe), then picks. With `chaos > 0` the probabilities are `softmax(logits, chaos)` and the index is sampled; otherwise the probabilities are a one-hot on the argmax and the index is the argmax. Both are remembered in `last_probabilities` and `last_index`.
+Scores the menu with `genome_data.forward(vector)`, where `vector` is the perception vector with the lesson's hidden inputs replaced by `MASK_NEUTRAL`, resizes the result to `MENU_SIZE` with `np.resize` (a genome always has 16 outputs, but be safe), works out what may be chosen (the lesson's mask, ANDed with the legality mask when `legal` is on; the result is kept in `last_allowed` for the trainers), gives the forbidden items a logit of `-1e9`, then picks. With `chaos > 0` the probabilities are `softmax(logits, chaos)` and the index is sampled; otherwise the probabilities are a one-hot on the argmax and the index is the argmax. Both are remembered in `last_probabilities` and `last_index`.
 
 #### `decide(perception, rng)`
 

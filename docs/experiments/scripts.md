@@ -76,8 +76,101 @@ The interface ablation: the same variants twice, once on the plain lessons and o
 nohup bash experiments/run_interface.sh > results/interface_log.txt 2>&1 &
 ```
 
+## `run_growth.sh`
+
+Experiment 4, with the reward sweeps it feeds chained on afterward, so the whole sequence can run unattended for many hours. Blocks 4a and 4b ask the growth question the lesson and reward runs raised: does a network that starts small and grows during training reach the same skill as one built at full size from the first iteration, for the same budget? Block 5 sweeps the discount factor; blocks 6 onward run the reward experiments at whichever discount block 5 favoured, so the whole chain needs no one watching it partway through to type in a number.
+
+**4a, growth against size, the gradient methods**, all on the combat lessons: `growth_fixed` (imitation with cold and warm REINFORCE and PPO at the fixed hidden shape `(64, 32)`, to the full `CAP`); `growth_grow` (REINFORCE and PPO starting at `(16,)`, growing by 8 units per hidden layer at every promotion and again after 300 iterations without improvement, via `grow_on_promotion` and `grow_patience`); `growth_masked` (cold PPO on the interface curriculum `lessons_full`, masks on).
+
+**4b, growth against size, evolution**: `growth_evolution_plain` (imitation supplying the warm start for the genetic algorithm, cold and warm, plus plain NEAT, on the combat lessons); `growth_neat_interface` (NEAT on the masked lessons with `growing_interface=True`, starting from 100 connections instead of the full 816); `growth_neat_cascade` (the same, plus `cascade=True`, adding one cascade node with the older structure frozen at every promotion).
+
+**5, the discount sweep**, over `SEEDS_HORIZON` seeds: the same eight discounts as `run_horizon.sh`, 0.95, 0.9715, 0.98, 0.99, 0.995, 0.9975, 0.9979 and 0.999, on REINFORCE and PPO, the default 0.98 included (its `growth_fixed` cold pair trains to `CAP`, not `SCREEN`, and `pick_discount.py` reads only `horizon_*` folders, so every discount gets the same seeds at the same budget); then PPO's GAE lambda crossed at 0.98 and 0.99 against the two long horizons, 0.995 and 0.999. Afterward, `GAMMA=$(python3 experiments/pick_discount.py results --fallback 0.995)` (see [pick_discount.md](pick_discount.md)) reads back whichever discount won, and blocks 6 through 11 run at that value: `run_ablations.sh`, `run_pareto.sh`, `run_schedules.sh`, `run_kill_sweep.sh`, `run_damage_sweep.sh`, `run_placement_sweep.sh`, each handed `GAMMA`, `WORKERS`, `PATIENCE` and a `BUDGET` set from `SWEEP_BUDGET`.
+
+Variables, all overridable from the environment: `SEED` (`0`), the growth blocks' training seed; `SEEDS_HORIZON` (`"0 1"`), the seeds the discount sweep repeats over; `WORKERS` (`6`); `CAP` (`8000`), the extension-iteration cap for blocks 4a and 4b; `SCREEN` (`4000`), the cap for the discount sweep; `SWEEP_BUDGET` (`1000`), passed on to every reward sweep as its `BUDGET`; `PATIENCE` (`1000`), the lesson patience shared by every block.
+
+```bash
+nohup bash experiments/run_growth.sh > results/growth_log.txt 2>&1 &  caffeinate -s -i -w $! &
+```
+
+The sleep guard (`caffeinate -w $!`) is bound to the job just backgrounded, not found afterward by matching a process name, so it cannot attach itself to some other, unrelated process that happens to share a name. The log ends with `GROWTH DONE`.
+
+## `run_horizon.sh`
+
+The reward brief's G1: does a longer credit horizon alone, with no change to the reward weights, turn a hider into a strategic survivor? The same eight discounts as `run_growth.sh` block 5 (half-lives from 13 ticks at 0.95 to 693 ticks at 0.999), each on imitation with cold and warm REINFORCE and PPO on the combat lessons, over every seed in `SEEDS`; then PPO's GAE lambda crossed at 0.98 and 0.99 against the two long horizons, 0.995 and 0.999, set on both the cold and warm variant here (`run_growth.sh` sets it only on the cold one, because there it already has a trained 0.98 warm pair to reuse from `growth_fixed`; standalone, this script has no such pair to reuse).
+
+Variables: `SEEDS` (`"0"`); `WORKERS` (`6`); `PATIENCE` (`1000`); `BUDGET` (`1000`), the extension-iteration cap (a screening budget; the brief says to rerun the frontier this sweep points to at 3000).
+
+```bash
+nohup bash experiments/run_horizon.sh > results/horizon_log.txt 2>&1 &
+```
+
+The log ends with `HORIZON DONE`.
+
+## `run_ablations.sh`
+
+G2: with the discount `GAMMA` fixed at whatever G1 favoured, remove one reward term at a time (`survive_tick`, `kill`, `placement`, `damage_taken`, `death`, `need_gain`, each set to 0 against a `baseline` variant that changes nothing) to ask whether the learner still learns the skill that term was meant to teach without it. A seventh variant, `ablation_potential`, replaces the `need_gain` heuristic with potential-based shaping applied straight to the thirst, hunger and health bars (`potential_thirst=0.5`, `potential_hunger=0.5`, `potential_health=1.0`): dense feedback that, unlike a hand-tuned heuristic term, cannot change which policy is optimal.
+
+Variables: `GAMMA` (`0.995`, the fallback `pick_discount.py` prints when nothing has run, overridden by `run_growth.sh` with whatever G1 actually chose); `SEEDS`, `WORKERS`, `PATIENCE`, `BUDGET`, the same defaults as `run_horizon.sh`.
+
+```bash
+nohup bash experiments/run_ablations.sh > results/ablations_log.txt 2>&1 &
+```
+
+The log ends with `ABLATIONS DONE`.
+
+## `run_pareto.sh`
+
+G3: the survival-against-victory frontier, at `GAMMA`. The survival-tick reward (0, 0.001, 0.003, 0.01) crossed with the win bonus (5, 10, 20), twelve variants named `pareto_s<survive_tick>_w<win>`. Every resulting policy is meant to be plotted by tournament win rate, survival and kills, to find where evasion turns into selective aggression and where selective aggression turns reckless.
+
+```bash
+nohup bash experiments/run_pareto.sh > results/pareto_log.txt 2>&1 &
+```
+
+The log ends with `PARETO DONE`.
+
+## `run_schedules.sh`
+
+G4: game-phase schedules against arena pressure, at `GAMMA`, in two blocks. Block 1 crosses a survival reward that decays with the alive fraction (`survive_decay` 0, 1, 2) against an endgame kill bonus (`kill_endgame` 0, 2), six variants named `schedule_decay<d>_kill<k>`. Block 2 leaves the tribute's reward alone and instead makes the gamemaker more impatient (`quiet_days_before_intervention` 1.0 or 0.5, `intervention_days` 6.0 or 3.0: a shorter quiet period and a faster-closing circle), four variants named `gamemaker_q<q>_d<days>`, asking whether boring play is better cured by changing what the tribute wants or by changing the world it wants it in.
+
+```bash
+nohup bash experiments/run_schedules.sh > results/schedules_log.txt 2>&1 &
+```
+
+The log ends with `SCHEDULES DONE`.
+
+## `run_kill_sweep.sh`
+
+The kill reward from 0 to 3 at `GAMMA` (`kill_k<k>` for k in 0, 0.25, 0.5, 1, 2, 3). `k=0` asks whether violence emerges instrumentally from the win objective alone, with nothing rewarding a kill directly; `k=3` approximates a Career-tribute phenotype from the source material, which the brief says to label as such and not as some corrected objective. Judged by held-out tournament win rate and the behaviour vector from [analyze_behaviour.md](analyze_behaviour.md), never by training return.
+
+```bash
+nohup bash experiments/run_kill_sweep.sh > results/kill_sweep_log.txt 2>&1 &
+```
+
+The log ends with `KILL SWEEP DONE`.
+
+## `run_damage_sweep.sh`
+
+The injury penalty from -0.5 to -3 at `GAMMA` (`damage_d<d>`). Near 0, taking damage costs almost nothing, so a champion can trade health for kills; toward -3 it should hide instead. The brief's measure is the interaction `P(attack | health, weapon advantage, field size)` from the behaviour report, not a raw count of attacks.
+
+```bash
+nohup bash experiments/run_damage_sweep.sh > results/damage_sweep_log.txt 2>&1 &
+```
+
+The log ends with `DAMAGE SWEEP DONE`.
+
+## `run_placement_sweep.sh`
+
+The placement bonus at 0.5, 1 and 2, at `GAMMA` (`placement_p<p>`). Second place should score better than twentieth, without making a two-person standoff that never resolves look like a win to either side; the brief says to watch the draw rate in the behaviour report alongside the bonus itself.
+
+```bash
+nohup bash experiments/run_placement_sweep.sh > results/placement_sweep_log.txt 2>&1 &
+```
+
+The log ends with `PLACEMENT SWEEP DONE`.
+
 ## Gotchas
 
 - **Every script `cd`s to the repository root** (`"$(dirname "$0")/.."`), so they can be started from anywhere, and they use `python3 -u` so the log is unbuffered.
 - **The `results/` folder is ignored by git.** Copy the report, `results.csv`, `summary.json`, `config.json` and the charts you cite into `docs/results/<name>/` and write the page, as the existing pages do.
 - **The machine matters.** The timings above were measured with the machine otherwise idle; swapping or a busy browser stretched single iterations from seconds to minutes during the recorded runs.
+- **`run_horizon.sh` and the five reward sweeps after it all read `SEEDS`, `WORKERS`, `PATIENCE` and `BUDGET` from the environment, each with its own fallback; `run_ablations.sh` through `run_placement_sweep.sh` also read `GAMMA` the same way** (`run_horizon.sh` does not, since it is the one that sweeps the discount, not one that consumes a chosen value). Run one of the five on its own without exporting `GAMMA` first and it trains at the fallback discount (`0.995`), not whatever the horizon sweep actually favoured; `run_growth.sh` exports `GAMMA` alongside the rest before calling them, which is why running it as a whole gives a different discount than running, say, `run_kill_sweep.sh` by itself right after.

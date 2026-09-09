@@ -86,3 +86,26 @@ def test_a_folder_without_champions_fails_loudly(tmp_path: Path):
         assert "champion.json" in str(error)
     else:
         raise AssertionError("analyze should refuse a folder with no champions")
+
+
+def test_first_attack_and_resource_numbers_are_in_range(tmp_path):
+    """The new entries of the vector: first attack as decisions, placement, thirst at drink and need deaths."""
+    import numpy as np
+
+    from hunger_games.brain.neural import NeuralBrain
+    from hunger_games.config import NeuralConfig, SimulationConfig
+    from hunger_games.training.common import LearnerSpec
+
+    config = SimulationConfig(seed=5, width=40, height=40, num_players=8, max_days=2, neural=NeuralConfig((8,)))
+    genome = NeuralBrain(config=config.neural, rng=np.random.default_rng(0)).genome()
+    spec = LearnerSpec("neural", genome, config.neural)
+    results = behaviour.play(spec, config, games=2, seed=7, workers=1)
+    vector = behaviour.evaluation_vector(results, config.ticks_per_game)
+    assert np.isnan(vector["attacked_share"]) or 0.0 <= vector["attacked_share"] <= 1.0
+    assert np.isnan(vector["first_attack_decisions"]) or vector["first_attack_decisions"] >= 0
+    assert 1.0 <= vector["mean_placement"] <= config.num_players
+    assert np.isnan(vector["mean_thirst_at_drink"]) or 0.0 <= vector["mean_thirst_at_drink"] <= 1.0
+    assert np.isnan(vector["need_death_share"]) or 0.0 <= vector["need_death_share"] <= 1.0
+    # The telemetry's own list has one entry per tracked copy per game (the tournament's six copies, two games).
+    merged = behaviour.BehaviorTelemetry.merge([r["telemetry"] for r in results])
+    assert len(merged["first_attack"]) == 6 * 2

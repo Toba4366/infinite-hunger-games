@@ -1,8 +1,8 @@
 # `reinforce.py`
 
 **Source:** [hunger_games/training/reinforce.py](../../hunger_games/training/reinforce.py)
-**Depends on:** `json`, `time`, `collections.abc.Callable`, `concurrent.futures.ProcessPoolExecutor`, `dataclasses`, `pathlib` (standard library); `numpy`; [brain/__init__.py](../brain/init.md) (`Brain`, `create_brain`); [brain/mlp.py](../brain/mlp.md) (`MLP`, `Adam`); [brain/neural.py](../brain/neural.md) (`NeuralBrain`, `softmax`); [hunger_games/config.py](../config.md) (`SimulationConfig`, and through it `RewardConfig`); [hunger_games/game.py](../game.md) (`Game`); [hunger_games/perception.py](../perception.md) (`VECTOR_SIZE`); [hunger_games/player.py](../player.md) (`Player`); [hunger_games/recorder.py](../recorder.md) (`Recorder`, `Recording`); [hunger_games/research/telemetry.py](../research/telemetry.md) (`BehaviorTelemetry`); [hunger_games/scenario.py](../scenario.md) (`Scenario`); [training/common.py](common.md) (`Curriculum`, `EventLog`, `IterationStats`, `LearnerSpec`, `build_learner`, `learner_ids`)
-**Used by:** [training/__init__.py](init.md) (re-exports `EpochStats`, `ReinforceTrainer`, `RLConfig`); [training/ppo.py](ppo.md) (`PPOTrainer` subclasses `ReinforceTrainer`, `PPOConfig` subclasses `RLConfig`); [training/imitation.py](imitation.md) (`play_rl_episode` plays the student's greedy validation games); [training/neat.py](neat.md) (`play_rl_episode` scores every genome); [training/genetic.py](genetic.md) (`_run_episode_job` in `"voting"` mode); [research/comparison.py](../research/comparison.md) (`_run_episode_job` for the tournament, and the `"reinforce"` method); [training/runs.py](runs.md) (`save_run`); [hunger_games/ui/session.py](../ui/session.md) (`ReinforceTrainer` with `initial_genome` and `curriculum`); [hunger_games/ui/app.py](../ui/app.md) (`RLConfig`); [experiments/run_rl.py](../experiments/run_rl.md); `tests/test_methods.py`; `tests/test_research.py`; `tests/test_feed.py`; `tests/test_imitation.py`
+**Depends on:** `json`, `time`, `collections.abc.Callable`, `concurrent.futures.ProcessPoolExecutor`, `dataclasses`, `pathlib` (standard library); `numpy`; [brain/__init__.py](../brain/init.md) (`Brain`, `create_brain`); [brain/grow.py](../brain/grow.md) (`widen`, `widen_adam`); [brain/mlp.py](../brain/mlp.md) (`MLP`, `Adam`); [brain/neural.py](../brain/neural.md) (`MASK_NEUTRAL`, `MENU_SIZE`, `NeuralBrain`, `softmax`); [hunger_games/config.py](../config.md) (`NeuralConfig`, `SimulationConfig`, and through it `RewardConfig`); [hunger_games/game.py](../game.md) (`Game`); [hunger_games/perception.py](../perception.md) (`VECTOR_SIZE`); [hunger_games/player.py](../player.md) (`Player`); [hunger_games/recorder.py](../recorder.md) (`Recorder`, `Recording`); [hunger_games/research/telemetry.py](../research/telemetry.md) (`ACTION_NAMES`, `BehaviorTelemetry`); [hunger_games/scenario.py](../scenario.md) (`Scenario`); [training/common.py](common.md) (`Curriculum`, `EventLog`, `IterationStats`, `LearnerSpec`, `build_learner`, `champion_key`, `episode_config`, `learner_ids`, `stage_config`, `stage_learners`); [training/retention.py](retention.md) (`retention_panel`, imported inside `_measure_retention` so this module does not import the module that in turn imports it)
+**Used by:** [training/__init__.py](init.md) (re-exports `EpochStats`, `ReinforceTrainer`, `RLConfig`); [training/ppo.py](ppo.md) (`PPOTrainer` subclasses `ReinforceTrainer`, `PPOConfig` subclasses `RLConfig`); [training/imitation.py](imitation.md) (`play_rl_episode` plays the student's greedy validation games); [training/neat.py](neat.md) (`play_rl_episode` scores every genome); [training/genetic.py](genetic.md) (`_run_episode_job` in `"voting"` mode); [training/retention.py](retention.md) (`_run_episode_job`, imported inside `retention_panel`); [research/comparison.py](../research/comparison.md) (`_run_episode_job` for the tournament, and the `"reinforce"` method); [training/runs.py](runs.md) (`save_run`); [hunger_games/ui/session.py](../ui/session.md) (`ReinforceTrainer` with `initial_genome` and `curriculum`); [hunger_games/ui/app.py](../ui/app.md) (`RLConfig`); [experiments/run_rl.py](../experiments/run_rl.md); `tests/test_methods.py`; `tests/test_research.py`; `tests/test_feed.py`; `tests/test_imitation.py`
 
 ## Purpose
 
@@ -25,6 +25,10 @@ Everything a researcher asks for is logged per epoch in `EpochStats`, and the sh
 **Entropy.** `H = -sum_a p(a) log p(a)`, in nats. A uniform policy over 16 actions has `H = ln 16 = 2.77`; a certain policy has `H = 0`. An entropy bonus keeps the policy exploring.
 
 **Shaping.** A dense reward that pays out for progress toward a goal. `RewardConfig.approach` is one: a bonus per cell moved closer to water while thirsty. It is off by default (`0.0`).
+
+**Potential-based shaping.** A way to add dense reward without changing which policy is optimal (Ng, Harada and Russell 1999). Pick a potential function `phi(state)`, a single number that stands for "how good is this state," and add `gamma * phi(next_state) - phi(state)` to every step's reward. Because this term telescopes and cancels out over a full episode (its sum along any path between two fixed states is always the same), it cannot change the ranking of policies, only how quickly they are found. `potential()` builds `phi` from the survival bars (thirst, hunger, health, weapon quality); `context_potential()` builds a second potential from the tactical context (nearing water while thirsty, nearing food while hungry, standing in the closing circle). Both are off by default, since every weight in `RewardConfig` that feeds them is `0.0`.
+
+**Growing a network mid-training.** `grow_on_promotion` widens the policy's hidden layers with Net2WiderNet (see [../brain/grow.md](../brain/grow.md)) so a network with more capacity meets a harder lesson, without losing what it already learned: the widened network computes exactly the same function as before the morph, just with room to grow. `_grow_for_next_lesson` measures how much a morph actually changed the policy's behaviour with `KL(before || after)`, the Kullback-Leibler divergence between the action probabilities just before and just after widening, averaged over a panel of recent states; it should be near zero, since a correct Net2WiderNet morph is function-preserving.
 
 **Greedy versus sampling.** During training the learner samples from the softmax at temperature 1 (`chaos=1.0`). During validation it takes the argmax (`chaos=0.0`).
 
@@ -58,6 +62,9 @@ class RLConfig:
 | `workers` | `1` | CPU cores for collecting episodes |
 | `seed` | `None` | The trainer's own seed |
 | `record_showcase` | `True` | Whether to record the first training game of every epoch for the dashboard's training feed |
+| `grow_on_promotion` | `0` | Units added to every hidden layer of the policy each time the curriculum promotes it (Net2WiderNet, see [../brain/grow.md](../brain/grow.md)): the network keeps computing the same function and gains capacity for the harder lesson. `0` means never |
+| `grow_patience` | `0` | Widen by `grow_on_promotion` units when validation has not improved for this many iterations. `0` means never. This is the growing-network brief's other trigger: capacity is added when learning has stalled, not only when the lesson changes |
+| `retention_games` | `0` | After every promotion, replay this many greedy games on each lesson already passed and keep the win rate, survival share and kills per copy in the record's extras (see [retention.md](retention.md)). `0` means never |
 
 The reward weights and the discount live in `SimulationConfig.reward` (a `RewardConfig`, see [../config.md](../config.md)) because the reward is a property of the game, not of the learner. `PPOConfig` in [ppo.md](ppo.md) extends this dataclass.
 
@@ -97,6 +104,30 @@ def to_row(self) -> dict:
 
 Every field except `genome`, `telemetry` and `showcase`, for `history.json` and the method's own plots.
 
+### `opponent_kills(eliminations, learner_ids)`
+
+```python
+def opponent_kills(eliminations, learner_ids: list[int]) -> dict[int, int]:
+```
+
+How many voting opponents each learner copy killed, read from the game's elimination records. `Player.kills` (what `outcomes["kills"]` reports) counts every tribute a copy killed, other learner copies included, so a lesson judged on kills can be passed by copies fighting each other rather than hunting opponents. This function counts only the eliminations whose killer is a learner and whose victim is not, giving one count per learner id, so a caller who wants the narrower "opponents actually hunted" number can have it. `play_rl_episode` calls this once per game and reports the result as each learner's `opponent_kills`.
+
+### `context_potential(reward, context)`
+
+```python
+def context_potential(reward: RewardConfig, context: tuple | None) -> float:
+```
+
+The potential of a decision's tactical context: `-potential_hazard` while standing in the closing circle, plus `potential_water_when_thirsty * (1 - water_distance)` while thirsty, plus `potential_grass_when_hungry * (1 - grass_distance)` while hungry. `context` is the five-tuple `(water_distance, grass_distance, thirsty, hungry, in_danger_zone)` that `last_distances` in `play_rl_episode` builds each tick, with distances already scaled to 1.0 when the thing is out of sight; `None` (no decision has happened yet) gives `0.0`. Every weight defaults to `0.0`, so this is `0.0` unless a run deliberately turns contextual shaping on.
+
+### `potential(reward, thirst, hunger, health, weapon)`
+
+```python
+def potential(reward: RewardConfig, thirst: float, hunger: float, health: float, weapon: float) -> float:
+```
+
+The shaping potential `phi(s)`: `potential_thirst * thirst + potential_hunger * hunger + potential_health * health + potential_weapon * weapon`. Every weight is `0.0` by default, so `potential` is `0.0` unless a run asks for this kind of shaping. `on_tick` calls it on the bars before and after a tick to add `discount * phi(now) - phi(before)` to the reward (see below); because that term telescopes across an episode, turning it on changes how fast a policy is found without changing which policy scores best.
+
 ### `play_rl_episode(...)`
 
 ```python
@@ -107,39 +138,49 @@ Plays one game with the learner driving `learner_ids` and returns their experien
 
 **The `genome` argument.** It may be a flat neural genome array (the common case) or a `LearnerSpec` of any kind. The function does `spec = genome if isinstance(genome, LearnerSpec) else LearnerSpec("neural", genome, game_config.neural)`. So the imitation trainer passes a plain array, while the REINFORCE, genetic and NEAT trainers and the tournament pass specs.
 
-**Setup.** Copies the config with the episode `seed`, and turns the config's `neural.input_mask` and `neural.action_mask` (set per lesson by the masked lesson curriculum, else `None`) into a 0/1 keep vector and a bool allowed vector; every learner brain gets them through `set_masks`. The brain factory gives each learner slot `build_learner(spec, 0.0 if greedy else 1.0, rng)` and keeps it in `learners` so its `last_index` can be read; every other slot gets `create_brain(config.brain_name, config.chaos, ...)`. A `BehaviorTelemetry` tracks only the learner ids. Three per-learner lists are made (`vectors`, `indices`, `rewards`), plus `previous` (bars and kills per learner), `dead_paid` and `last_distances`.
+**Setup.** Copies the config with the episode `seed`, and turns the config's `neural.input_mask` and `neural.action_mask` (set per lesson by the masked lesson curriculum, else `None`) into a 0/1 keep vector and a bool allowed vector; every learner brain gets them through `set_masks`. The brain factory gives each learner slot `build_learner(spec, 0.0 if greedy else 1.0, rng)` and keeps it in `learners` so its `last_index` can be read; every other slot gets `create_brain(config.brain_name, config.chaos, ...)`. A `BehaviorTelemetry` tracks only the learner ids. Three per-learner lists are made (`vectors`, `indices`, `rewards`), plus `previous` (bars, kills and weapon quality per learner), `dead_paid`, `last_distances` and `allowed_rows` (the mask each decision was made under, filled by the decision hook) and `previous_context` (the contextual-potential inputs of each learner's previous decision).
 
-**Decision hook `on_decision(player, perception, action)`.** Ignores non-learners. For a learner: first the approach shaping (if the learner was thirsty and water was visible before and after, add `reward.approach * (water_before - water_now)` to the *previous* decision's reward; likewise grass while hungry), then update `last_distances`, then append the perception vector as the learner saw it (hidden inputs at their neutral value), the brain's `last_index`, and a placeholder `0.0` reward. The result also carries `action_allowed` (the bool vector or `None`), so the update can mask the same logits.
+**Decision hook `on_decision(player, perception, action)`.** Ignores non-learners. For a learner:
 
-**Tick hook `on_tick(current)`.** For every learner, with `prev = (thirst, hunger, health, kills)` from the previous tick:
+1. **Approach shaping.** If the learner was thirsty and water was visible both before and after the move, add `reward.approach * (water_before - water_now)` to the *previous* decision's reward; likewise for grass while hungry. This reads `last_distances` from the previous tick, before it is overwritten in the next step.
+2. **Update `last_distances[pid]`** to a five-tuple for this tick: `(water_distance, grass_distance, thirsty, hungry, in_danger_zone)`, where `thirsty` is `thirst < 0.5 and not in_water` and `hungry` is `hunger < 0.5 and food_count == 0`, and `in_danger_zone` reads input 35 of the perception vector directly. The first four entries feed the approach term above; all five feed `context_potential` in the tick hook.
+3. **Append** the perception vector as the learner saw it (masked inputs replaced with `MASK_NEUTRAL`), the brain's `last_index`, the mask this decision was made under (`getattr(learner, "last_allowed", None)`, appended to `allowed_rows[pid]`; `None` when the legality mask left nothing narrowed this step), and a placeholder `0.0` reward.
+
+**Tick hook `on_tick(current)`.** For every learner, with `alive` the share of the field still alive this tick and `prev = (thirst, hunger, health, kills, weapon_quality)` from the previous tick:
 
 | Term | When | Amount |
 | --- | --- | --- |
-| `survive_tick` (`0.01`) | Alive | `+ survive_tick` |
+| `survive_tick` (`0.01`) times `alive ** survive_decay` (`survive_decay` `0.0`) | Alive | `+ survive_tick * alive ** survive_decay` (constant when `survive_decay` is 0, the default; decays as the field thins otherwise) |
 | `damage_taken` (`-2.0`) | Alive, health fell | `+ damage_taken * max(0, prev_health - health)` |
 | `need_gain` (`0.5`) | Alive, previous thirst below 0.5, thirst rose | `+ need_gain * max(0, thirst - prev_thirst)` |
 | `need_gain` (`0.5`) | Alive, previous hunger below 0.5, hunger rose | `+ need_gain * max(0, hunger - prev_hunger)` |
 | `death` (`-3.0`) | Not alive and not yet paid | `+ death`, once |
-| `kill` (`1.0`) | Any | `+ kill * (kills - prev_kills)` |
+| `kill` (`1.0`) plus `kill_endgame` (`0.0`) times `(1 - alive)` | Any, per kill this tick | `+ (kill + kill_endgame * (1 - alive)) * (kills - prev_kills)` |
+| Potential-based shaping | Was alive going into this tick | `+ discount * (potential(now) if alive else 0) - potential(before)`, with `potential()` built from thirst, hunger, health and weapon quality |
+| Contextual potential-based shaping | Was alive, and any of `potential_hazard`, `potential_water_when_thirsty`, `potential_grass_when_hungry` is non-zero | `+ discount * (context_potential(now) if alive else 0) - context_potential(before)` |
 | `approach` (`0.0`) | Computed in the decision hook | `+ approach * cells closer to water (thirsty) or grass (hungry)` |
 
-The reward is added to the latest decision, provided the learner has decided at least once.
+`kill_endgame` pays a growing bonus per kill as the field thins (worth its full weight only when one tribute is left), separately from the flat `kill` bonus that always applies. The two potential-based terms use `previous_context[pid]`, set at the end of each tick's processing to that tick's `last_distances[pid]`, as "before"; because the decision hook runs before the tick hook, `last_distances[pid]` already holds the current tick's context by the time `context_potential` is computed for "now". The reward is added to the latest decision, provided the learner has decided at least once.
 
-**Play.** `Recorder(game).record_all()` when `record` is on, then `game.run()` either way (a no-op if the recorder already finished the game).
+**Play.** `Recorder(game).record_all()` when `record` is on, then `game.run()` either way (a no-op if the recorder already finished the game). After the game, `opponent_kills(game.eliminations, learner_ids)` gives each learner's non-copy kill count as `hunted`.
 
-**End of game.** Each learner gets `reward.placement * (n - placement) / (n - 1)` (first place earns the full `2.0`), plus `reward.win` (`5.0`) if it is the sole survivor, added to its last decision. Its outcome records `won = 1` in that case.
+**End of game.** Each learner gets `reward.placement * (n - placement) / (n - 1)` (first place earns the full `2.0`), plus `reward.win` (`5.0`) if it is the sole survivor, added to its last decision. Its outcome records `won = 1` in that case, and `opponent_kills = hunted[pid]` (kills of voting opponents only, never of other learner copies).
 
 **Return value.** A dict with:
 
 | Key | Contents |
 | --- | --- |
 | `learner_won` | `True` when any learner copy's `won` is 1: the game-level win flag |
+| `learner_hunted` | `True` when any learner copy's `kills` (copies included) is above 0: the game-level flag the hunting lessons are judged on, so copies fighting each other still counts as learning to hunt |
+| `learner_looted` | `True` when the telemetry's `action_counts` shows any `pick_up` or `heal` this game: the flag the recover lesson is judged on |
 | `vectors`, `indices`, `rewards` | `{pid: np.ndarray}` per learner |
-| `outcomes` | `{pid: {"return", "survival", "won", "kills"}}` per learner copy |
+| `outcomes` | `{pid: {"return", "survival", "won", "kills", "opponent_kills"}}` per learner copy |
 | `telemetry` | The telemetry summary |
 | `recording` | The `Recording`, or `None` |
+| `action_allowed` | The lesson's fixed allowed-actions vector, or `None` |
+| `allowed` | `{pid: np.ndarray | None}`, the per-step mask when it varied within the game (the legality mask), else `None` for that learner |
 
-`learner_won` is what every trainer and the tournament use for win rates. The per-copy `won` flags stay in `outcomes` for anyone who wants the old per-copy count.
+`learner_won` is what every trainer and the tournament use for win rates; `learner_hunted` and `learner_looted` back the `hunt_rate` and `loot_rate` curriculum metrics (see [common.md](common.md)). The per-copy `won` and `kills` flags stay in `outcomes` for anyone who wants the old per-copy counts. `_update` reads `allowed` (falling back to `action_allowed`, tiled to every step, when a learner's per-step mask is absent) so the update masks exactly the logits the game did.
 
 ### `_run_episode_job(args)`
 
@@ -161,7 +202,7 @@ class ReinforceTrainer:
 def __init__(self, config: SimulationConfig, rl: RLConfig, scenario: Scenario | None = None, initial_genome: np.ndarray | None = None, curriculum: Curriculum | None = None) -> None:
 ```
 
-Stores `config`, `rl`, `scenario` and `curriculum`; makes `events = EventLog()`, an empty `learning_history` and `best_mean_score = -inf`. Seeds `self.rng` from `rl.seed`. The policy is `NeuralBrain(chaos=1.0, config=config.neural, rng=self.rng).network`, an `MLP` of shape `[50, *hidden_layers, 16]`. If `initial_genome` is given it is loaded with `set_genome`. The value network is `MLP([VECTOR_SIZE, *rl.value_hidden, 1], config.neural.activation, "xavier_uniform", rng=self.rng)` and always starts fresh. Each gets its own `Adam`. Also `history`, `epoch = 0`, `_stop`, `_started`, `best_genome = None`, `best_val_return = -inf` and `best_key = None` (the champion's `(stage, validation win rate, validation return)` key).
+Stores `config`, `rl`, `scenario` and `curriculum`; makes `events = EventLog()`, an empty `learning_history` and `best_mean_score = -inf`. Seeds `self.rng` from `rl.seed`. The policy is `NeuralBrain(chaos=1.0, config=config.neural, rng=self.rng).network`, an `MLP` of shape `[50, *hidden_layers, 16]`. If `initial_genome` is given it is loaded with `set_genome`. The value network is `MLP([VECTOR_SIZE, *rl.value_hidden, 1], config.neural.activation, "xavier_uniform", rng=self.rng)` and always starts fresh. Each gets its own `Adam`. Also `history`, `epoch = 0`, `_stop`, `_started`, `best_genome = None`, `best_val_return = -inf`, `best_key = None` (the champion's `(stage, validation win rate, validation return)` key), and `best_neural = config.neural`: the architecture the champion genome belongs to, which changes when `_grow_for_next_lesson` widens the policy after `best_genome` was already recorded at the old width.
 
 #### `settings` (property)
 
@@ -178,7 +219,7 @@ Returns `self.rl`.
 def _learner_ids(self) -> list[int]:
 ```
 
-`learner_ids(config.num_players, rl.learners_per_game)`; with 6 of 24 that is `[0, 4, 8, 12, 16, 20]`.
+`learner_ids(config.num_players, stage_learners(curriculum, rl.learners_per_game))`; with 6 of 24 and no stage override that is `[0, 4, 8, 12, 16, 20]`. A hunting lesson with `Stage.learners` set uses that count instead, through `stage_learners` (see [common.md](common.md)).
 
 #### `learner_spec()` and `champion_spec()`
 
@@ -187,7 +228,7 @@ def learner_spec(self) -> LearnerSpec:
 def champion_spec(self) -> LearnerSpec:
 ```
 
-`LearnerSpec("neural", genome, config.neural)` with a copy of the current policy genome, or the champion.
+`learner_spec` is `LearnerSpec("neural", policy.genome().copy(), config.neural)`, the current policy at its current architecture. `champion_spec` is `LearnerSpec("neural", champion, best_neural)`, the best genome at *its* architecture, which may be narrower than the current policy's if a promotion has widened the network since the champion was recorded.
 
 #### `_apply_curriculum()`
 
@@ -201,15 +242,56 @@ With a curriculum, sets `self.config = stage_config(base, curriculum.stage_spec,
 
 The config of one training episode: `episode_config(self.config, curriculum.stage_spec, seed)`, so a lesson with `variants` (the generalisation lesson) plays each episode under one randomly chosen rule set. `_collect` uses it for training episodes and keeps `self.config` for greedy validation games.
 
-#### `_record_iteration(scores, entropy, mean_length, win_rate, val_score, seconds, extra, telemetry, showcase, val_win_rate=0.0)`
+#### `_record_iteration(scores, entropy, mean_length, win_rate, val_score, seconds, extra, telemetry, showcase, val_win_rate=0.0, kills=0.0, hunts=0.0, loots=0.0)`
 
 ```python
-def _record_iteration(self, scores: list[float], entropy: float, mean_length: float, win_rate: float, val_score: float, seconds: float, extra: dict, telemetry: dict, showcase, val_win_rate: float = 0.0) -> IterationStats:
+def _record_iteration(
+    self,
+    scores: list[float],
+    entropy: float,
+    mean_length: float,
+    win_rate: float,
+    val_score: float,
+    seconds: float,
+    extra: dict,
+    telemetry: dict,
+    showcase,
+    val_win_rate: float = 0.0,
+    kills: float = 0.0,
+    hunts: float = 0.0,
+    loots: float = 0.0,
+) -> IterationStats:
 ```
 
 Appends a unified `IterationStats` with `iteration = len(learning_history)`, the scores and their mean and max, `win_rate` and `val_win_rate` as given, `cumulative_seconds` as the previous record's plus `seconds`, the curriculum's `stage` and `opponents` (or `num_players - 1`), `learner = learner_spec().genome`, and the rest as given. Logs a `"rollout"` event (`iteration I: mean score M, length L ticks, win rate W`) and a `"record"` event when the mean beats `best_mean_score`.
 
-Then the curriculum. `judged_win` is `val_win_rate` when `rl.validation_games > 0`, else the training `win_rate`. It calls `curriculum.observe(mean_score, judged_win, survival)`, where `survival` is the training games' mean ticks over `config.ticks_per_game` (the share of the game the copies stayed alive, which the survival lessons are judged on), and logs a `"curriculum"` event with the lesson's description on promotion. With the default `CurriculumConfig` that means the policy climbs a stage when it has won at least half of its greedy validation games over the last five epochs. Returns the stats. `PPOTrainer` inherits this method unchanged.
+Then the curriculum. `judged_win` is `val_win_rate` when `rl.validation_games > 0`, else the training `win_rate`. It calls `curriculum.observe(mean_score, judged_win, survival, kills, hunts, loots)`, where `survival` is the training games' mean ticks over `config.ticks_per_game` (the share of the game the copies stayed alive, which the survival lessons are judged on), and on promotion logs a `"curriculum"` event with the lesson's description, appending `" (patience ran out)"` when `curriculum.last_promotion_forced` is true (see [common.md](common.md)). A promotion also calls `self._measure_retention(stats)` and `self._grow_for_next_lesson()`. With the default `CurriculumConfig` that means the policy climbs a stage when it has won at least half of its greedy validation games over the last five epochs. Returns the stats. `PPOTrainer` inherits this method unchanged.
+
+#### `_measure_retention(stats)`
+
+```python
+def _measure_retention(self, stats: IterationStats) -> None:
+```
+
+Called right after a promotion. Does nothing when `rl.retention_games <= 0` or there is no curriculum (the default). Otherwise it imports `retention_panel` from [retention.md](retention.md) (inside the method, so this module does not import the trainer that in turn imports this module), replays `rl.retention_games` greedy games of the champion on every lesson before the one just entered (`curriculum.stages[:curriculum.stage]`), on the fixed seed `rl.validation_seed + 1000` (past the validation seeds, so rows are comparable across promotions), and keeps the resulting panel as `stats.extra["retention"]`. It then logs a `"retention"` event: `"forgotten: [...]"` naming any lesson whose judged value has fallen below its promotion threshold, or `"every passed lesson still passes"` when none has.
+
+#### `_take_morph_kl()`
+
+```python
+def _take_morph_kl(self) -> float:
+```
+
+The `KL(before || after)` of the most recent growth event, read once and then reset to `NaN`. `_grow_for_next_lesson` stashes the value in `self._last_morph_kl`; `step_epoch` reads it through this method into the `"morph_kl"` extra, so an epoch that did not just grow the network reports `NaN` there rather than repeating an old value.
+
+#### `_grow_for_next_lesson(reason="promotion")`
+
+```python
+def _grow_for_next_lesson(self, reason: str = "promotion") -> None:
+```
+
+Widens every hidden layer of the policy by `rl.grow_on_promotion` units, using Net2WiderNet (`widen` and `widen_adam`, see [../brain/grow.md](../brain/grow.md)); the output layer keeps its menu of 16. Does nothing when `grow_on_promotion <= 0` (the default). `reason` is `"promotion"` (called from `_record_iteration` after a curriculum promotion) or `"plateau"` (called from `step_epoch` when validation has stalled for `grow_patience` iterations).
+
+Before widening, it captures the policy's action probabilities on `self._last_states` (the panel of up to 512 recent states `_update` kept, or `None` before any update has run). After widening, `self.config` and, when it exists, `self._stage_base` are rebuilt with the new `hidden_layers` tuple, so workers rebuild the learner at the new width and the next lesson keeps it. Then, if there was a panel, it recomputes the probabilities on the same panel and measures `KL(before || after)`, averaged over the panel; for a correct Net2WiderNet morph this should be close to zero, since the widened network is supposed to compute the same function it did before. The result is kept in `self._last_morph_kl` for `_take_morph_kl` to read, and a `"growth"` event is logged: `"policy widened to {hidden} ({reason}); KL(before||after) on {n} states = {kl:.2e}"`.
 
 #### `step(on_progress=None)`
 
@@ -243,8 +325,8 @@ def _update(self, episodes: list[dict]) -> tuple[float, float, float]:
 
 One gradient step on both networks. Returns `(policy_loss, value_loss, entropy)`.
 
-1. Gather every learner trajectory: vectors, indices and `_returns(rewards)`. Return `(0.0, 0.0, 0.0)` if empty.
-2. `values, value_cache = self.value.forward_cached(states)`. The policy's logits are then masked with each episode's `action_allowed` (one row per state, all-true when the episode had no mask) before the softmax, so forbidden items stay at probability zero and get no gradient.
+1. Gather every learner trajectory: vectors, indices, `_returns(rewards)`, and one allowed-mask row per state — the episode's per-step `allowed[pid]` when the game recorded one (the legality mask can vary step by step), else `action_allowed` tiled to every step (all-true when the episode had no mask at all). Return `(0.0, 0.0, 0.0)` if empty.
+2. Stack into `states`, and keep the first 512 as `self._last_states`, the panel `_grow_for_next_lesson` measures a morph's KL divergence against. `values, value_cache = self.value.forward_cached(states)`. The policy's logits are then masked with the stacked allowed rows before the softmax, so forbidden items stay at probability zero and get no gradient — the same per-step masking the decision hook recorded during play.
 3. `advantages = returns - values`, normalised to mean 0 and standard deviation 1.
 4. `logits, policy_cache = self.policy.forward_cached(states)`; `probs`, `log_probs`, per-sample `entropy`.
 5. The gradient at the logits: `(probs - one_hot) * advantages[:, None] + entropy_bonus * probs * (log_probs + entropy[:, None])`, divided by N. This uses `d log p(a) / d z_j = 1[j = a] - p_j`.
@@ -266,10 +348,10 @@ Global-norm clipping: if the combined length of every layer's gradients exceeds 
 
 ```python
 @staticmethod
-def _outcome_means(episodes: list[dict]) -> tuple[float, float, float, float]:
+def _outcome_means(episodes: list[dict]) -> tuple[float, float, float, float, float, float]:
 ```
 
-Four means over the episodes, or zeros if there are no outcomes:
+Six means over the episodes, or zeros if there are no outcomes:
 
 | Position | Value | Averaged over |
 | --- | --- | --- |
@@ -277,8 +359,18 @@ Four means over the episodes, or zeros if there are no outcomes:
 | 1 | `survival` | Every learner outcome |
 | 2 | `learner_won` | Every episode: the game-level win rate |
 | 3 | `kills` | Every learner outcome |
+| 4 | `learner_hunted` | Every episode: the game-level hunt rate |
+| 5 | `learner_looted` | Every episode: the game-level loot rate |
 
-So with 4 episodes and 6 learners the return is a mean of 24 numbers and the win rate is a mean of 4.
+So with 4 episodes and 6 learners the return is a mean of 24 numbers and the win, hunt and loot rates are each a mean of 4.
+
+#### `_max_entropy()`
+
+```python
+def _max_entropy(self) -> float:
+```
+
+The entropy of a uniform choice over the menu items this lesson allows: `log(count)`, where `count` is `MENU_SIZE` (16) without an action mask, or the mask's length with one. Guarded at a small positive floor so a one-item menu does not divide by `log(1) = 0`. Dividing the measured entropy by this gives `normalised_entropy`, a number from 0 to 1 that means the same thing on a four-action lesson and a sixteen-action one; the raw nats value does not, since a masked lesson caps below `ln 16`.
 
 #### `step_epoch(on_progress=None)`
 
@@ -290,11 +382,12 @@ def step_epoch(self, on_progress: Callable[[int, int], None] | None = None) -> E
 2. `_apply_curriculum()`.
 3. Draw `episodes_per_epoch` seeds and `_collect` them with `greedy=False`, recording the first when `record_showcase` is on.
 4. `_update(episodes)`.
-5. Training means from `_outcome_means`: `train_return`, `train_survival`, `win_rate`, `kill_rate`.
-6. Validation on seeds `validation_seed + i` with `greedy=True` and the updated policy. Never recorded. `val_return`, `val_survival` and `val_win_rate` come from `_outcome_means` of those episodes, or zeros when `validation_games` is 0.
-7. `key = champion_key(stage, val_win_rate, val_return)` with the curriculum's current stage (0 without one). If there is no best yet or `key` beats `best_key`, store the key, `val_return` and a copy of the policy as `best_genome`. So the champion is the strongest policy at the hardest stage reached, not a high scorer from an easy rung.
-8. Merge the training telemetry, build `EpochStats` (with `showcase = episodes[0].get("recording")`), append, increment `epoch`.
-9. `_record_iteration(scores, entropy, train_survival, win_rate, val_return, seconds, {"policy_loss", "value_loss"}, telemetry, showcase, val_win_rate)` with `scores` = every learner's return in every training episode.
+5. Training means from `_outcome_means`: `train_return`, `train_survival`, `win_rate`, `kill_rate`, `hunt_rate`, `loot_rate`.
+6. Validation on seeds `validation_seed + i` with `greedy=True` and the updated policy. Never recorded. `val_return`, `val_survival` and `val_win_rate` come from the first three of `_outcome_means` of those episodes, or zeros when `validation_games` is 0.
+7. `key = champion_key(stage, val_win_rate, val_return)` with the curriculum's current stage (0 without one). If there is no best yet or `key` beats `best_key`, store the key, `val_return`, a copy of the policy as `best_genome`, and `self.config.neural` as `best_neural`. So the champion is the strongest policy at the hardest stage reached, not a high scorer from an easy rung, and it always carries the architecture it was actually recorded at.
+8. **Growth on plateau.** `_since_best` counts iterations since the last validation improvement (reset to 0 in step 7 whenever a new best is found). If `grow_patience` is set and `_since_best` has reached it, and `grow_on_promotion > 0`, call `_grow_for_next_lesson(reason="plateau")` and reset `_since_best`.
+9. Merge the training telemetry, build `EpochStats` (with `showcase = episodes[0].get("recording")`), append, increment `epoch`.
+10. `_record_iteration(scores, entropy, train_survival, win_rate, val_return, seconds, extra, telemetry, showcase, val_win_rate, kill_rate, hunt_rate, loot_rate)` with `scores` = every learner's return in every training episode, and `extra` holding `policy_loss`, `value_loss`, `hidden_layers` (the policy's current hidden widths, as a string, so a grown network shows its growth in `learning.json`), `morph_kl` (from `_take_morph_kl()`) and `normalised_entropy` (`entropy / _max_entropy()`).
 
 The showcase is the game played by the policy *before* this epoch's update; `genome` is the policy *after* it.
 
@@ -321,7 +414,7 @@ Sets `_stop`; `run()` returns after the current epoch.
 def champion(self) -> np.ndarray | None:
 ```
 
-`best_genome` if one has been stored, otherwise the current policy genome. `best_genome` is chosen by `champion_key` (stage first, then validation win rate, then validation return); see [common.md](common.md).
+`best_genome` if one has been stored, otherwise the current policy genome. `best_genome` is chosen by `champion_key` (stage first, then validation win rate, then validation return); see [common.md](common.md). `best_neural` (read by `champion_spec` and `champion_brain`) is the architecture that genome was recorded at, which may differ from the current policy's after a growth event.
 
 #### `champion_brain(chaos=0.0)`
 
@@ -400,6 +493,23 @@ A `LearnerSpec("neat", genome_dict)` or `LearnerSpec("voting", eight_genes)` wor
 | `train_return` | Mean total reward per learner episode, sampled policy | Up, but noisy |
 | `val_return` | Same on fixed seeds, greedy | Up. Picks the champion |
 | `win_rate`, `val_win_rate` | Fraction of games a learner copy won | Up. With 2 validation games the values are 0, 0.5 or 1 per epoch; the curriculum and the comparison average them over a window |
+| `extra_normalised_entropy` | `entropy / _max_entropy()`, comparable across lessons with different action masks | Slowly down, from near 1 |
+| `extra_hidden_layers` | The policy's current hidden layer widths, as a string | Steps up at each growth event, flat otherwise |
+| `extra_morph_kl` | `KL(before||after)` of the most recent growth event, `NaN` when there was none this epoch | Near zero right after a growth event (the morph should preserve behaviour) |
+
+**Grow the network as the curriculum climbs.**
+
+```python
+trainer = ReinforceTrainer(
+    config,
+    RLConfig(epochs=5000, seed=0, grow_on_promotion=8, grow_patience=200, retention_games=10),
+    curriculum=Curriculum(CurriculumConfig.lessons()),
+)
+trainer.run()
+print(trainer.events.tail(5))
+```
+
+Every promotion widens each hidden layer by 8 units (Net2WiderNet: the network keeps computing what it already learned, just with room to grow) and replays 10 greedy games on every lesson passed so far, logging what has slipped below its bar. `grow_patience=200` also widens the network if validation return has not improved for 200 epochs, even without a promotion, so a plateau on a hard lesson can be met with more capacity rather than more epochs alone.
 
 **Shape the reward.** `SimulationConfig(reward=RewardConfig(kill=3.0, death=-1.0))` breeds fighters; `RewardConfig(survive_tick=0.05, kill=0.0)` breeds hiders (see the zombie video's lesson in [ppo.md](ppo.md)).
 
@@ -420,3 +530,8 @@ A `LearnerSpec("neat", genome_dict)` or `LearnerSpec("voting", eight_genes)` wor
 - Learners always use `config.neural` for their architecture. An `initial_genome` of the wrong size raises `ValueError` from `set_genome`.
 - `IterationStats.iteration` is `len(learning_history)` at the time of the record, which equals `epoch - 1` after `step_epoch` increments the counter. They agree as long as every epoch records once.
 - Each epoch is one gradient step. Thirty epochs is a smoke test. Real runs need hundreds of epochs, or PPO's several passes per batch, and a warm start.
+- **`retention_games > 0` multiplies the cost of every promotion** by `retention_games * (number of lessons already passed)` extra greedy episodes, on top of validation. It is off by default (`0`) for exactly this reason.
+- **`grow_on_promotion` and `grow_patience` change `config.neural.hidden_layers` in place**, on `self.config` and `self._stage_base`. A worker process rebuilds the learner from whatever `LearnerSpec.neural` it was handed, so a growth event between collecting a batch and updating on it is not possible within one epoch, but a saved `champion.json` from before a growth event has a different `hidden_layers` than one saved after.
+- `_grow_for_next_lesson` widens **every** hidden layer by the same amount; there is no per-layer control.
+- `learner_hunted` counts a copy killing another copy, so a hunting lesson can in principle be passed by copies fighting each other rather than fighting a voting opponent; `opponent_kills` is the narrower count for anyone who wants to distinguish the two.
+- The contextual potentials (`potential_hazard`, `potential_water_when_thirsty`, `potential_grass_when_hungry`) are only computed in `on_tick` when at least one of the three weights is non-zero, so leaving all three at their `0.0` default skips that branch entirely rather than adding a term that happens to be zero.

@@ -26,7 +26,7 @@ from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor
 
 # Settings and stats.
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 # Filesystem paths.
 from pathlib import Path
@@ -38,13 +38,14 @@ import numpy as np
 from hunger_games.brain import Brain, create_brain
 
 # The maths engine and optimiser.
+from hunger_games.brain.grow import widen, widen_adam
 from hunger_games.brain.mlp import MLP, Adam
 
 # The neural brain and the softmax.
 from hunger_games.brain.neural import MASK_NEUTRAL, MENU_SIZE, NeuralBrain, softmax
 
 # Settings.
-from hunger_games.config import SimulationConfig
+from hunger_games.config import NeuralConfig, RewardConfig, SimulationConfig
 
 # The game.
 from hunger_games.game import Game
@@ -59,7 +60,7 @@ from hunger_games.player import Player
 from hunger_games.recorder import Recorder, Recording
 
 # Behaviour measurement.
-from hunger_games.research.telemetry import BehaviorTelemetry
+from hunger_games.research.telemetry import ACTION_NAMES, BehaviorTelemetry
 
 # Custom setups.
 from hunger_games.scenario import Scenario
@@ -75,6 +76,7 @@ from hunger_games.training.common import (
     episode_config,
     learner_ids,
     stage_config,
+    stage_learners,
 )
 
 
@@ -108,6 +110,15 @@ class RLConfig:
     seed: int | None = None
     # Whether to record the first training game of every epoch for the dashboard's training feed.
     record_showcase: bool = True
+    # Units added to every hidden layer of the policy each time the curriculum promotes it (Net2WiderNet, see
+    # brain/grow.py): the network keeps computing the same function and gains capacity for the harder lesson. 0: never.
+    grow_on_promotion: int = 0
+    # Widen by the same amount when validation has not improved for this many iterations (0: never). A plateau
+    # is the brief's other trigger: capacity is added when learning has stalled, not only when the lesson changes.
+    grow_patience: int = 0
+    # After every promotion, replay this many greedy games on each lesson already passed and keep the win rate,
+    # survival share and kills per copy in the record's extras (a retention matrix, see training/retention.py). 0: never.
+    retention_games: int = 0
 
 
 @dataclass
@@ -153,6 +164,48 @@ class EpochStats:
         return {k: v for k, v in self.__dict__.items() if k not in ("genome", "telemetry", "showcase")}
 
 
+def opponent_kills(eliminations, learner_ids: list[int]) -> dict[int, int]:
+    """How many voting opponents each learner copy killed, from the game's elimination records.
+
+    A copy's `kills` counts every tribute it killed, other copies included, so a lesson judged on kills can be
+    passed by copies fighting each other. This counts only kills whose victim was not a learner.
+    """
+    # One count per learner.
+    counts = {pid: 0 for pid in learner_ids}
+    # Every elimination with a learner as the killer and a non-learner as the victim.
+    for record in eliminations:
+        if record.killer_id in counts and record.victim_id not in counts:
+            counts[record.killer_id] += 1
+    return counts
+
+
+def context_potential(reward: RewardConfig, context: tuple | None) -> float:
+    """The potential of a decision's context: minus the hazard term in the danger zone, plus the nearness of water
+    while thirsty and of grass while hungry. `context` is (water distance, grass distance, thirsty, hungry,
+    in danger zone), all as the perception scaled them (distances 1.0 when out of range); None gives 0.
+    """
+    # No context yet (the first decision), or nothing switched on.
+    if context is None:
+        return 0.0
+    water_distance, grass_distance, thirsty, hungry, in_danger = context
+    return (
+        -reward.potential_hazard * float(in_danger)
+        + reward.potential_water_when_thirsty * (1.0 - float(water_distance)) * float(thirsty)
+        + reward.potential_grass_when_hungry * (1.0 - float(grass_distance)) * float(hungry)
+    )
+
+
+def potential(reward: RewardConfig, thirst: float, hunger: float, health: float, weapon: float) -> float:
+    """The shaping potential phi(s): the reward's four potential weights times the bars (0 when all weights are 0)."""
+    # A weighted sum; every weight is 0 by default, so this is 0 unless a run asks for shaping.
+    return (
+        reward.potential_thirst * thirst
+        + reward.potential_hunger * hunger
+        + reward.potential_health * health
+        + reward.potential_weapon * weapon
+    )
+
+
 def play_rl_episode(
     config: SimulationConfig,
     scenario: Scenario | None,
@@ -190,7 +243,7 @@ def play_rl_episode(
             # Greedy validation uses chaos 0 (argmax); training samples at temperature 1.
             brain = build_learner(spec, 0.0 if greedy else 1.0, rng)
             # The lesson's masks, if any, restrict what the learner sees and may do.
-            brain.set_masks(input_keep, action_allowed)
+            brain.set_masks(input_keep, action_allowed, legal=game_config.neural.legal_mask)
             # Remember it.
             learners[index] = brain
             return brain
@@ -221,7 +274,7 @@ def play_rl_episode(
     # Whether each learner has already received a death penalty.
     dead_paid: set[int] = set()
     # The last known distances to water and grass per learner, for the approach reward.
-    last_distances: dict[int, tuple[float, float, bool, bool]] = {}
+    last_distances: dict[int, tuple[float, float, bool, bool, bool]] = {}
 
     # Decision hook: record the state and the chosen index.
     def on_decision(player: Player, perception, action) -> None:
@@ -232,39 +285,55 @@ def play_rl_episode(
         pid = player.player_id
         previous_distances = last_distances.get(pid)
         if previous_distances is not None and rewards[pid]:
-            water_before, grass_before, was_thirsty, was_hungry = previous_distances
+            # The fifth entry (in the danger zone) belongs to the contextual potentials, not to this term.
+            water_before, grass_before, was_thirsty, was_hungry, _ = previous_distances
             if was_thirsty and water_before != float("inf") and perception.water_distance != float("inf"):
                 rewards[pid][-1] += reward.approach * (water_before - perception.water_distance)
             if was_hungry and grass_before != float("inf") and perception.grass_distance != float("inf"):
                 rewards[pid][-1] += reward.approach * (grass_before - perception.grass_distance)
-        # Remember this tick's distances and needs for the next comparison.
+        # Remember this tick's distances and needs for the next comparison, and whether they stand in the danger
+        # zone (input 35 of the vector), for the contextual potentials.
         last_distances[pid] = (
             perception.water_distance,
             perception.grass_distance,
             perception.thirst < 0.5 and not perception.in_water,
             perception.hunger < 0.5 and perception.food_count == 0,
+            bool(perception.to_vector()[35] > 0.0),
         )
         # The vector as the learner saw it (masked inputs zeroed) and the index (recovered from the action).
         seen = perception.to_vector()
         vectors[player.player_id].append(seen if input_keep is None else np.where(input_keep > 0, seen, MASK_NEUTRAL))
         # The chosen index (every learner brain records it).
         indices[player.player_id].append(getattr(learners[player.player_id], "last_index", 0))
+        # The mask this decision was made under (None when nothing was masked), one row per step.
+        allowed_rows.setdefault(player.player_id, []).append(getattr(learners[player.player_id], "last_allowed", None))
         # A placeholder reward, filled in at the end of the tick.
         rewards[player.player_id].append(0.0)
 
+    # The mask of every decision, per learner (filled by the decision hook).
+    allowed_rows: dict[int, list] = {}
+
+    # The context of each learner's previous decision, for the contextual potentials.
+    previous_context: dict[int, tuple] = {}
+
     # Tick hook: compute this tick's reward for every learner that decided.
     def on_tick(current: Game) -> None:
+        # The share of the field still alive, for the survival decay and the endgame kill bonus.
+        alive = len(current.alive_players) / max(1, len(current.players))
         # Each learner.
         for pid in learner_ids:
             # The body.
             player = current.player_by_id[pid]
-            # Their previous bars.
-            prev = previous.get(pid, (player.thirst, player.hunger, player.health, player.kills))
+            # Their previous bars: thirst, hunger, health, kills, weapon quality.
+            prev = previous.get(pid, (player.thirst, player.hunger, player.health, player.kills, player.weapon_quality))
+            # Whether they were alive going into this tick (the death tick itself still counts as a transition).
+            was_alive = pid not in dead_paid
             # Start from nothing.
             r = 0.0
             # Alive: survival and shaping.
             if player.alive:
-                r += reward.survive_tick
+                # Survival, scaled down as the field thins when `survive_decay` is on (alive ** 0 is 1: constant).
+                r += reward.survive_tick * alive**reward.survive_decay
                 # Health lost.
                 r += reward.damage_taken * max(0.0, prev[2] - player.health)
                 # Needs restored while low.
@@ -276,10 +345,24 @@ def play_rl_episode(
             elif pid not in dead_paid:
                 r += reward.death
                 dead_paid.add(pid)
-            # Kills this tick.
-            r += reward.kill * (player.kills - prev[3])
+            # Kills this tick, each worth the flat bonus plus the endgame bonus times the dead fraction.
+            r += (reward.kill + reward.kill_endgame * (1.0 - alive)) * (player.kills - prev[3])
+            # Potential-based shaping for the transition just made: discount * phi(now) - phi(before), with phi 0 for
+            # the dead (a terminal state); nothing once the tribute is already dead, because there is no transition.
+            if was_alive:
+                before = potential(reward, prev[0], prev[1], prev[2], prev[4])
+                now = potential(reward, player.thirst, player.hunger, player.health, player.weapon_quality)
+                r += reward.discount * (now if player.alive else 0.0) - before
+                # The contextual potentials, between the previous decision's context and this one's (the decision
+                # hook fires before this tick hook, so `last_distances` already holds this tick's context).
+                if reward.potential_hazard or reward.potential_water_when_thirsty or reward.potential_grass_when_hungry:
+                    context_before = context_potential(reward, previous_context.get(pid))
+                    context_now = context_potential(reward, last_distances.get(pid)) if player.alive else 0.0
+                    r += reward.discount * context_now - context_before
+            # The context for the next transition.
+            previous_context[pid] = last_distances.get(pid)
             # Remember for next tick.
-            previous[pid] = (player.thirst, player.hunger, player.health, player.kills)
+            previous[pid] = (player.thirst, player.hunger, player.health, player.kills, player.weapon_quality)
             # Attach to the last decision, if there was one this tick.
             if rewards[pid] and len(rewards[pid]) == len(vectors[pid]):
                 rewards[pid][-1] += r
@@ -292,6 +375,8 @@ def play_rl_episode(
     recording = Recorder(game).record_all() if record else None
     # Finish (a no-op if the recorder already ran the game to the end).
     game.run()
+    # Who hunted: opponent kills per copy, from the elimination records.
+    hunted = opponent_kills(game.eliminations, learner_ids)
     # End-of-game bonuses.
     n = len(game.players)
     # Each learner.
@@ -307,16 +392,27 @@ def play_rl_episode(
         # Attach to the last decision.
         if rewards[pid]:
             rewards[pid][-1] += bonus
-        # Outcomes.
+        # Outcomes (opponent kills count only voting opponents this copy killed, never other copies).
         outcomes[pid] = {
             "return": float(sum(rewards[pid])),
             "survival": game.death_ticks.get(pid, game.tick),
             "won": int(player.alive and len(game.alive_players) == 1),
             "kills": player.kills,
+            "opponent_kills": hunted[pid],
         }
     # Package (learner_won: did any learner copy win this game?).
     return {
         "learner_won": bool(any(o["won"] for o in outcomes.values())),
+        # Did any copy kill anyone this game, other copies included? The hunting lessons are judged on the share
+        # of such games (the user's decision of 2026-09-08: copies fighting each other is still learning to hunt);
+        # `opponent_kills` keeps the count of voting opponents killed, reported separately.
+        "learner_hunted": bool(any(o["kills"] > 0 for o in outcomes.values())),
+        # Did any copy pick up loot or use a medkit this game? The recover lesson is judged on the share of such
+        # games (with the legality mask on, those decisions are only possible when they can succeed).
+        "learner_looted": bool(
+            telemetry.action_counts[ACTION_NAMES.index("pick_up")] + telemetry.action_counts[ACTION_NAMES.index("heal")]
+            > 0
+        ),
         "vectors": {pid: np.asarray(v) for pid, v in vectors.items()},
         "indices": {pid: np.asarray(v, dtype=int) for pid, v in indices.items()},
         "rewards": {pid: np.asarray(v, dtype=float) for pid, v in rewards.items()},
@@ -325,6 +421,11 @@ def play_rl_episode(
         "recording": recording,
         # Which menu items were allowed (None: all), so the update masks the same logits the learner did.
         "action_allowed": action_allowed,
+        # The same, per step, when the mask varied within the game (the legality mask); None otherwise.
+        "allowed": {
+            pid: (np.asarray(rows, dtype=bool) if rows and rows[0] is not None else None)
+            for pid, rows in allowed_rows.items()
+        },
     }
 
 
@@ -390,6 +491,8 @@ class ReinforceTrainer:
         self.best_val_return = -np.inf
         # Its comparison key.
         self.best_key: tuple[int, float, float] | None = None
+        # The architecture the champion genome belongs to (the policy may have grown since it was recorded).
+        self.best_neural: NeuralConfig = config.neural
 
     # ------------------------------------------------------------ episodes
 
@@ -402,7 +505,7 @@ class ReinforceTrainer:
     def _learner_ids(self) -> list[int]:
         """Which tribute slots the policy drives (spread across the roster)."""
         # Shared rule.
-        return learner_ids(self.config.num_players, self.rl.learners_per_game)
+        return learner_ids(self.config.num_players, stage_learners(self.curriculum, self.rl.learners_per_game))
 
     def learner_spec(self) -> LearnerSpec:
         """The current policy as something a worker can rebuild."""
@@ -412,7 +515,7 @@ class ReinforceTrainer:
     def champion_spec(self) -> LearnerSpec:
         """The best policy so far."""
         # Neural.
-        return LearnerSpec("neural", np.asarray(self.champion, dtype=float), self.config.neural)
+        return LearnerSpec("neural", np.asarray(self.champion, dtype=float), self.best_neural)
 
     def _apply_curriculum(self) -> None:
         """Size the roster for the current curriculum stage: learner copies plus that stage's opponents."""
@@ -443,6 +546,8 @@ class ReinforceTrainer:
         showcase,
         val_win_rate: float = 0.0,
         kills: float = 0.0,
+        hunts: float = 0.0,
+        loots: float = 0.0,
     ) -> IterationStats:
         """Append a unified IterationStats, log events, and advance the curriculum."""
         # Mean.
@@ -484,10 +589,87 @@ class ReinforceTrainer:
         # Curriculum (promotion is judged on the validation games when there are any, else on training games).
         judged_win = val_win_rate if self.rl.validation_games > 0 else win_rate
         survival = mean_length / max(1, self.config.ticks_per_game)
-        if self.curriculum is not None and self.curriculum.observe(mean_score, judged_win, survival, kills):
-            self.events.add("curriculum", f"promoted to stage {self.curriculum.stage}: {self.curriculum.describe()}")
+        if self.curriculum is not None and self.curriculum.observe(
+            mean_score, judged_win, survival, kills, hunts, loots
+        ):
+            # Earned, or forced by the lesson patience: the event says which.
+            how = " (patience ran out)" if self.curriculum.last_promotion_forced else ""
+            self.events.add(
+                "curriculum", f"promoted to stage {self.curriculum.stage}: {self.curriculum.describe()}{how}"
+            )
+            self._measure_retention(stats)
+            self._grow_for_next_lesson()
         # Done.
         return stats
+
+    def _measure_retention(self, stats: IterationStats) -> None:
+        """After a promotion, replay the passed lessons with the champion and keep the panel in the record's extras."""
+        # Off by default, and meaningless without a curriculum.
+        if self.rl.retention_games <= 0 or self.curriculum is None:
+            return
+        # The panel, imported here so the module graph stays a tree (retention replays through this module).
+        from hunger_games.training.retention import retention_panel
+
+        # The lessons before the one just entered are the ones passed.
+        passed = self.curriculum.stages[: self.curriculum.stage]
+        # Fixed seeds past the validation ones, so the rows are comparable across promotions.
+        stats.extra["retention"] = retention_panel(
+            self._stage_base,
+            passed,
+            self.champion_spec(),
+            self.rl.learners_per_game,
+            self.rl.retention_games,
+            self.rl.validation_seed + 1000,
+            self.scenario,
+            self.rl.workers,
+        )
+        # Say which lessons, if any, have slipped below their bar.
+        slipped = [name for name, row in stats.extra["retention"].items() if row["judged"] < row["threshold"]]
+        self.events.add("retention", f"forgotten: {slipped}" if slipped else "every passed lesson still passes")
+
+    def _take_morph_kl(self) -> float:
+        """The KL of the latest growth event, once (NaN when there was none since the last record)."""
+        value = getattr(self, "_last_morph_kl", float("nan"))
+        self._last_morph_kl = float("nan")
+        return value
+
+    def _grow_for_next_lesson(self, reason: str = "promotion") -> None:
+        """Widen every hidden layer by `grow_on_promotion` units (Net2WiderNet), function and Adam state preserved.
+
+        `reason` is "promotion" or "plateau". The policy's probabilities on a panel of recent states are compared
+        before and after the morph: KL(before || after), averaged over the panel, is the change the morph made.
+        """
+        # Off by default.
+        if self.rl.grow_on_promotion <= 0:
+            return
+        # The policy before, on the panel (None when no update has run yet).
+        panel = getattr(self, "_last_states", None)
+        before = softmax(self.policy.forward(panel)) if panel is not None and len(panel) else None
+        # Every hidden layer (the output layer keeps its menu of 16).
+        for layer in range(len(self.policy.weights) - 1):
+            mapping = widen(self.policy, layer, self.rl.grow_on_promotion, self.rng)
+            widen_adam(self.policy_optimizer, layer, mapping)
+        # The new shape, recorded in the config so workers rebuild the learner correctly and the next lesson keeps it.
+        hidden = tuple(int(n) for n in self.policy.layer_sizes[1:-1])
+        self.config = SimulationConfig(
+            **{**self.config.to_dict_raw(), "neural": replace(self.config.neural, hidden_layers=hidden)}
+        )
+        # The curriculum's base config too, when there is one (it is created on the first lesson's episode).
+        if hasattr(self, "_stage_base"):
+            self._stage_base = SimulationConfig(
+                **{**self._stage_base.to_dict_raw(), "neural": replace(self._stage_base.neural, hidden_layers=hidden)}
+            )
+        # The change the morph made, as KL(before || after) on the panel.
+        kl = float("nan")
+        if before is not None:
+            after = softmax(self.policy.forward(panel))
+            kl = float(np.mean(np.sum(before * (np.log(before + 1e-12) - np.log(after + 1e-12)), axis=1)))
+        self._last_morph_kl = kl
+        # Say so.
+        self.events.add(
+            "growth",
+            f"policy widened to {hidden} ({reason}); KL(before||after) on {0 if panel is None else len(panel)} states = {kl:.2e}",
+        )
 
     def step(self, on_progress: Callable[[int, int], None] | None = None) -> IterationStats:
         """One iteration in the shared shape (every trainer has this method)."""
@@ -567,14 +749,23 @@ class ReinforceTrainer:
                 xs.append(vectors)
                 acts.append(episode["indices"][pid])
                 rets.append(self._returns(episode["rewards"][pid]))
-                # One allowed-vector per state, so masked logits stay masked in the update.
-                allowed = episode.get("action_allowed")
-                masks.append(np.tile(np.ones(MENU_SIZE, dtype=bool) if allowed is None else allowed, (len(vectors), 1)))
+                # One allowed-vector per state, so masked logits stay masked in the update: the per-step masks when
+                # the game recorded them (the legality mask varies by step), else the lesson's mask for every step.
+                rows = episode.get("allowed", {}).get(pid)
+                if rows is not None and len(rows) == len(vectors):
+                    masks.append(np.asarray(rows, dtype=bool))
+                else:
+                    allowed = episode.get("action_allowed")
+                    masks.append(
+                        np.tile(np.ones(MENU_SIZE, dtype=bool) if allowed is None else allowed, (len(vectors), 1))
+                    )
         # Nothing collected.
         if not xs:
             return 0.0, 0.0, 0.0
         # Stack.
         states = np.concatenate(xs)
+        # A panel of recent states, kept for measuring how much a growth event changes the policy.
+        self._last_states = states[:512]
         # Actions.
         actions = np.concatenate(acts)
         # Returns.
@@ -645,20 +836,33 @@ class ReinforceTrainer:
     # --------------------------------------------------------------- epoch
 
     @staticmethod
-    def _outcome_means(episodes: list[dict]) -> tuple[float, float, float, float]:
-        """Mean return, survival, game-level win rate and kill rate over the episodes."""
+    def _outcome_means(episodes: list[dict]) -> tuple[float, float, float, float, float, float]:
+        """Mean return, survival, game-level win rate, kill rate, hunt rate and loot rate over the episodes."""
         # All outcomes.
         outcomes = [o for episode in episodes for o in episode["outcomes"].values()]
         # Empty.
         if not outcomes:
-            return 0.0, 0.0, 0.0, 0.0
-        # Means (a game is won when any learner copy was the victor).
+            return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+        # Means (a game is won when any learner copy was the victor; hunted when any copy killed anyone; looted
+        # when any copy picked something up or healed).
         return (
             float(np.mean([o["return"] for o in outcomes])),
             float(np.mean([o["survival"] for o in outcomes])),
             float(np.mean([episode.get("learner_won", False) for episode in episodes])),
             float(np.mean([o["kills"] for o in outcomes])),
+            float(np.mean([episode["learner_hunted"] for episode in episodes])),
+            float(np.mean([episode.get("learner_looted", False) for episode in episodes])),
         )
+
+    def _max_entropy(self) -> float:
+        """The entropy of a uniform choice over the menu items this lesson allows: log of their count.
+
+        Dividing the measured entropy by it gives a number from 0 (one action) to 1 (uniform) that means the same
+        thing on a lesson with four allowed actions and on one with sixteen; raw entropy does not.
+        """
+        # The allowed count (the whole menu without a mask); log(1) is 0, so a one-item menu is guarded.
+        allowed = MENU_SIZE if self.config.neural.action_mask is None else len(self.config.neural.action_mask)
+        return max(float(np.log(allowed)), 1e-9)
 
     def step_epoch(self, on_progress: Callable[[int, int], None] | None = None) -> EpochStats:
         """Collect episodes, update, validate, and record."""
@@ -676,22 +880,30 @@ class ReinforceTrainer:
         # Update.
         policy_loss, value_loss, entropy = self._update(episodes)
         # Training outcomes.
-        train_return, train_survival, win_rate, kill_rate = self._outcome_means(episodes)
+        train_return, train_survival, win_rate, kill_rate, hunt_rate, loot_rate = self._outcome_means(episodes)
         # Validation on fixed seeds with the greedy policy.
         val_seeds = [self.rl.validation_seed + i for i in range(self.rl.validation_games)]
         # Play.
         validation = self._collect(val_seeds, greedy=True) if self.rl.validation_games > 0 else []
         # Validation outcomes.
-        val_return, val_survival, val_win_rate, _ = (
-            self._outcome_means(validation) if validation else (0.0, 0.0, 0.0, 0.0)
+        val_return, val_survival, val_win_rate, _, _, _ = (
+            self._outcome_means(validation) if validation else (0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
         )
         # Track the best policy by (curriculum stage, validation win rate, validation return), so the champion
         # is the strongest policy at the hardest stage reached rather than a high scorer from an easy rung.
         key = champion_key(self.curriculum.stage if self.curriculum is not None else 0, val_win_rate, val_return)
+        # Iterations since validation last improved (the plateau clock).
+        self._since_best = getattr(self, "_since_best", 0) + 1
         if self.best_key is None or key > self.best_key:
             self.best_key = key
+            self._since_best = 0
             self.best_val_return = val_return
             self.best_genome = self.policy.genome().copy()
+            self.best_neural = self.config.neural
+        # Growth on plateau: validation has not improved for `grow_patience` iterations.
+        if 0 < self.rl.grow_patience <= self._since_best and self.rl.grow_on_promotion > 0:
+            self._grow_for_next_lesson(reason="plateau")
+            self._since_best = 0
         # Merge the telemetry of the training episodes.
         telemetry = BehaviorTelemetry.merge([episode["telemetry"] for episode in episodes])
         # Stats.
@@ -726,11 +938,21 @@ class ReinforceTrainer:
             win_rate,
             val_return,
             stats.seconds,
-            {"policy_loss": policy_loss, "value_loss": value_loss},
+            {
+                "policy_loss": policy_loss,
+                "value_loss": value_loss,
+                # The policy's hidden layer widths (a grown network shows its growth here), and the KL of a morph.
+                "hidden_layers": str(tuple(int(n) for n in self.policy.layer_sizes[1:-1])),
+                "morph_kl": self._take_morph_kl(),
+                # Entropy as a share of the uniform choice over the allowed menu, comparable across lessons.
+                "normalised_entropy": entropy / self._max_entropy(),
+            },
             telemetry,
             stats.showcase,
             val_win_rate,
             kill_rate,
+            hunt_rate,
+            loot_rate,
         )
         # Done.
         return stats
@@ -767,7 +989,7 @@ class ReinforceTrainer:
     def champion_brain(self, chaos: float = 0.0) -> NeuralBrain:
         """A NeuralBrain loaded with the champion policy."""
         # Build.
-        brain = NeuralBrain(chaos=chaos, config=self.config.neural, rng=self.rng)
+        brain = NeuralBrain(chaos=chaos, config=self.best_neural, rng=self.rng)
         # Load.
         brain.set_genome(self.champion)
         # Done.
@@ -778,7 +1000,7 @@ class ReinforceTrainer:
         # Data.
         data = {
             "brain_name": "neural",
-            "neural": asdict(self.config.neural),
+            "neural": asdict(self.best_neural),
             "genome": self.champion.tolist(),
             "value_genome": self.value.genome().tolist(),
             "value_hidden": list(self.rl.value_hidden),

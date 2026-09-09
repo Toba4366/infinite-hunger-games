@@ -112,6 +112,11 @@ class ComparisonConfig:
     extended_iterations: int = 0
     # Wall-clock cap in seconds for that extension, per variant (None: only the iteration cap applies).
     extended_time_budget: float | None = None
+    # The patience of every lesson when a curriculum is used: promote anyway after this many iterations in one lesson
+    # and record it as failed (0: never; the learner must earn every promotion).
+    lesson_patience: int = 0
+    # Learner copies on the hunting lessons of the combat curricula (None: the trainer's learners_per_game).
+    hunt_learners: int | None = None
     # Games each champion plays in the final tournament.
     tournament_games: int = 75
     # Save the recorded showcase game of every Nth iteration as a .replay file the dashboard can load (0 = never).
@@ -202,6 +207,8 @@ class MethodComparison:
         self.criterion: dict[str, tuple[int | None, float | None]] = {}
         # Iterations each variant trained in the extension phase (absent or 0: it was not extended).
         self.extended: dict[str, int] = {}
+        # Lessons each variant left on patience alone (names, in order), for the results table.
+        self.failed_lessons: dict[str, list[str]] = {}
         # Trainers that missed the criterion in the first budget, kept alive for the extension.
         self._pending: dict[str, Any] = {}
         # When each variant's first budget ended, so the extension can subtract the wait from the trainer's clock.
@@ -231,8 +238,14 @@ class MethodComparison:
         lesson_kinds = {
             "lessons": {},
             "lessons_masked": {"masked": True},
-            "lessons_combat": {"combat": True},
-            "lessons_full": {"masked": True, "combat": True},
+            "lessons_combat": {"combat": True, "hunt_learners": self.comparison.hunt_learners},
+            "lessons_full": {"masked": True, "combat": True, "hunt_learners": self.comparison.hunt_learners},
+            "lessons_fine": {
+                "masked": True,
+                "combat": True,
+                "fine": True,
+                "hunt_learners": self.comparison.hunt_learners,
+            },
         }
         if isinstance(variant.curriculum, str) and variant.curriculum not in ("opponents", *lesson_kinds):
             raise ValueError(
@@ -242,6 +255,9 @@ class MethodComparison:
             curriculum = Curriculum(CurriculumConfig.lessons(**lesson_kinds[variant.curriculum]))
         else:
             curriculum = Curriculum(CurriculumConfig()) if variant.curriculum else None
+        # The lesson patience applies to every curriculum kind, the opponent ladder included.
+        if curriculum is not None:
+            curriculum.config.max_iterations_per_stage = self.comparison.lesson_patience
         initial = None
         if variant.warm_from is not None and variant.warm_from in self.champions:
             spec = self.champions[variant.warm_from]
@@ -311,6 +327,7 @@ class MethodComparison:
         self._finished_at[variant.name] = time.time()
         self.learning[variant.name] = [s.to_row() for s in trainer.learning_history]
         self.champions[variant.name] = trainer.champion_spec()
+        self.failed_lessons[variant.name] = list(trainer.curriculum.failed) if trainer.curriculum is not None else []
         if self.run_dir is not None:
             save_run(trainer, variant.method, variant.name, self.run_dir / subdir)
 
@@ -455,6 +472,8 @@ class MethodComparison:
                     "iterations_to_criterion": self.criterion.get(name, (None, None))[0],
                     "seconds_to_criterion": self.criterion.get(name, (None, None))[1],
                     "extended_iterations": self.extended.get(name, 0),
+                    # Lessons promoted by the patience cap rather than earned, space-separated ("" when none).
+                    "failed_lessons": " ".join(self.failed_lessons.get(name, [])),
                     "final_val_win_rate": learning[-1]["val_win_rate"] if learning else float("nan"),
                     "tournament_score": tournament.get("mean_score", float("nan")),
                     "tournament_win_rate": tournament.get("win_rate", float("nan")),

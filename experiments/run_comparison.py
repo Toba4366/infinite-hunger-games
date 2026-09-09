@@ -146,6 +146,20 @@ def main() -> None:
         "--extend-hours", type=float, default=None, help="wall-clock cap per variant for that extension"
     )
     parser.add_argument(
+        "--lesson-patience",
+        type=int,
+        default=0,
+        help="with a curriculum, promote anyway after this many iterations in one lesson and record it as failed "
+        "(0: never; the learner must earn every promotion)",
+    )
+    parser.add_argument(
+        "--hunt-learners",
+        type=int,
+        default=None,
+        help="learner copies on the hunting lessons of lessons_combat / lessons_full (default: the method's "
+        "learners_per_game, 6)",
+    )
+    parser.add_argument(
         "--save-replays-every",
         type=int,
         default=0,
@@ -163,12 +177,13 @@ def main() -> None:
         nargs="?",
         const="opponents",
         default=None,
-        choices=["opponents", "lessons", "lessons_masked", "lessons_combat", "lessons_full"],
+        choices=["opponents", "lessons", "lessons_masked", "lessons_combat", "lessons_full", "lessons_fine"],
         help="train the reward methods with a curriculum: 'opponents' (1, 3, 7, 11, 23; the default when the flag "
         "is given bare), 'lessons' (survive, survive the rules, beat 1 to 23, generalise) or 'lessons_masked' (the "
         "same, with each lesson hiding the inputs it does not teach and forbidding the actions it does not need), "
         "'lessons_combat' (two hunting lessons against a passive and an aggressive opponent, passed on kills, before "
-        "beat 1) or 'lessons_full' (masked and combat)",
+        "beat 1), 'lessons_full' (masked and combat) or 'lessons_fine' (lessons_full with survive split into hydrate "
+        "and feed)",
     )
     parser.add_argument(
         "--warm",
@@ -310,6 +325,8 @@ def main() -> None:
             win_window=args.window,
             extended_iterations=args.extend_iterations,
             extended_time_budget=None if args.extend_hours is None else args.extend_hours * 3600,
+            lesson_patience=args.lesson_patience,
+            hunt_learners=args.hunt_learners,
             save_replays_every=args.save_replays_every,
             tournament_games=args.games,
             workers=args.workers,

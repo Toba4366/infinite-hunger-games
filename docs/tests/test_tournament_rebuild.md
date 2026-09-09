@@ -29,6 +29,10 @@ The variant `done` has a final folder of four rows and a first-budget snapshot o
 - Both champions have two tournament games and a win rate in range.
 - `results.csv` and `REBUILT.md` exist, and `done` keeps its four learning rows.
 
+### `test_final_stage_follows_every_lesson_curriculum_kind()`
+
+`final_stage(False)` is `None` and `final_stage("opponents")` is 4. For each of the five lesson names the comparison accepts (`lessons`, `lessons_masked`, `lessons_combat`, `lessons_full`, `lessons_fine`) the result equals the last index of the curriculum built with the same flags, and the fine curriculum's index is above the full one's, because hydrate, feed and recover replace the single survive lesson. Until 0.9.0 the script knew only the first three names, so a `lessons_fine` run rebuilt after a crash would have been judged at the wrong final lesson.
+
 ## Gotchas
 
 - **Real games are played**, so the tiny config matters: a bigger one would make the test slow.

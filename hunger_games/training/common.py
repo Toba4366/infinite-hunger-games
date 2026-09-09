@@ -24,10 +24,13 @@ import numpy as np
 
 # Brains.
 from hunger_games.brain.base import Brain
-from hunger_games.brain.neural import NeuralBrain
+from hunger_games.brain.neural import MENU_NAMES, NeuralBrain
 
 # Settings.
 from hunger_games.config import NeuralConfig, SimulationConfig
+
+# The perception's input names, so a lesson's mask can be written in words.
+from hunger_games.perception import VECTOR_NAMES
 
 # Recordings for the training feed.
 from hunger_games.recorder import Recording
@@ -135,10 +138,35 @@ class Stage:
     # Override sets one of which is picked at random per episode (the generalisation lesson); empty means none.
     variants: tuple[dict, ...] = ()
     # What promotion is judged on: "win_rate" (games won), "survival" (share of the game survived), "kills" (per
-    # learner copy per game) or "score".
+    # learner copy per game, copies included), "hunt_rate" (share of games in which a copy killed anyone, other
+    # copies included), "loot_rate" (share of games in which a copy picked up loot or healed) or "score".
     metric: str = "win_rate"
     # Promote when the last `window` iterations of that metric average at least this.
     threshold: float = 0.5
+    # Learner copies in every game of this stage; None keeps the trainer's `learners_per_game`. The hunting lessons
+    # can ask for fewer, so a kill is not spread across six copies that only one of them can make.
+    learners: int | None = None
+
+
+def stage_learners(curriculum, default: int) -> int:
+    """How many learner copies the current stage plays: the stage's own count, or the trainer's default."""
+    # No curriculum, or a stage that does not say: the trainer's setting.
+    if curriculum is None or curriculum.stage_spec.learners is None:
+        return default
+    # The stage's own count.
+    return curriculum.stage_spec.learners
+
+
+def inputs_named(*names: str) -> tuple[int, ...]:
+    """Perception indices by name (see VECTOR_NAMES), so a mask reads as words and a typo fails at once."""
+    # `index` raises ValueError on a name that is not in the vector.
+    return tuple(VECTOR_NAMES.index(name) for name in names)
+
+
+def actions_named(*names: str) -> tuple[int, ...]:
+    """Menu indices by name (see MENU_NAMES), the action counterpart of `inputs_named`."""
+    # The same, on the menu.
+    return tuple(MENU_NAMES.index(name) for name in names)
 
 
 def apply_overrides(config: SimulationConfig, overrides: dict) -> SimulationConfig:
@@ -160,8 +188,8 @@ def apply_overrides(config: SimulationConfig, overrides: dict) -> SimulationConf
 
 def stage_config(base: SimulationConfig, stage: Stage, learners: int) -> SimulationConfig:
     """The config every game of `stage` is played on: the learner copies plus the stage's opponents and rules."""
-    # Roster size.
-    players = min(learners, 24) + stage.opponents
+    # Roster size: the stage's own learner count when it has one, else the trainer's.
+    players = min(learners if stage.learners is None else stage.learners, 24) + stage.opponents
     # Rules.
     return apply_overrides(SimulationConfig(**{**base.to_dict_raw(), "num_players": players}), stage.overrides)
 
@@ -194,7 +222,8 @@ class CurriculumConfig:
     threshold: float = 3.0
     # Iterations averaged for the promotion test.
     window: int = 5
-    # Promote anyway after this many iterations in a stage; 0 means never (the learner must earn it).
+    # The patience of every lesson: promote anyway after this many iterations in a stage and record the lesson as
+    # failed; 0 means never (the learner must earn every promotion). The runner's --lesson-patience sets it.
     max_iterations_per_stage: int = 0
 
     @classmethod
@@ -206,7 +235,11 @@ class CurriculumConfig:
         window: int = 5,
         masked: bool = False,
         combat: bool = False,
-        kills_threshold: float = 0.5,
+        hunt_threshold: float = 0.5,
+        hunt_arena: int = 60,
+        hunt_learners: int | None = None,
+        loot_threshold: float = 0.5,
+        fine: bool = False,
     ) -> "CurriculumConfig":
         """The lesson curriculum: survive first, then the arena rules, then win against a growing field, then generalise.
 
@@ -217,27 +250,64 @@ class CurriculumConfig:
         circle ends the game by driving the copies together and the copies fight each other. So "survive" asks for
         0.6 and "survive the rules" for 0.3: as long as the teacher would. The last lesson keeps the full field and
         varies the spawn layout, the arena shape and the rules from game to game.
+
+        With `fine`, "survive" splits into "hydrate" (hunger switched off by a thousand-day hunger clock, so the
+        learner faces one need at a time) and "feed" (hunger back on); with `masked` each of those also sees and
+        chooses only what it needs (water and drink first, then food, eat and hunt). The groups are named after
+        the perception's inputs and the menu's items rather than index ranges, so they read as what they hide.
         """
         # The rules every "win" lesson is played under.
         rules = {"gamemaker_enabled": True, "sponsors_enabled": True}
         # With `masked`, each lesson also hides the inputs it does not teach and forbids the actions it does not
         # need (a feature curriculum): the network starts by seeing only needs, terrain, water and grass, and
         # choosing only rest, drink, eat, hunt and the moves; later lessons unmask the rest.
-        needs_terrain = tuple(range(0, 3)) + (9, 10, 11, 12) + tuple(range(46, 50))
-        water_grass_centre = tuple(range(13, 22))
-        circle_time = tuple(range(35, 41))
-        body_loot_threat_field = tuple(range(3, 9)) + tuple(range(22, 35)) + tuple(range(41, 46))
-        moves = tuple(range(8, 16))
-        survive_inputs = needs_terrain + water_grass_centre
-        survive_actions = (0, 1, 2, 3) + moves
-        rules_inputs = survive_inputs + circle_time
-        fight_inputs = rules_inputs + body_loot_threat_field
-        fight_actions = tuple(range(0, 8)) + moves
+        # Input groups by name, resolved against VECTOR_NAMES so a change to the vector cannot silently shift them.
+        needs = inputs_named("thirst", "hunger", "health")
+        terrain = inputs_named("in water", "downhill dx", "downhill dy", "on water", "on sand", "on grass", "on rock")
+        water = inputs_named("water dx", "water dy", "water distance")
+        food = inputs_named("hunt difficulty", "food carried", "grass dx", "grass dy", "grass distance")
+        centre = inputs_named("centre dx", "centre dy", "centre distance")
+        arena = inputs_named(
+            "in danger zone", "hazard distance", "hazard closing", "safe dx", "safe dy", "day fraction"
+        )
+        loot = inputs_named(
+            "survival score",
+            "training score",
+            "weapon quality",
+            "reach",
+            "medkits carried",
+            "loot here kind",
+            "loot here qty",
+            "loot here quality",
+            "nearby loot dx",
+            "nearby loot dy",
+            "nearby loot distance",
+            "nearby loot kind",
+        )
+        threat = inputs_named(
+            "threat dx", "threat dy", "threat distance", "threat level", "threat health", "players in sight"
+        )
+        field = inputs_named("alive fraction", "field known", "field strength", "strongest remaining", "my rank")
+        # Action groups by name.
+        moves = actions_named(*[name for name in MENU_NAMES if name.startswith("move ")])
+        hydrate_actions = actions_named("rest", "drink") + moves
+        survive_actions = actions_named("rest", "drink", "eat", "hunt") + moves
+        fight_actions = actions_named("rest", "drink", "eat", "hunt", "pick_up", "heal", "attack", "flee") + moves
+        # What each lesson sees: water first, then food and the centre, then the arena, then everything.
+        hydrate_inputs = needs + terrain + water
+        survive_inputs = hydrate_inputs + food + centre
+        rules_inputs = survive_inputs + arena
+        fight_inputs = rules_inputs + loot + threat + field
 
         # With `combat`, two hunting lessons sit between the survival lessons and "beat 1": one voting opponent that
         # never attacks and always flees (aggression 0, caution 1), then one that always attacks (aggression 1,
-        # caution 0); both are passed on kills per copy, because a policy that only outlives its opponents wins
-        # "beat 1" by attrition and then stalls against three hunters.
+        # caution 0). Both are passed on the hunt rate, the share of games in which a copy killed anyone, and not
+        # on kills per copy: with one opponent and six copies, kills per copy cannot reach a bar of 0.5 by hunting
+        # the opponent (0.17 at most), so the first combat run's learners sat on this lesson for 3,000 iterations.
+        # Copies killing each other count, because fighting is what the lesson teaches; the kills of voting
+        # opponents are reported separately as `opponent_kills`. They are played on a
+        # `hunt_arena` by `hunt_arena` arena, so the chase is a lesson in fighting rather than in searching a
+        # 120 by 120 map for one tribute that runs away.
         passive = (1.0, 1.0, 1.0, 1.5, 0.6, 0.0, 1.0, 2.0)
         aggressive = (1.0, 1.0, 1.0, 1.5, 0.6, 1.0, 0.0, 2.0)
 
@@ -247,12 +317,71 @@ class CurriculumConfig:
 
         stages = (
             # Learn to drink and eat: no opponents, no circle, no gifts; pass by surviving most of the game.
-            Stage(
-                "survive",
-                0,
-                {"gamemaker_enabled": False, "sponsors_enabled": False, **mask(survive_inputs, survive_actions)},
-                metric="survival",
-                threshold=survival_threshold,
+            *(
+                (
+                    # Hydrate: a thousand-day hunger clock means hunger cannot kill, so the only lesson is water.
+                    Stage(
+                        "hydrate",
+                        0,
+                        {
+                            "gamemaker_enabled": False,
+                            "sponsors_enabled": False,
+                            "hunger_days": 1000.0,
+                            **mask(hydrate_inputs, hydrate_actions),
+                        },
+                        metric="survival",
+                        threshold=survival_threshold,
+                    ),
+                    # Feed: hunger is back; eat and hunt join the menu, food and grass the view.
+                    Stage(
+                        "feed",
+                        0,
+                        {
+                            "gamemaker_enabled": False,
+                            "sponsors_enabled": False,
+                            **mask(survive_inputs, survive_actions),
+                        },
+                        metric="survival",
+                        threshold=survival_threshold,
+                    ),
+                    # Recover: loot, medkits, health, weapon and reach join the view, pick up and heal the menu, and
+                    # sponsors drop parachutes; judged on the share of games in which a copy picked something up or
+                    # healed (`loot_rate`), which the legality mask makes a measure of competence, not button-pressing.
+                    Stage(
+                        "recover",
+                        0,
+                        {
+                            "gamemaker_enabled": False,
+                            "sponsors_enabled": True,
+                            **mask(
+                                tuple(
+                                    dict.fromkeys(
+                                        survive_inputs
+                                        + loot
+                                        + inputs_named("health", "medkits carried", "weapon quality", "reach")
+                                    )
+                                ),
+                                tuple(dict.fromkeys(survive_actions + actions_named("pick_up", "heal"))),
+                            ),
+                        },
+                        metric="loot_rate",
+                        threshold=loot_threshold,
+                    ),
+                )
+                if fine
+                else (
+                    Stage(
+                        "survive",
+                        0,
+                        {
+                            "gamemaker_enabled": False,
+                            "sponsors_enabled": False,
+                            **mask(survive_inputs, survive_actions),
+                        },
+                        metric="survival",
+                        threshold=survival_threshold,
+                    ),
+                )
             ),
             # Learn the arena: the circle shrinks and parachutes land.
             Stage(
@@ -268,16 +397,30 @@ class CurriculumConfig:
                     Stage(
                         "hunt 1 passive",
                         1,
-                        {**rules, "voting_genes": passive, **mask(fight_inputs, fight_actions)},
-                        metric="kills",
-                        threshold=kills_threshold,
+                        {
+                            **rules,
+                            "voting_genes": passive,
+                            "width": hunt_arena,
+                            "height": hunt_arena,
+                            **mask(fight_inputs, fight_actions),
+                        },
+                        metric="hunt_rate",
+                        threshold=hunt_threshold,
+                        learners=hunt_learners,
                     ),
                     Stage(
                         "hunt 1 aggressive",
                         1,
-                        {**rules, "voting_genes": aggressive, **mask(fight_inputs, fight_actions)},
-                        metric="kills",
-                        threshold=kills_threshold,
+                        {
+                            **rules,
+                            "voting_genes": aggressive,
+                            "width": hunt_arena,
+                            "height": hunt_arena,
+                            **mask(fight_inputs, fight_actions),
+                        },
+                        metric="hunt_rate",
+                        threshold=hunt_threshold,
+                        learners=hunt_learners,
                     ),
                 )
                 if combat
@@ -319,6 +462,10 @@ class Curriculum:
         self.iterations_in_stage = 0
         # Recent mean scores in this stage.
         self.recent: list[float] = []
+        # Lessons left on patience alone rather than earned (their names, in order).
+        self.failed: list[str] = []
+        # Whether the most recent promotion was forced by the patience cap (for the trainers' event text).
+        self.last_promotion_forced = False
 
     @property
     def stages(self) -> tuple[Stage, ...]:
@@ -357,8 +504,16 @@ class Curriculum:
         # Last stage reached.
         return not self.config.enabled or self.stage >= len(self.stages) - 1
 
-    def observe(self, mean_score: float, win_rate: float = 0.0, survival: float = 0.0, kills: float = 0.0) -> bool:
-        """Record an iteration's score, win rate, survival share and kills per copy; True when promoted."""
+    def observe(
+        self,
+        mean_score: float,
+        win_rate: float = 0.0,
+        survival: float = 0.0,
+        kills: float = 0.0,
+        hunts: float = 0.0,
+        loots: float = 0.0,
+    ) -> bool:
+        """Record an iteration's score, win rate, survival, kills per copy, hunt and loot rates; True when promoted."""
         # Off or done.
         if self.finished:
             return False
@@ -366,13 +521,24 @@ class Curriculum:
         self.iterations_in_stage += 1
         # Remember the metric this lesson is judged on.
         stage = self.stage_spec
-        judged = {"win_rate": win_rate, "survival": survival, "kills": kills, "score": mean_score}[stage.metric]
+        judged = {
+            "win_rate": win_rate,
+            "survival": survival,
+            "kills": kills,
+            "hunt_rate": hunts,
+            "loot_rate": loots,
+            "score": mean_score,
+        }[stage.metric]
         self.recent.append(judged)
         self.recent = self.recent[-self.config.window :]
         # Ready?
         good_enough = len(self.recent) >= self.config.window and float(np.mean(self.recent)) >= stage.threshold
-        # Or stuck long enough (never, when the limit is 0).
+        # Or stuck long enough (never, when the limit is 0): the lesson's patience ran out.
         timed_out = 0 < self.config.max_iterations_per_stage <= self.iterations_in_stage
+        # A lesson left on patience alone is a failed lesson; the record keeps its name.
+        self.last_promotion_forced = timed_out and not good_enough
+        if self.last_promotion_forced:
+            self.failed.append(stage.name)
         # Promote.
         if good_enough or timed_out:
             self.stage += 1

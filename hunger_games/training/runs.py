@@ -18,7 +18,7 @@ from pathlib import Path
 
 # Run folders and plots.
 from hunger_games.research.experiments import make_run_dir
-from hunger_games.research.plots import learning_curve_plots, training_run_plots
+from hunger_games.research.plots import draw_genome, learning_curve_plots, topology_over_training, training_run_plots
 
 
 def save_run(trainer, method: str, name: str, results_dir: str | Path = "results") -> Path:
@@ -50,5 +50,11 @@ def save_run(trainer, method: str, name: str, results_dir: str | Path = "results
     # Plots: the method's own, plus the shared learning curves.
     training_run_plots(rows, summaries, folder / "plots", method)
     learning_curve_plots(learning, folder / "plots")
+    # Topology: how the network grew (NEAT's nodes and connections, or a widened MLP's layer widths), and the
+    # champion's graph for NEAT.
+    topology_over_training(learning, folder / "plots" / "topology.png")
+    if method == "neat" and trainer.champion is not None:
+        champion = trainer.champion.to_dict() if hasattr(trainer.champion, "to_dict") else trainer.champion
+        draw_genome(champion, folder / "plots" / "champion_topology.png")
     # Done.
     return folder

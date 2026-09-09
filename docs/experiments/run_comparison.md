@@ -29,7 +29,9 @@ python experiments/run_comparison.py --initializers xavier_uniform,he_uniform,ze
 
 **Cold and warm pairs.** With `--pairs`, every reward or evolution method (other than NEAT) gets two variants: `<method>_cold` from random weights and `<method>_warm` from the imitation champion. The report compares each pair.
 
-**Curriculum.** The opponent ladder from [../training/common.md](../training/common.md): 1, 3, 7, 11, then 23 voting opponents, promoted when the learner has won at least half of its validation games over the last five iterations. There is no timeout.
+**Curriculum.** The opponent ladder from [../training/common.md](../training/common.md): 1, 3, 7, 11, then 23 voting opponents, promoted when the learner has won at least half of its validation games over the last five iterations. With `--lesson-patience` set above `0`, a lesson that never earns promotion is forced through anyway after that many iterations, and recorded as failed; the default of `0` keeps the old behaviour of no timeout.
+
+**`--set` sweeps; `--cold-set` and `--warm-set` apply.** These three flags all edit a trainer's settings dataclass, but they do different jobs and are not interchangeable. `--set NAME=V1,V2,...` creates one new variant per value, for every method whose settings have that field, so `--set learning_rate=1e-3,3e-3` on two methods makes four variants. `--cold-set` and `--warm-set` create no variants at all: each sets one value on every variant that already exists on its side (no warm start, or a warm start, respectively), so `--cold-set episodes_per_epoch=16` changes every cold-started variant's `episodes_per_epoch` to `16` without adding a row to the comparison. `experiments/run_growth.sh`, the launcher for the fourth experiment, relies on exactly this difference: it needs one setting value applied consistently to the cold side and a different one (or none) to the warm side of an already-fixed set of variants, which is what `--cold-set` and `--warm-set` are for; using `--set` there would multiply the variant count instead of narrowing a value to one side.
 
 **`sys.path` and the `__main__` guard.** Same as in [run_ga.md](run_ga.md): the script puts the repo root first on `sys.path` so `import hunger_games` works from anywhere, and `main()` is guarded so that `spawn`-started worker processes on macOS import the file without starting a second comparison.
 
@@ -61,10 +63,12 @@ Then the two package imports with `# noqa: E402`, because they must come after t
 | `--window` | `5` | `ComparisonConfig.win_window` | Iterations averaged for the win criterion |
 | `--extend-iterations` | `0` | `ComparisonConfig.extended_iterations` | After every variant has had `--iterations`, keep training those short of the criterion for up to this many more; `0` never extends |
 | `--extend-hours` | `None` | `ComparisonConfig.extended_time_budget` (hours times 3600) | Wall-clock cap per variant for that extension |
+| `--lesson-patience` | `0` | `ComparisonConfig.lesson_patience` | With a curriculum, promote out of a lesson anyway after this many iterations stuck in it, and record the lesson as failed; `0` means the learner must earn every promotion, with no timeout |
+| `--hunt-learners` | `None` | `ComparisonConfig.hunt_learners` | Learner copies on the two hunting lessons of `lessons_combat`, `lessons_full` and `lessons_fine`; `None` uses the method's usual `learners_per_game` (6) |
 | `--pairs` | off | two `Variant`s per method | Train a cold and a warm-started variant of every reward or evolution method; needs `imitation` in `--methods` |
 | `--workers` | `1` | `ComparisonConfig.workers` | CPU workers for trainers and the tournament |
 | `--seed` | `0` | `ComparisonConfig.seed` | Seed for the config and every trainer |
-| `--curriculum [opponents\|lessons]` | off | `Variant.curriculum` | Train `reinforce`, `ppo`, `genetic` and `neat` with a curriculum: the bare flag (or `opponents`) is the 1, 3, 7, 11, 23 ladder; `lessons` is survive, survive the rules, beat 1 to 23, generalise; `lessons_masked` is the same with each lesson hiding the inputs it does not teach and forbidding the actions it does not need; `lessons_combat` adds two hunting lessons (a passive, then an aggressive opponent, passed on kills) before beat 1; `lessons_full` is masked and combat together |
+| `--curriculum [opponents\|lessons]` | off | `Variant.curriculum` | Train `reinforce`, `ppo`, `genetic` and `neat` with a curriculum: the bare flag (or `opponents`) is the 1, 3, 7, 11, 23 ladder; `lessons` is survive, survive the rules, beat 1 to 23, generalise; `lessons_masked` is the same with each lesson hiding the inputs it does not teach and forbidding the actions it does not need; `lessons_combat` adds two hunting lessons (a passive, then an aggressive opponent, passed on kills) before beat 1; `lessons_full` is masked and combat together; `lessons_fine` is `lessons_full` with "survive" split into "hydrate" (a thousand-day hunger clock, so only thirst matters) and "feed" (hunger back on), one need at a time |
 | `--warm` | off | `Variant.warm_from` | Warm-start every method except `imitation` and `neat` from the imitation champion; needs `imitation` in `--methods` |
 | `--sizes` | `None` | `neural.hidden_layers` override | Hidden-layer variants, e.g. `16,64x32,128x64` |
 | `--initializers` | `None` | `neural.initializer` override | Initializer variants, e.g. `xavier_uniform,he_uniform,zeros` |
@@ -92,7 +96,7 @@ Then the two package imports with `# noqa: E402`, because they must come after t
 
 `--sizes` wins over `--initializers`, and both win over `--pairs`. Under `--pairs`, `imitation` and `neat` still get one plain variant each.
 
-**Run.** `MethodComparison(config, ComparisonConfig(...), variants).run(on_progress=...)`. `until_win_rate` is `None` when `--until-win` is negative, else the given value. The callback prints one line per event. Training lines carry the curriculum stage, the number of voting opponents at that stage, the validation win rate, the survival share (mean ticks the learner's copies lived over the game's tick budget, the metric the survival lessons are judged on), the mean score and the seconds the iteration took, so a log tail shows at a glance whether a variant is still winning and climbing the ladder:
+**Run.** `MethodComparison(config, ComparisonConfig(...), variants).run(on_progress=...)`. `until_win_rate` is `None` when `--until-win` is negative, else the given value. `--lesson-patience` and `--hunt-learners` pass straight through to `ComparisonConfig.lesson_patience` and `.hunt_learners`. The callback prints one line per event. Training lines carry the curriculum stage, the number of voting opponents at that stage, the validation win rate, the survival share (mean ticks the learner's copies lived over the game's tick budget, the metric the survival lessons are judged on), the mean score and the seconds the iteration took, so a log tail shows at a glance whether a variant is still winning and climbing the ladder:
 
 ```
 imitation: iteration 1: stage 0 (23 opponents), validation win rate 0.00, survival share 0.17, mean score -1.56, 16.2s
@@ -192,6 +196,15 @@ python experiments/run_comparison.py --methods ppo --initializers xavier_uniform
 
 **A quick smoke test.** `--iterations 2 --games 4 --size 60 --days 4` finishes in a few minutes on one core and writes every file.
 
+**One need at a time, with a patience cap on stuck lessons.** `lessons_fine` splits "survive" into "hydrate" and "feed"; `--lesson-patience` keeps a run from stalling for its whole budget on a lesson it cannot pass, and `--hunt-learners` controls how many learner copies play the two hunting lessons that `lessons_fine` includes.
+
+```bash
+python experiments/run_comparison.py --methods reinforce,ppo --curriculum lessons_fine \
+  --lesson-patience 500 --hunt-learners 2 --iterations 2000 --workers 4
+```
+
+Check the `failed_lessons` column of `results.csv` afterwards: a name there means that lesson was promoted by the patience cap, not earned, and any comparison against a run with `--lesson-patience 0` should account for that before reading the two as equally trained.
+
 ### The results folder
 
 `results/<name>_<timestamp>/`:
@@ -199,7 +212,7 @@ python experiments/run_comparison.py --methods ppo --initializers xavier_uniform
 | Path | Contents |
 | --- | --- |
 | `config.json` | The base config, the comparison settings (including `until_win_rate` and `win_window`), every variant and its settings |
-| `results.csv` | One row per variant: `variant`, `method`, `iterations`, `train_seconds`, `final_mean_score`, `best_val_score`, `reached_criterion`, `iterations_to_criterion`, `seconds_to_criterion`, `extended_iterations`, `final_val_win_rate`, `tournament_score`, `tournament_win_rate`, `tournament_survival`, `tournament_kills`, `lines_of_code` |
+| `results.csv` | One row per variant: `variant`, `method`, `iterations`, `train_seconds`, `final_mean_score`, `best_val_score`, `reached_criterion`, `iterations_to_criterion`, `seconds_to_criterion`, `extended_iterations`, `failed_lessons`, `final_val_win_rate`, `tournament_score`, `tournament_win_rate`, `tournament_survival`, `tournament_kills`, `lines_of_code` |
 | `summary.json` | The table rows, the tournament dictionary, and every learning curve row |
 | `results_table.tex` | The same table for a paper |
 | `report.md` | The generated ranking (by tournament win rate, then score), the best, simplest and fastest, the criterion table, the warm-versus-cold table when there are pairs, the method notes, the chart list |
@@ -228,3 +241,6 @@ python experiments/run_comparison.py --methods ppo --initializers xavier_uniform
 - **The tournament always uses the base config.** `--sizes` and `--initializers` shape training; in the tournament every champion plays the same 24-tribute arena with its own network.
 - **Runtime adds up.** Five methods at 20 iterations plus 75 games each is hours on one core, and a high `--until-win` with a large `--iterations` can be much longer. Use `--workers` and start with a smoke test.
 - **The unknown method name error is a `KeyError`** from `METHODS`, raised when the first variant is built, after the run folder has already been created.
+- **`--lesson-patience` applies to every curriculum kind alike**, including the plain opponent ladder from the bare `--curriculum` flag, not only the lesson curricula. It is one comparison-wide setting, not something chosen per lesson.
+- **`--hunt-learners` only matters for `lessons_combat`, `lessons_full` and `lessons_fine`.** It is silently unused with `--curriculum opponents` or `--curriculum lessons`/`lessons_masked`, which have no hunting lessons.
+- **`--set` and `--cold-set`/`--warm-set` answer different questions and do not compose the way their names might suggest.** `--set` cannot be limited to one side of a warm/cold pair; `--cold-set` and `--warm-set` cannot sweep more than one value. Reach for `--set` when you want more variants, and `--cold-set`/`--warm-set` when you want to fix a value on variants you already have.

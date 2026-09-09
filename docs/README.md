@@ -32,6 +32,7 @@ you want to click before you read.
 | [brain/random_brain.md](brain/random_brain.md) | `brain/random_brain.py` | The dice-rolling baseline |
 | [brain/neural.md](brain/neural.md) | `brain/neural.py` | The multi-layer numpy network |
 | [brain/neat.md](brain/neat.md) | `brain/neat.py` | NEAT genomes: networks whose shape evolves |
+| [brain/grow.md](brain/grow.md) | `brain/grow.py` | Net2WiderNet and Net2DeeperNet: a trained network made wider or deeper without changing what it computes |
 | [player.md](player.md) | `player.py` | The body |
 | [sponsors.md](sponsors.md) | `sponsors.py` | Parachutes for favoured tributes |
 | [gamemaker.md](gamemaker.md) | `gamemaker.py` | The shrinking safe circle |
@@ -44,6 +45,7 @@ you want to click before you read.
 | [analysis.md](analysis.md) | `analysis.py` | The chapter 3 charts |
 | [training/init.md](training/init.md) | `training/__init__.py` | The training package |
 | [training/common.md](training/common.md) | `training/common.py` | Shared iteration stats, events, curriculum, system monitor |
+| [training/retention.md](training/retention.md) | `training/retention.py` | The retention panel: how a champion still does on every lesson it passed, after each promotion |
 | [training/ppo.md](training/ppo.md) | `training/ppo.py` | Proximal Policy Optimisation |
 | [training/neat.md](training/neat.md) | `training/neat.py` | The NEAT trainer with species |
 | [training/imitation.md](training/imitation.md) | `training/imitation.py` | Imitation pretraining: copying the voting brain's instincts |
@@ -78,7 +80,9 @@ you want to click before you read.
 | [experiments/analyze_comparison.md](experiments/analyze_comparison.md) | `experiments/analyze_comparison.py` | Confidence intervals, Fisher tests, learning trends and smoothed charts for a finished comparison |
 | [experiments/render_champions.md](experiments/render_champions.md) | `experiments/render_champions.py` | One tournament-game GIF per champion of a finished comparison |
 | [experiments/tournament_from_champions.md](experiments/tournament_from_champions.md) | `experiments/tournament_from_champions.py` | Rebuilds the tournament and results table of a comparison whose process died before writing them |
-| [experiments/analyze_behaviour.md](experiments/analyze_behaviour.md) | `experiments/analyze_behaviour.py` | The behavioural evaluation vector of every champion: attack share early and late, fight or flight by health, distance kept, draws, deaths by cause |
+| [experiments/analyze_behaviour.md](experiments/analyze_behaviour.md) | `experiments/analyze_behaviour.py` | The behavioural evaluation vector of every champion: attack share early and late, fight or flight by health, distance kept, draws, deaths by cause, first-attack timing, placement and resource competence |
+| [experiments/analyze_retention.md](experiments/analyze_retention.md) | `experiments/analyze_retention.py` | The retention matrix of a finished run: one row per promotion, one column per lesson, forgotten cells outlined |
+| [experiments/pick_discount.md](experiments/pick_discount.md) | `experiments/pick_discount.py` | Which discount the horizon sweep favoured, so `run_growth.sh` can run the reward sweeps on it unattended |
 
 ## Tests: `tests/`
 
@@ -101,6 +105,14 @@ you want to click before you read.
 | [tests/test_analysis_scripts.md](tests/test_analysis_scripts.md) | `test_analysis_scripts.py` | The post-run statistics |
 | [tests/test_tournament_rebuild.md](tests/test_tournament_rebuild.md) | `test_tournament_rebuild.py` | The rebuilt tournament: the criterion judge and the files the analysis reads |
 | [tests/test_behaviour.md](tests/test_behaviour.md) | `test_behaviour.py` | The behaviour report: ranges, unmeasured states and the files it writes |
+| [tests/test_legal.md](tests/test_legal.md) | `test_legal.py` | The legality mask: impossible items never chosen, one mask per step in the update |
+| [tests/test_rewards.md](tests/test_rewards.md) | `test_rewards.py` | Reward schedules, potential shaping and the contextual potentials |
+| [tests/test_grow.md](tests/test_grow.md) | `test_grow.py` | Net2WiderNet, Net2DeeperNet, growth on promotion and on a plateau with its KL |
+| [tests/test_retention.md](tests/test_retention.md) | `test_retention.py` | The retention panel and matrix |
+| [tests/test_neat_growth.md](tests/test_neat_growth.md) | `test_neat_growth.py` | Growing-interface NEAT and Cascade-NEAT |
+| [tests/test_fine_lessons.md](tests/test_fine_lessons.md) | `test_fine_lessons.py` | Masks by name, the hydrate, feed and recover lessons, normalised entropy |
+| [tests/test_topology_plots.md](tests/test_topology_plots.md) | `test_topology_plots.py` | The topology charts |
+| [tests/test_pick_discount.md](tests/test_pick_discount.md) | `test_pick_discount.py` | The horizon table and the discount choice |
 | [tests/test_lessons.md](tests/test_lessons.md) | `test_lessons.py` | The lesson curriculum |
 | [tests/test_runner_flags.md](tests/test_runner_flags.md) | `test_runner_flags.py` | The runner's setting flags |
 | [tests/test_masks.md](tests/test_masks.md) | `test_masks.py` | Per-lesson input and action masks |

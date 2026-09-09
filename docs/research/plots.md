@@ -1,8 +1,8 @@
 # `plots.py`
 
 **Source:** [hunger_games/research/plots.py](../../hunger_games/research/plots.py)
-**Depends on:** `pathlib`; `matplotlib` (with the `Agg` backend forced at import), `matplotlib.animation.FuncAnimation`; `numpy`; `pandas`; `pillow` (GIF writer); [telemetry.md](telemetry.md) (`ALIVE_BIN_LABELS`, `NEED_BIN_LABELS`)
-**Used by:** [../training/runs.md](../training/runs.md) (`training_run_plots`, `learning_curve_plots`); [comparison.md](comparison.md) (`overlay_curves`, `bars`); [experiments.md](experiments.md) (`curves`, `stacked_area_over_training`, `behaviour_plots`); [../analysis.md](../analysis.md) (`make_report` imports it inside the function and calls `batch_plots` and `behaviour_plots`); [../ui/session.md](../ui/session.md) (`behaviour_plots` for the export button); `tests/test_research.py`; `tests/test_methods.py` and `tests/test_imitation.py` (through `save_run`)
+**Depends on:** `pathlib`; `matplotlib` (with the `Agg` backend forced at import), `matplotlib.animation.FuncAnimation`; `numpy`; `pandas`; `pillow` (GIF writer); [telemetry.md](telemetry.md) (`ALIVE_BIN_LABELS`, `NEED_BIN_LABELS`); `draw_genome` also imports [../brain/neat.md](../brain/neat.md) (`NeatGenome`) inside the function, so a NEAT genome can be drawn without every caller of this module needing a NEAT import
+**Used by:** [../training/runs.md](../training/runs.md) (`training_run_plots`, `learning_curve_plots`, `topology_over_training`, `draw_genome`); [comparison.md](comparison.md) (`overlay_curves`, `bars`); [experiments.md](experiments.md) (`curves`, `stacked_area_over_training`, `behaviour_plots`); [../analysis.md](../analysis.md) (`make_report` imports it inside the function and calls `batch_plots` and `behaviour_plots`); [../ui/session.md](../ui/session.md) (`behaviour_plots` for the export button); `tests/test_research.py`; `tests/test_methods.py` and `tests/test_imitation.py` (through `save_run`); `tests/test_topology_plots.py` (`topology_over_training`, `draw_genome`)
 
 ## Purpose
 
@@ -30,6 +30,10 @@ The functions read four kinds of data:
 **History row keys.** Each trainer's `to_row()` has its own keys: `train_loss` and `val_accuracy` for imitation, `best_fitness` for the GA, `train_return` for REINFORCE and PPO, and the shared `mean_score` plus `extra_species` for NEAT. `training_run_plots` picks the chart set by the `method` string, so the method must match the rows.
 
 **Learning rows.** `IterationStats.to_row()` from [../training/common.md](../training/common.md): `iteration`, `mean_score`, `best_score`, `entropy`, `mean_length`, `win_rate`, `val_score`, `seconds`, `cumulative_seconds`, `stage`, `opponents` and `extra_*`. `learning_curve_plots` reads these and nothing else.
+
+**Network topology.** "Topology" here means the shape of the neural network: how many hidden units it has and how they connect. A plain MLP (the kind [../brain/mlp.md](../brain/mlp.md) builds) has a fixed topology set by `NeuralConfig.hidden_layers`, unless a trainer grows it during training. NEAT ([../brain/neat.md](../brain/neat.md)) starts with no hidden units at all and adds nodes and connections as generations pass, so its topology is itself a result worth plotting, not just a setting.
+
+**Depth and a layered graph.** A node's depth is one more than the deepest of its enabled input connections; inputs and the bias start at depth 0. Drawing a network by depth, inputs on the left and outputs on the right with hidden nodes in between, turns a genome's list of nodes and connections into a picture that reads left to right the way the signal flows.
 
 ## Walkthrough
 
@@ -170,6 +174,40 @@ Every behaviour chart for one summary: `action_distribution.png`, `actions_by_th
 
 Every chapter 3 chart for a batch, plus `death_heatmap.png` when there was at least one elimination.
 
+### Topology and genome charts
+
+#### `topology_over_training(learning, path) -> Path | None`
+
+```python
+def topology_over_training(learning: list[dict], path: str | Path) -> Path | None:
+```
+
+How the network's shape changed as training went on, read from the flattened `extra_*` fields every learning row already carries (see `IterationStats.to_row()` in [../training/common.md](../training/common.md)). There are three cases:
+
+1. No rows at all: returns `None`, nothing to draw.
+2. A NEAT trainer's rows carry `extra_hidden_nodes` and `extra_connections` every generation. The chart is two lines, hidden node count and enabled connection count, against `generation`, titled "Topology over training".
+3. A policy-gradient trainer that grows its hidden layers writes `extra_hidden_layers` as a tuple turned into text, such as `"(16, 24)"` (its own `to_row()` cannot store a tuple directly, since the CSV and JSON writers expect flat values). `_parse_widths` turns that text back into a tuple of integers, and the chart draws one line per hidden layer position, "layer 1 width", "layer 2 width" and so on, against `iteration`. A row whose network has fewer layers than the widest one seen contributes `nan` for the missing layers, so the line for a layer that appeared later starts partway through the chart instead of at zero.
+
+Neither key present (imitation, which does not grow a network, and the genetic algorithm, whose fixed-size individuals have nothing to grow) returns `None` instead of an empty chart. `training/runs.py`'s `save_run` calls this for every method, so `None` has to be a normal, silent outcome rather than an error.
+
+#### `_parse_widths(text) -> tuple[int, ...]`
+
+```python
+def _parse_widths(text: str) -> tuple[int, ...]:
+```
+
+The inverse of writing a tuple as text: strips the surrounding brackets, splits on commas, and keeps only the parts that are plain digit strings. Text that does not look like a tuple of integers, including the default `"()"`, produces an empty tuple rather than raising, because a row recorded before layer growth was tracked has nothing to parse.
+
+#### `draw_genome(genome, path, active_inputs=None, active_outputs=None) -> Path`
+
+```python
+def draw_genome(genome: dict, path: str | Path, active_inputs=None, active_outputs=None) -> Path:
+```
+
+A NEAT champion's genome as the layered graph described under "Depth and a layered graph" above: input and bias nodes in column 0, output nodes in the last column, hidden nodes placed by their depth in between (a small vertical offset on alternating columns keeps nodes at the same depth from overlapping). `genome` may be the dictionary under the `"genome"` key of a NEAT champion file (rebuilt into a `NeatGenome` with `NeatGenome.from_dict`) or an already-built `NeatGenome`.
+
+Every enabled connection is drawn as a solid line, blue for a positive weight and red for a negative one, with its line width scaled by how large the weight is relative to the largest weight in the genome; a disabled connection (one NEAT has switched off rather than deleted, keeping its history for possible future mutation) is a dotted grey line, so the picture shows what the network stopped using as well as what it kept. Nodes are filled circles coloured by kind (green input, gold bias, purple hidden, orange output); when `active_inputs` or `active_outputs` is given, a node outside that active set is drawn hollow instead of filled, showing which of the perception or the menu the champion was actually trained to use if the run trained under an input or action mask. The title reports the hidden node count and the enabled connection count directly, the same two numbers `topology_over_training` tracks over time, so a single genome's chart and the growth chart describe the same network in two different views. `training/runs.py`'s `save_run` calls this only for NEAT champions, since only NEAT genomes carry the connection structure this function draws; an MLP's fixed layer-to-layer wiring has nothing comparable to show.
+
 ### Which input feeds which chart
 
 | Input | Where it comes from | Charts |
@@ -181,6 +219,8 @@ Every chapter 3 chart for a batch, plus `death_heatmap.png` when there was at le
 | Learning rows | `[s.to_row() for s in trainer.learning_history]` or `learning.json` | `learning_curve_plots` |
 | Several runs' learning rows | a comparison's `summary.json["learning"]` | `overlay_curves` |
 | Labels and values | a comparison's `results.csv` or tournament | `bars` |
+| Learning rows | `[s.to_row() for s in trainer.learning_history]` or `learning.json` | `topology_over_training`, in addition to `learning_curve_plots` above |
+| A NEAT genome dictionary | `trainer.champion.to_dict()`, or the `"genome"` key of a loaded `champion.json` | `draw_genome` |
 | Any `xs` and `series` | anything you like | `curves`, `curve_gif` |
 
 ### Reading the figures
@@ -231,6 +271,19 @@ for row, summary in zip(data["rows"], data["telemetry"]):
     plots.need_action_curves(summary, f"paper/instinct_chaos_{row['value']}.png")
 ```
 
+A champion's structure, from a saved run:
+
+```python
+import json
+from hunger_games.research import plots
+
+learning = json.load(open("results/neat_20260902/learning.json"))
+plots.topology_over_training(learning, "paper/topology.png")
+
+champion_file = json.load(open("results/neat_20260902/champion.json"))
+plots.draw_genome(champion_file["genome"], "paper/champion_topology.png")
+```
+
 A chart that does not exist yet, in the house style:
 
 ```python
@@ -259,3 +312,7 @@ def post_injury(summary, path):
 - `death_heatmap` bins with `range=[[0, height], [0, width]]`, so pass the real arena size.
 - Charts made from a summary with zero decisions come out empty rather than raising.
 - `timing` falls back to the row index for NEAT rows, whose step key is `iteration`; the bars still line up because iterations start at 0 and are consecutive.
+- `topology_over_training` returns `None`, not a `Path`, when neither key is present. Code that always expects a `Path` back (as `training_run_plots`'s other calls do) needs to check for `None` first; `save_run` in [../training/runs.md](../training/runs.md) does not add the result to its list of written paths when it is `None`.
+- `_parse_widths` is silent about malformed text: anything that is not digits and commas inside brackets becomes an empty tuple rather than an error, so a corrupted `extra_hidden_layers` value shows up as a missing layer in the chart, not a crash.
+- `draw_genome` imports `NeatGenome` from `hunger_games.brain.neat` inside the function body, not at the top of the file, specifically so importing `plots.py` does not pull in the NEAT module for callers who never draw a genome.
+- `draw_genome`'s line widths are relative to the single largest weight in that genome. Two genomes are not visually comparable on absolute weight scale from their pictures alone; read the numbers from the champion file for that.

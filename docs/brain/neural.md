@@ -44,6 +44,10 @@ This file is thin on purpose. The maths lives in [mlp.py](mlp.md). What this fil
 
 `6`, `7` and `8`. The menu is laid out as the six simple actions, then attack, then flee, then the eight moves.
 
+### `KIND_INDEX`
+
+The menu index of every simple action by its kind (`{ActionType.REST: 0, ActionType.DRINK: 1, ...}`), built from `SIMPLE_ACTIONS` so it cannot drift from the menu. `legal_mask` uses it to find drink, eat, heal and pick up.
+
 ### `MENU_NAMES`
 
 Human-readable names in menu order, built from `SIMPLE_ACTIONS` and the direction names. The dashboard and the research plots label outputs with these.
@@ -82,6 +86,10 @@ print(softmax(np.array([2.0, 1.0, 0.0])))        # [0.665 0.245 0.090]
 print(softmax(np.array([2.0, 1.0, 0.0]), 0.5))   # [0.867 0.117 0.016]  sharper
 print(softmax(np.array([2.0, 1.0, 0.0]), 5.0))   # [0.402 0.329 0.269]  flatter
 ```
+
+### `legal_mask(vector: np.ndarray) -> np.ndarray`
+
+Which menu items the world can carry out this tick, as a bool vector over the menu, read from the raw (unmasked) perception vector. Drinking needs water underfoot (input 9), eating needs food in hand (7), healing a medkit (8), picking up loot on this square (22, whose "nothing" value is 0), and attacking or fleeing someone in sight (31, the scaled distance to the nearest tribute, 1.0 when nobody is in range). Rest, hunt and the eight moves are always legal, so every state keeps at least one action. The neuroevolution brief calls this the legality mask, as against the lesson's curriculum mask: the two are combined by logical AND in `decide_index`. Without it, an impossible action is a wasted tick, which every experiment before 0.9.0 lived with; with it, the learner never spends probability on an action the world will ignore.
 
 ### `class NeuralBrain(Brain)`
 
@@ -142,12 +150,21 @@ The chance of each menu item.
 
 This is where the neural brain's use of chaos differs from the voting brain's. The voting brain blends "certain" and "proportional" linearly; this brain uses chaos as a temperature.
 
+#### `set_masks(self, input_keep, action_allowed, legal=False) -> None`
+
+Stores the lesson's masks: `input_keep`, a 0/1 vector over the 50 inputs (hidden inputs read as `MASK_NEUTRAL`), `action_allowed`, a bool vector over the 16 menu items, either `None` for everything, and `legal`, the legality switch. `NeuralConfig.legal_mask` turns legality on as well, so a config can ask for it without a call.
+
+#### `see(self, perception: Perception) -> np.ndarray`
+
+The perception vector as this brain sees it: `to_vector()` with the hidden inputs replaced by their neutral values. The trainers call it to record what the learner saw.
+
 #### `decide_index(self, perception: Perception, rng: np.random.Generator) -> int`
 
-1. `logits = self.forward(self.see(perception))`, where `see` is the perception vector with hidden inputs replaced by `MASK_NEUTRAL` (1.0 for the out-of-range distances, 0.5 for the unknown rank, 0 elsewhere) (`set_masks(input_keep, action_allowed)` stores the masks; without them `see` is `to_vector()`). Forbidden menu items then get a logit of `-1e9`, so they are never chosen and carry no gradient.
-2. `probabilities = self.probabilities(logits)`, stored in `self.last_probabilities`
-3. With chaos 0 take the argmax; otherwise `rng.choice(MENU_SIZE, p=probabilities)`
-4. Store in `self.last_index` and return it
+1. Two vectors: `raw = perception.to_vector()`, which legality reads (the world as it is), and `seen`, the raw vector with hidden inputs replaced by `MASK_NEUTRAL` (1.0 for the out-of-range distances, 0.5 for the unknown rank, 0 elsewhere), which the network reads. `logits = self.forward(seen)`.
+2. What may be chosen: the lesson's `action_allowed`; and, when `legal` or the config's `legal_mask` is on, that AND `legal_mask(raw)`. The result is kept in `self.last_allowed` (`None` when nothing is masked), because the trainers store the mask of every step with the transition so their updates mask the same logits. Forbidden items get a logit of `-1e9`, so they are never chosen and carry no gradient.
+3. `probabilities = self.probabilities(logits)`, stored in `self.last_probabilities`
+4. With chaos 0 take the argmax; otherwise `rng.choice(MENU_SIZE, p=probabilities)`
+5. Store in `self.last_index` and return it
 
 The REINFORCE trainer needs this index, not the `Action`, because its loss is written in terms of the probability of the chosen menu item. It reads `brain.last_index` from a decision hook after every tick.
 

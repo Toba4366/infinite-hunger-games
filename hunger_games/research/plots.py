@@ -910,3 +910,102 @@ def batch_plots(
         written.append(death_heatmap(eliminations, width, height, folder / "death_heatmap.png"))
     # Done.
     return written
+
+
+def topology_over_training(learning: list[dict], path: str | Path) -> Path | None:
+    """How the network grew: NEAT's hidden nodes and enabled connections per generation, or an MLP's layer widths.
+
+    The learning rows carry the trainer's extras flattened as `extra_*`. NEAT writes `extra_hidden_nodes` and
+    `extra_connections` every generation; a policy-gradient learner writes `extra_hidden_layers` (a tuple as text)
+    every iteration once growth is recorded. None is returned when neither is present (imitation, the GA).
+    """
+    # Nothing to draw.
+    if not learning:
+        return None
+    # Iteration numbers.
+    xs = [row.get("iteration", i) for i, row in enumerate(learning)]
+    # NEAT: nodes and connections.
+    if any("extra_hidden_nodes" in row for row in learning):
+        series = {
+            "hidden nodes": [float(row.get("extra_hidden_nodes", np.nan)) for row in learning],
+            "enabled connections": [float(row.get("extra_connections", np.nan)) for row in learning],
+        }
+        return curves(xs, series, "Topology over training", "generation", "count", path)
+    # A grown MLP: one line per hidden layer.
+    if any("extra_hidden_layers" in row for row in learning):
+        widths = [_parse_widths(row.get("extra_hidden_layers", "()")) for row in learning]
+        layers = max(len(w) for w in widths)
+        series = {
+            f"layer {i + 1} width": [float(w[i]) if i < len(w) else np.nan for w in widths] for i in range(layers)
+        }
+        return curves(xs, series, "Hidden layer widths over training", "iteration", "units", path)
+    # Neither.
+    return None
+
+
+def _parse_widths(text: str) -> tuple[int, ...]:
+    """A tuple written as text ("(16, 24)") back to integers; anything else is empty."""
+    # Strip brackets and split.
+    inner = str(text).strip().strip("()[]")
+    return tuple(int(part) for part in inner.split(",") if part.strip().isdigit())
+
+
+def draw_genome(genome: dict, path: str | Path, active_inputs=None, active_outputs=None) -> Path:
+    """A NEAT genome as a layered graph: inputs on the left, hidden nodes by depth, outputs on the right.
+
+    Enabled connections are blue when positive and red when negative, their width by weight magnitude; disabled
+    connections are dotted grey. Inputs and outputs outside the active interface (when given) are drawn hollow.
+    """
+    # Late import: brain.neat imports nothing from here, but keep the plotting module free of brain imports at load.
+    from hunger_games.brain.neat import NeatGenome
+
+    net = NeatGenome.from_dict(genome) if isinstance(genome, dict) else genome
+    depth = net.depths()
+    # Columns: inputs and bias at 0, outputs at the far right, hidden by depth in between.
+    deepest = max([depth[n.id] for n in net.nodes if n.kind == "hidden"] + [0])
+    columns = deepest + 2
+    x_of, y_of = {}, {}
+    for kind, column in (("input", 0), ("bias", 0), ("output", columns - 1)):
+        ids = [n.id for n in net.nodes if n.kind == kind]
+        for row, node_id in enumerate(ids):
+            x_of[node_id] = column
+            y_of[node_id] = row
+    hidden = [n for n in net.nodes if n.kind == "hidden"]
+    for column in range(1, columns - 1):
+        ids = [n.id for n in hidden if min(depth[n.id], columns - 2) == column]
+        for row, node_id in enumerate(ids):
+            x_of[node_id] = column
+            y_of[node_id] = row + 0.5 * (column % 2)
+    # Figure.
+    fig, ax = plt.subplots(figsize=(10, 7))
+    biggest = max([abs(c.weight) for c in net.connections] + [1e-6])
+    for c in net.connections:
+        if c.src not in x_of or c.dst not in x_of:
+            continue
+        style = "-" if c.enabled else ":"
+        colour = ("tab:blue" if c.weight >= 0 else "tab:red") if c.enabled else "lightgrey"
+        ax.plot(
+            [x_of[c.src], x_of[c.dst]],
+            [y_of[c.src], y_of[c.dst]],
+            style,
+            color=colour,
+            linewidth=0.3 + 2.5 * abs(c.weight) / biggest,
+            alpha=0.7,
+        )
+    for n in net.nodes:
+        if n.id not in x_of:
+            continue
+        active = (active_inputs is None or n.kind != "input" or n.id in active_inputs) and (
+            active_outputs is None or n.kind != "output" or n.id in active_outputs
+        )
+        face = {"input": "tab:green", "bias": "gold", "hidden": "tab:purple", "output": "tab:orange"}[n.kind]
+        ax.scatter([x_of[n.id]], [y_of[n.id]], s=40, color=face if active else "white", edgecolor=face, zorder=3)
+    hidden_count = sum(1 for n in net.nodes if n.kind == "hidden")
+    enabled = sum(1 for c in net.connections if c.enabled)
+    ax.set_title(f"Champion topology: {hidden_count} hidden nodes, {enabled} enabled connections")
+    ax.set_xticks(range(columns))
+    ax.set_xticklabels(["inputs"] + [f"depth {d}" for d in range(1, columns - 1)] + ["outputs"])
+    ax.set_yticks([])
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    return _save(fig, path)

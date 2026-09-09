@@ -1,7 +1,7 @@
 # `runs.py`
 
 **Source:** [hunger_games/training/runs.py](../../hunger_games/training/runs.py)
-**Depends on:** `json`, `pathlib`, `dataclasses.asdict` (standard library); [hunger_games/research/experiments.py](../research/experiments.md) (`make_run_dir`); [hunger_games/research/plots.py](../research/plots.md) (`learning_curve_plots`, `training_run_plots`); duck-typed on every trainer: [training/genetic.py](genetic.md), [training/imitation.py](imitation.md), [training/neat.py](neat.md), [training/reinforce.py](reinforce.md), [training/ppo.py](ppo.md)
+**Depends on:** `json`, `pathlib`, `dataclasses.asdict` (standard library); [hunger_games/research/experiments.py](../research/experiments.md) (`make_run_dir`); [hunger_games/research/plots.py](../research/plots.md) (`draw_genome`, `learning_curve_plots`, `topology_over_training`, `training_run_plots`); duck-typed on every trainer: [training/genetic.py](genetic.md), [training/imitation.py](imitation.md), [training/neat.py](neat.md), [training/reinforce.py](reinforce.md), [training/ppo.py](ppo.md)
 **Used by:** [training/__init__.py](init.md) (re-exports `save_run`); [hunger_games/ui/session.py](../ui/session.md) (`Session.save_training_run`); [research/comparison.py](../research/comparison.md) (`MethodComparison.train_all` saves every variant under `<run>/runs/`); [experiments/run_ga.py](../experiments/run_ga.md); [experiments/run_rl.py](../experiments/run_rl.md); `tests/test_methods.py`; `tests/test_research.py`; `tests/test_imitation.py`
 
 ## Purpose
@@ -24,7 +24,7 @@ Since the five methods share `IterationStats`, every run folder also gets `learn
 
 ### Imports
 
-`json`, `Path`, then `make_run_dir`, `learning_curve_plots` and `training_run_plots` from the research package. `asdict` is imported inside the function. Importing `research.plots` pulls in matplotlib, which is why this module is the heaviest import in the training package.
+`json`, `Path`, then `make_run_dir`, `draw_genome`, `learning_curve_plots`, `topology_over_training` and `training_run_plots` from the research package. `asdict` is imported inside the function. Importing `research.plots` pulls in matplotlib, which is why this module is the heaviest import in the training package.
 
 ### `save_run(trainer, method, name, results_dir="results")`
 
@@ -53,6 +53,8 @@ Steps, in order:
 8. Collect `summaries = [stats.telemetry for stats in trainer.history if stats.telemetry]`, one per step that recorded behaviour.
 9. `training_run_plots(rows, summaries, folder / "plots", method)`, the method's own charts.
 10. `learning_curve_plots(learning, folder / "plots")`, the shared charts.
+11. `topology_over_training(learning, folder / "plots" / "topology.png")`: how the network's size grew over the run, for every method, drawn from the shared `learning.json` rows so it works whether the growth is NEAT's nodes and connections or a widened MLP's hidden layer widths (see `grow_on_promotion` in [reinforce.md](reinforce.md)).
+12. For NEAT only (`method == "neat"` and `trainer.champion is not None`): `draw_genome(champion.to_dict() if it has one else champion, folder / "plots" / "champion_topology.png")`, the champion's own network drawn as a graph, the same way the dashboard's Network tab does.
 
 Example:
 
@@ -87,6 +89,7 @@ results/<name>_<timestamp>/
 | `score_vs_time.png` | mean score against cumulative seconds |
 | `curriculum.png` | opponents per iteration (flat without a curriculum) |
 | `score.gif` | mean and validation score growing frame by frame |
+| `topology.png` | how the network's size grew over the run: hidden node and connection counts for NEAT, hidden layer widths for a method that widens its network with `grow_on_promotion` (flat for a method or a run that never grows) |
 
 **Charts for `method == "imitation"`:**
 
@@ -114,6 +117,7 @@ results/<name>_<timestamp>/
 | `neat_structure.png` | species count and the champion's hidden node count by iteration |
 | `fitness.png` | best, mean and validation score by iteration |
 | `timing.png` | seconds per iteration and cumulative seconds |
+| `champion_topology.png` | the champion's own network drawn as a graph, columns by depth (written whenever the trainer has a champion; not gated on any other chart) |
 
 **Charts for `method == "reinforce"`, `"ppo"` and any other value:**
 
@@ -182,3 +186,5 @@ plots.overlay_curves(series, "Validation score", "iteration", "score", "paper/va
 - `default=str` in the JSON dumps means an unexpected value type is written as its string form rather than raising. If a field looks like `"(64, 32)"` instead of `[64, 32]`, that is why.
 - Two calls in the same second with the same `name` land in the same folder and overwrite each other's files.
 - `events.txt` holds at most `EventLog.capacity` lines (500 by default). A long run loses its earliest events.
+- `champion_topology.png` is written only for `method == "neat"`, even though every method now gets `topology.png`. A reinforce or PPO run that widens its network with `grow_on_promotion` shows that growth in `topology.png`, but there is no equivalent picture of the champion's own network shape the way NEAT's graph is.
+- `topology.png` is drawn from `learning.json`, so a trainer whose `IterationStats.extra` never carries `hidden_nodes`/`connections` (NEAT's keys) or `hidden_layers` (the growing-REINFORCE key) produces a flat or empty chart; it does not raise.

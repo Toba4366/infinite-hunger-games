@@ -93,8 +93,11 @@ class NeuralConfig:
 | `sparsity` | `0.1` | Fraction of non-zero weights for the sparse initializer. |
 | `input_mask` | `None` | Indices of the 50-value perception the brain may see; the rest read as their neutral "nothing there" value (`MASK_NEUTRAL` in `brain/neural.py`) before the network. `None` means all. Set per lesson by the masked lesson curriculum. |
 | `action_mask` | `None` | Menu indices the brain may choose; the rest can neither be picked nor learned about. `None` means all. |
+| `legal_mask` | `False` | Forbid menu items the world cannot carry out this tick, combined with the lesson's `action_mask` by logical AND. |
 
 Why `hidden_layers` is `(64, 32)`: measured with imitation pretraining ([training/imitation.md](training/imitation.md)), a `(64, 32)` network copies the voting brain 80 percent of the time, where a single 16-neuron layer manages 64 percent. The cost is size: 5872 parameters instead of 1088, which makes the genetic algorithm's search space bigger and champion files larger. With 50 inputs and 16 outputs the parameter count is the sum over layers of `n_in * n_out + n_out`.
+
+Why `legal_mask` is `False`: six actions can be picked with no effect this tick (drink with no water in reach, eat with no food, heal with no medkit, pick up with nothing here, attack or flee with nobody in sight). Turning `legal_mask` on forbids those six whenever they would be no-ops, on top of whatever `action_mask` already hides, so a network cannot waste a tick choosing an action the world would ignore. Off is the default because every experiment before version 0.9.0 measured behaviour without it; a wasted tick was the only penalty for picking an illegal action.
 
 Read by [brain/neural.md](brain/neural.md).
 
@@ -118,10 +121,29 @@ The per-tick score a reinforcement-learning tribute receives. Only `training/rei
 | `approach` | `0.0` | Bonus per cell moved closer to water while thirsty (below half), or to grass while hungry with no food. A dense "shaping" reward, off by default. |
 | `placement` | `2.0` | End-of-game bonus scaled by placing: this much for first, nothing for last. |
 | `discount` | `0.98` | How much a reward one tick later is worth compared to now. |
+| `survive_decay` | `0.0` | Exponent on the alive fraction that scales `survive_tick`. |
+| `kill_endgame` | `0.0` | Extra bonus per kill, scaled by the dead fraction. |
+| `potential_thirst` | `0.0` | Weight on the thirst bar in the shaping potential `phi`. |
+| `potential_hunger` | `0.0` | Weight on the hunger bar in `phi`. |
+| `potential_health` | `0.0` | Weight on the health bar in `phi`. |
+| `potential_weapon` | `0.0` | Weight on carrying a weapon in `phi`. |
+| `potential_hazard` | `0.0` | Weight subtracted from `phi` while the tribute stands in the shrinking circle's danger zone. |
+| `potential_water_when_thirsty` | `0.0` | Weight on distance-to-water in `phi`, counted only while thirst is below half and unmet. |
+| `potential_grass_when_hungry` | `0.0` | Weight on distance-to-grass in `phi`, counted only while hunger is below half and unmet. |
 
 Design reasoning: the small `survive_tick` gives a constant pull toward staying alive, the large `win` and `death` values anchor the ends, and `need_gain` only pays out below half a bar so drinking when already full is not rewarded.
 
 Why `approach` is `0.0`: a fresh network dies of thirst before it ever drinks, so it never sees the `need_gain` reward, and a shaping term that pays for walking toward water was one way to fix that. The preferred way is to pretrain the network by imitation ([training/imitation.md](training/imitation.md)) and warm-start the trainer from it. That gives the network the whole of the voting brain's instincts, not just "walk to water", and leaves the reward describing what we actually want. Set `approach` above zero only to compare the two approaches. The bookkeeping in `play_rl_episode` runs either way; at `0.0` it adds nothing.
+
+The eight fields below `discount` come from the reward-engineering brief that also shapes [experiments/analyze_behaviour.md](experiments/analyze_behaviour.md) and are all off by default, each isolating one idea from that brief.
+
+`survive_decay` reshapes the survival tick, `survive_tick * alive_fraction ** survive_decay`, so a game with everyone still alive pays the full tick and a game down to a final pair pays less as the exponent rises. At `0.0` the fraction is raised to the zeroth power and always equals 1, so nothing changes; the reward stays the constant pull it always was. The brief's worry is that a flat `survive_tick` pays a tribute for stalling out a long endgame instead of finishing it, and this exponent lets that payment shrink as the field thins without touching the tick's value at the start of the game.
+
+`kill_endgame` adds `kill_endgame * dead_fraction` on top of the flat `kill` bonus for every elimination. `dead_fraction` is 0 for the first kill of a full field and approaches 1 as only a few tributes remain, so the bonus grows exactly as fights become rarer and more decisive. At `0.0` a kill in the final pair is worth the same as the game's first kill.
+
+`potential_thirst`, `potential_hunger`, `potential_health` and `potential_weapon` are the weights of a potential function `phi(state) = potential_thirst * thirst + potential_hunger * hunger + potential_health * health + potential_weapon * has_weapon`, zero for a dead tribute. Every tick adds `discount * phi(after) - phi(before)` to the reward, the potential-based shaping construction from Ng, Harada and Russell (1999). Written out over a whole episode, consecutive `phi` terms cancel (telescope) except the very first and the very last, so the total shaping reward an episode collects depends only on where the tribute started and ended, never on the path between: a network cannot pick up shaping reward by pacing back and forth near water without actually improving its bars. That is what "cannot be farmed" means, and it is the guarantee `need_gain` and `approach` do not have, because both pay per tick for progress a policy could otherwise repeat by degrading and re-improving a bar. With every weight at `0.0`, `phi` is `0.0` everywhere and the term adds nothing.
+
+`potential_hazard`, `potential_water_when_thirsty` and `potential_grass_when_hungry` extend the same `phi` with terms that only apply in context, the brief's harder cases. `potential_hazard` is subtracted from `phi` while the tribute is standing inside the game makers' shrinking safe-circle danger zone, and is absent otherwise, so it shapes toward leaving the zone rather than rewarding distance from a hazard that is not currently a threat. `potential_water_when_thirsty` adds `potential_water_when_thirsty * (1 - scaled distance to the nearest water)` to `phi`, but only while thirst is below half and unmet, so a tribute that is not thirsty gets no credit for standing near a lake. `potential_grass_when_hungry` does the same for hunger and the nearest grass tile. Gating on "the need is real" keeps these potentials from paying for a location a tribute has no reason to seek, which is what "contextual" means for this pair.
 
 ### `SimulationConfig`
 

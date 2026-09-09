@@ -1,8 +1,8 @@
 # `common.py`
 
 **Source:** [hunger_games/training/common.py](../../hunger_games/training/common.py)
-**Depends on:** `time`, `dataclasses`, `typing.Any` (standard library); `numpy`; [brain/base.py](../brain/base.md) (`Brain`); [brain/neural.py](../brain/neural.md) (`NeuralBrain`); [hunger_games/config.py](../config.md) (`NeuralConfig`); [hunger_games/recorder.py](../recorder.md) (`Recording`); [brain/neat.py](../brain/neat.md) and [brain/voting.py](../brain/voting.md) (imported inside `build_learner` to avoid an import cycle); `psutil` (imported inside `SystemMonitor.__init__`, with a fallback when it is missing). `psutil>=5` is listed in `requirements.txt` and in the `dependencies` of `pyproject.toml`, so a normal `pip install` brings it in.
-**Used by:** [training/genetic.py](genetic.md), [training/imitation.py](imitation.md), [training/neat.py](neat.md), [training/reinforce.py](reinforce.md) and through it [training/ppo.py](ppo.md) (every trainer fills `IterationStats`, keeps an `EventLog`, accepts a `Curriculum`, builds `LearnerSpec`s and calls `learner_ids`); [training/runs.py](runs.md) (`learning_history` rows and `events.events`); [training/__init__.py](init.md) (re-exports `Curriculum`, `CurriculumConfig`, `EventLog`, `IterationStats`, `LearnerSpec`, `SystemMonitor`); [research/comparison.py](../research/comparison.md) (`Curriculum`, `CurriculumConfig`, `LearnerSpec`, `learner_ids`); [ui/session.py](../ui/session.md) (`Curriculum`, `CurriculumConfig`, `SystemMonitor`, `events.tail`, `learning_history`); [ui/app.py](../ui/app.md) (`CurriculumConfig` backs the curriculum settings); `tests/test_methods.py`
+**Depends on:** `time`, `dataclasses`, `typing.Any` (standard library); `numpy`; [brain/base.py](../brain/base.md) (`Brain`); [brain/neural.py](../brain/neural.md) (`MENU_NAMES`, `NeuralBrain`); [hunger_games/config.py](../config.md) (`NeuralConfig`, `SimulationConfig`); [hunger_games/perception.py](../perception.md) (`VECTOR_NAMES`, the input names `inputs_named` resolves); [hunger_games/recorder.py](../recorder.md) (`Recording`); [brain/neat.py](../brain/neat.md) and [brain/voting.py](../brain/voting.md) (imported inside `build_learner` to avoid an import cycle); `psutil` (imported inside `SystemMonitor.__init__`, with a fallback when it is missing). `psutil>=5` is listed in `requirements.txt` and in the `dependencies` of `pyproject.toml`, so a normal `pip install` brings it in.
+**Used by:** [training/genetic.py](genetic.md), [training/imitation.py](imitation.md), [training/neat.py](neat.md), [training/reinforce.py](reinforce.md) and through it [training/ppo.py](ppo.md) (every trainer fills `IterationStats`, keeps an `EventLog`, accepts a `Curriculum`, builds `LearnerSpec`s and calls `learner_ids`, `stage_learners`, `stage_config`, `episode_config`); [training/retention.py](retention.md) (`LearnerSpec`, `Stage`, `learner_ids`, `stage_config`); [training/runs.py](runs.md) (`learning_history` rows and `events.events`); [training/__init__.py](init.md) (re-exports `Curriculum`, `CurriculumConfig`, `EventLog`, `IterationStats`, `LearnerSpec`, `SystemMonitor`); [research/comparison.py](../research/comparison.md) (`Curriculum`, `CurriculumConfig`, `LearnerSpec`, `learner_ids`); [ui/session.py](../ui/session.md) (`Curriculum`, `CurriculumConfig`, `SystemMonitor`, `events.tail`, `learning_history`); [ui/app.py](../ui/app.md) (`CurriculumConfig` backs the curriculum settings); `tests/test_methods.py`
 
 ## Purpose
 
@@ -132,12 +132,30 @@ One lesson of a curriculum.
 | `opponents` | required | Voting opponents in every game of the stage; the learner's copies are added on top |
 | `overrides` | `{}` | Dotted `SimulationConfig` overrides applied to every game of the stage, e.g. `{"gamemaker_enabled": False}` |
 | `variants` | `()` | Override sets one of which is picked at random per training episode (the generalisation lesson) |
-| `metric` | `"win_rate"` | What promotion is judged on: `"win_rate"`, `"survival"` (share of the game the copies stayed alive), `"kills"` (per learner copy per game) or `"score"` |
+| `metric` | `"win_rate"` | What promotion is judged on: `"win_rate"`, `"survival"` (share of the game the copies stayed alive), `"kills"` (per learner copy per game, copies included), `"hunt_rate"` (share of games in which a copy killed anyone, copies included), `"loot_rate"` (share of games in which a copy picked up loot or healed) or `"score"` |
 | `threshold` | `0.5` | Promote when the last `window` iterations of that metric average at least this |
+| `learners` | `None` | Learner copies in every game of this stage; `None` keeps the trainer's own `learners_per_game`. The hunting lessons set this lower, so a kill made by one copy is not diluted across six copies competing for it |
+
+### `stage_learners(curriculum, default)`
+
+```python
+def stage_learners(curriculum, default: int) -> int:
+```
+
+How many learner copies the current stage plays: the current lesson's own `learners` when it sets one, else `default` (the trainer's `learners_per_game`). Without a curriculum at all, `default`. Every trainer's `_learner_ids()` calls this instead of reading `learners_per_game` directly, so a hunting lesson with `learners=1` plays one learner copy per game even though the trainer's own setting is 6.
+
+### `inputs_named(*names)` and `actions_named(*names)`
+
+```python
+def inputs_named(*names: str) -> tuple[int, ...]:
+def actions_named(*names: str) -> tuple[int, ...]:
+```
+
+Turn perception input names or menu action names into the index tuples `Stage.overrides` needs for `neural.input_mask` and `neural.action_mask`. `inputs_named("thirst", "hunger")` is `tuple(VECTOR_NAMES.index(name) for name in names)`; `actions_named` does the same lookup against `MENU_NAMES`. `list.index` raises `ValueError` on a name that is not in the vector or the menu, so a typo in a lesson definition fails immediately and loudly, at the point the lesson is built, rather than silently masking the wrong input. `CurriculumConfig.lessons()` uses both to name its masks in words (`"thirst"`, `"hunt"`) instead of bare numbers, so a change to the perception vector's layout cannot silently shift what a lesson hides.
 
 ### `apply_overrides(config, overrides)`, `stage_config(base, stage, learners)`, `episode_config(config, stage, seed)`
 
-`apply_overrides` copies a config with dotted overrides applied through its dictionary form (`to_dict`, set the keys, `from_dict`), so nested settings (`neural.hidden_layers`) and enums given as strings (`layout: "cornucopia"`, `shape: "round"`) both work. `stage_config` is the config every game of a stage is played on: `num_players = min(learners, 24) + stage.opponents`, then the stage's overrides. `episode_config` is the config of one training episode: the stage config with one of the stage's `variants` chosen by `np.random.default_rng(seed)`, so the same seed always gives the same rules; a stage without variants returns the config itself. Validation games never go through `episode_config`.
+`apply_overrides` copies a config with dotted overrides applied through its dictionary form (`to_dict`, set the keys, `from_dict`), so nested settings (`neural.hidden_layers`) and enums given as strings (`layout: "cornucopia"`, `shape: "round"`) both work. `stage_config` is the config every game of a stage is played on: `num_players = min(learners if stage.learners is None else stage.learners, 24) + stage.opponents`, then the stage's overrides. The stage's own `learners` (when it sets one) takes over from the `learners` argument the caller passed in, which is how a hunting lesson can shrink the roster to fewer learner copies than the trainer's default. `episode_config` is the config of one training episode: the stage config with one of the stage's `variants` chosen by `np.random.default_rng(seed)`, so the same seed always gives the same rules; a stage without variants returns the config itself. Validation games never go through `episode_config`.
 
 ### `CurriculumConfig`
 
@@ -155,15 +173,17 @@ class CurriculumConfig:
 | `win_threshold` | `0.5` | With `promote_on="win_rate"`, promote when the last `window` win rates average at least this (a majority of games) |
 | `threshold` | `3.0` | With `promote_on="score"`, promote when the last `window` mean scores average at least this |
 | `window` | `5` | Iterations averaged for the promotion test |
-| `max_iterations_per_stage` | `0` | Promote anyway after this many iterations in a stage; `0` means never |
+| `max_iterations_per_stage` | `0` | The lesson's patience: promote anyway after this many iterations in a stage, and record the lesson as failed; `0` means never (the learner must earn every promotion). The runner's `--lesson-patience` flag sets it |
 
-#### `lessons(win_threshold=0.5, survival_threshold=0.6, rules_survival_threshold=0.3, window=5, masked=False, combat=False, kills_threshold=0.5)` (classmethod)
+#### `lessons(win_threshold=0.5, survival_threshold=0.6, rules_survival_threshold=0.3, window=5, masked=False, combat=False, hunt_threshold=0.5, hunt_arena=60, hunt_learners=None, loot_threshold=0.5, fine=False)` (classmethod)
 
-The lesson curriculum, eight `Stage`s: `survive` (0 opponents, circle and sponsors off, promoted on a survival share of at least 0.6), `survive the rules` (0 opponents, circle and sponsors on, survival share of at least 0.3), `beat 1`, `beat 3`, `beat 7`, `beat 11`, `beat 23` (wins), and `generalise` (23 opponents with one of five variants per episode: cornucopia layout, ring layout, round arena, circle off, sponsors off; wins). The reason is in [../research/README.md](../research/README.md): every cold start of the first full experiment died of thirst before it met its single opponent. The two survival bars are measured, not chosen: six copies of the imitation champion survive 65 to 78 percent of a no-opponent game (they fight each other and hunger bites over 24 days) and 30 to 40 percent once the circle is on (the circle ends the game by driving them together), so the bars ask a learner to survive as long as the teacher would. A bar of 0.9, the first choice, was unreachable even for the teacher.
+The lesson curriculum: survive first, then the arena rules, then win against a growing field, then generalise. With the defaults that is eight `Stage`s: `survive` (0 opponents, circle and sponsors off, promoted on a survival share of at least 0.6), `survive the rules` (0 opponents, circle and sponsors on, survival share of at least 0.3), `beat 1`, `beat 3`, `beat 7`, `beat 11`, `beat 23` (wins), and `generalise` (23 opponents with one of five variants per episode: cornucopia layout, ring layout, round arena, circle off, sponsors off; wins). The reason is in [../research/README.md](../research/README.md): every cold start of the first full experiment died of thirst before it met its single opponent. The two survival bars are measured, not chosen: six copies of the imitation champion survive 65 to 78 percent of a no-opponent game (they fight each other and hunger bites over 24 days) and 30 to 40 percent once the circle is on (the circle ends the game by driving them together), so the bars ask a learner to survive as long as the teacher would. A bar of 0.9, the first choice, was unreachable even for the teacher.
 
-With `masked=True` every lesson except `generalise` also carries `neural.input_mask` and `neural.action_mask` overrides, a feature curriculum: `survive` shows only needs, terrain, downhill, water, grass and the centre (inputs 0 to 2, 9 to 21, 46 to 49) and allows only rest, drink, eat, hunt and the eight moves; `survive the rules` adds the circle and the day (35 to 40); the `beat` lessons add the body, loot, threat and field inputs (3 to 8, 22 to 34, 41 to 45) and allow every action; `generalise` removes the masks. Hidden inputs are constant (their neutral value), so their weights stop mattering to the fitness and evolution searches a far smaller space on the early lessons.
+With `masked=True` every lesson except `generalise` also carries `neural.input_mask` and `neural.action_mask` overrides, a feature curriculum: the network starts by seeing only needs, terrain, water and grass, and choosing only rest, drink, eat, hunt and the moves; `survive the rules` adds the arena inputs (the circle and the day); the `beat` and hunting lessons add the body, loot, threat and field inputs and allow every action; `generalise` removes the masks. The input and action groups are built by name (`inputs_named("thirst", "hunger", "health")` and the like, resolved against `VECTOR_NAMES` and `MENU_NAMES`; see above), not by index range, so a change to the perception vector's layout cannot silently shift what a lesson hides. Hidden inputs are constant (their neutral value), so their weights stop mattering to the fitness and evolution searches a far smaller space on the early lessons.
 
-With `combat=True` two hunting lessons sit between `survive the rules` and `beat 1`: `hunt 1 passive` (one voting opponent with aggression 0 and caution 1, so it flees and never attacks) and `hunt 1 aggressive` (aggression 1, caution 0), both judged on kills per copy against `kills_threshold`. The reason is in the first lesson run: a policy that only outlives its opponents passes `beat 1` by attrition and the circle and then stalls against three hunters, and the reward pays as much for surviving to the cutoff as for winning. The opponents' genes travel as the `voting_genes` config override.
+With `fine=True`, the single `survive` lesson splits into three narrower ones instead: `hydrate` (a thousand-day hunger clock switches hunger off, so the only lesson is finding water; judged on survival at `survival_threshold`), `feed` (hunger is back, and eat and hunt join the menu and the view; judged on survival at `survival_threshold`), and `recover` (loot, medkits, weapon and reach join the view, pick up and heal join the menu, and sponsors drop parachutes; judged on `loot_rate`, the share of games in which a copy picked something up or used a medkit, against `loot_threshold`). Each lesson, with `masked=True`, sees and can act on only what it is being taught; `recover`'s legality mask (see [../config.md](../config.md)) means picking up or healing is only ever offered when it can succeed, so a positive `loot_rate` is a measure of the network finding and using loot, not of it mashing a button that happens to work sometimes.
+
+With `combat=True`, two hunting lessons sit between `survive the rules` and `beat 1`: `hunt 1 passive` (one voting opponent with aggression 0 and caution 1, so it flees and never attacks) and `hunt 1 aggressive` (aggression 1, caution 0). Both are played on a `hunt_arena` by `hunt_arena` arena (default 60 by 60, much smaller than the 120 by 120 default map), so the lesson is a lesson in fighting rather than in searching a huge map for one tribute that runs away, and both are judged on `hunt_rate` against `hunt_threshold`, not on kills per copy: `hunt_rate` is the share of games in which any learner copy killed anyone, copies included, since copies fighting each other is still learning to hunt. Kills per copy cannot reliably clear a bar of 0.5 against one opponent shared by six copies (0.17 at most if only the opponent may be killed), which is why the first combat run's learners sat on this lesson for 3,000 iterations before the metric changed to `hunt_rate`. The opponents' genes travel as the `voting_genes` config override; `opponent_kills` (see [reinforce.md](reinforce.md)) keeps the count of voting opponents killed separately, for anyone who wants that narrower number. `hunt_learners`, when set, becomes the hunting lessons' `Stage.learners`, so fewer learner copies compete for the same kill; `None` keeps the trainer's own `learners_per_game`.
 
 Design reasoning: the zombie video's ladder was 1, 2, 4, 8, 16 zombies. This arena has 24 tributes by default, and the learner keeps 6 copies of itself in every game, so the ladder here is 1, 3, 7, 11 and 23 opponents. The last stage is the full default roster of 23 opponents. Judging on wins rather than score means a stage is cleared only when the learner beats that field, not when it collects points while losing. The default of no timeout means a learner that never wins stays on stage 0; that is a result, not a failure of the curriculum.
 
@@ -181,7 +201,7 @@ Tracks the current stage and decides when to promote.
 def __init__(self, config: CurriculumConfig) -> None:
 ```
 
-Starts at `stage = 0` with `iterations_in_stage = 0` and an empty `recent` list. `recent` holds the judged metric of the recent iterations in this stage: whatever the current `Stage.metric` names.
+Starts at `stage = 0` with `iterations_in_stage = 0` and an empty `recent` list. `recent` holds the judged metric of the recent iterations in this stage: whatever the current `Stage.metric` names. Also starts `failed = []`, the names of lessons that were promoted past on patience alone rather than earned, and `last_promotion_forced = False`, which the trainer's event text reads right after a call to `observe` to say whether a promotion was earned or forced.
 
 #### `stages` (property), `stage_spec` (property), `describe()`
 
@@ -205,21 +225,30 @@ def finished(self) -> bool:
 
 `True` when the curriculum is off or `stage` is the last index of `stages`. A finished curriculum never promotes again. The method comparison reads this to decide whether a variant is at the final stage before it tests the win criterion.
 
-#### `observe(mean_score, win_rate=0.0, survival=0.0, kills=0.0)`
+#### `observe(mean_score, win_rate=0.0, survival=0.0, kills=0.0, hunts=0.0, loots=0.0)`
 
 ```python
-def observe(self, mean_score: float, win_rate: float = 0.0, survival: float = 0.0, kills: float = 0.0) -> bool:
+def observe(
+    self,
+    mean_score: float,
+    win_rate: float = 0.0,
+    survival: float = 0.0,
+    kills: float = 0.0,
+    hunts: float = 0.0,
+    loots: float = 0.0,
+) -> bool:
 ```
 
-Records one iteration's mean score, win rate, survival share (ticks survived divided by `ticks_per_game`, 0 to 1) and kills per learner copy. Returns `True` when the learner is promoted. The rule:
+Records one iteration's mean score, win rate, survival share (ticks survived divided by `ticks_per_game`, 0 to 1), kills per learner copy, hunt rate and loot rate. Returns `True` when the learner is promoted. The rule:
 
 1. If `finished`, return `False` without counting anything.
-2. Add one to `iterations_in_stage`. Append the metric the current lesson names (`win_rate`, `survival`, `kills` or `mean_score`) to `recent` and keep only the last `window` entries.
+2. Add one to `iterations_in_stage`. Look up the current lesson's `judged` value from `{"win_rate": win_rate, "survival": survival, "kills": kills, "hunt_rate": hunts, "loot_rate": loots, "score": mean_score}[stage.metric]`, append it to `recent`, and keep only the last `window` entries.
 3. `good_enough` is true when `recent` has at least `window` entries and their mean is at least the lesson's `threshold` (for the classic ladder that is `win_threshold`, or `threshold` when judging on score).
 4. `timed_out` is true when `max_iterations_per_stage` is greater than 0 and `iterations_in_stage` has reached it. With the default `0` it is never true.
-5. If either holds, add one to `stage`, reset `iterations_in_stage` to 0 and `recent` to empty, and return `True`.
+5. `last_promotion_forced` is set to `timed_out and not good_enough`: a promotion that would not have happened on the metric alone. When it is true, the lesson's name is appended to `failed`.
+6. If `good_enough` or `timed_out`, add one to `stage`, reset `iterations_in_stage` to 0 and `recent` to empty, and return `True`.
 
-The metrics that are not being judged are ignored. With the default ladder, `mean_score` and `survival` play no part in promotion; in a survival lesson, wins play no part.
+The metrics that are not being judged are ignored: passing `hunts` and `loots` on every call costs nothing on a lesson judged on wins, because the lookup only ever reads the one key `stage.metric` names. With the default ladder, `mean_score`, `survival`, `hunts` and `loots` play no part in promotion; in a survival lesson, wins play no part; and so on for every lesson and every metric it does not use.
 
 Worked example with `opponents=(1, 3, 7)`, `win_threshold=0.5`, `window=2`, `max_iterations_per_stage=4` (the settings `tests/test_methods.py` uses):
 
@@ -228,20 +257,20 @@ Worked example with `opponents=(1, 3, 7)`, `win_threshold=0.5`, `window=2`, `max
 | `observe(0.0, win_rate=0.0)` | `[0.0]` | 1 | `False` (only one entry in the window) |
 | `observe(0.0, win_rate=1.0)` | `[0.0, 1.0]`, mean 0.5 | 2 | `True`, now 3 opponents |
 | `observe(9.0, win_rate=0.0)` three times | `[0.0, 0.0]` | 3 | `False` each time; the high score is ignored |
-| `observe(9.0, win_rate=0.0)` | `[0.0, 0.0]` | 4 | `True` by timeout, now 7 opponents, `finished` |
+| `observe(9.0, win_rate=0.0)` | `[0.0, 0.0]` | 4 | `True` by timeout, now 7 opponents, `finished`, `last_promotion_forced = True`, `"beat 1"` appended to `failed` |
 
-Two more cases from the same test. With `max_iterations_per_stage=0`, fifty calls of `observe(0.0, win_rate=0.0)` never promote. With `promote_on="score"`, `threshold=1.0` and `window=1`, one call of `observe(2.0, win_rate=0.0)` promotes at once.
+Two more cases from the same test. With `max_iterations_per_stage=0`, fifty calls of `observe(0.0, win_rate=0.0)` never promote. With `promote_on="score"`, `threshold=1.0` and `window=1`, one call of `observe(2.0, win_rate=0.0)` promotes at once (`last_promotion_forced` stays `False`, since it was earned).
 
 Who passes what:
 
 | Trainer | Call after each iteration |
 | --- | --- |
-| `ReinforceTrainer`, `PPOTrainer` | `observe(mean_score, val_win_rate, survival)` when `validation_games > 0`, else with `win_rate`; `survival` is the training games' mean ticks over `ticks_per_game` |
+| `ReinforceTrainer`, `PPOTrainer` | `observe(mean_score, val_win_rate, survival, kills, hunts, loots)` when `validation_games > 0`, else with `win_rate` in place of `val_win_rate`; `survival` is the training games' mean ticks over `ticks_per_game` |
 | `NeatTrainer` | The same rule with its own `validation_games` |
 | `GeneticTrainer` | The same rule with its own `validation_games` |
 | `ImitationTrainer` | Never calls `observe` |
 
-Every caller logs a `"curriculum"` event with `describe()` when `observe` returns `True`, and rebuilds its config with `stage_config` at the start of the next iteration. Note that the thresholds are compared directly with the mean of the window; there is no per-stage scaling in the code.
+Every caller logs a `"curriculum"` event with `describe()` when `observe` returns `True`, appending `" (patience ran out)"` when `last_promotion_forced` is true, so the run's `events.txt` distinguishes an earned promotion from one the patience cap forced through. Right after a forced promotion, `curriculum.failed` holds the name of every lesson left this way so far in the run; a trainer that never sets `max_iterations_per_stage` above 0 never populates it. Every caller also rebuilds its config with `stage_config` at the start of the next iteration. Note that the thresholds are compared directly with the mean of the window; there is no per-stage scaling in the code.
 
 ### `SystemMonitor`
 
@@ -362,7 +391,21 @@ print([s.opponents for s in trainer.learning_history])
 
 Each trainer's `_apply_curriculum` resizes the roster before every iteration to `min(learners_per_game, 24) + curriculum.opponents` players. With 6 learners the stages are games of 7, 9, 13, 17 and 29 tributes. The `curriculum.png` chart in a run folder shows the ladder.
 
-**Tune the promotion rule.** A lower `win_threshold` or a shorter `window` promotes sooner. `promote_on="score"` with `threshold` brings back the old score-based rule. `max_iterations_per_stage` is an optional safety net: set it above 0 and a stuck learner still moves on after that many iterations. Leave it at 0 when the point of the experiment is whether the learner can earn each stage.
+**Tune the promotion rule.** A lower `win_threshold` or a shorter `window` promotes sooner. `promote_on="score"` with `threshold` brings back the old score-based rule. `max_iterations_per_stage` is the lesson's patience, an optional safety net: set it above 0 and a stuck learner still moves on after that many iterations, with the lesson's name recorded in `curriculum.failed` and the promotion event marked `"(patience ran out)"`. Leave it at 0 when the point of the experiment is whether the learner can earn each stage.
+
+**Use the lesson curriculum, masked and with combat.**
+
+```python
+from hunger_games.training import Curriculum, CurriculumConfig, ReinforceTrainer, RLConfig
+
+lessons = CurriculumConfig.lessons(masked=True, combat=True, hunt_arena=60, hunt_learners=2, fine=True)
+curriculum = Curriculum(lessons)
+trainer = ReinforceTrainer(config, RLConfig(epochs=5000, retention_games=10, seed=0), curriculum=curriculum)
+trainer.run()
+print(curriculum.failed)
+```
+
+With `fine=True` the learner meets thirst before hunger before loot; with `masked=True` each of those lessons also hides every input it is not being taught, so early lessons search a far smaller weight space; with `combat=True` two hunting lessons on a small 60 by 60 arena sit before "beat 1", each played with `hunt_learners=2` learner copies instead of the trainer's default 6. `curriculum.failed` after the run lists any lesson that was only passed because its patience ran out.
 
 **Rebuild a learner by hand.**
 
@@ -390,3 +433,7 @@ print(brain.describe())
 - `LearnerSpec.kind` is not validated. A typo such as `"nueral"` falls through to the neural branch, and a NEAT dictionary there raises inside `np.asarray` or `set_genome`.
 - `EventLog` stamps are relative to when the log was created, which is when the trainer was created. A trainer that sits idle before `run()` has a gap at the start.
 - `SystemMonitor.read()` measures `cpu_percent` since the previous call. Two calls in quick succession give a near-zero reading.
+- `inputs_named` and `actions_named` raise `ValueError`, not a project-specific exception, when a name is missing; the message names the bad value but not which lesson called it, so a typo can take a moment to trace back through `lessons()`.
+- `stage_config`'s `learners` argument is only a fallback. A `Stage` with `learners=2` always plays 2 learner copies for that lesson, however many the trainer's `learners_per_game` says, which is easy to forget when reading a run's `curriculum.png` (the opponent count is charted, not the learner count).
+- `retention_panel` (see [retention.md](retention.md)) cannot replay a lesson whose `metric` is `"hunt_rate"` or `"loot_rate"`, because its judged-value lookup only covers `win_rate`, `survival`, `kills` and `score`; it raises `KeyError` if asked to.
+- `CurriculumConfig.lessons(fine=True)`'s `"hydrate"` lesson sets `hunger_days=1000.0` to switch hunger off; that is a very long clock, not literally infinite, so an extremely long run could in principle still starve there.

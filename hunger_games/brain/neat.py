@@ -24,7 +24,7 @@ import numpy as np
 from hunger_games.actions import Action
 from hunger_games.brain.base import Brain
 from hunger_games.brain.initializers import ACTIVATIONS
-from hunger_games.brain.neural import MASK_NEUTRAL, MENU_SIZE, NeuralBrain, softmax
+from hunger_games.brain.neural import MASK_NEUTRAL, MENU_SIZE, NeuralBrain, legal_mask, softmax
 
 # The perception.
 from hunger_games.perception import VECTOR_SIZE, Perception
@@ -56,6 +56,8 @@ class ConnectionGene:
     weight: float
     # Disabled connections are kept in the genome (for crossover) but not evaluated.
     enabled: bool = True
+    # Frozen connections (Cascade-NEAT) are evaluated but never mutated: an earlier lesson's structure is kept as is.
+    trainable: bool = True
 
 
 @dataclass
@@ -97,9 +99,24 @@ class InnovationTracker:
         self.next_node = next_node
         # Innovations handed out for (src, dst) this generation, so the same mutation gets the same number.
         self.seen: dict[tuple[int, int], int] = {}
+        # Innovations fixed for good: every direct input-to-output connection gets the same number in every genome
+        # and every generation, so a lesson that unlocks part of the interface adds genes that line up for crossover.
+        self.reserved: dict[tuple[int, int], int] = {}
+
+    def reserve_interface(self, inputs: int, outputs: int) -> None:
+        """Fix the innovation number of every direct connection from an input (or the bias) to an output."""
+        # Input src (0..inputs-1) and the bias (inputs) to output dst: number src * outputs + o.
+        for src in range(inputs + 1):
+            for o in range(outputs):
+                self.reserved[(src, inputs + 1 + o)] = src * outputs + o
+        # Fresh innovations start after the reserved block.
+        self.next_innovation = max(self.next_innovation, (inputs + 1) * outputs)
 
     def innovation(self, src: int, dst: int) -> int:
-        """The innovation number for a connection (reused within the generation)."""
+        """The innovation number for a connection (fixed for the interface, else reused within the generation)."""
+        # A reserved interface connection.
+        if (src, dst) in self.reserved:
+            return self.reserved[(src, dst)]
         # Reuse.
         if (src, dst) in self.seen:
             return self.seen[(src, dst)]
@@ -134,6 +151,10 @@ class NeatGenome:
     fitness: float = 0.0
     # Which species it belongs to.
     species: int = -1
+    # Node ids of the inputs the curriculum has unlocked (None: all); connections are only ever made from these.
+    active_inputs: tuple[int, ...] | None = None
+    # Node ids of the outputs unlocked (None: all); connections are only ever made into these.
+    active_outputs: tuple[int, ...] | None = None
     # Cached node depths (computed on demand).
     _depths: dict[int, int] | None = field(default=None, repr=False, compare=False)
     # Cached evaluation plan (computed on demand; see _compile).
@@ -143,34 +164,81 @@ class NeatGenome:
 
     @classmethod
     def minimal(
-        cls, inputs: int, outputs: int, rng: np.random.Generator, config: NeatConfig, tracker: InnovationTracker
+        cls,
+        inputs: int,
+        outputs: int,
+        rng: np.random.Generator,
+        config: NeatConfig,
+        tracker: InnovationTracker,
+        active_inputs: tuple[int, ...] | None = None,
+        active_outputs: tuple[int, ...] | None = None,
     ) -> "NeatGenome":
-        """The starting genome: inputs and a bias fully connected to the outputs."""
+        """The starting genome: inputs and a bias connected to the outputs.
+
+        Every input and output node is declared, so ids never change; with `active_inputs` and `active_outputs`
+        (node ids) only those are wired, which is how a growing interface starts small (10 by 10 instead of 51
+        by 16) and grows by `unlock` as the curriculum unmasks more.
+        """
         # Input nodes 0..inputs-1, bias node, then outputs.
         nodes = [NodeGene(i, "input") for i in range(inputs)]
         nodes.append(NodeGene(inputs, "bias"))
         nodes += [NodeGene(inputs + 1 + o, "output", config.activation) for o in range(outputs)]
         # Node ids continue after these.
         tracker.next_node = max(tracker.next_node, inputs + 1 + outputs)
-        # Full connections with small random weights.
+        # The interface's innovation numbers are fixed, so unlocked genes line up across genomes and generations.
+        tracker.reserve_interface(inputs, outputs)
+        # Which inputs (plus the bias, always) and outputs get wired.
+        sources = list(range(inputs)) if active_inputs is None else list(active_inputs)
+        targets = list(range(inputs + 1, inputs + 1 + outputs)) if active_outputs is None else list(active_outputs)
+        # Connections with small random weights.
         connections = []
-        for src in range(inputs + 1):
-            for o in range(outputs):
-                dst = inputs + 1 + o
+        for src in [*sources, inputs]:
+            for dst in targets:
                 connections.append(
                     ConnectionGene(tracker.innovation(src, dst), src, dst, float(rng.uniform(-0.5, 0.5)))
                 )
         # Done.
-        return cls(nodes, connections)
+        return cls(nodes, connections, active_inputs=active_inputs, active_outputs=active_outputs)
+
+    def unlock(
+        self, active_inputs: tuple[int, ...] | None, active_outputs: tuple[int, ...] | None, tracker: InnovationTracker
+    ) -> int:
+        """Widen the active interface: wire every newly active input to every active output and every active input to
+        every newly active output, with weight 0 so the network's behaviour is unchanged until mutation finds a use
+        for the new genes. Returns how many connections were added.
+        """
+        # Node ids of the inputs and outputs, and where the bias sits.
+        inputs = [n.id for n in self.nodes if n.kind == "input"]
+        outputs = [n.id for n in self.nodes if n.kind == "output"]
+        bias = [n.id for n in self.nodes if n.kind == "bias"]
+        # The new active sets (None means everything).
+        sources = (inputs if active_inputs is None else list(active_inputs)) + bias
+        targets = outputs if active_outputs is None else list(active_outputs)
+        # Every pair not yet present.
+        existing = {(c.src, c.dst) for c in self.connections}
+        added = 0
+        for src in sources:
+            for dst in targets:
+                if (src, dst) not in existing:
+                    self.connections.append(ConnectionGene(tracker.innovation(src, dst), src, dst, 0.0))
+                    added += 1
+        # Remember the interface, so mutation stays inside it.
+        self.active_inputs = active_inputs
+        self.active_outputs = active_outputs
+        # Structure changed.
+        self.invalidate()
+        return added
 
     def copy(self) -> "NeatGenome":
         """A deep copy."""
         # Copy genes.
         return NeatGenome(
             [NodeGene(n.id, n.kind, n.activation) for n in self.nodes],
-            [ConnectionGene(c.innovation, c.src, c.dst, c.weight, c.enabled) for c in self.connections],
+            [ConnectionGene(c.innovation, c.src, c.dst, c.weight, c.enabled, c.trainable) for c in self.connections],
             self.fitness,
             self.species,
+            self.active_inputs,
+            self.active_outputs,
         )
 
     # ------------------------------------------------------------ structure
@@ -277,17 +345,17 @@ class NeatGenome:
 
     def mutate(self, rng: np.random.Generator, config: NeatConfig, tracker: InnovationTracker) -> None:
         """Apply NEAT's mutations in place."""
-        # Weights (the compiled plan holds copies, so drop it).
+        # Weights (the compiled plan holds copies, so drop it); frozen connections keep theirs.
         for c in self.connections:
-            if rng.random() < config.weight_mutate_rate:
+            if c.trainable and rng.random() < config.weight_mutate_rate:
                 if rng.random() < config.weight_perturb_rate:
                     c.weight += float(rng.normal(0.0, config.weight_perturb_scale))
                 else:
                     c.weight = float(rng.uniform(-config.weight_range, config.weight_range))
         self.invalidate()
-        # Re-enable.
+        # Re-enable (frozen connections stay as they are).
         for c in self.connections:
-            if not c.enabled and rng.random() < config.enable_rate:
+            if c.trainable and not c.enabled and rng.random() < config.enable_rate:
                 c.enabled = True
                 self.invalidate()
         # Add a node.
@@ -299,8 +367,8 @@ class NeatGenome:
 
     def _add_node(self, rng: np.random.Generator, config: NeatConfig, tracker: InnovationTracker) -> None:
         """Split an enabled connection: src -> new -> dst (weights 1 and the old weight)."""
-        # Candidates.
-        enabled = [c for c in self.connections if c.enabled]
+        # Candidates: enabled and not frozen.
+        enabled = [c for c in self.connections if c.enabled and c.trainable]
         if not enabled:
             return
         # Pick one and disable it.
@@ -321,12 +389,24 @@ class NeatGenome:
         depth = self.depths()
         # Existing pairs.
         existing = {(c.src, c.dst) for c in self.connections}
+        # Cascade mode: with anything frozen, a new connection may only end at an output or at a node that still has
+        # trainable inputs (the newest cascade node), so the frozen structure is left alone.
+        frozen = any(not c.trainable for c in self.connections)
+        trainable_dst = {c.dst for c in self.connections if c.trainable}
         # Try a few random pairs.
         for _ in range(20):
             a = self.nodes[int(rng.integers(len(self.nodes)))]
             b = self.nodes[int(rng.integers(len(self.nodes)))]
             # Never into inputs or the bias, never out of outputs, never self.
             if b.kind in ("input", "bias") or a.kind == "output" or a.id == b.id:
+                continue
+            # A growing interface: locked inputs and outputs take no part.
+            if a.kind == "input" and self.active_inputs is not None and a.id not in self.active_inputs:
+                continue
+            if b.kind == "output" and self.active_outputs is not None and b.id not in self.active_outputs:
+                continue
+            # Cascade mode: only the frontier.
+            if frozen and b.kind != "output" and b.id not in trainable_dst:
                 continue
             # Feed-forward only, and only if the pair is new.
             if depth[a.id] >= depth[b.id] and not (
@@ -347,6 +427,42 @@ class NeatGenome:
             self.invalidate()
             return
 
+    def add_cascade_node(self, rng: np.random.Generator, config: NeatConfig, tracker: InnovationTracker) -> int:
+        """Cascade-NEAT's growth step (Kohl and Miikkulainen 2009, after Fahlman and Lebiere 1990): freeze every
+        existing connection, then add one hidden node fed by every active input, the bias and every hidden node,
+        and wired to every active output with weight 0, so the genome behaves exactly as before until the new
+        node's connections mutate. Returns the new node's id.
+        """
+        # Freeze what was learned so far.
+        for c in self.connections:
+            c.trainable = False
+        # The new node.
+        node = NodeGene(tracker.node(), "hidden", config.activation)
+        # Its sources: the active inputs (all inputs when unrestricted), the bias, and every hidden node.
+        inputs = [n.id for n in self.nodes if n.kind == "input"]
+        sources = (inputs if self.active_inputs is None else list(self.active_inputs)) + [
+            n.id for n in self.nodes if n.kind in ("bias", "hidden")
+        ]
+        # Its targets: the active outputs.
+        outputs = [n.id for n in self.nodes if n.kind == "output"]
+        targets = outputs if self.active_outputs is None else list(self.active_outputs)
+        # Add the node, then the connections: random incoming (a fresh feature), zero outgoing (no change yet).
+        self.nodes.append(node)
+        for src in sources:
+            weight = float(rng.uniform(-config.weight_range, config.weight_range))
+            self.connections.append(ConnectionGene(tracker.innovation(src, node.id), src, node.id, weight))
+        for dst in targets:
+            self.connections.append(ConnectionGene(tracker.innovation(node.id, dst), node.id, dst, 0.0))
+        # Structure changed.
+        self.invalidate()
+        return node.id
+
+    @property
+    def trainable_count(self) -> int:
+        """How many enabled connections are still trainable (all of them outside cascade mode)."""
+        # Count.
+        return sum(1 for c in self.connections if c.enabled and c.trainable)
+
     # ------------------------------------------------------------ crossover
 
     def crossover(self, other: "NeatGenome", rng: np.random.Generator) -> "NeatGenome":
@@ -359,7 +475,9 @@ class NeatGenome:
         for innovation, c in mine.items():
             partner = theirs.get(innovation)
             source = c if partner is None or rng.random() < 0.5 else partner
-            child = ConnectionGene(source.innovation, source.src, source.dst, source.weight, source.enabled)
+            child = ConnectionGene(
+                source.innovation, source.src, source.dst, source.weight, source.enabled, source.trainable
+            )
             # A gene disabled in either parent has a chance of staying disabled.
             if partner is not None and (not c.enabled or not partner.enabled) and rng.random() < 0.75:
                 child.enabled = False
@@ -369,8 +487,8 @@ class NeatGenome:
         by_id = {n.id: n for n in self.nodes}
         by_id.update({n.id: n for n in other.nodes if n.id not in by_id})
         nodes = [NodeGene(n.id, n.kind, n.activation) for n in by_id.values() if n.id in needed or n.kind != "hidden"]
-        # Done.
-        return NeatGenome(nodes, connections)
+        # Done (the child works the same interface as its fitter parent).
+        return NeatGenome(nodes, connections, active_inputs=self.active_inputs, active_outputs=self.active_outputs)
 
     def distance(self, other: "NeatGenome", config: NeatConfig) -> float:
         """NEAT's compatibility distance: excess, disjoint and average weight difference of matching genes."""
@@ -416,18 +534,30 @@ class NeatGenome:
         # Plain lists.
         return {
             "nodes": [[n.id, n.kind, n.activation] for n in self.nodes],
-            "connections": [[c.innovation, c.src, c.dst, c.weight, c.enabled] for c in self.connections],
+            "connections": [[c.innovation, c.src, c.dst, c.weight, c.enabled, c.trainable] for c in self.connections],
             "fitness": self.fitness,
+            "active_inputs": None if self.active_inputs is None else list(self.active_inputs),
+            "active_outputs": None if self.active_outputs is None else list(self.active_outputs),
         }
 
     @classmethod
     def from_dict(cls, data: dict) -> "NeatGenome":
         """Rebuild from `to_dict`."""
         # Genes.
+        # Files written before Cascade-NEAT have five entries per connection; the flag then defaults to trainable.
         return cls(
             [NodeGene(int(i), k, a) for i, k, a in data["nodes"]],
-            [ConnectionGene(int(i), int(s), int(d), float(w), bool(e)) for i, s, d, w, e in data["connections"]],
+            [
+                ConnectionGene(
+                    int(c[0]), int(c[1]), int(c[2]), float(c[3]), bool(c[4]), bool(c[5]) if len(c) > 5 else True
+                )
+                for c in data["connections"]
+            ],
             float(data.get("fitness", 0.0)),
+            active_inputs=None if data.get("active_inputs") is None else tuple(int(i) for i in data["active_inputs"]),
+            active_outputs=None
+            if data.get("active_outputs") is None
+            else tuple(int(i) for i in data["active_outputs"]),
         )
 
 
@@ -447,11 +577,13 @@ class NeatBrain(Brain):
         self.last_probabilities: np.ndarray | None = None
         self.last_index = 0
 
-    def set_masks(self, input_keep: np.ndarray | None, action_allowed: np.ndarray | None) -> None:
+    def set_masks(self, input_keep: np.ndarray | None, action_allowed: np.ndarray | None, legal: bool = False) -> None:
         """Keep only the marked inputs (others are zeroed) and allow only the marked menu items."""
         # Stored as arrays, or None for "everything".
         self.input_keep = None if input_keep is None else np.asarray(input_keep, dtype=float)
         self.action_allowed = None if action_allowed is None else np.asarray(action_allowed, dtype=bool)
+        # The legality switch: only what the world can carry out this tick.
+        self.legal = legal
 
     def decide_index(self, perception: Perception, rng: np.random.Generator) -> int:
         """Score the menu and pick an index."""
@@ -463,9 +595,16 @@ class NeatBrain(Brain):
         logits = self.genome_data.forward(vector)
         # Pad or trim to the menu size (a genome always has MENU_SIZE outputs, but be safe).
         logits = np.resize(logits, MENU_SIZE)
+        # What may be chosen: the lesson's mask, and with legality on, only what the world can carry out now.
+        allowed = getattr(self, "action_allowed", None)
+        if getattr(self, "legal", False):
+            legal = legal_mask(perception.to_vector())
+            allowed = legal if allowed is None else (allowed & legal)
+        # Remembered for the learners, which store the mask with every transition.
+        self.last_allowed = allowed
         # Forbidden menu items are never chosen.
-        if getattr(self, "action_allowed", None) is not None:
-            logits = np.where(self.action_allowed, logits, -1e9)
+        if allowed is not None:
+            logits = np.where(allowed, logits, -1e9)
         # Probabilities.
         probabilities = softmax(logits, self.chaos) if self.chaos > 0 else np.eye(MENU_SIZE)[int(np.argmax(logits))]
         self.last_probabilities = probabilities

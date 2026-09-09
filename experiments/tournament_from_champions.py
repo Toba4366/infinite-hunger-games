@@ -56,7 +56,14 @@ def final_stage(curriculum: bool | str) -> int | None:
         return None
     # The lesson curricula (any lessons_* name) and the opponent ladder, built the way the comparison builds them.
     if isinstance(curriculum, str) and curriculum.startswith("lessons"):
-        kinds = {"lessons": {}, "lessons_masked": {"masked": True}, "lessons_combat": {"combat": True}}
+        kinds = {
+            "lessons": {},
+            "lessons_masked": {"masked": True},
+            "lessons_combat": {"combat": True},
+            "lessons_full": {"masked": True, "combat": True},
+            "lessons_fine": {"masked": True, "combat": True, "fine": True},
+        }
+        # An unknown lessons_* name gets the full ladder (the comparison itself would have refused it at launch).
         stages = Curriculum(CurriculumConfig.lessons(**kinds.get(curriculum, {"masked": True, "combat": True}))).stages
     else:
         stages = Curriculum(CurriculumConfig()).stages

@@ -60,6 +60,7 @@ from hunger_games.training.common import (
     episode_config,
     learner_ids,
     stage_config,
+    stage_learners,
 )
 
 # The episode player.
@@ -98,6 +99,15 @@ class NeatTrainerConfig:
     seed: int | None = None
     # Record one game per generation for the training feed.
     record_showcase: bool = True
+    # Grow the interface with the curriculum: start with connections only among the first lesson's unmasked inputs
+    # and actions, and add zero-weight connections (the same innovation numbers for everyone) when a lesson unmasks
+    # more. Needs a masked curriculum; without masks the whole interface is active from the start.
+    growing_interface: bool = False
+    # Cascade-NEAT (Kohl and Miikkulainen 2009): at every promotion, freeze the champion's structure, add one hidden
+    # node wired from every active input and hidden node to every active output, and restart the population from it.
+    cascade: bool = False
+    # After every promotion, replay this many greedy games on each lesson already passed (see training/retention.py).
+    retention_games: int = 0
     # Mutation and speciation settings.
     neat: NeatConfig = field(default_factory=NeatConfig)
 
@@ -148,16 +158,20 @@ class NeatTrainer:
         self.rng = np.random.default_rng(neat.seed)
         # Innovation numbers.
         self.tracker = InnovationTracker()
+        # The interface the first lesson unlocks (everything, unless the interface grows with a masked curriculum).
+        self._active = self._interface(self._first_config()) if neat.growing_interface else (None, None)
         # The population.
         if initial_genome is None:
             self.population = [
-                NeatGenome.minimal(VECTOR_SIZE, MENU_SIZE, self.rng, neat.neat, self.tracker)
+                NeatGenome.minimal(VECTOR_SIZE, MENU_SIZE, self.rng, neat.neat, self.tracker, *self._active)
                 for _ in range(neat.population_size)
             ]
         else:
             base = NeatGenome.from_dict(initial_genome)
             self.tracker.next_innovation = max((c.innovation for c in base.connections), default=0) + 1
             self.tracker.next_node = max(n.id for n in base.nodes) + 1
+            # The interface block stays reserved, so a warm start cannot hand out its numbers to new genes.
+            self.tracker.reserve_interface(VECTOR_SIZE, MENU_SIZE)
             self.population = [base.copy() for _ in range(neat.population_size)]
             for genome in self.population[1:]:
                 genome.mutate(self.rng, neat.neat, self.tracker)
@@ -190,10 +204,29 @@ class NeatTrainer:
     def _learner_ids(self) -> list[int]:
         """Learner slots."""
         # Shared rule.
-        return learner_ids(self.config.num_players, self.neat.learners_per_game)
+        return learner_ids(self.config.num_players, stage_learners(self.curriculum, self.neat.learners_per_game))
+
+    def _first_config(self) -> SimulationConfig:
+        """The config of the first lesson (or the plain config without a curriculum), for the starting interface."""
+        # The first lesson's masks decide which inputs and actions the population starts wired to.
+        if self.curriculum is None:
+            return self.config
+        return stage_config(self.config, self.curriculum.stage_spec, self.neat.learners_per_game)
+
+    @staticmethod
+    def _interface(config: SimulationConfig) -> tuple[tuple[int, ...] | None, tuple[int, ...] | None]:
+        """The active input node ids and output node ids a config's masks allow (None: all)."""
+        # Input node ids are the perception indices; output node ids follow the inputs and the bias.
+        inputs = None if config.neural.input_mask is None else tuple(int(i) for i in config.neural.input_mask)
+        outputs = (
+            None
+            if config.neural.action_mask is None
+            else tuple(VECTOR_SIZE + 1 + int(o) for o in config.neural.action_mask)
+        )
+        return inputs, outputs
 
     def _apply_curriculum(self) -> None:
-        """Size the roster for the curriculum stage."""
+        """Size the roster for the curriculum stage, and unlock the interface the stage unmasks."""
         # Nothing without a curriculum.
         if self.curriculum is None:
             return
@@ -201,6 +234,34 @@ class NeatTrainer:
         if not hasattr(self, "_stage_base"):
             self._stage_base = self.config
         self.config = stage_config(self._stage_base, self.curriculum.stage_spec, self.neat.learners_per_game)
+        # A lesson that unmasks more inputs or actions unlocks them for every genome, with shared innovation numbers.
+        if self.neat.growing_interface:
+            active = self._interface(self.config)
+            if active != self._active:
+                added = sum(genome.unlock(*active, self.tracker) for genome in self.population)
+                if self.best is not None:
+                    self.best.unlock(*active, self.tracker)
+                self._active = active
+                self.events.add(
+                    "growth", f"interface unlocked: {added} zero-weight connections added to the population"
+                )
+
+    def _cascade(self) -> None:
+        """Restart the population from the champion plus one cascade node (Cascade-NEAT's step at a promotion)."""
+        # The seed: the champion with its structure frozen and a fresh node on top.
+        seed = self.best.copy()
+        node = seed.add_cascade_node(self.rng, self.neat.neat, self.tracker)
+        # Clones, all but the first mutated (only the new node's connections can change).
+        self.population = [seed.copy() for _ in range(self.neat.population_size)]
+        for genome in self.population[1:]:
+            genome.mutate(self.rng, self.neat.neat, self.tracker)
+        # Structures changed for everyone: species start over.
+        self.species = []
+        self.events.add(
+            "growth",
+            f"cascade node {node} added: {len(seed.connections) - seed.trainable_count} connections frozen, "
+            f"{seed.trainable_count} trainable",
+        )
 
     def _episode_config(self, seed: int) -> SimulationConfig:
         """The config for one training episode: the stage config with one of its variants chosen by the seed."""
@@ -249,6 +310,9 @@ class NeatTrainer:
         showcase = None
         self._last_wins = []
         self._last_kills: list[float] = []
+        self._last_hunts: list[int] = []
+        # Whether each game saw a copy pick up loot or heal, for the loot_rate metric.
+        self._last_loots: list[int] = []
         for job_index, result in enumerate(results):
             returns = [o["return"] for o in result["outcomes"].values()]
             totals[owners[job_index]] += float(np.mean(returns)) if returns else 0.0
@@ -256,6 +320,8 @@ class NeatTrainer:
             telemetry.append(result["telemetry"])
             self._last_wins.append(int(result.get("learner_won", False)))
             self._last_kills.extend(float(o["kills"]) for o in result["outcomes"].values())
+            self._last_hunts.append(int(result["learner_hunted"]))
+            self._last_loots.append(int(result.get("learner_looted", False)))
             if result.get("recording") is not None:
                 showcase = result["recording"]
             if on_progress is not None:
@@ -433,6 +499,7 @@ class NeatTrainer:
                 "species": species_count,
                 "hidden_nodes": champion.hidden_count,
                 "connections": champion.enabled_count,
+                "trainable": champion.trainable_count,
                 "threshold": self.compatibility_threshold,
             },
             learner=champion.to_dict(),
@@ -446,10 +513,33 @@ class NeatTrainer:
         judged_win = val_win_rate if self.neat.validation_games > 0 else stats.win_rate
         survival = stats.mean_length / max(1, self.config.ticks_per_game)
         kills = float(np.mean(self._last_kills)) if getattr(self, "_last_kills", None) else 0.0
-        if self.curriculum is not None and self.curriculum.observe(mean_score, judged_win, survival, kills):
+        hunts = float(np.mean(self._last_hunts)) if getattr(self, "_last_hunts", None) else 0.0
+        loots = float(np.mean(self._last_loots)) if getattr(self, "_last_loots", None) else 0.0
+        if self.curriculum is not None and self.curriculum.observe(
+            mean_score, judged_win, survival, kills, hunts, loots
+        ):
+            # Earned, or forced by the lesson patience: the event says which.
+            how = " (patience ran out)" if self.curriculum.last_promotion_forced else ""
             self.events.add(
-                "curriculum", f"promoted to stage {self.curriculum.stage}: {self.curriculum.opponents} opponents"
+                "curriculum", f"promoted to stage {self.curriculum.stage}: {self.curriculum.opponents} opponents{how}"
             )
+            # Cascade-NEAT: the next lesson starts from the champion plus one fresh node, everything older frozen.
+            if self.neat.cascade and self.best is not None:
+                self._cascade()
+            # Retention: how the champion still does on the lessons it passed, kept in the record's extras.
+            if self.neat.retention_games > 0:
+                from hunger_games.training.retention import retention_panel
+
+                stats.extra["retention"] = retention_panel(
+                    self._stage_base,
+                    self.curriculum.stages[: self.curriculum.stage],
+                    self.champion_spec(),
+                    self.neat.learners_per_game,
+                    self.neat.retention_games,
+                    self.neat.validation_seed + 1000,
+                    self.scenario,
+                    self.neat.workers,
+                )
         # Count.
         self.generation += 1
         # Done.

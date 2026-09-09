@@ -56,9 +56,9 @@ The body (`Player.decide`) calls this and remembers the result in `player.last_a
 
 Returns the brain's tunable numbers as a flat float vector. Default: `np.zeros(0, dtype=float)`, an empty array. Override it when your brain has parameters worth evolving.
 
-#### `set_masks(self, input_keep, action_allowed) -> None`
+#### `set_masks(self, input_keep, action_allowed, legal=False) -> None`
 
-Restrict what the brain sees (a 0/1 vector over the perception; hidden inputs take their neutral "nothing there" value from `MASK_NEUTRAL`) and what it may choose (a bool vector over the menu; forbidden items are never picked). The base class ignores both; `NeuralBrain` and `NeatBrain` honour them. A lesson of the curriculum uses this to hide inputs it does not teach yet, which shrinks the search for evolution and cleans the signal for the gradient methods.
+Restrict what the brain sees (a 0/1 vector over the perception; hidden inputs take their neutral "nothing there" value from `MASK_NEUTRAL`) and what it may choose (a bool vector over the menu; forbidden items are never picked). With `legal` on, the brain also forbids, every tick, the menu items the world cannot carry out just then (drink out of water, eat with no food, heal with no medkit, pick up with nothing here, attack or flee with nobody in sight), combined with the lesson's mask by logical AND; rest, hunt and the moves stay legal so every state keeps an action. The base class ignores all three; `NeuralBrain` and `NeatBrain` honour them. A lesson of the curriculum uses the first two to hide inputs it does not teach yet, which shrinks the search for evolution and cleans the signal for the gradient methods; the third is `NeuralConfig.legal_mask`, passed by the episode player.
 
 #### `set_genome(self, genome: np.ndarray) -> None`
 

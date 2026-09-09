@@ -82,6 +82,10 @@ class NeuralConfig:
     input_mask: tuple[int, ...] | None = None
     # Menu indices the brain may choose; None means all 16. The rest cannot be picked or learned about.
     action_mask: tuple[int, ...] | None = None
+    # Forbid menu items the world cannot carry out this tick (drink out of water, eat with no food, heal with no
+    # medkit, pick up with nothing here, attack or flee with nobody in sight), combined with the lesson's action
+    # mask by logical AND. Off, a wasted tick is the only penalty, as in every experiment before 0.9.0.
+    legal_mask: bool = False
 
 
 @dataclass
@@ -111,8 +115,30 @@ class RewardConfig:
     approach: float = 0.0
     # End-of-game bonus scaled by placing: this much for first, nothing for last.
     placement: float = 2.0
-    # Discount factor: how much a reward one tick later is worth compared to now.
+    # Discount factor: how much a reward one tick later is worth compared to now. Its half-life is
+    # ln(0.5) / ln(discount) ticks: 34 ticks (1.4 days) at 0.98, 138 at 0.995, 693 at 0.999; a game is 576 ticks.
     discount: float = 0.98
+    # ---- schedules and shaping from the reward-engineering brief (docs/research/rewards.md); all off by default ----
+    # Exponent on the alive fraction that scales the survival reward: 0 keeps it constant; 1 halves it once half the
+    # field is dead, so lasting in a final pair earns almost nothing and the endgame stops paying for stalling.
+    survive_decay: float = 0.0
+    # Extra bonus per kill that grows as the field thins: this much times the dead fraction (a kill in a final pair
+    # is worth `kill` + `kill_endgame`; the first kill of the game is worth `kill` alone).
+    kill_endgame: float = 0.0
+    # Potential-based shaping (Ng, Harada and Russell 1999): each tick adds discount * phi(after) - phi(before), with
+    # phi = these four weights times the thirst, hunger, health and weapon bars, and phi = 0 for the dead. The terms
+    # telescope, so an episode's total shaping depends only on where it started and ended: the ranking of policies is
+    # unchanged, the gradients are just denser. Unlike `need_gain` and `approach`, this cannot be farmed.
+    potential_thirst: float = 0.0
+    potential_hunger: float = 0.0
+    potential_health: float = 0.0
+    potential_weapon: float = 0.0
+    # Potential terms with context (the brief's hazard and "nearer water when thirsty"): the hazard potential is
+    # subtracted while the tribute stands in the danger zone; the water and grass potentials rise as the resource
+    # gets nearer (1 - scaled distance), but only while thirst or hunger is below half and the need is unmet.
+    potential_hazard: float = 0.0
+    potential_water_when_thirsty: float = 0.0
+    potential_grass_when_hungry: float = 0.0
 
 
 @dataclass

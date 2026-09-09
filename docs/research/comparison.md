@@ -104,6 +104,8 @@ class ComparisonConfig:
 | `win_window` | `5` | Iterations averaged for the criterion |
 | `extended_iterations` | `0` | After every variant has had `iterations`, those still short of the criterion keep training for up to this many more iterations; `0` never extends |
 | `extended_time_budget` | `None` | Wall-clock cap in seconds for that extension, per variant; `None` leaves only the iteration cap |
+| `lesson_patience` | `0` | The patience of every lesson in a curriculum: after this many iterations stuck in one stage, promote anyway and record the stage as failed; `0` means the learner must earn every promotion, with no timeout |
+| `hunt_learners` | `None` | Learner copies played on the two hunting lessons of the `lessons_combat`, `lessons_full` and `lessons_fine` curricula; `None` uses the trainer's usual `learners_per_game` |
 | `tournament_games` | `75` | Games each champion plays in the tournament |
 | `tournament_learners` | `6` | Learner copies per tournament game |
 | `workers` | `1` | CPU workers for the trainers and the tournament |
@@ -111,6 +113,8 @@ class ComparisonConfig:
 | `results_dir` | `"results"` | Where run folders go |
 
 With the defaults a variant trains until it has won a majority of its validation games over five iterations, or for 20 iterations, whichever comes first. With `extended_iterations` set, a variant that hits the 20 without meeting the criterion gets a second chance after every other variant has had its first budget: it keeps training, with the same population or weights, until it meets the criterion or runs out of the extension. That answers "how long does a slow starter really need" instead of cutting it off, and its final network still enters the tournament, so the report can say whether the wait was worth it.
+
+`lesson_patience` answers a different stuck-variant question, one stage at a time: with a curriculum on, a lesson that a variant cannot pass (its win rate or survival rate never clears the stage's threshold) would otherwise hold the variant at that stage for its whole budget. Setting `lesson_patience` to a positive number of iterations promotes the variant out of a stage it has sat in that long, whether or not it earned the promotion, and records the stage's name in `failed_lessons` so the report can show which lesson gave up. This is separate from `extended_iterations`, which extends the whole run; `lesson_patience` unblocks one lesson inside it. It is set on every curriculum kind `_build` builds, including the plain opponent ladder.
 
 ### `rolling_mean(values: list[float], window: int) -> list[float]`
 
@@ -151,6 +155,7 @@ Stores the three inputs and empty result stores:
 | `tournament: dict[str, dict]` | `run_tournament` | Per variant, the tournament numbers |
 | `criterion: dict[str, tuple[int \| None, float \| None]]` | `train_all` | Per variant, `(iterations, seconds)` at which the win criterion was first met, or `(None, None)` |
 | `extended: dict[str, int]` | `train_all` | Per extended variant, the iterations trained in the extension phase |
+| `failed_lessons: dict[str, list[str]]` | `train_all` (via `_finish_variant`) | Per variant, the names of the curriculum stages it left on `lesson_patience` rather than earning; empty for a variant with no curriculum |
 | `_pending: dict[str, Any]` | `train_all` | Trainers waiting for the extension phase (emptied as they run) |
 | `run_dir: Path \| None` | `run` | The run folder (`None` until `run` is called) |
 | `_stop` | `stop` | Stop flag |
@@ -163,9 +168,10 @@ Constructs the trainer for one variant.
 2. Copies the shared knobs onto the settings: `workers` and `seed` from `ComparisonConfig`, but only if the settings object has that attribute (all five do).
    Then `record_showcase` is set to `save_replays_every > 0`: a showcase recording is about 8 MB and every trainer keeps one per iteration in its history, so a comparison that saves no replays asks for none (the lesson run of 2026-09-03 was killed for memory at iteration 7,296 of an extension before this rule existed).
 3. Applies `variant.config_overrides` to a copy of `base_config`, then sets `config.seed = comparison.seed`.
-4. Builds the curriculum: a string other than `"opponents"`, `"lessons"`, `"lessons_masked"`, `"lessons_combat"` or `"lessons_full"` raises `ValueError`; the lesson names build `Curriculum(CurriculumConfig.lessons(...))` with `masked` and/or `combat` set (a typo must not silently become the ladder); `Curriculum(CurriculumConfig.lessons())` when `variant.curriculum == "lessons"`, `Curriculum(CurriculumConfig())` (the opponent ladder, promotion on a majority of validation wins, no timeout) when it is `True` or `"opponents"`, else `None`.
-5. Warm start: if `warm_from` names a variant that has already trained, takes its champion spec. The genome is passed only when the kinds match: a NEAT champion goes to a NEAT trainer, a neural champion goes to a non-NEAT trainer. Otherwise `initial_genome` is `None` and the trainer starts fresh.
-6. Returns `trainer_class(config, settings, initial_genome=initial, curriculum=curriculum)`.
+4. Builds the curriculum: a string other than `"opponents"`, `"lessons"`, `"lessons_masked"`, `"lessons_combat"`, `"lessons_full"` or `"lessons_fine"` raises `ValueError`; the lesson names build `Curriculum(CurriculumConfig.lessons(...))` with `masked`, `combat` and/or `fine` set (a typo must not silently become the ladder). `"lessons_combat"`, `"lessons_full"` and `"lessons_fine"` also pass `hunt_learners` from `ComparisonConfig` through to `CurriculumConfig.lessons`, so the same comparison-level setting controls how many learner copies play the two hunting lessons under every curriculum that has them. Otherwise: `Curriculum(CurriculumConfig.lessons())` when `variant.curriculum == "lessons"`, `Curriculum(CurriculumConfig())` (the opponent ladder, promotion on a majority of validation wins, no timeout) when it is `True` or `"opponents"`, else `None`.
+5. If a curriculum was built, `curriculum.config.max_iterations_per_stage` is set to `comparison.lesson_patience`. This applies to every curriculum kind alike, the plain opponent ladder included, so `lesson_patience` is one comparison-wide dial rather than something set per lesson.
+6. Warm start: if `warm_from` names a variant that has already trained, takes its champion spec. The genome is passed only when the kinds match: a NEAT champion goes to a NEAT trainer, a neural champion goes to a non-NEAT trainer. Otherwise `initial_genome` is `None` and the trainer starts fresh.
+7. Returns `trainer_class(config, settings, initial_genome=initial, curriculum=curriculum)`.
 
 #### `_train_steps(self, variant, trainer, iterations, started, deadline, on_progress) -> tuple[int | None, float | None]`
 
@@ -181,7 +187,7 @@ The criterion is tested before the deadline, so a variant that meets both in the
 
 #### `_finish_variant(self, variant, trainer, reached, started, subdir) -> None`
 
-Records one variant's results: `criterion[name] = reached`, `train_seconds[name] = time.time() - started`, `_finished_at[name] = time.time()`, `learning[name]` (every `IterationStats` as a row) and the champion. If `run_dir` is set, `save_run(trainer, variant.method, variant.name, run_dir / subdir)` writes the variant's own run folder under `runs/` or `runs_first_budget/`.
+Records one variant's results: `criterion[name] = reached`, `train_seconds[name] = time.time() - started`, `_finished_at[name] = time.time()`, `learning[name]` (every `IterationStats` as a row) and the champion. Also `failed_lessons[name] = list(trainer.curriculum.failed)` when the trainer has a curriculum, else an empty list; `Curriculum.failed` is the list the curriculum itself appends to whenever `lesson_patience` forces a promotion, so this call just copies it out into the comparison's own bookkeeping at the point the variant's results are frozen. If `run_dir` is set, `save_run(trainer, variant.method, variant.name, run_dir / subdir)` writes the variant's own run folder under `runs/` or `runs_first_budget/`.
 
 #### `train_all(self, on_progress: Callable[[str, int, Any], None] | None = None) -> None`
 
@@ -237,6 +243,7 @@ One row per variant, in variant order:
 | `iterations_to_criterion` | The iteration count from `criterion`, or `None` |
 | `seconds_to_criterion` | The seconds from `criterion`, or `None` |
 | `extended_iterations` | Iterations trained in the extension phase (`0` when not extended) |
+| `failed_lessons` | The stage names in `failed_lessons[name]`, space-separated (empty string when none) |
 | `final_val_win_rate` | `val_win_rate` of the last iteration |
 | `tournament_score` | `mean_score` from the tournament |
 | `tournament_win_rate` | `win_rate` from the tournament |
@@ -340,7 +347,7 @@ The report then has a "Warm start against cold start" table with both tournament
 - `ComparisonConfig.save_replays_every` (default 0) saves the showcase recording of every Nth iteration per variant to `<run>/replays/<variant>/iteration_NNNN.replay`, which the dashboard's Play tab can load; with 0 nothing is saved. Replays are pickle files of the app's own recordings.
 
 - **The criterion needs the final curriculum stage.** With `curriculum=True` a variant is only tested once `curriculum.finished` is true. A learner that never climbs the ladder is never tested and runs its full budget, however well it wins on stage 0.
-- **A variant that never wins never reaches the final stage.** With no curriculum timeout, a learner that cannot win half of its validation games at a stage stays there for the whole budget; `reached_criterion` is then false and `curriculum_by_method.png` shows where it stalled. That is a result to report, not an error.
+- **A variant that never wins never reaches the final stage.** With `lesson_patience` at its default of `0`, a learner that cannot win half of its validation games at a stage stays there for the whole budget; `reached_criterion` is then false and `curriculum_by_method.png` shows where it stalled. That is a result to report, not an error. Setting `lesson_patience` above `0` avoids this by forcing a promotion after that many iterations, but the forced lesson is then recorded in `failed_lessons`, so a comparison between variants with and without patience should read that column before trusting `reached_criterion` alone: a variant that "reached the criterion" after being pushed through a failed lesson learned less than one that earned every stage.
 - **Validation win rates are coarse.** REINFORCE, PPO, the GA and NEAT play 2 validation games per iteration by default and imitation plays 1, so each iteration's `val_win_rate` is 0, 0.5 or 1 (imitation: 0 or 1). Averaged over `win_window=5` that is a mean of ten (or five) coin-flip-like results. Raise the trainer's `validation_games` through `Variant.settings` before trusting a criterion crossing.
 - **Order matters for warm starts.** `warm_from` only works if the named variant appears earlier in the list. If it does not, or the name is misspelled, the trainer silently starts fresh. Check the first iteration's score against the imitation variant's if you doubt it.
 - **Kinds must match.** A neural champion cannot seed NEAT and a NEAT champion cannot seed a neural method; those combinations start fresh. A genetic variant with `TrainingConfig(brain_name="voting")` has kind `"voting"`, which the rule treats like neural, so do not warm a neural method from a voting-brain champion.

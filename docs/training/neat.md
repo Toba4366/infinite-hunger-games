@@ -1,7 +1,7 @@
 # `neat.py`
 
 **Source:** [hunger_games/training/neat.py](../../hunger_games/training/neat.py)
-**Depends on:** `json`, `time`, `collections.abc.Callable`, `concurrent.futures.ProcessPoolExecutor`, `dataclasses`, `pathlib` (standard library); `numpy`; [brain/neat.py](../brain/neat.md) (`InnovationTracker`, `NeatConfig`, `NeatGenome`, and `NeatBrain` inside `champion_brain`); [brain/neural.py](../brain/neural.md) (`MENU_SIZE`); [hunger_games/config.py](../config.md) (`SimulationConfig`); [hunger_games/perception.py](../perception.md) (`VECTOR_SIZE`); [hunger_games/recorder.py](../recorder.md) (`Recording`); [research/telemetry.py](../research/telemetry.md) (`BehaviorTelemetry`); [hunger_games/scenario.py](../scenario.md) (`Scenario`); [training/common.py](common.md) (`Curriculum`, `EventLog`, `IterationStats`, `LearnerSpec`, `learner_ids`); [training/reinforce.py](reinforce.md) (`play_rl_episode`)
+**Depends on:** `json`, `time`, `collections.abc.Callable`, `concurrent.futures.ProcessPoolExecutor`, `dataclasses`, `pathlib` (standard library); `numpy`; [brain/neat.py](../brain/neat.md) (`InnovationTracker`, `NeatConfig`, `NeatGenome`, and `NeatBrain` inside `champion_brain`); [brain/neural.py](../brain/neural.md) (`MENU_SIZE`); [hunger_games/config.py](../config.md) (`SimulationConfig`); [hunger_games/perception.py](../perception.md) (`VECTOR_SIZE`); [hunger_games/recorder.py](../recorder.md) (`Recording`); [research/telemetry.py](../research/telemetry.md) (`BehaviorTelemetry`); [hunger_games/scenario.py](../scenario.md) (`Scenario`); [training/common.py](common.md) (`Curriculum`, `EventLog`, `IterationStats`, `LearnerSpec`, `champion_key`, `episode_config`, `learner_ids`, `stage_config`, `stage_learners`); [training/reinforce.py](reinforce.md) (`play_rl_episode`); [training/retention.py](retention.md) (`retention_panel`, imported inside `step` when `retention_games > 0`)
 **Used by:** [training/__init__.py](init.md) (re-exports `NeatTrainer`, `NeatTrainerConfig`); [training/runs.py](runs.md) (`save_run` reads `settings`, `config`, `history`, `history_rows()`, `learning_history`, `events`, `champion`, `save_champion`); [research/comparison.py](../research/comparison.md) (the `"neat"` method); [ui/session.py](../ui/session.md) (`Session.start_training` builds a `NeatTrainer` for the `"neat"` method; NEAT champions are given to tributes as dictionaries); [ui/app.py](../ui/app.md) (`NeatTrainerConfig` backs the NEAT controls); `tests/test_methods.py`
 
 ## Purpose
@@ -30,6 +30,10 @@ The trainer also reports game-level win rates. A game is won when any of the gen
 
 **Game-level win.** `play_rl_episode` returns `learner_won`, true when any learner copy won the game. Every win rate in this file is a fraction of games with that flag.
 
+**Growing interface.** With a masked curriculum (see `CurriculumConfig.lessons(masked=True)` in [common.md](common.md)) the first lesson only shows the network a handful of perception inputs and lets it choose from a handful of actions. `growing_interface` starts every genome's structure wired only among that first lesson's active inputs and outputs, rather than the full 50-input, 16-output interface every genome would otherwise start with, however few of those the first lesson actually uses. When a later lesson unmasks more inputs or actions, every genome in the population (and the champion) gets new zero-weight connections wiring the newly active nodes in, all under the same innovation numbers, so the unlocking is structural for the whole population at once rather than something individual genomes have to discover by mutation.
+
+**Cascade-NEAT.** A different way of growing structure at a promotion (Kohl and Miikkulainen 2009): instead of letting the population mutate its way to more structure, freeze the current champion's connections, add one new hidden node wired from every node the champion actually uses to every output it uses, and restart the whole population from that seed. The champion's existing behaviour is preserved (its old connections are frozen, not retrained), and the new node is the only thing free to adapt to the harder lesson. This is a stronger, coarser move than `growing_interface`: it always adds capacity at a promotion, whether or not the interface changed.
+
 ## Walkthrough
 
 ### `NeatTrainerConfig`
@@ -55,6 +59,9 @@ class NeatTrainerConfig:
 | `workers` | `1` | CPU cores for the episode jobs |
 | `seed` | `None` | Seed for the trainer's own randomness |
 | `record_showcase` | `True` | Record one game per generation for the training feed |
+| `growing_interface` | `False` | Grow the interface with the curriculum: start with connections only among the first lesson's unmasked inputs and actions, and add zero-weight connections (shared innovation numbers) when a later lesson unmasks more. Needs a masked curriculum; without masks the whole interface is active from the start |
+| `cascade` | `False` | Cascade-NEAT (Kohl and Miikkulainen 2009): at every promotion, freeze the champion's structure, add one hidden node wired from every active input and hidden node to every active output, and restart the population from it |
+| `retention_games` | `0` | After every promotion, replay this many greedy games on each lesson already passed and keep the panel in the record's extras (see [retention.md](retention.md)). `0` means never |
 | `neat` | `NeatConfig()` | Mutation and speciation settings (see [../brain/neat.md](../brain/neat.md)) |
 
 Design reasoning: with 48 genomes and 1 round, a generation is 48 games, each with 6 copies of one genome against 18 voting opponents. That is twelve times the games of a REINFORCE epoch, which is why NEAT is the slowest method per iteration even now that each decision is a compiled forward pass.
@@ -97,12 +104,12 @@ Evolves NEAT genomes against voting opponents.
 def __init__(self, config: SimulationConfig, neat: NeatTrainerConfig, scenario: Scenario | None = None, initial_genome: dict | None = None, curriculum: Curriculum | None = None) -> None:
 ```
 
-Stores the settings, seeds `self.rng` from `neat.seed`, and makes an `InnovationTracker`. The population is built one of two ways:
+Stores the settings, seeds `self.rng` from `neat.seed`, and makes an `InnovationTracker`. Sets `self._active = self._interface(self._first_config()) if neat.growing_interface else (None, None)`: the input and output node ids the first lesson's masks allow, or `(None, None)` (everything active) when `growing_interface` is off. The population is built one of two ways:
 
-- **`initial_genome is None`:** `population_size` minimal genomes from `NeatGenome.minimal(VECTOR_SIZE, MENU_SIZE, ...)`, all sharing the tracker, so they have identical structure and innovation numbers and differ only in weights.
-- **`initial_genome` given (a warm start):** the dictionary is rebuilt with `from_dict`, the tracker's counters are set past the genome's highest innovation number and node id, and the population is `population_size` copies. The first copy is exact; every other copy is mutated once.
+- **`initial_genome is None`:** `population_size` minimal genomes from `NeatGenome.minimal(VECTOR_SIZE, MENU_SIZE, self.rng, neat.neat, self.tracker, *self._active)`, all sharing the tracker, so they have identical structure and innovation numbers and differ only in weights. With `growing_interface` on, the minimal genome is wired only among `self._active`'s nodes instead of every input and output.
+- **`initial_genome` given (a warm start):** the dictionary is rebuilt with `from_dict`, the tracker's counters are set past the genome's highest innovation number and node id, and `tracker.reserve_interface(VECTOR_SIZE, MENU_SIZE)` reserves the whole interface's innovation block so a later unlock cannot hand those numbers to an unrelated new gene. The population is `population_size` copies. The first copy is exact; every other copy is mutated once.
 
-Then `species = []`, `next_species_id = 0`, `compatibility_threshold = neat.neat.compatibility_threshold`, an empty `history` (and `learning_history`, which is the same list object), an `EventLog`, `generation = 0`, the stop flag, the start time, `best = None`, `best_species_id = None`, `_last_wins = []` (the game-level win flags of the last evaluation) and `best_mean_score = -inf`.
+Then `species = []`, `next_species_id = 0`, `compatibility_threshold = neat.neat.compatibility_threshold`, an empty `history` (and `learning_history`, which is the same list object), an `EventLog`, `generation = 0`, the stop flag, the start time, `best = None`, `best_key = None` (the champion's `(stage, validation win rate, validation score)` key), `best_species_id = None`, `_last_wins = []` (the game-level win flags of the last evaluation) and `best_mean_score = -inf`.
 
 Only a NEAT dictionary fits `initial_genome`. The dashboard drops a neural warm start when the method is NEAT, and the method comparison only passes a champion of the same kind.
 
@@ -121,7 +128,24 @@ Returns `self.neat`, for `save_run`.
 def _learner_ids(self) -> list[int]:
 ```
 
-`learner_ids(config.num_players, neat.learners_per_game)`; with 6 of 24 that is `[0, 4, 8, 12, 16, 20]`.
+`learner_ids(config.num_players, stage_learners(curriculum, neat.learners_per_game))`; with 6 of 24 and no stage override that is `[0, 4, 8, 12, 16, 20]`. A hunting lesson with `Stage.learners` set uses that count instead (see [common.md](common.md)).
+
+#### `_first_config()`
+
+```python
+def _first_config(self) -> SimulationConfig:
+```
+
+The config the population's starting interface is built from: without a curriculum, `self.config`; with one, `stage_config(self.config, curriculum.stage_spec, neat.learners_per_game)`, the first lesson's own masks and rules. Called once, in `__init__`, before any generation has run.
+
+#### `_interface(config)` (static)
+
+```python
+@staticmethod
+def _interface(config: SimulationConfig) -> tuple[tuple[int, ...] | None, tuple[int, ...] | None]:
+```
+
+The active input and output node ids a config's masks allow, as `(inputs, outputs)`. Input node ids are the perception indices directly (`config.neural.input_mask`, or `None` for every input). Output node ids follow the inputs and the bias node in NEAT's numbering, so an allowed action index `o` becomes node id `VECTOR_SIZE + 1 + o` (or `None` for every output, from `config.neural.action_mask`). `__init__` and `_apply_curriculum` both call this to compare one lesson's interface with another's.
 
 #### `_apply_curriculum()`
 
@@ -129,7 +153,17 @@ def _learner_ids(self) -> list[int]:
 def _apply_curriculum(self) -> None:
 ```
 
-Without a curriculum, nothing. With one, `self.config = stage_config(base, curriculum.stage_spec, learners_per_game)`: the learner copies plus the lesson's opponents, with the lesson's rule overrides applied to the config the curriculum started from (`_stage_base`).
+Without a curriculum, nothing. With one, `self.config = stage_config(base, curriculum.stage_spec, neat.learners_per_game)`: the learner copies plus the lesson's opponents, with the lesson's rule overrides applied to the config the curriculum started from (`_stage_base`).
+
+With `growing_interface` on, it then compares this lesson's `_interface(self.config)` against `self._active`. When a lesson has unmasked more inputs or actions, every genome in the population (and `self.best`, if there is one) gets `genome.unlock(*active, tracker)` called on it, adding zero-weight connections for the newly active nodes under shared innovation numbers; `self._active` is updated, and a `"growth"` event logs how many connections were added across the population. A lesson that unmasks nothing new (or a curriculum without masks) leaves the interface as it was.
+
+#### `_cascade()`
+
+```python
+def _cascade(self) -> None:
+```
+
+Cascade-NEAT's step at a promotion. Copies `self.best`, calls `seed.add_cascade_node(self.rng, neat.neat, tracker)` to freeze the champion's existing connections and add one new hidden node wired from every active input and hidden node to every active output, then rebuilds the whole population as clones of that seed (the first copy exact, every other mutated once, so only the new node's connections can change at first). Because every genome's structure just changed, `self.species` is reset to `[]` so speciation starts fresh next generation. Logs a `"growth"` event naming how many connections are frozen versus trainable in the seed (`seed.trainable_count`). Called from `step()` right after a promotion, only when `neat.cascade` is on and `self.best is not None`.
 
 #### `_episode_config(seed)`
 
@@ -149,9 +183,9 @@ Runs episode jobs through a `ProcessPoolExecutor` when `workers > 1` and there i
 def evaluate(self, on_progress: Callable[[int, int], None] | None = None) -> tuple[list[dict], Recording | None]:
 ```
 
-Scores every genome by its mean episode return against voting opponents. For every genome and every round it builds a job with a random seed, `greedy=True`, and `record` only for the first genome's first round when `record_showcase` is on. Then `_last_wins` is emptied and the jobs are played. For each result: the outcomes (one per learner slot) are averaged into the owning genome's total, the telemetry summary is collected, `int(result["learner_won"])` is appended to `_last_wins`, the recording is kept as the showcase, and `on_progress(done, total)` is called. Finally `genome.fitness = total / count` for every genome. Returns `(telemetry_list, showcase)`.
+Scores every genome by its mean episode return against voting opponents. For every genome and every round it builds a job with a random seed, `greedy=True`, and `record` only for the first genome's first round when `record_showcase` is on. Then `_last_wins`, `_last_kills`, `_last_hunts` and `_last_loots` are emptied and the jobs are played. For each result: the outcomes (one per learner slot) are averaged into the owning genome's total, the telemetry summary is collected, `int(result["learner_won"])` is appended to `_last_wins`, every learner's `kills` is extended onto `_last_kills`, `int(result["learner_hunted"])` is appended to `_last_hunts`, `int(result.get("learner_looted", False))` is appended to `_last_loots`, the recording is kept as the showcase, and `on_progress(done, total)` is called. Finally `genome.fitness = total / count` for every genome. Returns `(telemetry_list, showcase)`.
 
-`_last_wins` has one entry per job, so with the defaults it is 48 flags, one per game of the generation.
+`_last_wins`, `_last_hunts` and `_last_loots` each have one entry per job, so with the defaults that is 48 flags, one per game of the generation; `_last_kills` has one entry per learner slot per job (48 times `learners_per_game`). Unlike the genetic trainer's `evaluate_against_voting` (see [genetic.md](genetic.md)), these lists are actually filled here, so a NEAT curriculum stage judged on `kills`, `hunt_rate` or `loot_rate` can be earned normally.
 
 Note `greedy=True`: NEAT genomes play with chaos 0 and take the argmax. There is no exploration noise in the episodes; the variety comes from mutation.
 
@@ -210,8 +244,8 @@ One generation, in this order:
 6. Merge the telemetry with `BehaviorTelemetry.merge`.
 7. `scores` is every genome's fitness; `mean_score` their mean.
 8. `speciate()`, remember `best_species_id` when this generation's champion is the overall champion (`key >= best_key`), log an `"evolution"` event (`generation G: S species, best B, mean M`), then `reproduce()`.
-9. Build the `IterationStats` with `iteration=generation`, the scores, `entropy` and `mean_length` (`mean_survival_ticks`) from the merged telemetry, `win_rate` = the mean of `_last_wins` (game-level, over every evaluation game), `val_score`, `val_win_rate`, timings, the curriculum's stage and opponents (or `num_players - 1`), `extra={"species", "hidden_nodes", "connections", "threshold"}`, `learner=champion.to_dict()`, the telemetry and the showcase. Append it to `history`.
-10. Update `best_mean_score`. Then the curriculum: `judged_win` is `val_win_rate` when `validation_games > 0`, else `stats.win_rate`; call `curriculum.observe(mean_score, judged_win, survival)` with `survival = stats.mean_length / config.ticks_per_game` and log a `"curriculum"` event on promotion.
+9. Build the `IterationStats` with `iteration=generation`, the scores, `entropy` and `mean_length` (`mean_survival_ticks`) from the merged telemetry, `win_rate` = the mean of `_last_wins` (game-level, over every evaluation game), `val_score`, `val_win_rate`, timings, the curriculum's stage and opponents (or `num_players - 1`), `extra={"species", "hidden_nodes", "connections", "trainable", "threshold"}` (`trainable` is `champion.trainable_count`, the connections Cascade-NEAT has not frozen; equal to every connection when `cascade` is off), `learner=champion.to_dict()`, the telemetry and the showcase. Append it to `history`.
+10. Update `best_mean_score`. Then the curriculum: `judged_win` is `val_win_rate` when `validation_games > 0`, else `stats.win_rate`; `kills`, `hunts` and `loots` are the means of `_last_kills`, `_last_hunts` and `_last_loots` (`0.0` when a list is empty). Call `curriculum.observe(mean_score, judged_win, survival, kills, hunts, loots)` with `survival = stats.mean_length / config.ticks_per_game`. On promotion, log a `"curriculum"` event with the opponent count, appending `" (patience ran out)"` when `curriculum.last_promotion_forced` is true (see [common.md](common.md)); then, if `neat.cascade` is on and `self.best is not None`, call `_cascade()`; then, if `neat.retention_games > 0`, import `retention_panel` from [retention.md](retention.md) and store the panel in `stats.extra["retention"]`, replaying that many greedy games of the champion on every lesson before the one just entered.
 11. `generation += 1` and return the stats.
 
 The population is replaced in step 8, so `scores` and `learner` describe the population that was just scored, and the champion survives as an elite only if its species is large enough.
@@ -282,7 +316,7 @@ There is no `neural` key. `GeneticTrainer.load_champion` leaves a dictionary gen
 def history_rows(self) -> list[dict]:
 ```
 
-`[stats.to_row() for stats in self.history]`. Because `history` is the `IterationStats` list, the rows have `iteration`, `mean_score`, `best_score`, `win_rate`, `val_score`, `val_win_rate` and `extra_species`, `extra_hidden_nodes`, `extra_connections`, `extra_threshold`. `training_run_plots` reads exactly these for its `"neat"` branch.
+`[stats.to_row() for stats in self.history]`. Because `history` is the `IterationStats` list, the rows have `iteration`, `mean_score`, `best_score`, `win_rate`, `val_score`, `val_win_rate` and `extra_species`, `extra_hidden_nodes`, `extra_connections`, `extra_trainable`, `extra_threshold`. `training_run_plots` reads the first four extras for its `"neat"` branch; `extra_trainable` is new and not yet drawn by any chart, but it is in every row for a reader who wants to see how a `cascade` run's trainable connection count grows relative to its total.
 
 ## How to use it / experiment
 
@@ -301,6 +335,24 @@ trainer.save_champion("neat_champion.json")
 **Grow faster.** `NeatTrainerConfig(neat=NeatConfig(add_node_rate=0.1, add_connection_rate=0.2))` adds structure sooner. Watch `neat_structure.png` in the run folder: hidden nodes should climb in steps as species with new nodes take over.
 
 **Keep more species.** `target_species=12` drives the threshold lower. Fewer members per species means weaker fitness sharing per genome and more elites (species must reach `elite_species_size`).
+
+**Grow the interface and the structure with the curriculum.**
+
+```python
+from hunger_games.training import Curriculum, CurriculumConfig, NeatTrainer, NeatTrainerConfig
+
+lessons = CurriculumConfig.lessons(masked=True)
+curriculum = Curriculum(lessons)
+trainer = NeatTrainer(
+    config,
+    NeatTrainerConfig(generations=500, growing_interface=True, cascade=True, retention_games=10, seed=0),
+    curriculum=curriculum,
+)
+trainer.run(on_iteration=lambda s: print(s.iteration, s.extra["hidden_nodes"], s.extra["trainable"]))
+print(curriculum.failed)
+```
+
+`growing_interface=True` means every genome starts wired only to the first lesson's unmasked inputs and actions, and gains new zero-weight connections whenever a later lesson unmasks more. `cascade=True` also adds a fresh hidden node and restarts the population at every promotion, on top of whatever `growing_interface` unlocked. `retention_games=10` replays the champion on every lesson passed so far after each promotion, and `curriculum.failed` after the run lists any lesson only passed on patience.
 
 **Warm start from a saved NEAT champion.**
 
@@ -331,3 +383,7 @@ trainer = NeatTrainer(config, NeatTrainerConfig(seed=1), initial_genome=data["ge
 - Champion files have no `neural` key. Code that reads `data["neural"]` without a `.get` fails on a NEAT champion.
 - `workers > 1` pickles a `LearnerSpec` holding the genome dictionary for every job, once per genome per round. Large genomes make that noticeable. Each worker also recompiles the genome's evaluation plan, because the plan is a cache that is not part of `to_dict()`.
 - `initial_genome` must be a dictionary from `to_dict()`. A flat array raises inside `from_dict`.
+- `growing_interface` needs a masked curriculum to do anything useful; without `neural.input_mask` or `neural.action_mask` set anywhere, `_interface` always returns `(None, None)`, `self._active` never changes, and every genome starts fully wired regardless of the flag.
+- `cascade` resets `self.species = []` at every promotion, so speciation and stagnation tracking start over each time; a species that had been stable for many generations before a promotion leaves no trace after one.
+- `cascade` and `growing_interface` can both fire at the same promotion: the interface unlock happens in `_apply_curriculum` (called before `evaluate`), the cascade node in `step`'s curriculum block (called after). A promotion with both flags set can therefore add an unlocking round of zero-weight connections and a cascade node in the same generation.
+- `retention_games > 0` multiplies the cost of a promotion by `retention_games * (lessons already passed)` extra greedy episodes; it is `0` by default for that reason, and it stacks with the cost of a `cascade` restart.

@@ -35,6 +35,8 @@ MENU_SIZE = len(SIMPLE_ACTIONS) + 2 + len(DIRECTIONS)
 MASK_NEUTRAL = np.zeros(VECTOR_SIZE)
 MASK_NEUTRAL[[15, 18, 27, 31, 41]] = 1.0
 MASK_NEUTRAL[45] = 0.5
+# Menu index of every simple action, by kind (the legality mask needs drink, eat, heal and pick up).
+KIND_INDEX = {action.kind: i for i, action in enumerate(SIMPLE_ACTIONS)}
 # Index of the "attack nearest" menu item.
 ATTACK_INDEX = len(SIMPLE_ACTIONS)
 # Index of the "flee nearest" menu item.
@@ -47,6 +49,28 @@ MENU_NAMES = (
     + ["attack", "flee"]
     + [f"move {name}" for name in ("up-left", "up", "up-right", "left", "right", "down-left", "down", "down-right")]
 )
+
+
+def legal_mask(vector: np.ndarray) -> np.ndarray:
+    """Which menu items the world can carry out this tick, read from the raw (unmasked) perception vector.
+
+    Drinking needs water underfoot (input 9), eating food in hand (7), healing a medkit (8), picking up loot on this
+    square (22, whose "nothing" value is 0), and attacking or fleeing someone in sight (31, the scaled distance to
+    the nearest tribute, whose "nobody" value is 1.0). Rest, hunt and the eight moves are always legal, so every
+    state keeps at least one action. The lesson's mask is combined with this one by logical AND.
+    """
+    # Everything allowed to begin with.
+    legal = np.ones(MENU_SIZE, dtype=bool)
+    # The four simple actions with a precondition.
+    legal[KIND_INDEX[ActionType.DRINK]] = bool(vector[9] > 0.0)
+    legal[KIND_INDEX[ActionType.EAT]] = bool(vector[7] > 0.0)
+    legal[KIND_INDEX[ActionType.HEAL]] = bool(vector[8] > 0.0)
+    legal[KIND_INDEX[ActionType.PICK_UP]] = bool(vector[22] > 0.0)
+    # Attack and flee need someone in sight.
+    someone = bool(vector[31] < 1.0)
+    legal[ATTACK_INDEX] = someone
+    legal[FLEE_INDEX] = someone
+    return legal
 
 
 def softmax(logits: np.ndarray, temperature: float = 1.0) -> np.ndarray:
@@ -145,11 +169,15 @@ class NeuralBrain(Brain):
         # Otherwise a softmax with chaos as the temperature.
         return softmax(logits, self.chaos)
 
-    def set_masks(self, input_keep: np.ndarray | None, action_allowed: np.ndarray | None) -> None:
-        """Keep only the marked inputs (others are zeroed) and allow only the marked menu items."""
+    def set_masks(self, input_keep: np.ndarray | None, action_allowed: np.ndarray | None, legal: bool = False) -> None:
+        """Keep only the marked inputs (others are zeroed), allow only the marked menu items, and with `legal` only
+        what the world can carry out this tick.
+        """
         # Stored as arrays, or None for "everything".
         self.input_keep = None if input_keep is None else np.asarray(input_keep, dtype=float)
         self.action_allowed = None if action_allowed is None else np.asarray(action_allowed, dtype=bool)
+        # The legality switch (the config's `legal_mask` also turns it on).
+        self.legal = legal
 
     def see(self, perception: Perception) -> np.ndarray:
         """The perception vector as this brain sees it: hidden inputs take their "nothing there" value."""
@@ -162,11 +190,21 @@ class NeuralBrain(Brain):
 
     def decide_index(self, perception: Perception, rng: np.random.Generator) -> int:
         """Pick a menu index (the reinforcement learner needs the index, not just the action)."""
+        # The raw vector (legality reads the world), and the vector as this brain sees it (a lesson may hide some).
+        raw = perception.to_vector()
+        seen = raw if getattr(self, "input_keep", None) is None else np.where(self.input_keep > 0, raw, MASK_NEUTRAL)
         # Scores from the (possibly masked) inputs.
-        logits = self.forward(self.see(perception))
+        logits = self.forward(seen)
+        # What may be chosen: the lesson's mask, and with legality on, only what the world can carry out now.
+        allowed = getattr(self, "action_allowed", None)
+        if getattr(self, "legal", False) or getattr(self.config, "legal_mask", False):
+            legal = legal_mask(raw)
+            allowed = legal if allowed is None else (allowed & legal)
+        # Remembered for the learners, which store the mask with every transition.
+        self.last_allowed = allowed
         # Forbidden menu items get a score so low they are never chosen.
-        if getattr(self, "action_allowed", None) is not None:
-            logits = np.where(self.action_allowed, logits, -1e9)
+        if allowed is not None:
+            logits = np.where(allowed, logits, -1e9)
         # Probabilities.
         probabilities = self.probabilities(logits)
         # Remember for the dashboard.

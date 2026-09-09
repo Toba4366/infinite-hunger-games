@@ -66,6 +66,34 @@ def test_episode_config_picks_a_variant_by_seed():
     assert episode_config(config, Stage("beat 1", 1), 7) is config
 
 
+def test_patience_promotes_and_records_the_failed_lesson():
+    """A lesson left on patience alone is promoted and named in `failed`; an earned promotion is not."""
+    config = CurriculumConfig.lessons(window=2)
+    # Three iterations of patience per lesson.
+    config.max_iterations_per_stage = 3
+    curriculum = Curriculum(config)
+    # "survive" asks for a survival share of 0.6; give it nothing three times: the third observation promotes.
+    promoted = [curriculum.observe(0.0, survival=0.0) for _ in range(3)]
+    assert promoted == [False, False, True]
+    assert curriculum.stage == 1 and curriculum.failed == ["survive"] and curriculum.last_promotion_forced
+    # "survive the rules" asks for 0.3; two perfect iterations earn it, so nothing is added to `failed`.
+    assert [curriculum.observe(0.0, survival=1.0) for _ in range(2)] == [False, True]
+    assert curriculum.stage == 2 and curriculum.failed == ["survive"] and not curriculum.last_promotion_forced
+
+
+def test_comparison_applies_the_lesson_patience_to_every_curriculum():
+    """The comparison's `lesson_patience` reaches the curriculum of a lessons variant and of a ladder variant."""
+    from hunger_games.research.comparison import ComparisonConfig, MethodComparison, Variant
+
+    comparison = MethodComparison(
+        SimulationConfig(seed=0, num_players=6, max_days=1),
+        ComparisonConfig(name="t", lesson_patience=7),
+        [Variant("ladder", "reinforce", curriculum=True), Variant("lessons", "reinforce", curriculum="lessons")],
+    )
+    for variant in comparison.variants:
+        assert comparison._build(variant).curriculum.config.max_iterations_per_stage == 7
+
+
 def test_comparison_rejects_an_unknown_curriculum_name():
     """A mistyped curriculum name fails loudly instead of silently becoming the opponent ladder."""
     import pytest
@@ -75,3 +103,22 @@ def test_comparison_rejects_an_unknown_curriculum_name():
     comparison = MethodComparison(SimulationConfig(seed=0), ComparisonConfig(name="t"), [])
     with pytest.raises(ValueError):
         comparison._build(Variant("x", "reinforce", curriculum="lesson"))
+
+
+def test_the_fine_lessons_recover_between_feed_and_the_rules():
+    """`lessons(fine=True)` has a recover lesson judged on the loot rate, with loot in view and pick up and heal allowed."""
+    from hunger_games.training.common import Curriculum, CurriculumConfig
+
+    stages = Curriculum(CurriculumConfig.lessons(masked=True, fine=True, combat=True)).stages
+    names = [s.name for s in stages]
+    assert names[:4] == ["hydrate", "feed", "recover", "survive the rules"]
+    recover = stages[2]
+    assert recover.metric == "loot_rate" and recover.opponents == 0 and recover.overrides["sponsors_enabled"]
+    assert 22 in recover.overrides["neural.input_mask"] and 8 in recover.overrides["neural.input_mask"]
+    assert 4 in recover.overrides["neural.action_mask"] and 5 in recover.overrides["neural.action_mask"]
+    # Promotion on the recover lesson counts games with a pick-up or a heal.
+    curriculum = Curriculum(CurriculumConfig.lessons(fine=True, combat=True))
+    curriculum.stage = 2
+    assert not any(curriculum.observe(0.0, survival=1.0, kills=1.0, hunts=1.0) for _ in range(5))
+    assert [curriculum.observe(0.0, loots=1.0) for _ in range(5)].count(True) == 1
+    assert curriculum.stage == 3

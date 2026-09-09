@@ -104,12 +104,24 @@ bash experiments/run_full.sh                                            # the sa
 bash experiments/run_sensitivity.sh                                     # cold REINFORCE and PPO over learning rate, entropy bonus, batch size
 bash experiments/run_lessons.sh                                         # every method on the lesson curriculum, trained until it graduates; cold variants on cold-tuned settings
 python experiments/run_comparison.py --methods imitation,ppo --pairs --curriculum lessons --iterations 150 --extend-iterations 3000
+python experiments/run_comparison.py --methods reinforce,ppo --curriculum lessons_fine --iterations 150 --extend-iterations 8000 \
+    --lesson-patience 1000 --hunt-learners 2 --cold-set grow_on_promotion=8 --cold-set retention_games=5  # the finer lessons with a patience, two hunting copies, growth and retention
 python experiments/analyze_comparison.py results/full_methods_<stamp>       # Wilson intervals, Fisher tests, trend slopes, smoothed charts
 python experiments/render_champions.py results/full_methods_<stamp>         # one tournament-game GIF per champion
 python experiments/tournament_from_champions.py results/<run> --workers 6  # results.csv and summary.json for a run that died before its tournament
 python experiments/analyze_behaviour.py results/<run> --games 30 --workers 6  # how each champion behaves: attack share early and late, fight or flight when hurt, draws
 bash experiments/run_rewards.sh                                            # experiment 3: far-sighted and shaped rewards, evolution with survival fitness
-bash experiments/run_interface.sh                                          # experiment 4: masked lessons against plain, gradient and evolution
+bash experiments/run_interface.sh                                          # the interface ablation: masked lessons against plain, gradient and evolution
+bash experiments/run_growth.sh                                             # experiment 4: growth against size, NEAT growing interface and cascade, the discount sweep, then the reward sweeps
+python experiments/pick_discount.py results                                # the discount the horizon sweep favoured (the launcher runs the reward sweeps on it)
+python experiments/analyze_retention.py results/<run>                      # the retention matrix: how a champion still does on the lessons it passed, after every promotion
+bash experiments/run_horizon.sh                                            # the discount sweep on its own (SEEDS, BUDGET, WORKERS variables)
+bash experiments/run_ablations.sh                                          # one reward term at a time removed, at GAMMA; potential shaping in place of the heuristics
+bash experiments/run_pareto.sh                                             # the survival tick crossed with the win bonus
+bash experiments/run_schedules.sh                                          # survival decayed by the field, the endgame kill bonus, and the Gamemaker pressure factorial
+bash experiments/run_kill_sweep.sh                                         # kill reward 0 to 3 (the instrumental-violence test at 0)
+bash experiments/run_damage_sweep.sh                                       # the injury penalty -0.5 to -3
+bash experiments/run_placement_sweep.sh                                    # the placement bonus 0.5 to 2
 python experiments/run_comparison.py --methods imitation,ppo --warm --curriculum --iterations 30
 python experiments/run_comparison.py --methods ppo --sizes 16,64x32,128x64                # network sizes
 python experiments/run_comparison.py --methods ppo --initializers xavier_uniform,he_uniform,zeros
@@ -269,6 +281,7 @@ and is one toggle away.
 | `endgame_instinct` | `False` | decision | Bold tributes head for the centre when few remain; off unless you want it. |
 | `voting_genes` | `None` | decision | The eight genes of every voting opponent; `None` is the hand-tuned brain. The combat lessons set them (a passive, then an aggressive opponent). |
 | `neural.input_mask`, `neural.action_mask` | `None`, `None` | decision | Which perception inputs the learner sees and which menu items it may choose; `None` is everything. The masked lessons set them per lesson. |
+| `neural.legal_mask` | `False` | decision | Forbid menu items the world cannot carry out this tick (drink out of water, eat with no food, heal with no medkit, pick up with nothing here, attack or flee with nobody in sight), combined with the lesson's mask. Off, a wasted tick is the only penalty. |
 | `noise`, `terrain` | see below | video, tuned | Perlin settings and the relative thresholds. |
 | `neural` | (64, 32), tanh, xavier_uniform | measured | Two hidden layers; 50 inputs, 16 outputs, 5,872 weights. A single 16-neuron layer copies the voting brain 64% of the time after imitation; 64 by 32 reaches 80%. |
 | `reward` | see below | convention | The reinforcement-learning reward function. |
@@ -313,6 +326,11 @@ caution 0.5, urgency power 2.0; a need below 0.2 casts 20 extra votes
 | `damage_taken` | -2.0 | Per point of health lost. |
 | `need_gain` | 0.5 | Per point of thirst or hunger restored while below half. |
 | `approach` | 0.0 | Per cell moved closer to water while thirsty (or grass while hungry). A dense shaping reward, off by default: instincts come from imitation pretraining instead. |
+| `survive_decay` | 0.0 | The survival tick is multiplied by the alive fraction to this power: 1 makes surviving in a final pair worth almost nothing, so stalling at the cutoff stops paying. 0 is the constant tick. |
+| `kill_endgame` | 0.0 | Extra reward per kill times the dead fraction: kills matter more once someone has to finish the game. |
+| `potential_thirst`, `potential_hunger`, `potential_health`, `potential_weapon` | 0.0 | Potential-based shaping, `discount * phi(after) - phi(before)` with phi the weighted sum of the four bars (0 for the dead). It telescopes, so it cannot change which policy is optimal. |
+| `potential_hazard` | 0.0 | A potential subtracted while the tribute stands in the danger zone. |
+| `potential_water_when_thirsty`, `potential_grass_when_hungry` | 0.0 | Contextual potentials that rise as water or grass gets nearer, counted only while thirst or hunger is below half and unmet. |
 | `placement` | 2.0 | Scaled by placing at the end: full for first, nothing for last. |
 | `discount` | 0.98 | How much a reward one tick later is worth now. |
 
