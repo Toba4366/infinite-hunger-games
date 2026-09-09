@@ -147,7 +147,7 @@ Release tags `vX.Y.Z` match the changelog headings; experiment tags `expN-<name>
 
 ## Claims and evidence
 
-The claims above were tested on 2026-09-03 with `experiments/run_full.sh`: every
+The claims above were tested on 2026-09-03 with `experiments/run_full.sh`, on 2026-09-03 to 07 with the lesson runs, and on 2026-09-07 to 09 with `experiments/run_rewards.sh` (the third paper, [docs/results/rewards_farsighted/paper.md](docs/results/rewards_farsighted/paper.md)): every
 method, cold and warm, trained to the win criterion with the curriculum,
 slow starters extended, then a 75-game tournament. The research paper, with
 the statistics, the ladders each variant climbed, the charts and the
@@ -173,6 +173,10 @@ In brief:
 | Evolution cannot learn to drink here | The GA's copies reached a survival share of 0.39 in 3,990 generations and NEAT's 0.20 in 4,375, against a bar of 0.6, while NEAT grew 105 hidden nodes ([lessons_methods](docs/results/lessons_methods/paper.md)) |
 | Warm REINFORCE stays the strongest | Graduated every lesson in 45 iterations, met the criterion at 52, and won 22 of 75 (95 percent interval 0.20 to 0.40), against cold REINFORCE's 7 (Fisher p = 0.003) ([lessons_methods](docs/results/lessons_methods/paper.md)) |
 | Xavier uniform is the right default; zeros never learn | Zeros stayed at 11 percent imitation accuracy (the symmetry problem) and won nothing; Xavier's PPO won 0.17 against He uniform's 0.05 ([initializers](docs/results/initializers/README.md)) |
+| A dense shaping term teaches survival, not fighting | With the approach term on, every reinforcement learner's survival share on the hunting lesson rose by 18 to 41 points and deaths from thirst or hunger fell (cold REINFORCE 122 to 42 of 180); warm PPO won 15 of 75, the best of experiment 3, against 2 without the term (p = 0.001), while attacking in none of 40,680 replayed decisions ([rewards_shaped](docs/results/rewards_shaped/README.md)) |
+| A longer horizon and a bigger win bonus did not make a fighter, as far as one learner can show | Warm REINFORCE at discount 0.995 and win 10 graduated at 709 and won 12 of 75 with 0.28 kills per copy, attacking in 1 percent of its combat decisions, against 22 wins on the default reward (p = 0.08); the cold starts never reached the field ([rewards_farsighted](docs/results/rewards_farsighted/README.md)) |
+| The first combat lessons could not be passed by hunting | A bar of 0.5 kills per copy against one opponent with six copies (0.17 at most by hunting) was met only by copies killing each other; six of eight reinforcement learners spent 18,000 extension iterations on it. Fixed in 0.9.0 by a hunt rate on a 60 by 60 arena ([paper](docs/results/rewards_farsighted/paper.md)) |
+| A survival fitness does not rescue evolution | The GA at 16 hidden nodes with days weighted 3 and three rounds per generation reached a survival share of 0.22 in 3,150 generations, NEAT 0.17 with 99 hidden nodes, both below the second paper's settings ([rewards_evolution](docs/results/rewards_evolution/README.md)) |
 
 One seed, two validation games per iteration, and champions chosen by
 validation score rather than by curriculum stage: the limitations section

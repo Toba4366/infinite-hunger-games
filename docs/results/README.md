@@ -13,6 +13,10 @@
 | [lessons_ppo/README.md](lessons_ppo/README.md) | `results/lessons_ppo_20260906_100937` | The completion run's PPO pair on the lessons: the first cold start to graduate the whole curriculum and hold the criterion (1,761 iterations, 12 of 75), and the warm start that ran to its cap without |
 | [lessons_sizes/README.md](lessons_sizes/README.md) | `results/lessons_sizes_20260907_033126` | Imitation and warm REINFORCE at 16, 64x32 and 128x64 hidden nodes on the lessons: every size graduated; 64x32 graduated fastest and won most (22 of 75), 128x64 copied the teacher best and won least (11) |
 | [sensitivity/README.md](sensitivity/README.md) | `results/sensitivity_20260903_153031` | Cold REINFORCE and PPO over learning rate, entropy bonus and episodes per epoch: which settings a cold start needs, and why the defaults suit warm starts |
+| [rewards_farsighted/paper.md](rewards_farsighted/paper.md) | the three `rewards_*` runs of 2026-09-07 to 09 | The third paper: the reward brief's first two levers (discount 0.995 and win 10, then dense shaping), the combat lessons that turned out unpassable by hunting, a behaviour vector for every champion, and evolution with a survival fitness |
+| [rewards_farsighted/README.md](rewards_farsighted/README.md) | `results/rewards_farsighted_20260907_055546` | REINFORCE and PPO, cold and warm, on the combat lessons with a far-sighted sparse reward: warm REINFORCE graduated (709 iterations, 12 of 75), the cold starts sat on the hunting lesson for 3,000 iterations |
+| [rewards_shaped/README.md](rewards_shaped/README.md) | `results/rewards_shaped_20260907_213943` | The same with the dense approach term: survival up for every learner, no learner past the hunting lesson, warm PPO the experiment's tournament winner (15 of 75) without ever attacking |
+| [rewards_evolution/README.md](rewards_evolution/README.md) | `results/rewards_evolution_20260908_164246` | The GA and NEAT with a survival fitness, 16 hidden nodes and three rounds per generation: neither left the survive lesson in 3,150 generations (survival share 0.22 and 0.17) |
 
 ## Versions and tags
 
@@ -29,7 +33,7 @@ Two kinds of git tags keep the write-ups reproducible:
 | `exp2-lessons` | `ba0a958` | `lessons_methods` and `lessons_sizes` (started 2026-09-03 20:19) |
 | `exp2-lessons-completion` | `5599ee1` | The memory fix and `tournament_from_champions.py`; `lessons_ppo` and `lessons_sizes` via `run_lessons_completion.sh` (started 2026-09-06 09:48) |
 | `v0.8.0` | `8ec28c5` | Lessons, masks, combat lessons, per-side overrides, the memory fix, the second paper and its three results pages |
-| `exp3-rewards` | `8ec28c5` | `rewards_farsighted`, `rewards_shaped`, `rewards_evolution` via `run_rewards.sh` (started 2026-09-07 06:45) |
+| `exp3-rewards` | `8ec28c5` | `rewards_farsighted`, `rewards_shaped`, `rewards_evolution` via `run_rewards.sh` (started 2026-09-07 05:55, REWARDS DONE 2026-09-09 06:33; the second and third blocks ran on `54a9856`, one commit later, which added only `analyze_behaviour.py`) |
 
 Every results page names its tag. When a new experiment starts, tag the commit it runs on before the write-up; when a changelog block ships, tag the release.
 

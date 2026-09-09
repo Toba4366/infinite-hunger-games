@@ -16,6 +16,17 @@ that way: whenever code, docs or defaults change, add a line under
   the nearest tribute, draw rate, kills and deaths by cause, each with the count
   of decisions behind it and unmeasured states reported as such. Tests in
   `tests/test_behaviour.py`.
+- Experiment 3 written up: `docs/results/rewards_farsighted/paper.md` (the
+  third paper) and the run pages `docs/results/rewards_farsighted`,
+  `rewards_shaped` and `rewards_evolution`, each with the generated report,
+  the numbers, the statistics, the behaviour report, the charts and one GIF
+  per champion. Findings: the dense approach term teaches survival and no
+  fighting (warm PPO 15 of 75 with it, 2 without); the far-sighted reward's
+  effect on fighting is not visible in the one learner that reached the field
+  under it; the combat lessons' kills bar cannot be met by hunting (0.17 at
+  most with six copies against one opponent) and held six of eight learners
+  for their whole extension, which the next release fixes; evolution did not
+  respond to a survival fitness. README claims rows and results index added.
 
 ## 0.8.0 - 2026-09-07 (lessons, masks, combat, and a second experiment completed)
 
