@@ -17,6 +17,8 @@
 | [rewards_farsighted/README.md](rewards_farsighted/README.md) | `results/rewards_farsighted_20260907_055546` | REINFORCE and PPO, cold and warm, on the combat lessons with a far-sighted sparse reward: warm REINFORCE graduated (709 iterations, 12 of 75), the cold starts sat on the hunting lesson for 3,000 iterations |
 | [rewards_shaped/README.md](rewards_shaped/README.md) | `results/rewards_shaped_20260907_213943` | The same with the dense approach term: survival up for every learner, no learner past the hunting lesson, warm PPO the experiment's tournament winner (15 of 75) without ever attacking |
 | [rewards_evolution/README.md](rewards_evolution/README.md) | `results/rewards_evolution_20260908_164246` | The GA and NEAT with a survival fitness, 16 hidden nodes and three rounds per generation: neither left the survive lesson in 3,150 generations (survival share 0.22 and 0.17) |
+| [growth_fixed/README.md](growth_fixed/README.md) | `results/growth_fixed_20260909_161006` | The first run on the fixed combat lessons (hunt rate, patience 1,000, retention): every learner reached the field; cold PPO earned every lesson and met the criterion at 1,429, cold REINFORCE met it at 2,680 with two patience-forced promotions and won 17 of 75, warm REINFORCE 22, warm PPO dissolved on beat 23 (entropy 0.48 to 1.99). |
+| [growth_grow/README.md](growth_grow/README.md) | `results/growth_grow_20260910_051600` | The same cold learners started at 16 hidden units and widened by 8 at every promotion or plateau (Net2Wider): 24 widenings with a policy KL below 1e-6 each, survival replays rising across them, every promotion earned; grown PPO 12 of 75 at 1,354 (fixed 8, p = 0.47), grown REINFORCE 7 at 4,385 (fixed 17, p = 0.043). |
 
 ## Versions and tags
 
@@ -34,6 +36,7 @@ Two kinds of git tags keep the write-ups reproducible:
 | `exp2-lessons-completion` | `5599ee1` | The memory fix and `tournament_from_champions.py`; `lessons_ppo` and `lessons_sizes` via `run_lessons_completion.sh` (started 2026-09-06 09:48) |
 | `v0.8.0` | `8ec28c5` | Lessons, masks, combat lessons, per-side overrides, the memory fix, the second paper and its three results pages |
 | `exp3-rewards` | `8ec28c5` | `rewards_farsighted`, `rewards_shaped`, `rewards_evolution` via `run_rewards.sh` (started 2026-09-07 05:55, REWARDS DONE 2026-09-09 06:33; the second and third blocks ran on `54a9856`, one commit later, which added only `analyze_behaviour.py`) |
+| `exp4-growth` | `1819a90` | `growth_fixed`, `growth_grow`, the sixteen `horizon_*` cells and the reward sweeps via `run_growth.sh` (started 2026-09-09 16:10; in progress). The launcher's shared settings made the runner refuse `growth_masked`, the three evolution blocks and the eight lambda crossings; those run from `run_growth_followup.sh` after it, on the same commit. |
 
 Every results page names its tag. When a new experiment starts, tag the commit it runs on before the write-up; when a changelog block ships, tag the release.
 

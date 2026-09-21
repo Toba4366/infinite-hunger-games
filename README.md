@@ -159,7 +159,7 @@ Release tags `vX.Y.Z` match the changelog headings; experiment tags `expN-<name>
 
 ## Claims and evidence
 
-The claims above were tested on 2026-09-03 with `experiments/run_full.sh`, on 2026-09-03 to 07 with the lesson runs, and on 2026-09-07 to 09 with `experiments/run_rewards.sh` (the third paper, [docs/results/rewards_farsighted/paper.md](docs/results/rewards_farsighted/paper.md)): every
+The claims above were tested on 2026-09-03 with `experiments/run_full.sh`, on 2026-09-03 to 07 with the lesson runs, on 2026-09-07 to 09 with `experiments/run_rewards.sh` (the third paper, [docs/results/rewards_farsighted/paper.md](docs/results/rewards_farsighted/paper.md)), and from 2026-09-09 with `experiments/run_growth.sh` (experiment 4, in progress): every
 method, cold and warm, trained to the win criterion with the curriculum,
 slow starters extended, then a 75-game tournament. The research paper, with
 the statistics, the ladders each variant climbed, the charts and the
@@ -189,6 +189,9 @@ In brief:
 | A longer horizon and a bigger win bonus did not make a fighter, as far as one learner can show | Warm REINFORCE at discount 0.995 and win 10 graduated at 709 and won 12 of 75 with 0.28 kills per copy, attacking in 1 percent of its combat decisions, against 22 wins on the default reward (p = 0.08); the cold starts never reached the field ([rewards_farsighted](docs/results/rewards_farsighted/README.md)) |
 | The first combat lessons could not be passed by hunting | A bar of 0.5 kills per copy against one opponent with six copies (0.17 at most by hunting) was met only by copies killing each other; six of eight reinforcement learners spent 18,000 extension iterations on it. Fixed in 0.9.0 by a hunt rate on a 60 by 60 arena ([paper](docs/results/rewards_farsighted/paper.md)) |
 | A survival fitness does not rescue evolution | The GA at 16 hidden nodes with days weighted 3 and three rounds per generation reached a survival share of 0.22 in 3,150 generations, NEAT 0.17 with 99 hidden nodes, both below the second paper's settings ([rewards_evolution](docs/results/rewards_evolution/README.md)) |
+| With the hunting lessons judged on a hunt rate, every learner reaches the field | On the fixed combat lessons cold PPO earned all nine promotions and met the criterion at 1,429 iterations, cold REINFORCE at 2,680 with two promotions forced by the 1,000-iteration patience (hunt 1 passive, beat 7); in experiment 3 the same learners never left the first hunting lesson ([docs/results/growth_fixed/README.md](docs/results/growth_fixed/README.md)). |
+| Passing the hunting lessons did not make fighters | Cold REINFORCE won 17 of 75 (0.227, interval 0.147 to 0.333) without attacking once in 47,869 replayed decisions, and cold PPO 8 with 0.03 kills per copy; the two hunters remain the imitation champion (0.67 kills per copy) and warm REINFORCE (0.59, 22 of 75). |
+| Net2Wider growth keeps what was learned | 24 widenings from 16 units, each with a policy KL below 1e-6 on 512 recent states; the survival replays rose across the widenings (0.15 to 0.71 and 0.20 to 0.79) rather than falling; grown PPO met the criterion at 1,354 and won 12 of 75 (fixed 64x32: 1,429 and 8, p = 0.47), grown REINFORCE at 4,385 and won 7 (fixed 17, p = 0.043), one seed ([docs/results/growth_grow/README.md](docs/results/growth_grow/README.md)). |
 
 One seed, two validation games per iteration, and champions chosen by
 validation score rather than by curriculum stage: the limitations section

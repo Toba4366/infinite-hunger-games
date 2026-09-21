@@ -28,3 +28,5 @@ output/*.gif
 *.docx
 # The reward-engineering brief (a generated research document, not part of the project).
 /Reward Engineering *.md
+# The copy-count and self-play brief (a generated research document, not part of the project).
+/infinite hunger games & more*.md

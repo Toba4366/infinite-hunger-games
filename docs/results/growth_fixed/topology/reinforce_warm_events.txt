@@ -1,0 +1,137 @@
+[    2.3s] rollout    iteration 0: mean score 4.16, length 425 ticks, win rate 0.00
+[    2.3s] record     new best mean score 4.16
+[    4.6s] rollout    iteration 1: mean score 4.70, length 441 ticks, win rate 0.00
+[    4.6s] record     new best mean score 4.70
+[    7.0s] rollout    iteration 2: mean score 5.16, length 466 ticks, win rate 0.00
+[    7.0s] record     new best mean score 5.16
+[    9.3s] rollout    iteration 3: mean score 5.62, length 489 ticks, win rate 0.00
+[    9.3s] record     new best mean score 5.62
+[   11.7s] rollout    iteration 4: mean score 5.00, length 490 ticks, win rate 0.00
+[   11.7s] curriculum promoted to stage 1: survive the rules (0 opponents)
+[   13.3s] retention  every passed lesson still passes
+[   15.5s] rollout    iteration 5: mean score 0.63, length 216 ticks, win rate 1.00
+[   17.8s] rollout    iteration 6: mean score 0.99, length 218 ticks, win rate 1.00
+[   20.0s] rollout    iteration 7: mean score 0.24, length 195 ticks, win rate 1.00
+[   22.4s] rollout    iteration 8: mean score 0.81, length 219 ticks, win rate 1.00
+[   25.0s] rollout    iteration 9: mean score 0.74, length 213 ticks, win rate 1.00
+[   25.0s] curriculum promoted to stage 2: hunt 1 passive (1 opponents)
+[   29.0s] retention  every passed lesson still passes
+[   31.2s] rollout    iteration 10: mean score -0.34, length 166 ticks, win rate 0.50
+[   33.3s] rollout    iteration 11: mean score 0.32, length 177 ticks, win rate 0.75
+[   35.3s] rollout    iteration 12: mean score 0.05, length 159 ticks, win rate 0.75
+[   37.2s] rollout    iteration 13: mean score 0.21, length 181 ticks, win rate 0.75
+[   39.3s] rollout    iteration 14: mean score 0.26, length 157 ticks, win rate 0.75
+[   39.3s] curriculum promoted to stage 3: hunt 1 aggressive (1 opponents)
+[   43.3s] retention  every passed lesson still passes
+[   45.2s] rollout    iteration 15: mean score 0.55, length 152 ticks, win rate 1.00
+[   47.1s] rollout    iteration 16: mean score 0.53, length 151 ticks, win rate 1.00
+[   49.0s] rollout    iteration 17: mean score 0.44, length 143 ticks, win rate 1.00
+[   51.0s] rollout    iteration 18: mean score 0.35, length 156 ticks, win rate 1.00
+[   53.0s] rollout    iteration 19: mean score 0.15, length 165 ticks, win rate 0.75
+[   53.0s] curriculum promoted to stage 4: beat 1 (1 opponents)
+[   58.4s] retention  every passed lesson still passes
+[   60.6s] rollout    iteration 20: mean score 0.68, length 213 ticks, win rate 0.75
+[   62.8s] rollout    iteration 21: mean score 0.13, length 206 ticks, win rate 0.50
+[   64.9s] rollout    iteration 22: mean score 1.40, length 234 ticks, win rate 1.00
+[   67.0s] rollout    iteration 23: mean score -0.27, length 196 ticks, win rate 0.25
+[   69.7s] rollout    iteration 24: mean score 0.74, length 218 ticks, win rate 0.75
+[   69.7s] curriculum promoted to stage 5: beat 3 (3 opponents)
+[   76.8s] retention  every passed lesson still passes
+[   79.2s] rollout    iteration 25: mean score -0.45, length 204 ticks, win rate 0.25
+[   81.5s] rollout    iteration 26: mean score 0.60, length 201 ticks, win rate 0.75
+[   83.7s] rollout    iteration 27: mean score 0.55, length 213 ticks, win rate 0.75
+[   86.1s] rollout    iteration 28: mean score 0.16, length 195 ticks, win rate 0.50
+[   89.0s] rollout    iteration 29: mean score 0.64, length 206 ticks, win rate 0.75
+[   89.0s] curriculum promoted to stage 6: beat 7 (7 opponents)
+[   96.9s] retention  every passed lesson still passes
+[   99.4s] rollout    iteration 30: mean score 0.88, length 229 ticks, win rate 0.50
+[  101.7s] rollout    iteration 31: mean score -0.76, length 172 ticks, win rate 0.25
+[  104.1s] rollout    iteration 32: mean score -0.28, length 214 ticks, win rate 0.00
+[  106.5s] rollout    iteration 33: mean score -0.33, length 212 ticks, win rate 0.25
+[  108.9s] rollout    iteration 34: mean score 0.81, length 186 ticks, win rate 0.75
+[  112.0s] rollout    iteration 35: mean score 0.22, length 211 ticks, win rate 0.25
+[  114.4s] rollout    iteration 36: mean score 1.76, length 235 ticks, win rate 1.00
+[  116.8s] rollout    iteration 37: mean score 0.32, length 196 ticks, win rate 0.50
+[  116.8s] curriculum promoted to stage 7: beat 11 (11 opponents)
+[  126.4s] retention  forgotten: ['beat 7']
+[  129.1s] rollout    iteration 38: mean score -0.66, length 187 ticks, win rate 0.00
+[  133.6s] rollout    iteration 39: mean score -0.14, length 196 ticks, win rate 0.00
+[  136.4s] rollout    iteration 40: mean score -0.10, length 180 ticks, win rate 0.25
+[  139.3s] rollout    iteration 41: mean score -0.24, length 209 ticks, win rate 0.00
+[  142.2s] rollout    iteration 42: mean score 0.35, length 192 ticks, win rate 0.50
+[  144.9s] rollout    iteration 43: mean score 0.19, length 217 ticks, win rate 0.25
+[  147.4s] rollout    iteration 44: mean score -0.68, length 176 ticks, win rate 0.00
+[  149.9s] rollout    iteration 45: mean score 0.33, length 198 ticks, win rate 0.50
+[  152.4s] rollout    iteration 46: mean score 0.28, length 192 ticks, win rate 0.25
+[  154.9s] rollout    iteration 47: mean score -0.15, length 198 ticks, win rate 0.25
+[  157.4s] rollout    iteration 48: mean score 0.75, length 218 ticks, win rate 0.25
+[  160.0s] rollout    iteration 49: mean score 0.80, length 227 ticks, win rate 0.25
+[  162.5s] rollout    iteration 50: mean score 0.06, length 189 ticks, win rate 0.25
+[  165.1s] rollout    iteration 51: mean score 1.10, length 214 ticks, win rate 0.75
+[  167.6s] rollout    iteration 52: mean score -0.69, length 164 ticks, win rate 0.00
+[  170.1s] rollout    iteration 53: mean score 1.32, length 235 ticks, win rate 0.50
+[  172.7s] rollout    iteration 54: mean score -0.32, length 204 ticks, win rate 0.00
+[  175.4s] rollout    iteration 55: mean score 1.16, length 228 ticks, win rate 0.50
+[  178.1s] rollout    iteration 56: mean score 0.17, length 207 ticks, win rate 0.25
+[  180.7s] rollout    iteration 57: mean score 1.01, length 207 ticks, win rate 0.50
+[  183.3s] rollout    iteration 58: mean score 1.02, length 244 ticks, win rate 0.50
+[  185.8s] rollout    iteration 59: mean score 1.35, length 228 ticks, win rate 0.50
+[  188.6s] rollout    iteration 60: mean score 0.76, length 219 ticks, win rate 0.25
+[  191.4s] rollout    iteration 61: mean score 0.72, length 215 ticks, win rate 0.25
+[  194.1s] rollout    iteration 62: mean score 1.23, length 231 ticks, win rate 0.50
+[  197.0s] rollout    iteration 63: mean score 0.67, length 213 ticks, win rate 0.50
+[  199.8s] rollout    iteration 64: mean score 0.59, length 205 ticks, win rate 0.25
+[  202.2s] rollout    iteration 65: mean score 2.23, length 270 ticks, win rate 0.75
+[  204.7s] rollout    iteration 66: mean score 0.76, length 220 ticks, win rate 0.25
+[  207.3s] rollout    iteration 67: mean score 0.86, length 239 ticks, win rate 0.25
+[  209.8s] rollout    iteration 68: mean score 0.39, length 207 ticks, win rate 0.25
+[  212.2s] rollout    iteration 69: mean score 1.04, length 220 ticks, win rate 0.50
+[  214.6s] rollout    iteration 70: mean score 0.48, length 206 ticks, win rate 0.25
+[  217.1s] rollout    iteration 71: mean score 1.00, length 214 ticks, win rate 0.50
+[  219.9s] rollout    iteration 72: mean score 1.71, length 256 ticks, win rate 0.50
+[  222.3s] rollout    iteration 73: mean score 0.94, length 225 ticks, win rate 0.25
+[  224.8s] rollout    iteration 74: mean score 1.23, length 240 ticks, win rate 0.50
+[  227.2s] rollout    iteration 75: mean score 2.26, length 254 ticks, win rate 0.75
+[  229.7s] rollout    iteration 76: mean score 0.27, length 209 ticks, win rate 0.25
+[  232.2s] rollout    iteration 77: mean score 1.02, length 230 ticks, win rate 0.50
+[  234.8s] rollout    iteration 78: mean score 1.38, length 269 ticks, win rate 0.25
+[  237.3s] rollout    iteration 79: mean score 1.23, length 239 ticks, win rate 0.50
+[  239.8s] rollout    iteration 80: mean score 1.16, length 240 ticks, win rate 0.50
+[  239.8s] curriculum promoted to stage 8: beat 23 (23 opponents)
+[  250.7s] retention  forgotten: ['beat 3', 'beat 11']
+[  253.6s] rollout    iteration 81: mean score -0.07, length 189 ticks, win rate 0.00
+[  256.3s] rollout    iteration 82: mean score 1.48, length 254 ticks, win rate 0.25
+[  259.1s] rollout    iteration 83: mean score 1.37, length 245 ticks, win rate 0.50
+[  261.8s] rollout    iteration 84: mean score 0.38, length 235 ticks, win rate 0.00
+[  264.5s] rollout    iteration 85: mean score 1.51, length 262 ticks, win rate 0.25
+[  267.3s] rollout    iteration 86: mean score 0.39, length 223 ticks, win rate 0.00
+[  270.1s] rollout    iteration 87: mean score 0.04, length 212 ticks, win rate 0.00
+[  273.0s] rollout    iteration 88: mean score 2.75, length 278 ticks, win rate 0.75
+[  275.7s] rollout    iteration 89: mean score 0.04, length 202 ticks, win rate 0.00
+[  278.4s] rollout    iteration 90: mean score 0.11, length 219 ticks, win rate 0.00
+[  281.3s] rollout    iteration 91: mean score 1.42, length 236 ticks, win rate 0.50
+[  281.3s] curriculum promoted to stage 9: generalise (23 opponents)
+[  294.1s] retention  forgotten: ['beat 3', 'beat 7', 'beat 23']
+[  296.9s] rollout    iteration 92: mean score 0.81, length 239 ticks, win rate 0.25
+[  299.7s] rollout    iteration 93: mean score 1.44, length 250 ticks, win rate 0.00
+[  302.5s] rollout    iteration 94: mean score 2.14, length 257 ticks, win rate 0.25
+[  305.1s] rollout    iteration 95: mean score -0.15, length 179 ticks, win rate 0.00
+[  308.0s] rollout    iteration 96: mean score 1.02, length 214 ticks, win rate 0.00
+[  310.7s] rollout    iteration 97: mean score 0.87, length 200 ticks, win rate 0.50
+[  313.5s] rollout    iteration 98: mean score 1.14, length 230 ticks, win rate 0.00
+[  316.2s] rollout    iteration 99: mean score 1.32, length 215 ticks, win rate 0.25
+[  318.9s] rollout    iteration 100: mean score 0.05, length 182 ticks, win rate 0.25
+[  321.6s] rollout    iteration 101: mean score 0.63, length 197 ticks, win rate 0.25
+[  324.4s] rollout    iteration 102: mean score 0.44, length 191 ticks, win rate 0.25
+[  327.1s] rollout    iteration 103: mean score 1.48, length 289 ticks, win rate 0.25
+[  329.9s] rollout    iteration 104: mean score 2.04, length 257 ticks, win rate 0.25
+[  332.6s] rollout    iteration 105: mean score 0.20, length 177 ticks, win rate 0.25
+[  335.3s] rollout    iteration 106: mean score 0.32, length 212 ticks, win rate 0.00
+[  338.1s] rollout    iteration 107: mean score 2.11, length 263 ticks, win rate 0.50
+[  341.0s] rollout    iteration 108: mean score 0.38, length 225 ticks, win rate 0.00
+[  343.7s] rollout    iteration 109: mean score 0.39, length 200 ticks, win rate 0.25
+[  346.5s] rollout    iteration 110: mean score 1.45, length 255 ticks, win rate 0.25
+[  349.3s] rollout    iteration 111: mean score 0.79, length 233 ticks, win rate 0.00
+[  352.0s] rollout    iteration 112: mean score 1.14, length 225 ticks, win rate 0.50
+[  354.8s] rollout    iteration 113: mean score 1.68, length 284 ticks, win rate 0.25
+[  357.6s] rollout    iteration 114: mean score 1.64, length 268 ticks, win rate 0.25

@@ -1,0 +1,78 @@
+[    2.2s] info       collected 53751 demonstrations from 12 teacher games
+[    2.8s] rollout    epoch 0: accuracy 48%, loss 1.624, validation score -1.56
+[    2.8s] record     new best validation score -1.56
+[    3.7s] rollout    epoch 1: accuracy 53%, loss 1.409, validation score -1.81
+[    4.4s] rollout    epoch 2: accuracy 57%, loss 1.302, validation score -2.00
+[    5.0s] rollout    epoch 3: accuracy 60%, loss 1.212, validation score -1.87
+[    5.8s] rollout    epoch 4: accuracy 63%, loss 1.147, validation score -1.48
+[    5.8s] record     new best validation score -1.48
+[    6.5s] rollout    epoch 5: accuracy 67%, loss 1.079, validation score -1.18
+[    6.5s] record     new best validation score -1.18
+[    7.3s] rollout    epoch 6: accuracy 69%, loss 1.029, validation score -0.63
+[    7.3s] record     new best validation score -0.63
+[    8.0s] rollout    epoch 7: accuracy 70%, loss 0.978, validation score -1.52
+[    8.8s] rollout    epoch 8: accuracy 73%, loss 0.933, validation score -1.97
+[    9.5s] rollout    epoch 9: accuracy 74%, loss 0.897, validation score -1.68
+[   10.3s] rollout    epoch 10: accuracy 74%, loss 0.867, validation score -0.55
+[   10.3s] record     new best validation score -0.55
+[   11.2s] rollout    epoch 11: accuracy 75%, loss 0.838, validation score -0.59
+[   12.0s] rollout    epoch 12: accuracy 76%, loss 0.814, validation score -0.59
+[   12.9s] rollout    epoch 13: accuracy 76%, loss 0.789, validation score -0.67
+[   13.6s] rollout    epoch 14: accuracy 77%, loss 0.773, validation score -1.63
+[   14.5s] rollout    epoch 15: accuracy 77%, loss 0.760, validation score -1.06
+[   15.2s] rollout    epoch 16: accuracy 78%, loss 0.738, validation score -0.70
+[   15.9s] rollout    epoch 17: accuracy 78%, loss 0.730, validation score -1.43
+[   16.7s] rollout    epoch 18: accuracy 78%, loss 0.721, validation score -0.87
+[   17.6s] rollout    epoch 19: accuracy 79%, loss 0.706, validation score -0.67
+[   18.5s] rollout    epoch 20: accuracy 78%, loss 0.697, validation score -0.75
+[   19.4s] rollout    epoch 21: accuracy 79%, loss 0.689, validation score -0.61
+[   20.3s] rollout    epoch 22: accuracy 79%, loss 0.674, validation score -0.98
+[   21.1s] rollout    epoch 23: accuracy 79%, loss 0.668, validation score 0.58
+[   21.1s] record     new best validation score 0.58
+[   22.1s] rollout    epoch 24: accuracy 79%, loss 0.665, validation score -0.24
+[   22.9s] rollout    epoch 25: accuracy 79%, loss 0.656, validation score -1.11
+[   23.8s] rollout    epoch 26: accuracy 80%, loss 0.646, validation score -1.89
+[   24.7s] rollout    epoch 27: accuracy 80%, loss 0.639, validation score 2.65
+[   24.7s] record     new best validation score 2.65
+[   25.6s] rollout    epoch 28: accuracy 80%, loss 0.630, validation score -1.49
+[   26.4s] rollout    epoch 29: accuracy 80%, loss 0.631, validation score -0.42
+[   27.2s] rollout    epoch 30: accuracy 80%, loss 0.619, validation score -0.95
+[   28.2s] rollout    epoch 31: accuracy 80%, loss 0.609, validation score -0.85
+[   29.1s] rollout    epoch 32: accuracy 80%, loss 0.606, validation score 2.50
+[   30.1s] rollout    epoch 33: accuracy 81%, loss 0.601, validation score -0.93
+[   31.0s] rollout    epoch 34: accuracy 80%, loss 0.603, validation score -0.54
+[   31.9s] rollout    epoch 35: accuracy 81%, loss 0.590, validation score -0.06
+[   32.9s] rollout    epoch 36: accuracy 81%, loss 0.587, validation score 0.99
+[   33.8s] rollout    epoch 37: accuracy 81%, loss 0.591, validation score -0.39
+[   34.7s] rollout    epoch 38: accuracy 81%, loss 0.579, validation score -1.43
+[   35.7s] rollout    epoch 39: accuracy 81%, loss 0.576, validation score -0.32
+[   36.6s] rollout    epoch 40: accuracy 82%, loss 0.569, validation score -0.74
+[   37.8s] rollout    epoch 41: accuracy 82%, loss 0.563, validation score 0.38
+[   38.7s] rollout    epoch 42: accuracy 82%, loss 0.562, validation score -0.17
+[   40.2s] rollout    epoch 43: accuracy 82%, loss 0.556, validation score 0.43
+[   41.1s] rollout    epoch 44: accuracy 82%, loss 0.553, validation score -0.14
+[   41.9s] rollout    epoch 45: accuracy 83%, loss 0.549, validation score -0.68
+[   42.7s] rollout    epoch 46: accuracy 82%, loss 0.559, validation score 1.41
+[   43.4s] rollout    epoch 47: accuracy 82%, loss 0.554, validation score 1.20
+[   44.2s] rollout    epoch 48: accuracy 83%, loss 0.544, validation score 1.27
+[   45.0s] rollout    epoch 49: accuracy 82%, loss 0.544, validation score -1.21
+[   46.0s] rollout    epoch 50: accuracy 83%, loss 0.533, validation score 0.84
+[   46.8s] rollout    epoch 51: accuracy 83%, loss 0.537, validation score 1.16
+[   48.0s] rollout    epoch 52: accuracy 82%, loss 0.531, validation score -1.61
+[   48.7s] rollout    epoch 53: accuracy 83%, loss 0.529, validation score -0.39
+[   49.4s] rollout    epoch 54: accuracy 83%, loss 0.529, validation score -0.06
+[   50.2s] rollout    epoch 55: accuracy 83%, loss 0.535, validation score 2.10
+[   51.0s] rollout    epoch 56: accuracy 83%, loss 0.519, validation score 0.71
+[   51.8s] rollout    epoch 57: accuracy 83%, loss 0.517, validation score -1.05
+[   52.6s] rollout    epoch 58: accuracy 83%, loss 0.513, validation score -0.08
+[   53.4s] rollout    epoch 59: accuracy 83%, loss 0.512, validation score 0.79
+[   54.0s] rollout    epoch 60: accuracy 83%, loss 0.508, validation score 0.43
+[   54.8s] rollout    epoch 61: accuracy 83%, loss 0.508, validation score 0.67
+[   55.6s] rollout    epoch 62: accuracy 83%, loss 0.504, validation score -0.46
+[   56.4s] rollout    epoch 63: accuracy 84%, loss 0.503, validation score 0.43
+[   57.1s] rollout    epoch 64: accuracy 83%, loss 0.507, validation score -1.08
+[   57.9s] rollout    epoch 65: accuracy 83%, loss 0.501, validation score 0.44
+[   58.8s] rollout    epoch 66: accuracy 84%, loss 0.505, validation score 0.18
+[   59.4s] rollout    epoch 67: accuracy 84%, loss 0.498, validation score 1.53
+[   60.2s] rollout    epoch 68: accuracy 84%, loss 0.494, validation score 1.65
+[   61.1s] rollout    epoch 69: accuracy 84%, loss 0.492, validation score 1.33

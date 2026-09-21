@@ -8,6 +8,25 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+### Added
+- Experiment 4's first two blocks written up: `docs/results/growth_fixed` (the
+  fixed-size learners on the fixed combat lessons: every learner reached the
+  field, cold PPO earned every lesson, cold REINFORCE met the criterion with two
+  patience-forced promotions and won 17 of 75, warm PPO dissolved on beat 23)
+  and `docs/results/growth_grow` (Net2Wider growth from 16 units: 24 widenings
+  with a policy KL below 1e-6, survival replays rising across them, grown PPO 12 of 75
+  against fixed 8, grown REINFORCE 7 against 17). README claims rows and the
+  results index.
+- `experiments/run_growth_followup.sh`: the twelve runs `run_growth.sh` never
+  started, with per-block settings. The launcher's shared `--cold-set`
+  settings name a REINFORCE learning rate and two batch settings, and
+  `run_comparison.py` refuses a run whose per-side settings name a method it
+  is not running, so the masked run, the three evolution blocks and the eight
+  lambda crossings were skipped in one second each. The launcher itself is
+  still wrong: it is corrected once the experiment executing it has finished,
+  together with a test that lints every experiment script's settings against
+  the runner.
+
 ## 0.9.0 - 2026-09-09 (the lessons fixed, the reward and growing-network programmes, and experiment 3 written up)
 
 Requested: after experiment 3 showed the hunting lessons could not be passed by hunting, fix the lessons

@@ -1,0 +1,500 @@
+[ 8912.9s] rollout    iteration 2186: mean score 3.04, length 287 ticks, win rate 0.56
+[ 8916.9s] rollout    iteration 2187: mean score 4.55, length 364 ticks, win rate 0.19
+[ 8920.8s] rollout    iteration 2188: mean score 3.73, length 320 ticks, win rate 0.19
+[ 8924.7s] rollout    iteration 2189: mean score 4.60, length 361 ticks, win rate 0.19
+[ 8928.5s] rollout    iteration 2190: mean score 3.45, length 317 ticks, win rate 0.38
+[ 8932.2s] rollout    iteration 2191: mean score 2.78, length 291 ticks, win rate 0.38
+[ 8936.1s] rollout    iteration 2192: mean score 3.90, length 329 ticks, win rate 0.25
+[ 8940.0s] rollout    iteration 2193: mean score 4.18, length 341 ticks, win rate 0.25
+[ 8943.9s] rollout    iteration 2194: mean score 4.23, length 333 ticks, win rate 0.19
+[ 8948.0s] rollout    iteration 2195: mean score 4.34, length 345 ticks, win rate 0.25
+[ 8951.9s] rollout    iteration 2196: mean score 4.43, length 342 ticks, win rate 0.38
+[ 8955.7s] rollout    iteration 2197: mean score 3.78, length 329 ticks, win rate 0.25
+[ 8959.6s] rollout    iteration 2198: mean score 4.29, length 354 ticks, win rate 0.12
+[ 8963.5s] rollout    iteration 2199: mean score 4.70, length 356 ticks, win rate 0.25
+[ 8967.4s] rollout    iteration 2200: mean score 3.92, length 330 ticks, win rate 0.19
+[ 8971.4s] rollout    iteration 2201: mean score 3.58, length 332 ticks, win rate 0.12
+[ 8975.4s] rollout    iteration 2202: mean score 4.19, length 344 ticks, win rate 0.19
+[ 8979.5s] rollout    iteration 2203: mean score 4.47, length 356 ticks, win rate 0.25
+[ 8983.4s] rollout    iteration 2204: mean score 4.29, length 357 ticks, win rate 0.06
+[ 8987.5s] rollout    iteration 2205: mean score 5.87, length 407 ticks, win rate 0.12
+[ 8991.5s] rollout    iteration 2206: mean score 3.99, length 343 ticks, win rate 0.19
+[ 8995.3s] rollout    iteration 2207: mean score 3.37, length 327 ticks, win rate 0.44
+[ 8999.3s] rollout    iteration 2208: mean score 2.61, length 313 ticks, win rate 0.19
+[ 9003.3s] rollout    iteration 2209: mean score 4.40, length 377 ticks, win rate 0.25
+[ 9007.3s] rollout    iteration 2210: mean score 2.97, length 329 ticks, win rate 0.31
+[ 9011.2s] rollout    iteration 2211: mean score 3.56, length 344 ticks, win rate 0.44
+[ 9015.2s] rollout    iteration 2212: mean score 3.40, length 336 ticks, win rate 0.12
+[ 9019.2s] rollout    iteration 2213: mean score 3.16, length 323 ticks, win rate 0.12
+[ 9023.1s] rollout    iteration 2214: mean score 3.48, length 338 ticks, win rate 0.31
+[ 9027.0s] rollout    iteration 2215: mean score 3.99, length 359 ticks, win rate 0.19
+[ 9031.0s] rollout    iteration 2216: mean score 2.94, length 329 ticks, win rate 0.25
+[ 9035.1s] rollout    iteration 2217: mean score 3.98, length 364 ticks, win rate 0.25
+[ 9039.1s] rollout    iteration 2218: mean score 3.36, length 332 ticks, win rate 0.12
+[ 9043.0s] rollout    iteration 2219: mean score 3.64, length 335 ticks, win rate 0.12
+[ 9047.0s] rollout    iteration 2220: mean score 3.44, length 317 ticks, win rate 0.38
+[ 9050.9s] rollout    iteration 2221: mean score 3.07, length 311 ticks, win rate 0.31
+[ 9055.0s] rollout    iteration 2222: mean score 5.20, length 389 ticks, win rate 0.19
+[ 9059.0s] rollout    iteration 2223: mean score 4.06, length 352 ticks, win rate 0.12
+[ 9062.9s] rollout    iteration 2224: mean score 4.31, length 349 ticks, win rate 0.44
+[ 9066.9s] rollout    iteration 2225: mean score 4.83, length 372 ticks, win rate 0.25
+[ 9070.9s] rollout    iteration 2226: mean score 4.38, length 360 ticks, win rate 0.25
+[ 9074.7s] rollout    iteration 2227: mean score 2.21, length 290 ticks, win rate 0.25
+[ 9079.0s] rollout    iteration 2228: mean score 2.16, length 280 ticks, win rate 0.31
+[ 9082.8s] rollout    iteration 2229: mean score 3.04, length 303 ticks, win rate 0.50
+[ 9086.7s] rollout    iteration 2230: mean score 2.66, length 304 ticks, win rate 0.25
+[ 9090.5s] rollout    iteration 2231: mean score 3.25, length 316 ticks, win rate 0.38
+[ 9094.3s] rollout    iteration 2232: mean score 2.47, length 290 ticks, win rate 0.25
+[ 9098.2s] rollout    iteration 2233: mean score 3.12, length 321 ticks, win rate 0.25
+[ 9102.0s] rollout    iteration 2234: mean score 2.22, length 285 ticks, win rate 0.19
+[ 9105.8s] rollout    iteration 2235: mean score 2.51, length 290 ticks, win rate 0.31
+[ 9109.7s] rollout    iteration 2236: mean score 3.40, length 324 ticks, win rate 0.12
+[ 9113.6s] rollout    iteration 2237: mean score 2.79, length 309 ticks, win rate 0.12
+[ 9117.4s] rollout    iteration 2238: mean score 2.63, length 303 ticks, win rate 0.25
+[ 9121.2s] rollout    iteration 2239: mean score 2.44, length 303 ticks, win rate 0.06
+[ 9125.1s] rollout    iteration 2240: mean score 3.23, length 324 ticks, win rate 0.12
+[ 9129.0s] rollout    iteration 2241: mean score 2.99, length 312 ticks, win rate 0.38
+[ 9132.7s] rollout    iteration 2242: mean score 2.68, length 289 ticks, win rate 0.31
+[ 9136.6s] rollout    iteration 2243: mean score 3.66, length 340 ticks, win rate 0.19
+[ 9140.3s] rollout    iteration 2244: mean score 2.61, length 306 ticks, win rate 0.38
+[ 9144.2s] rollout    iteration 2245: mean score 2.27, length 288 ticks, win rate 0.25
+[ 9148.0s] rollout    iteration 2246: mean score 2.87, length 319 ticks, win rate 0.19
+[ 9151.9s] rollout    iteration 2247: mean score 2.67, length 307 ticks, win rate 0.50
+[ 9155.8s] rollout    iteration 2248: mean score 2.26, length 300 ticks, win rate 0.25
+[ 9159.6s] rollout    iteration 2249: mean score 1.90, length 284 ticks, win rate 0.31
+[ 9163.4s] rollout    iteration 2250: mean score 1.98, length 286 ticks, win rate 0.25
+[ 9167.1s] rollout    iteration 2251: mean score 1.64, length 284 ticks, win rate 0.19
+[ 9170.9s] rollout    iteration 2252: mean score 1.99, length 271 ticks, win rate 0.38
+[ 9174.6s] rollout    iteration 2253: mean score 2.07, length 274 ticks, win rate 0.44
+[ 9178.4s] rollout    iteration 2254: mean score 2.00, length 273 ticks, win rate 0.25
+[ 9182.2s] rollout    iteration 2255: mean score 2.46, length 280 ticks, win rate 0.31
+[ 9186.0s] rollout    iteration 2256: mean score 2.95, length 304 ticks, win rate 0.38
+[ 9189.8s] rollout    iteration 2257: mean score 4.37, length 344 ticks, win rate 0.31
+[ 9193.6s] rollout    iteration 2258: mean score 3.03, length 292 ticks, win rate 0.44
+[ 9197.5s] rollout    iteration 2259: mean score 3.32, length 311 ticks, win rate 0.25
+[ 9201.6s] rollout    iteration 2260: mean score 4.74, length 368 ticks, win rate 0.19
+[ 9205.7s] rollout    iteration 2261: mean score 4.16, length 344 ticks, win rate 0.19
+[ 9209.6s] rollout    iteration 2262: mean score 3.45, length 313 ticks, win rate 0.38
+[ 9213.5s] rollout    iteration 2263: mean score 3.77, length 329 ticks, win rate 0.31
+[ 9217.3s] rollout    iteration 2264: mean score 2.64, length 288 ticks, win rate 0.19
+[ 9221.3s] rollout    iteration 2265: mean score 4.42, length 349 ticks, win rate 0.31
+[ 9225.3s] rollout    iteration 2266: mean score 4.21, length 352 ticks, win rate 0.25
+[ 9229.1s] rollout    iteration 2267: mean score 3.68, length 319 ticks, win rate 0.25
+[ 9232.9s] rollout    iteration 2268: mean score 3.39, length 303 ticks, win rate 0.56
+[ 9236.8s] rollout    iteration 2269: mean score 3.62, length 325 ticks, win rate 0.12
+[ 9240.6s] rollout    iteration 2270: mean score 3.46, length 305 ticks, win rate 0.31
+[ 9244.5s] rollout    iteration 2271: mean score 4.66, length 348 ticks, win rate 0.25
+[ 9248.3s] rollout    iteration 2272: mean score 3.45, length 310 ticks, win rate 0.50
+[ 9252.1s] rollout    iteration 2273: mean score 3.99, length 326 ticks, win rate 0.44
+[ 9256.0s] rollout    iteration 2274: mean score 3.54, length 336 ticks, win rate 0.12
+[ 9260.1s] rollout    iteration 2275: mean score 5.15, length 378 ticks, win rate 0.31
+[ 9263.9s] rollout    iteration 2276: mean score 3.17, length 302 ticks, win rate 0.31
+[ 9267.9s] rollout    iteration 2277: mean score 4.54, length 364 ticks, win rate 0.12
+[ 9271.7s] rollout    iteration 2278: mean score 3.40, length 314 ticks, win rate 0.12
+[ 9275.6s] rollout    iteration 2279: mean score 4.24, length 346 ticks, win rate 0.25
+[ 9279.5s] rollout    iteration 2280: mean score 3.12, length 306 ticks, win rate 0.38
+[ 9283.4s] rollout    iteration 2281: mean score 2.96, length 313 ticks, win rate 0.12
+[ 9287.2s] rollout    iteration 2282: mean score 3.44, length 326 ticks, win rate 0.38
+[ 9291.3s] rollout    iteration 2283: mean score 4.15, length 349 ticks, win rate 0.19
+[ 9295.1s] rollout    iteration 2284: mean score 2.73, length 281 ticks, win rate 0.25
+[ 9299.0s] rollout    iteration 2285: mean score 3.08, length 299 ticks, win rate 0.38
+[ 9302.8s] rollout    iteration 2286: mean score 3.28, length 303 ticks, win rate 0.38
+[ 9306.8s] rollout    iteration 2287: mean score 3.29, length 305 ticks, win rate 0.38
+[ 9310.7s] rollout    iteration 2288: mean score 3.80, length 325 ticks, win rate 0.31
+[ 9314.5s] rollout    iteration 2289: mean score 2.71, length 287 ticks, win rate 0.25
+[ 9318.3s] rollout    iteration 2290: mean score 2.83, length 286 ticks, win rate 0.19
+[ 9322.2s] rollout    iteration 2291: mean score 3.24, length 314 ticks, win rate 0.12
+[ 9326.0s] rollout    iteration 2292: mean score 2.72, length 279 ticks, win rate 0.25
+[ 9329.9s] rollout    iteration 2293: mean score 3.59, length 318 ticks, win rate 0.50
+[ 9333.9s] rollout    iteration 2294: mean score 3.64, length 317 ticks, win rate 0.31
+[ 9337.8s] rollout    iteration 2295: mean score 3.53, length 316 ticks, win rate 0.19
+[ 9341.8s] rollout    iteration 2296: mean score 3.63, length 333 ticks, win rate 0.19
+[ 9345.7s] rollout    iteration 2297: mean score 4.22, length 341 ticks, win rate 0.19
+[ 9349.5s] rollout    iteration 2298: mean score 3.31, length 315 ticks, win rate 0.19
+[ 9353.1s] rollout    iteration 2299: mean score 2.55, length 282 ticks, win rate 0.56
+[ 9356.9s] rollout    iteration 2300: mean score 3.28, length 309 ticks, win rate 0.19
+[ 9360.8s] rollout    iteration 2301: mean score 4.26, length 352 ticks, win rate 0.25
+[ 9364.6s] rollout    iteration 2302: mean score 4.31, length 351 ticks, win rate 0.12
+[ 9368.5s] rollout    iteration 2303: mean score 3.46, length 322 ticks, win rate 0.31
+[ 9372.3s] rollout    iteration 2304: mean score 3.56, length 325 ticks, win rate 0.25
+[ 9376.3s] rollout    iteration 2305: mean score 4.07, length 348 ticks, win rate 0.25
+[ 9380.3s] rollout    iteration 2306: mean score 4.94, length 390 ticks, win rate 0.06
+[ 9384.2s] rollout    iteration 2307: mean score 3.15, length 322 ticks, win rate 0.44
+[ 9388.2s] rollout    iteration 2308: mean score 3.30, length 321 ticks, win rate 0.31
+[ 9392.1s] rollout    iteration 2309: mean score 2.42, length 295 ticks, win rate 0.12
+[ 9396.1s] rollout    iteration 2310: mean score 4.74, length 371 ticks, win rate 0.25
+[ 9400.0s] rollout    iteration 2311: mean score 3.24, length 308 ticks, win rate 0.25
+[ 9404.0s] rollout    iteration 2312: mean score 4.01, length 341 ticks, win rate 0.31
+[ 9407.9s] rollout    iteration 2313: mean score 3.90, length 334 ticks, win rate 0.25
+[ 9411.8s] rollout    iteration 2314: mean score 3.42, length 313 ticks, win rate 0.31
+[ 9415.7s] rollout    iteration 2315: mean score 2.89, length 302 ticks, win rate 0.19
+[ 9419.6s] rollout    iteration 2316: mean score 3.71, length 330 ticks, win rate 0.19
+[ 9423.5s] rollout    iteration 2317: mean score 3.02, length 297 ticks, win rate 0.31
+[ 9427.3s] rollout    iteration 2318: mean score 3.45, length 318 ticks, win rate 0.19
+[ 9431.2s] rollout    iteration 2319: mean score 3.85, length 336 ticks, win rate 0.25
+[ 9435.2s] rollout    iteration 2320: mean score 3.85, length 330 ticks, win rate 0.06
+[ 9439.1s] rollout    iteration 2321: mean score 3.28, length 310 ticks, win rate 0.19
+[ 9443.1s] rollout    iteration 2322: mean score 3.58, length 320 ticks, win rate 0.12
+[ 9446.9s] rollout    iteration 2323: mean score 2.74, length 286 ticks, win rate 0.12
+[ 9450.7s] rollout    iteration 2324: mean score 3.32, length 305 ticks, win rate 0.31
+[ 9454.5s] rollout    iteration 2325: mean score 3.16, length 306 ticks, win rate 0.25
+[ 9458.4s] rollout    iteration 2326: mean score 3.37, length 310 ticks, win rate 0.31
+[ 9462.2s] rollout    iteration 2327: mean score 2.97, length 301 ticks, win rate 0.25
+[ 9466.1s] rollout    iteration 2328: mean score 3.42, length 316 ticks, win rate 0.06
+[ 9470.0s] rollout    iteration 2329: mean score 3.68, length 316 ticks, win rate 0.31
+[ 9473.8s] rollout    iteration 2330: mean score 2.16, length 273 ticks, win rate 0.12
+[ 9477.9s] rollout    iteration 2331: mean score 5.00, length 364 ticks, win rate 0.25
+[ 9481.8s] rollout    iteration 2332: mean score 4.32, length 359 ticks, win rate 0.12
+[ 9485.9s] rollout    iteration 2333: mean score 4.53, length 358 ticks, win rate 0.19
+[ 9489.8s] rollout    iteration 2334: mean score 4.73, length 360 ticks, win rate 0.31
+[ 9493.7s] rollout    iteration 2335: mean score 3.22, length 314 ticks, win rate 0.25
+[ 9497.6s] rollout    iteration 2336: mean score 4.29, length 348 ticks, win rate 0.31
+[ 9501.6s] rollout    iteration 2337: mean score 3.57, length 329 ticks, win rate 0.31
+[ 9505.7s] rollout    iteration 2338: mean score 4.74, length 375 ticks, win rate 0.12
+[ 9509.7s] rollout    iteration 2339: mean score 3.89, length 338 ticks, win rate 0.25
+[ 9513.6s] rollout    iteration 2340: mean score 3.44, length 333 ticks, win rate 0.19
+[ 9517.6s] rollout    iteration 2341: mean score 3.79, length 339 ticks, win rate 0.25
+[ 9521.5s] rollout    iteration 2342: mean score 2.62, length 294 ticks, win rate 0.44
+[ 9525.4s] rollout    iteration 2343: mean score 2.71, length 318 ticks, win rate 0.12
+[ 9529.3s] rollout    iteration 2344: mean score 3.70, length 346 ticks, win rate 0.38
+[ 9533.2s] rollout    iteration 2345: mean score 3.98, length 351 ticks, win rate 0.19
+[ 9537.1s] rollout    iteration 2346: mean score 2.81, length 316 ticks, win rate 0.19
+[ 9540.9s] rollout    iteration 2347: mean score 2.76, length 293 ticks, win rate 0.50
+[ 9544.8s] rollout    iteration 2348: mean score 2.90, length 314 ticks, win rate 0.31
+[ 9548.9s] rollout    iteration 2349: mean score 3.92, length 346 ticks, win rate 0.19
+[ 9552.8s] rollout    iteration 2350: mean score 3.14, length 311 ticks, win rate 0.19
+[ 9556.7s] rollout    iteration 2351: mean score 3.57, length 327 ticks, win rate 0.31
+[ 9560.6s] rollout    iteration 2352: mean score 4.01, length 344 ticks, win rate 0.38
+[ 9564.5s] rollout    iteration 2353: mean score 3.34, length 316 ticks, win rate 0.25
+[ 9568.4s] rollout    iteration 2354: mean score 2.87, length 294 ticks, win rate 0.25
+[ 9572.4s] rollout    iteration 2355: mean score 4.05, length 342 ticks, win rate 0.19
+[ 9576.3s] rollout    iteration 2356: mean score 3.82, length 332 ticks, win rate 0.31
+[ 9580.3s] rollout    iteration 2357: mean score 3.71, length 323 ticks, win rate 0.25
+[ 9584.2s] rollout    iteration 2358: mean score 3.75, length 325 ticks, win rate 0.25
+[ 9588.1s] rollout    iteration 2359: mean score 3.66, length 329 ticks, win rate 0.25
+[ 9592.1s] rollout    iteration 2360: mean score 3.31, length 313 ticks, win rate 0.25
+[ 9595.9s] rollout    iteration 2361: mean score 3.65, length 320 ticks, win rate 0.31
+[ 9599.8s] rollout    iteration 2362: mean score 3.31, length 310 ticks, win rate 0.31
+[ 9603.8s] rollout    iteration 2363: mean score 3.84, length 328 ticks, win rate 0.19
+[ 9607.8s] rollout    iteration 2364: mean score 3.77, length 330 ticks, win rate 0.19
+[ 9611.8s] rollout    iteration 2365: mean score 3.24, length 311 ticks, win rate 0.06
+[ 9615.7s] rollout    iteration 2366: mean score 4.29, length 331 ticks, win rate 0.38
+[ 9619.8s] rollout    iteration 2367: mean score 4.93, length 363 ticks, win rate 0.25
+[ 9623.9s] rollout    iteration 2368: mean score 3.48, length 316 ticks, win rate 0.19
+[ 9628.1s] rollout    iteration 2369: mean score 5.28, length 384 ticks, win rate 0.19
+[ 9632.2s] rollout    iteration 2370: mean score 3.21, length 307 ticks, win rate 0.19
+[ 9636.3s] rollout    iteration 2371: mean score 5.00, length 375 ticks, win rate 0.19
+[ 9640.3s] rollout    iteration 2372: mean score 4.78, length 376 ticks, win rate 0.12
+[ 9644.1s] rollout    iteration 2373: mean score 2.63, length 287 ticks, win rate 0.25
+[ 9648.3s] rollout    iteration 2374: mean score 4.59, length 387 ticks, win rate 0.06
+[ 9652.2s] rollout    iteration 2375: mean score 4.10, length 355 ticks, win rate 0.12
+[ 9656.2s] rollout    iteration 2376: mean score 5.26, length 396 ticks, win rate 0.25
+[ 9660.2s] rollout    iteration 2377: mean score 3.36, length 329 ticks, win rate 0.25
+[ 9664.1s] rollout    iteration 2378: mean score 3.77, length 342 ticks, win rate 0.12
+[ 9667.9s] rollout    iteration 2379: mean score 3.31, length 313 ticks, win rate 0.38
+[ 9671.8s] rollout    iteration 2380: mean score 4.18, length 349 ticks, win rate 0.38
+[ 9675.8s] rollout    iteration 2381: mean score 4.52, length 346 ticks, win rate 0.38
+[ 9679.7s] rollout    iteration 2382: mean score 4.17, length 339 ticks, win rate 0.25
+[ 9683.6s] rollout    iteration 2383: mean score 3.94, length 338 ticks, win rate 0.31
+[ 9687.6s] rollout    iteration 2384: mean score 3.61, length 324 ticks, win rate 0.12
+[ 9691.6s] rollout    iteration 2385: mean score 3.56, length 321 ticks, win rate 0.31
+[ 9695.9s] rollout    iteration 2386: mean score 3.93, length 330 ticks, win rate 0.19
+[ 9699.9s] rollout    iteration 2387: mean score 3.33, length 311 ticks, win rate 0.31
+[ 9703.7s] rollout    iteration 2388: mean score 3.85, length 334 ticks, win rate 0.25
+[ 9707.7s] rollout    iteration 2389: mean score 3.69, length 334 ticks, win rate 0.06
+[ 9711.6s] rollout    iteration 2390: mean score 3.39, length 325 ticks, win rate 0.38
+[ 9715.5s] rollout    iteration 2391: mean score 3.61, length 332 ticks, win rate 0.19
+[ 9719.5s] rollout    iteration 2392: mean score 3.44, length 338 ticks, win rate 0.12
+[ 9723.4s] rollout    iteration 2393: mean score 2.46, length 294 ticks, win rate 0.38
+[ 9727.5s] rollout    iteration 2394: mean score 2.44, length 300 ticks, win rate 0.19
+[ 9731.5s] rollout    iteration 2395: mean score 2.91, length 311 ticks, win rate 0.12
+[ 9735.5s] rollout    iteration 2396: mean score 4.17, length 354 ticks, win rate 0.25
+[ 9739.4s] rollout    iteration 2397: mean score 3.99, length 347 ticks, win rate 0.50
+[ 9743.4s] rollout    iteration 2398: mean score 4.29, length 354 ticks, win rate 0.19
+[ 9747.3s] rollout    iteration 2399: mean score 3.54, length 334 ticks, win rate 0.25
+[ 9751.1s] rollout    iteration 2400: mean score 3.50, length 327 ticks, win rate 0.25
+[ 9755.0s] rollout    iteration 2401: mean score 4.19, length 349 ticks, win rate 0.25
+[ 9759.0s] rollout    iteration 2402: mean score 3.05, length 312 ticks, win rate 0.19
+[ 9762.9s] rollout    iteration 2403: mean score 3.89, length 332 ticks, win rate 0.31
+[ 9766.8s] rollout    iteration 2404: mean score 3.39, length 316 ticks, win rate 0.31
+[ 9770.7s] rollout    iteration 2405: mean score 3.90, length 338 ticks, win rate 0.19
+[ 9774.8s] rollout    iteration 2406: mean score 5.04, length 391 ticks, win rate 0.12
+[ 9778.7s] rollout    iteration 2407: mean score 3.87, length 340 ticks, win rate 0.06
+[ 9782.7s] rollout    iteration 2408: mean score 4.88, length 375 ticks, win rate 0.19
+[ 9786.8s] rollout    iteration 2409: mean score 4.56, length 365 ticks, win rate 0.12
+[ 9790.8s] rollout    iteration 2410: mean score 4.38, length 348 ticks, win rate 0.31
+[ 9794.7s] rollout    iteration 2411: mean score 4.65, length 361 ticks, win rate 0.38
+[ 9798.7s] rollout    iteration 2412: mean score 3.79, length 338 ticks, win rate 0.31
+[ 9802.6s] rollout    iteration 2413: mean score 4.07, length 343 ticks, win rate 0.25
+[ 9807.2s] rollout    iteration 2414: mean score 3.86, length 329 ticks, win rate 0.25
+[ 9811.1s] rollout    iteration 2415: mean score 2.65, length 288 ticks, win rate 0.38
+[ 9815.0s] rollout    iteration 2416: mean score 4.21, length 342 ticks, win rate 0.31
+[ 9818.8s] rollout    iteration 2417: mean score 3.60, length 326 ticks, win rate 0.19
+[ 9823.0s] rollout    iteration 2418: mean score 5.17, length 376 ticks, win rate 0.38
+[ 9826.9s] rollout    iteration 2419: mean score 3.43, length 324 ticks, win rate 0.25
+[ 9830.9s] rollout    iteration 2420: mean score 5.49, length 392 ticks, win rate 0.31
+[ 9834.8s] rollout    iteration 2421: mean score 4.09, length 347 ticks, win rate 0.38
+[ 9838.7s] rollout    iteration 2422: mean score 5.13, length 382 ticks, win rate 0.25
+[ 9842.6s] rollout    iteration 2423: mean score 4.97, length 384 ticks, win rate 0.31
+[ 9846.5s] rollout    iteration 2424: mean score 3.95, length 338 ticks, win rate 0.44
+[ 9850.4s] rollout    iteration 2425: mean score 4.30, length 360 ticks, win rate 0.25
+[ 9854.4s] rollout    iteration 2426: mean score 4.90, length 371 ticks, win rate 0.31
+[ 9858.2s] rollout    iteration 2427: mean score 3.44, length 325 ticks, win rate 0.25
+[ 9862.2s] rollout    iteration 2428: mean score 5.32, length 395 ticks, win rate 0.31
+[ 9866.1s] rollout    iteration 2429: mean score 4.26, length 355 ticks, win rate 0.25
+[ 9870.0s] rollout    iteration 2430: mean score 3.41, length 332 ticks, win rate 0.19
+[ 9873.9s] rollout    iteration 2431: mean score 3.70, length 347 ticks, win rate 0.12
+[ 9877.8s] rollout    iteration 2432: mean score 3.97, length 354 ticks, win rate 0.19
+[ 9881.7s] rollout    iteration 2433: mean score 2.34, length 297 ticks, win rate 0.25
+[ 9885.7s] rollout    iteration 2434: mean score 3.83, length 358 ticks, win rate 0.31
+[ 9889.7s] rollout    iteration 2435: mean score 4.24, length 379 ticks, win rate 0.12
+[ 9893.6s] rollout    iteration 2436: mean score 3.45, length 358 ticks, win rate 0.31
+[ 9897.5s] rollout    iteration 2437: mean score 3.76, length 349 ticks, win rate 0.31
+[ 9901.6s] rollout    iteration 2438: mean score 4.63, length 403 ticks, win rate 0.12
+[ 9905.6s] rollout    iteration 2439: mean score 3.97, length 361 ticks, win rate 0.31
+[ 9909.6s] rollout    iteration 2440: mean score 4.19, length 371 ticks, win rate 0.12
+[ 9913.5s] rollout    iteration 2441: mean score 3.79, length 359 ticks, win rate 0.19
+[ 9917.6s] rollout    iteration 2442: mean score 4.75, length 381 ticks, win rate 0.12
+[ 9921.6s] rollout    iteration 2443: mean score 4.14, length 354 ticks, win rate 0.19
+[ 9925.5s] rollout    iteration 2444: mean score 3.73, length 343 ticks, win rate 0.19
+[ 9929.4s] rollout    iteration 2445: mean score 4.06, length 338 ticks, win rate 0.44
+[ 9933.2s] rollout    iteration 2446: mean score 3.73, length 333 ticks, win rate 0.31
+[ 9937.2s] rollout    iteration 2447: mean score 4.87, length 369 ticks, win rate 0.31
+[ 9941.1s] rollout    iteration 2448: mean score 3.08, length 304 ticks, win rate 0.44
+[ 9945.0s] rollout    iteration 2449: mean score 3.91, length 341 ticks, win rate 0.31
+[ 9948.9s] rollout    iteration 2450: mean score 4.33, length 342 ticks, win rate 0.44
+[ 9952.8s] rollout    iteration 2451: mean score 2.90, length 301 ticks, win rate 0.31
+[ 9956.8s] rollout    iteration 2452: mean score 3.83, length 327 ticks, win rate 0.31
+[ 9960.8s] rollout    iteration 2453: mean score 4.58, length 364 ticks, win rate 0.19
+[ 9964.8s] rollout    iteration 2454: mean score 5.12, length 378 ticks, win rate 0.06
+[ 9968.7s] rollout    iteration 2455: mean score 4.92, length 373 ticks, win rate 0.06
+[ 9972.6s] rollout    iteration 2456: mean score 4.93, length 369 ticks, win rate 0.31
+[ 9976.4s] rollout    iteration 2457: mean score 4.21, length 344 ticks, win rate 0.31
+[ 9980.3s] rollout    iteration 2458: mean score 4.16, length 354 ticks, win rate 0.06
+[ 9984.2s] rollout    iteration 2459: mean score 3.16, length 316 ticks, win rate 0.12
+[ 9988.0s] rollout    iteration 2460: mean score 3.53, length 317 ticks, win rate 0.19
+[ 9991.7s] rollout    iteration 2461: mean score 2.88, length 297 ticks, win rate 0.44
+[ 9995.6s] rollout    iteration 2462: mean score 3.97, length 333 ticks, win rate 0.31
+[ 9999.5s] rollout    iteration 2463: mean score 3.66, length 326 ticks, win rate 0.25
+[10003.4s] rollout    iteration 2464: mean score 3.77, length 325 ticks, win rate 0.44
+[10007.5s] rollout    iteration 2465: mean score 5.33, length 396 ticks, win rate 0.19
+[10011.4s] rollout    iteration 2466: mean score 4.75, length 385 ticks, win rate 0.12
+[10015.3s] rollout    iteration 2467: mean score 3.47, length 345 ticks, win rate 0.12
+[10019.2s] rollout    iteration 2468: mean score 3.30, length 330 ticks, win rate 0.12
+[10023.0s] rollout    iteration 2469: mean score 1.69, length 277 ticks, win rate 0.25
+[10026.8s] rollout    iteration 2470: mean score 3.68, length 334 ticks, win rate 0.38
+[10030.8s] rollout    iteration 2471: mean score 4.93, length 387 ticks, win rate 0.12
+[10034.6s] rollout    iteration 2472: mean score 3.01, length 314 ticks, win rate 0.06
+[10038.5s] rollout    iteration 2473: mean score 3.90, length 335 ticks, win rate 0.31
+[10042.4s] rollout    iteration 2474: mean score 4.03, length 351 ticks, win rate 0.19
+[10046.3s] rollout    iteration 2475: mean score 4.64, length 369 ticks, win rate 0.12
+[10050.3s] rollout    iteration 2476: mean score 3.72, length 322 ticks, win rate 0.44
+[10054.2s] rollout    iteration 2477: mean score 4.13, length 343 ticks, win rate 0.50
+[10058.1s] rollout    iteration 2478: mean score 3.77, length 332 ticks, win rate 0.31
+[10062.0s] rollout    iteration 2479: mean score 4.60, length 356 ticks, win rate 0.38
+[10065.8s] rollout    iteration 2480: mean score 3.64, length 327 ticks, win rate 0.38
+[10069.8s] rollout    iteration 2481: mean score 4.48, length 355 ticks, win rate 0.25
+[10073.8s] rollout    iteration 2482: mean score 5.20, length 385 ticks, win rate 0.25
+[10077.7s] rollout    iteration 2483: mean score 4.71, length 364 ticks, win rate 0.19
+[10081.7s] rollout    iteration 2484: mean score 4.40, length 355 ticks, win rate 0.25
+[10085.5s] rollout    iteration 2485: mean score 4.10, length 341 ticks, win rate 0.31
+[10089.4s] rollout    iteration 2486: mean score 4.36, length 341 ticks, win rate 0.44
+[10093.2s] rollout    iteration 2487: mean score 3.18, length 308 ticks, win rate 0.19
+[10097.1s] rollout    iteration 2488: mean score 3.68, length 324 ticks, win rate 0.19
+[10101.1s] rollout    iteration 2489: mean score 4.39, length 350 ticks, win rate 0.06
+[10105.1s] rollout    iteration 2490: mean score 5.34, length 381 ticks, win rate 0.25
+[10109.1s] rollout    iteration 2491: mean score 4.91, length 379 ticks, win rate 0.00
+[10113.3s] rollout    iteration 2492: mean score 5.55, length 401 ticks, win rate 0.06
+[10117.2s] rollout    iteration 2493: mean score 3.96, length 336 ticks, win rate 0.12
+[10121.1s] rollout    iteration 2494: mean score 3.03, length 289 ticks, win rate 0.44
+[10125.0s] rollout    iteration 2495: mean score 4.32, length 346 ticks, win rate 0.31
+[10129.0s] rollout    iteration 2496: mean score 5.21, length 377 ticks, win rate 0.25
+[10133.0s] rollout    iteration 2497: mean score 3.53, length 320 ticks, win rate 0.31
+[10136.8s] rollout    iteration 2498: mean score 3.65, length 330 ticks, win rate 0.06
+[10140.8s] rollout    iteration 2499: mean score 4.46, length 364 ticks, win rate 0.06
+[10145.0s] rollout    iteration 2500: mean score 4.98, length 376 ticks, win rate 0.19
+[10148.9s] rollout    iteration 2501: mean score 3.78, length 332 ticks, win rate 0.25
+[10152.9s] rollout    iteration 2502: mean score 3.85, length 324 ticks, win rate 0.38
+[10156.8s] rollout    iteration 2503: mean score 3.53, length 315 ticks, win rate 0.38
+[10160.7s] rollout    iteration 2504: mean score 5.24, length 379 ticks, win rate 0.12
+[10164.6s] rollout    iteration 2505: mean score 3.69, length 325 ticks, win rate 0.38
+[10169.0s] rollout    iteration 2506: mean score 4.27, length 346 ticks, win rate 0.12
+[10173.1s] rollout    iteration 2507: mean score 4.07, length 327 ticks, win rate 0.19
+[10177.4s] rollout    iteration 2508: mean score 4.68, length 355 ticks, win rate 0.25
+[10177.4s] curriculum promoted to stage 7: beat 11 (11 opponents) (patience ran out)
+[10187.9s] retention  forgotten: ['survive', 'hunt 1 passive', 'beat 1', 'beat 7']
+[10192.3s] rollout    iteration 2509: mean score 3.60, length 322 ticks, win rate 0.25
+[10197.0s] rollout    iteration 2510: mean score 5.25, length 383 ticks, win rate 0.12
+[10201.5s] rollout    iteration 2511: mean score 5.06, length 374 ticks, win rate 0.06
+[10206.2s] rollout    iteration 2512: mean score 3.97, length 344 ticks, win rate 0.31
+[10210.6s] rollout    iteration 2513: mean score 3.43, length 330 ticks, win rate 0.19
+[10210.6s] curriculum promoted to stage 8: beat 23 (23 opponents)
+[10222.8s] retention  forgotten: ['hunt 1 passive', 'beat 1', 'beat 3', 'beat 7', 'beat 11']
+[10228.1s] rollout    iteration 2514: mean score 3.62, length 346 ticks, win rate 0.12
+[10233.1s] rollout    iteration 2515: mean score 2.11, length 297 ticks, win rate 0.19
+[10238.3s] rollout    iteration 2516: mean score 4.13, length 369 ticks, win rate 0.38
+[10243.5s] rollout    iteration 2517: mean score 3.60, length 354 ticks, win rate 0.38
+[10248.6s] rollout    iteration 2518: mean score 2.73, length 298 ticks, win rate 0.38
+[10253.6s] rollout    iteration 2519: mean score 1.67, length 274 ticks, win rate 0.00
+[10258.8s] rollout    iteration 2520: mean score 2.76, length 316 ticks, win rate 0.31
+[10263.6s] rollout    iteration 2521: mean score 1.63, length 254 ticks, win rate 0.25
+[10269.0s] rollout    iteration 2522: mean score 3.39, length 330 ticks, win rate 0.19
+[10273.8s] rollout    iteration 2523: mean score 1.37, length 246 ticks, win rate 0.19
+[10278.9s] rollout    iteration 2524: mean score 4.15, length 350 ticks, win rate 0.25
+[10284.3s] rollout    iteration 2525: mean score 4.09, length 352 ticks, win rate 0.12
+[10289.3s] rollout    iteration 2526: mean score 2.65, length 287 ticks, win rate 0.19
+[10294.0s] rollout    iteration 2527: mean score 3.68, length 323 ticks, win rate 0.12
+[10298.8s] rollout    iteration 2528: mean score 2.97, length 295 ticks, win rate 0.12
+[10303.6s] rollout    iteration 2529: mean score 3.85, length 325 ticks, win rate 0.12
+[10308.2s] rollout    iteration 2530: mean score 2.88, length 294 ticks, win rate 0.12
+[10312.8s] rollout    iteration 2531: mean score 2.97, length 309 ticks, win rate 0.00
+[10317.5s] rollout    iteration 2532: mean score 2.87, length 305 ticks, win rate 0.06
+[10322.3s] rollout    iteration 2533: mean score 3.77, length 327 ticks, win rate 0.06
+[10327.0s] rollout    iteration 2534: mean score 3.34, length 312 ticks, win rate 0.06
+[10331.8s] rollout    iteration 2535: mean score 3.39, length 322 ticks, win rate 0.12
+[10336.5s] rollout    iteration 2536: mean score 3.16, length 304 ticks, win rate 0.25
+[10341.1s] rollout    iteration 2537: mean score 2.62, length 267 ticks, win rate 0.19
+[10346.0s] rollout    iteration 2538: mean score 2.83, length 298 ticks, win rate 0.12
+[10350.9s] rollout    iteration 2539: mean score 2.75, length 286 ticks, win rate 0.06
+[10355.5s] rollout    iteration 2540: mean score 2.70, length 282 ticks, win rate 0.12
+[10360.2s] rollout    iteration 2541: mean score 2.96, length 287 ticks, win rate 0.25
+[10364.9s] rollout    iteration 2542: mean score 3.51, length 316 ticks, win rate 0.00
+[10369.7s] rollout    iteration 2543: mean score 4.42, length 347 ticks, win rate 0.06
+[10374.4s] rollout    iteration 2544: mean score 3.44, length 308 ticks, win rate 0.12
+[10379.1s] rollout    iteration 2545: mean score 4.33, length 342 ticks, win rate 0.12
+[10383.8s] rollout    iteration 2546: mean score 3.83, length 317 ticks, win rate 0.25
+[10388.6s] rollout    iteration 2547: mean score 4.87, length 366 ticks, win rate 0.12
+[10393.2s] rollout    iteration 2548: mean score 3.16, length 299 ticks, win rate 0.19
+[10397.9s] rollout    iteration 2549: mean score 3.56, length 315 ticks, win rate 0.50
+[10402.7s] rollout    iteration 2550: mean score 4.22, length 333 ticks, win rate 0.12
+[10407.4s] rollout    iteration 2551: mean score 3.48, length 324 ticks, win rate 0.12
+[10412.2s] rollout    iteration 2552: mean score 3.60, length 327 ticks, win rate 0.12
+[10417.0s] rollout    iteration 2553: mean score 3.82, length 338 ticks, win rate 0.25
+[10421.8s] rollout    iteration 2554: mean score 4.97, length 364 ticks, win rate 0.19
+[10426.3s] rollout    iteration 2555: mean score 3.06, length 305 ticks, win rate 0.25
+[10431.0s] rollout    iteration 2556: mean score 4.42, length 363 ticks, win rate 0.12
+[10435.6s] rollout    iteration 2557: mean score 3.10, length 300 ticks, win rate 0.25
+[10440.2s] rollout    iteration 2558: mean score 3.81, length 324 ticks, win rate 0.19
+[10445.1s] rollout    iteration 2559: mean score 3.10, length 310 ticks, win rate 0.06
+[10449.8s] rollout    iteration 2560: mean score 3.30, length 308 ticks, win rate 0.06
+[10454.5s] rollout    iteration 2561: mean score 3.08, length 298 ticks, win rate 0.25
+[10460.2s] rollout    iteration 2562: mean score 3.08, length 309 ticks, win rate 0.06
+[10464.8s] rollout    iteration 2563: mean score 3.94, length 340 ticks, win rate 0.19
+[10469.6s] rollout    iteration 2564: mean score 3.70, length 313 ticks, win rate 0.19
+[10474.3s] rollout    iteration 2565: mean score 3.76, length 318 ticks, win rate 0.06
+[10478.8s] rollout    iteration 2566: mean score 2.72, length 285 ticks, win rate 0.31
+[10483.5s] rollout    iteration 2567: mean score 4.19, length 341 ticks, win rate 0.06
+[10488.2s] rollout    iteration 2568: mean score 4.04, length 335 ticks, win rate 0.06
+[10492.9s] rollout    iteration 2569: mean score 3.49, length 320 ticks, win rate 0.12
+[10497.6s] rollout    iteration 2570: mean score 3.12, length 304 ticks, win rate 0.25
+[10502.3s] rollout    iteration 2571: mean score 3.24, length 318 ticks, win rate 0.25
+[10507.1s] rollout    iteration 2572: mean score 4.38, length 360 ticks, win rate 0.25
+[10511.7s] rollout    iteration 2573: mean score 2.17, length 273 ticks, win rate 0.25
+[10516.3s] rollout    iteration 2574: mean score 1.77, length 254 ticks, win rate 0.06
+[10521.0s] rollout    iteration 2575: mean score 3.88, length 350 ticks, win rate 0.19
+[10525.5s] rollout    iteration 2576: mean score 2.07, length 282 ticks, win rate 0.12
+[10530.3s] rollout    iteration 2577: mean score 4.10, length 358 ticks, win rate 0.12
+[10535.1s] rollout    iteration 2578: mean score 4.98, length 390 ticks, win rate 0.12
+[10539.8s] rollout    iteration 2579: mean score 3.35, length 324 ticks, win rate 0.12
+[10544.4s] rollout    iteration 2580: mean score 3.29, length 316 ticks, win rate 0.25
+[10549.1s] rollout    iteration 2581: mean score 3.98, length 351 ticks, win rate 0.12
+[10553.9s] rollout    iteration 2582: mean score 3.12, length 307 ticks, win rate 0.25
+[10558.5s] rollout    iteration 2583: mean score 3.57, length 327 ticks, win rate 0.06
+[10563.4s] rollout    iteration 2584: mean score 3.25, length 304 ticks, win rate 0.06
+[10568.1s] rollout    iteration 2585: mean score 3.65, length 341 ticks, win rate 0.06
+[10572.8s] rollout    iteration 2586: mean score 3.62, length 337 ticks, win rate 0.19
+[10577.4s] rollout    iteration 2587: mean score 3.43, length 310 ticks, win rate 0.06
+[10582.1s] rollout    iteration 2588: mean score 2.89, length 297 ticks, win rate 0.19
+[10587.1s] rollout    iteration 2589: mean score 3.18, length 307 ticks, win rate 0.25
+[10592.2s] rollout    iteration 2590: mean score 3.10, length 307 ticks, win rate 0.19
+[10597.1s] rollout    iteration 2591: mean score 1.35, length 241 ticks, win rate 0.00
+[10602.0s] rollout    iteration 2592: mean score 2.99, length 296 ticks, win rate 0.25
+[10607.0s] rollout    iteration 2593: mean score 2.33, length 265 ticks, win rate 0.31
+[10611.8s] rollout    iteration 2594: mean score 2.22, length 267 ticks, win rate 0.06
+[10616.8s] rollout    iteration 2595: mean score 2.77, length 283 ticks, win rate 0.06
+[10622.2s] rollout    iteration 2596: mean score 4.36, length 357 ticks, win rate 0.12
+[10627.3s] rollout    iteration 2597: mean score 2.30, length 265 ticks, win rate 0.19
+[10632.2s] rollout    iteration 2598: mean score 2.99, length 290 ticks, win rate 0.19
+[10637.1s] rollout    iteration 2599: mean score 2.89, length 288 ticks, win rate 0.31
+[10642.4s] rollout    iteration 2600: mean score 4.79, length 360 ticks, win rate 0.25
+[10647.0s] rollout    iteration 2601: mean score 2.53, length 266 ticks, win rate 0.06
+[10652.1s] rollout    iteration 2602: mean score 2.83, length 275 ticks, win rate 0.25
+[10657.3s] rollout    iteration 2603: mean score 3.36, length 303 ticks, win rate 0.12
+[10662.3s] rollout    iteration 2604: mean score 3.86, length 322 ticks, win rate 0.12
+[10667.2s] rollout    iteration 2605: mean score 1.69, length 237 ticks, win rate 0.00
+[10672.1s] rollout    iteration 2606: mean score 2.63, length 278 ticks, win rate 0.00
+[10677.3s] rollout    iteration 2607: mean score 3.76, length 318 ticks, win rate 0.19
+[10682.2s] rollout    iteration 2608: mean score 2.77, length 284 ticks, win rate 0.06
+[10687.4s] rollout    iteration 2609: mean score 3.54, length 305 ticks, win rate 0.19
+[10692.2s] rollout    iteration 2610: mean score 2.91, length 279 ticks, win rate 0.06
+[10697.4s] rollout    iteration 2611: mean score 4.02, length 334 ticks, win rate 0.25
+[10702.8s] rollout    iteration 2612: mean score 3.14, length 292 ticks, win rate 0.25
+[10707.8s] rollout    iteration 2613: mean score 3.81, length 320 ticks, win rate 0.38
+[10712.5s] rollout    iteration 2614: mean score 3.21, length 298 ticks, win rate 0.25
+[10717.3s] rollout    iteration 2615: mean score 4.37, length 354 ticks, win rate 0.06
+[10722.2s] rollout    iteration 2616: mean score 4.73, length 370 ticks, win rate 0.00
+[10727.2s] rollout    iteration 2617: mean score 4.92, length 369 ticks, win rate 0.19
+[10732.0s] rollout    iteration 2618: mean score 3.72, length 333 ticks, win rate 0.25
+[10737.1s] rollout    iteration 2619: mean score 4.83, length 364 ticks, win rate 0.19
+[10742.1s] rollout    iteration 2620: mean score 4.50, length 347 ticks, win rate 0.31
+[10746.8s] rollout    iteration 2621: mean score 3.77, length 318 ticks, win rate 0.19
+[10751.7s] rollout    iteration 2622: mean score 4.30, length 342 ticks, win rate 0.19
+[10756.4s] rollout    iteration 2623: mean score 3.62, length 313 ticks, win rate 0.12
+[10761.0s] rollout    iteration 2624: mean score 2.96, length 285 ticks, win rate 0.31
+[10765.8s] rollout    iteration 2625: mean score 3.68, length 323 ticks, win rate 0.12
+[10770.4s] rollout    iteration 2626: mean score 3.59, length 326 ticks, win rate 0.06
+[10775.1s] rollout    iteration 2627: mean score 4.37, length 341 ticks, win rate 0.12
+[10779.9s] rollout    iteration 2628: mean score 3.62, length 329 ticks, win rate 0.50
+[10784.7s] rollout    iteration 2629: mean score 3.94, length 342 ticks, win rate 0.25
+[10789.5s] rollout    iteration 2630: mean score 3.86, length 340 ticks, win rate 0.25
+[10794.5s] rollout    iteration 2631: mean score 5.32, length 402 ticks, win rate 0.06
+[10799.4s] rollout    iteration 2632: mean score 3.70, length 352 ticks, win rate 0.06
+[10804.3s] rollout    iteration 2633: mean score 4.49, length 376 ticks, win rate 0.19
+[10809.1s] rollout    iteration 2634: mean score 3.34, length 329 ticks, win rate 0.06
+[10814.1s] rollout    iteration 2635: mean score 4.86, length 384 ticks, win rate 0.25
+[10818.9s] rollout    iteration 2636: mean score 4.53, length 370 ticks, win rate 0.19
+[10823.9s] rollout    iteration 2637: mean score 4.33, length 351 ticks, win rate 0.19
+[10829.0s] rollout    iteration 2638: mean score 4.64, length 371 ticks, win rate 0.12
+[10833.8s] rollout    iteration 2639: mean score 3.53, length 312 ticks, win rate 0.31
+[10838.8s] rollout    iteration 2640: mean score 4.41, length 348 ticks, win rate 0.19
+[10843.7s] rollout    iteration 2641: mean score 4.49, length 357 ticks, win rate 0.31
+[10848.7s] rollout    iteration 2642: mean score 4.55, length 368 ticks, win rate 0.38
+[10853.7s] rollout    iteration 2643: mean score 4.70, length 374 ticks, win rate 0.12
+[10858.6s] rollout    iteration 2644: mean score 4.31, length 352 ticks, win rate 0.25
+[10863.5s] rollout    iteration 2645: mean score 4.16, length 363 ticks, win rate 0.19
+[10868.3s] rollout    iteration 2646: mean score 3.65, length 332 ticks, win rate 0.12
+[10873.1s] rollout    iteration 2647: mean score 3.97, length 339 ticks, win rate 0.12
+[10878.0s] rollout    iteration 2648: mean score 3.52, length 328 ticks, win rate 0.38
+[10883.0s] rollout    iteration 2649: mean score 4.48, length 364 ticks, win rate 0.25
+[10888.2s] rollout    iteration 2650: mean score 2.85, length 316 ticks, win rate 0.25
+[10893.0s] rollout    iteration 2651: mean score 3.36, length 319 ticks, win rate 0.19
+[10897.9s] rollout    iteration 2652: mean score 4.44, length 362 ticks, win rate 0.19
+[10897.9s] curriculum promoted to stage 9: generalise (23 opponents)
+[10911.3s] retention  forgotten: ['hunt 1 passive', 'beat 1', 'beat 3', 'beat 7', 'beat 23']
+[10915.6s] rollout    iteration 2653: mean score 3.11, length 296 ticks, win rate 0.19
+[10919.9s] rollout    iteration 2654: mean score 2.63, length 285 ticks, win rate 0.12
+[10924.4s] rollout    iteration 2655: mean score 1.63, length 240 ticks, win rate 0.12
+[10929.0s] rollout    iteration 2656: mean score 3.82, length 319 ticks, win rate 0.12
+[10933.7s] rollout    iteration 2657: mean score 4.99, length 377 ticks, win rate 0.19
+[10938.4s] rollout    iteration 2658: mean score 3.94, length 326 ticks, win rate 0.19
+[10943.0s] rollout    iteration 2659: mean score 5.23, length 385 ticks, win rate 0.00
+[10947.2s] rollout    iteration 2660: mean score 2.37, length 262 ticks, win rate 0.12
+[10951.6s] rollout    iteration 2661: mean score 2.38, length 265 ticks, win rate 0.12
+[10956.1s] rollout    iteration 2662: mean score 3.58, length 317 ticks, win rate 0.12
+[10960.6s] rollout    iteration 2663: mean score 4.28, length 332 ticks, win rate 0.25
+[10965.2s] rollout    iteration 2664: mean score 3.40, length 316 ticks, win rate 0.06
+[10969.7s] rollout    iteration 2665: mean score 3.86, length 336 ticks, win rate 0.06
+[10974.3s] rollout    iteration 2666: mean score 2.78, length 292 ticks, win rate 0.12
+[10978.7s] rollout    iteration 2667: mean score 3.15, length 295 ticks, win rate 0.06
+[10983.3s] rollout    iteration 2668: mean score 3.76, length 332 ticks, win rate 0.06
+[10987.9s] rollout    iteration 2669: mean score 2.94, length 297 ticks, win rate 0.12
+[10992.5s] rollout    iteration 2670: mean score 3.96, length 334 ticks, win rate 0.06
+[10997.0s] rollout    iteration 2671: mean score 3.12, length 330 ticks, win rate 0.12
+[11001.7s] rollout    iteration 2672: mean score 2.91, length 297 ticks, win rate 0.19
+[11006.3s] rollout    iteration 2673: mean score 2.88, length 316 ticks, win rate 0.12
+[11010.8s] rollout    iteration 2674: mean score 2.30, length 283 ticks, win rate 0.25
+[11015.4s] rollout    iteration 2675: mean score 1.93, length 277 ticks, win rate 0.19
+[11020.6s] rollout    iteration 2676: mean score 3.48, length 329 ticks, win rate 0.25
+[11025.4s] rollout    iteration 2677: mean score 3.75, length 334 ticks, win rate 0.25
+[11030.2s] rollout    iteration 2678: mean score 4.22, length 354 ticks, win rate 0.12
+[11034.9s] rollout    iteration 2679: mean score 3.89, length 340 ticks, win rate 0.12
