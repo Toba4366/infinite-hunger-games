@@ -23,6 +23,21 @@ that way: whenever code, docs or defaults change, add a line under
   per copy; cold REINFORCE best at the default and graduating in one of ten
   cells at 0.99 and above), with the per-cell artefacts, the pooled table and a
   by-discount chart. README claims rows and the results index.
+- The six reward sweeps written up, one page per family at discount 0.9975,
+  a 1,000-iteration budget and one seed: `docs/results/rewards_ablations`
+  (the placement bonus keeps warm REINFORCE winning, 5 of 75 without it;
+  the survival tick and need-gain term are what cold PPO learns from first),
+  `rewards_pareto` (a bigger win bonus helps cold PPO and hurts warm
+  REINFORCE), `rewards_schedules` (the endgame kill bonus is the one change
+  that made a cold learner fight: cold PPO 0.36 kills per copy and 29 of 75;
+  a faster Gamemaker made the lessons harder, not the learners fiercer),
+  `rewards_kill` (violence does not emerge at kill 0; kill 2 and 3 buy
+  hunting without wins), `rewards_damage` (nothing moves between -0.5 and
+  -3; the step is from 0 to -0.5) and `rewards_placement` (the bonus lowers
+  cold PPO's draw rate from 19 to 13 percent). Each with its cells' artefacts,
+  a table and a chart. Cold REINFORCE won no game in any of the 43 runs at
+  that budget and is reported as such. README claims rows and the results
+  index.
 - `experiments/run_growth_followup.sh`: the twelve runs `run_growth.sh` never
   started, with per-block settings. The launcher's shared `--cold-set`
   settings name a REINFORCE learning rate and two batch settings, and
