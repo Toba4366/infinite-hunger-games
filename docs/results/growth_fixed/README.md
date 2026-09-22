@@ -61,7 +61,7 @@ Against the same champions on the plain lessons with the same reward (experiment
 | imitation | 0.67 | 179 | 0.013 | 0.012 | 0.05 (478 decisions) | 0.08 (4,027) | 97 | 0.58 | 0.22 |
 | reinforce_warm | 0.59 | 270 | 0.003 | 0.015 | 0.03 (288) | 0.03 (8,033) | 205 | 0.39 | 0.40 |
 | reinforce_cold | 0.04 | 265 | 0.000 | 0.000 | unmeasured (0) | unmeasured (0) | never | 0.00 | 0.53 |
-| ppo_cold | 0.03 | 274 | 0.000 | 0.002 | 0.02 (93) | 0.01 (1,237) | 412 | 0.02 | 0.51 |
+| ppo_cold | 0.03 | 274 | 0.000 | 0.002 | 0.02 (93) | 0.00 (1,237) | 412 | 0.02 | 0.51 |
 | ppo_warm | 0.01 | 222 | 0.000 | 0.000 | 0.00 (21) | 0.00 (1,012) | never | 0.00 | 0.70 |
 
 The two hunters are the imitation champion and warm REINFORCE, which kept the teacher's kills (0.59 against 0.67 per copy) and learned to outlive it (270 ticks against 179). Every other champion wins by outliving the field: cold REINFORCE never attacked in 47,869 decisions, never chose between attacking and fleeing because it never stood next to anyone hurt or healthy, and lost 53 percent of its copies to thirst or hunger, 69 of them to starvation. Its 17 tournament wins are games in which the voting brains killed each other and a copy was the last one standing. Cold PPO attacked once in 500 decisions among the final few and first attacked at decision 412 on average. The lesson bar of 0.5 hunt rate, met by any copy killing anyone in half the games, is a low bar for a six-copy population, and the cold learners cleared it without becoming fighters.

@@ -1,0 +1,2 @@
+variant,method,iterations,train_seconds,final_mean_score,best_val_score,reached_criterion,iterations_to_criterion,seconds_to_criterion,extended_iterations,failed_lessons,final_val_win_rate,tournament_score,tournament_win_rate,tournament_survival,tournament_kills,lines_of_code
+ppo,ppo,938,6709.4,2.9951369736634614,4.935288965622803,True,938,6709.357560157776,788,,0.5,2.335845647776588,0.10666666666666667,287.90444444444444,0.06888888888888889,1178
