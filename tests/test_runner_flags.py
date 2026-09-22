@@ -1,5 +1,11 @@
 """Tests for the comparison runner's setting flags: --set parsing and the per-side --cold-set / --warm-set."""
 
+# Regular expressions, to read the launcher scripts.
+import re
+
+# Splitting a shell command line into words.
+import shlex
+
 # The experiments folder must be put on the import path by hand.
 import sys
 
@@ -98,3 +104,76 @@ def test_side_config_reaches_only_its_side():
     assert by_name["imitation"].config_overrides == {"max_days": 12}
     assert by_name["ppo_cold"].config_overrides == {"max_days": 12, "reward.approach": 0.5}
     assert by_name["ppo_warm"].config_overrides == {"max_days": 12, "reward.approach": 0.1}
+
+
+def _expand(text: str) -> str:
+    """Join continuations and substitute the script's own NAME=... assignments.
+
+    A $COMMON-style string then reads as the flags it carries; loop variables such as $lam stay as literal
+    text, which is fine because only the setting's name is checked.
+    """
+    # A continuation is a backslash before the newline.
+    text = text.replace("\\\n", " ")
+    # Assignments: NAME="..." or NAME=${NAME:-default} or NAME=bare, one per line.
+    names = {}
+    # Every line that looks like an assignment.
+    for line in text.splitlines():
+        # NAME=... at the start of the line: the name and everything after the equals sign.
+        match = re.match(r"^(\w+)=(.*)$", line.strip())
+        # Not an assignment.
+        if match is None:
+            continue
+        # The value, with quotes and the ${NAME:-default} wrapper removed.
+        value = match.group(2).strip()
+        # ${NAME:-default} means "the environment's NAME, else default": the default is what the script runs with.
+        default = re.match(r"^\$\{\w+:-(.*)\}$", value)
+        # Keep the default when there was a wrapper, else the value as written.
+        value = default.group(1) if default else value
+        # Store it without its surrounding quotes, so it splits into flags later.
+        names[match.group(1)] = value.strip('"')
+    # Substitute until nothing changes (a value may name another variable).
+    previous = None
+    # Loop until stable.
+    while previous != text:
+        # Remember this round's text, to see whether the substitutions below change anything.
+        previous = text
+        # Every known name, longest first so $PATIENCE is not eaten by $P.
+        for name in sorted(names, key=len, reverse=True):
+            text = re.sub(r"\$\{" + name + r"(?::-[^}]*)?\}|\$" + name + r"\b", lambda _m, n=name: names[n], text)
+    # Done.
+    return text
+
+
+def _invocations(script: Path) -> list[list[str]]:
+    """The word lists of every run_comparison.py call in a launcher script."""
+    # The script with its variables written out.
+    text = _expand(script.read_text())
+    # Each call runs from the runner's name to the end of its line.
+    return [shlex.split(m) for m in re.findall(r"experiments/run_comparison\.py(.*)$", text, re.M)]
+
+
+@pytest.mark.parametrize(
+    "script", sorted(Path(__file__).resolve().parent.parent.glob("experiments/*.sh")), ids=lambda p: p.name
+)
+def test_every_launcher_passes_the_runner_setting_checks(script: Path):
+    """No launcher names a --set, --cold-set or --warm-set the runner would refuse for the methods of that run.
+
+    Experiment 4's first launcher shared one settings string across blocks, and the runner refused the PPO-only
+    and evolution-only runs in one second each because the string named a REINFORCE learning rate and two batch
+    settings none of their methods has. This test replays the runner's check on every invocation of every script.
+    """
+    # Every call in the script (a script with no runner call has nothing to check).
+    calls = _invocations(script)
+    # Each call's methods and settings, checked the way main() checks them.
+    for words in calls:
+        # The methods of this run.
+        methods = words[words.index("--methods") + 1].split(",") if "--methods" in words else []
+        # A run without --methods uses the runner's default list; nothing to check against.
+        if not methods:
+            continue
+        # The sweep settings, checked against every method; the per-side ones against the non-imitation methods.
+        sets = [words[i + 1] for i, w in enumerate(words) if w == "--set"]
+        sides = [words[i + 1] for i, w in enumerate(words) if w in ("--cold-set", "--warm-set")]
+        # The runner raises SystemExit on a bad setting; a passing script raises nothing.
+        runner.check_known(sets, methods)
+        runner.check_known(sides, [m for m in methods if m != "imitation"])

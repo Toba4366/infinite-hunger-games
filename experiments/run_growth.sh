@@ -20,9 +20,18 @@ CAP=${CAP:-8000}
 SCREEN=${SCREEN:-4000}
 SWEEP_BUDGET=${SWEEP_BUDGET:-1000}
 PATIENCE=${PATIENCE:-1000}
-COMMON="--iterations 150 --until-win 0.5 --window 5 --lesson-patience $PATIENCE \
-  --cold-set episodes_per_epoch=16 --cold-set entropy_bonus=0.001 --cold-set reinforce.learning_rate=3e-3 \
-  --cold-set retention_games=5 --warm-set retention_games=5 --games 75 --workers $WORKERS"
+# What every block shares: the criterion, the patience, the tournament and the workers.
+BASE="--iterations 150 --until-win 0.5 --window 5 --lesson-patience $PATIENCE --games 75 --workers $WORKERS"
+# The cold-start settings from the sensitivity sweep, for runs with a policy-gradient method. run_comparison.py
+# refuses a per-side setting that names a method the run does not include or that none of its methods has, so
+# the REINFORCE learning rate is only passed to runs that include REINFORCE, and the evolution runs get none of
+# the batch settings (the first launch of this experiment learned that the hard way: four blocks and the lambda
+# crossings were refused in one second each and had to be rerun from run_growth_followup.sh).
+GRADIENT="--cold-set episodes_per_epoch=16 --cold-set entropy_bonus=0.001 --cold-set retention_games=5 --warm-set retention_games=5"
+REINFORCE_LR="--cold-set reinforce.learning_rate=3e-3"
+COMMON="$BASE $GRADIENT $REINFORCE_LR"
+PPO_ONLY="$BASE $GRADIENT"
+EVOLUTION="$BASE --cold-set retention_games=5 --warm-set retention_games=5"
 
 # ---- 4a: growth against size, gradient methods ------------------------------------------------------------------
 # Fixed (64, 32): imitation, cold and warm REINFORCE and PPO at the default discount, to the full cap.
@@ -33,18 +42,18 @@ python3 -u experiments/run_comparison.py --methods reinforce,ppo --curriculum le
   --extend-iterations $CAP --cold-config 'neural.hidden_layers=(16,)' --cold-set grow_on_promotion=8 \
   --cold-set grow_patience=300 --name growth_grow 2>&1
 # Masks on: cold PPO with the interface curriculum (masked and combat lessons).
-python3 -u experiments/run_comparison.py --methods ppo --curriculum lessons_full $COMMON --seed $SEED \
+python3 -u experiments/run_comparison.py --methods ppo --curriculum lessons_full $PPO_ONLY --seed $SEED \
   --extend-iterations $CAP --name growth_masked 2>&1
 
 # ---- 4b: growth against size, evolution -------------------------------------------------------------------------
 # The genetic algorithm cold and warm (imitation supplies the warm start) and plain NEAT on the combat lessons.
 python3 -u experiments/run_comparison.py --methods imitation,genetic,neat --pairs --curriculum lessons_combat \
-  $COMMON --seed $SEED --extend-iterations $CAP --name growth_evolution_plain 2>&1
+  $EVOLUTION --seed $SEED --extend-iterations $CAP --name growth_evolution_plain 2>&1
 # Growing-interface NEAT on the masked lessons (100 starting connections against 816).
-python3 -u experiments/run_comparison.py --methods neat --curriculum lessons_full $COMMON --seed $SEED \
+python3 -u experiments/run_comparison.py --methods neat --curriculum lessons_full $EVOLUTION --seed $SEED \
   --extend-iterations $CAP --cold-set growing_interface=True --name growth_neat_interface 2>&1
 # Cascade-NEAT on the growing interface (a cascade node at every promotion, older structure frozen).
-python3 -u experiments/run_comparison.py --methods neat --curriculum lessons_full $COMMON --seed $SEED \
+python3 -u experiments/run_comparison.py --methods neat --curriculum lessons_full $EVOLUTION --seed $SEED \
   --extend-iterations $CAP --cold-set growing_interface=True --cold-set cascade=True --name growth_neat_cascade 2>&1
 
 # ---- 5: the discount sweep on the fixed cold learners, over SEEDS_HORIZON seeds --------------------------------
@@ -60,7 +69,7 @@ for seed in $SEEDS_HORIZON; do
   # PPO's GAE lambda crossed with the two long horizons (0.95 is the default and is covered above).
   for lam in 0.98 0.99; do
     for g in 0.995 0.999; do
-      python3 -u experiments/run_comparison.py --methods ppo --curriculum lessons_combat $COMMON --seed $seed \
+      python3 -u experiments/run_comparison.py --methods ppo --curriculum lessons_combat $PPO_ONLY --seed $seed \
         --extend-iterations $SCREEN --config reward.discount=$g --cold-set ppo.gae_lambda=$lam \
         --name horizon_g${g}_lam${lam}_s${seed} 2>&1
     done

@@ -29,7 +29,16 @@ Four variants: imitation, cold REINFORCE, warm REINFORCE and cold PPO. `--cold-s
 
 Valid specs pass. `nonsense=1` raises `SystemExit`, and so does `reinforce.learning_rate=3e-3` when only `ppo` is being run.
 
+### `_expand(text)` and `_invocations(script)`
+
+Two helpers that read a launcher script the way bash would, far enough to find its runner calls: `_expand` joins backslash continuations and substitutes the script's own `NAME="..."`, `NAME=${NAME:-default}` and `NAME=value` assignments into the text, repeating until nothing changes so a string that names another string (`COMMON="$BASE $GRADIENT"`) is written out too; `_invocations` then takes every line that calls `experiments/run_comparison.py` and splits it into words with `shlex`. Loop variables such as `$lam` or `$seed` stay as literal text, which is fine, because the runner's check reads only the setting's name.
+
+### `test_every_launcher_passes_the_runner_setting_checks(script)`
+
+One test per `experiments/*.sh` (parametrised over the folder, so a new launcher is covered the day it is added). For every runner call in the script it reads the `--methods` list and every `--set`, `--cold-set` and `--warm-set` spec, and calls `check_known` exactly as `main()` does: the sweep settings against every method, the per-side settings against the methods other than imitation. A launcher the runner would refuse raises `SystemExit` here and fails the suite. The test exists because experiment 4's first launcher shared one settings string across blocks and the runner refused five of its eight calls in one second each (the PPO-only and evolution-only runs, which have no REINFORCE learning rate or batch settings); replayed against that launcher as it stood before the fix, this test reported the same five refusals; against the corrected one it passes.
+
 ## Gotchas
 
+- **The expander is not a shell.** It handles the assignment forms the launchers use and nothing else: no arrays, no command substitution, no `case`. A launcher that builds its flags another way is still checked, but with the variable names left in place, so a setting hidden behind such a construct would not be seen.
 - **Settings objects are created on demand.** A variant with `settings=None` gets its method's default settings dataclass the first time a side setting reaches it; the defaults are the same ones the trainer would have used.
 - **`--set` and the side flags compose.** `--set` builds variants first; the side flags then adjust them, so a `--set` value can be overridden by a side flag naming the same field.

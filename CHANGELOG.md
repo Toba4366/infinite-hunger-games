@@ -22,10 +22,18 @@ that way: whenever code, docs or defaults change, add a line under
   settings name a REINFORCE learning rate and two batch settings, and
   `run_comparison.py` refuses a run whose per-side settings name a method it
   is not running, so the masked run, the three evolution blocks and the eight
-  lambda crossings were skipped in one second each. The launcher itself is
-  still wrong: it is corrected once the experiment executing it has finished,
-  together with a test that lints every experiment script's settings against
-  the runner.
+  lambda crossings were skipped in one second each (fixed below once the
+  experiment executing the launcher had finished).
+
+### Fixed
+- `run_growth.sh` builds its settings per block (`BASE`, `GRADIENT`,
+  `REINFORCE_LR`, and the combinations `COMMON`, `PPO_ONLY`, `EVOLUTION`), so
+  no run receives a setting its methods do not have; and
+  `tests/test_runner_flags.py` now replays the runner's `check_known` on every
+  invocation of every `experiments/*.sh`, one test per script, so a launcher
+  the runner would refuse fails the suite instead of the experiment (replayed
+  against the launcher as it stood before this fix, it reported the same five
+  refusals).
 
 ## 0.9.0 - 2026-09-09 (the lessons fixed, the reward and growing-network programmes, and experiment 3 written up)
 
