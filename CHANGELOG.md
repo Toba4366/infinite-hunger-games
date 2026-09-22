@@ -17,6 +17,12 @@ that way: whenever code, docs or defaults change, add a line under
   with a policy KL below 1e-6, survival replays rising across them, grown PPO 12 of 75
   against fixed 8, grown REINFORCE 7 against 17). README claims rows and the
   results index.
+- The discount sweep written up: `docs/results/horizon` (eight discounts by
+  two seeds on the cold learners; cold PPO's win rate 0.093 at 0.98 to 0.267
+  at 0.9975, p = 0.0001 over 150 games, by surviving longer, kills under 0.08
+  per copy; cold REINFORCE best at the default and graduating in one of ten
+  cells at 0.99 and above), with the per-cell artefacts, the pooled table and a
+  by-discount chart. README claims rows and the results index.
 - `experiments/run_growth_followup.sh`: the twelve runs `run_growth.sh` never
   started, with per-block settings. The launcher's shared `--cold-set`
   settings name a REINFORCE learning rate and two batch settings, and

@@ -58,7 +58,7 @@ python3 -u experiments/run_comparison.py --methods neat --curriculum lessons_ful
 
 # ---- 5: the discount sweep on the fixed cold learners, over SEEDS_HORIZON seeds --------------------------------
 # Half-lives: 13 ticks at 0.95, 24 (one day) at 0.9715, 34 at 0.98, 69 at 0.99, 138 at 0.995, 277 at 0.9975,
-# 324 at 0.9979 (a reward one day away keeps 95 percent of its value), 693 at 0.999. The default 0.98 runs here
+# 330 at 0.9979 (a reward one day away keeps 95 percent of its value), 693 at 0.999. The default 0.98 runs here
 # too, rather than borrowing growth_fixed's cold pair: that pair trains to CAP, not SCREEN, and pick_discount.py
 # reads only horizon_* folders, so every discount gets the same seeds at the same budget.
 for seed in $SEEDS_HORIZON; do

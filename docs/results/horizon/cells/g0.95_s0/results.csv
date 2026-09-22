@@ -1,0 +1,3 @@
+variant,method,iterations,train_seconds,final_mean_score,best_val_score,reached_criterion,iterations_to_criterion,seconds_to_criterion,extended_iterations,failed_lessons,final_val_win_rate,tournament_score,tournament_win_rate,tournament_survival,tournament_kills,lines_of_code
+reinforce,reinforce,3474,13214.1,2.830782357053765,5.196313032920781,True,3474.0,13214.105449199677,3324,beat 7,0.5,1.5044136235171486,0.09333333333333334,270.43333333333334,0.028888888888888888,1022
+ppo,ppo,4150,23699.3,2.938659841050194,6.321570499178961,False,,,4000,beat 23,0.0,2.4372328000343675,0.12,284.74444444444447,0.006666666666666667,1178

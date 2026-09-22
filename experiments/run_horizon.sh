@@ -8,7 +8,7 @@ BASE="--methods imitation,reinforce,ppo --pairs --curriculum lessons_combat --it
   --cold-set reinforce.learning_rate=3e-3 --games 75 --workers ${WORKERS:-6}"
 # G1, the discount sweep: does a longer credit horizon turn the hider into a strategic survivor without any change
 # to the reward weights? Half-lives: 13 ticks at 0.95 (a short-horizon control), 24 (one day) at 0.9715, 34 at 0.98,
-# 69 at 0.99, 138 at 0.995, 277 at 0.9975, 324 at 0.9979 (a reward one day away keeps 95 percent of its value),
+# 69 at 0.99, 138 at 0.995, 277 at 0.9975, 330 at 0.9979 (a reward one day away keeps 95 percent of its value),
 # 693 at 0.999.
 for seed in ${SEEDS:-0}; do
   for g in 0.95 0.9715 0.98 0.99 0.995 0.9975 0.9979 0.999; do
