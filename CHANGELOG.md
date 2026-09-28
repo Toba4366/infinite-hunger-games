@@ -23,6 +23,9 @@ that way: whenever code, docs or defaults change, add a line under
   per copy; cold REINFORCE best at the default and graduating in one of ten
   cells at 0.99 and above), with the per-cell artefacts, the pooled table and a
   by-discount chart. README claims rows and the results index.
+- The eight lambda crossings added to `docs/results/horizon`: a longer GAE
+  lambda hurts cold PPO at both long discounts and lambda 0.99 never met the
+  criterion, so the discount hump depends on the short advantage horizon.
 - The masked run written up: `docs/results/growth_masked` (cold PPO on the
   interface curriculum: criterion at 938 against 1,429 unmasked, the same 8 of
   75, more kills and fewer need deaths, one seed; the legality mask was off).

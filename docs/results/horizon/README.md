@@ -14,7 +14,7 @@ python experiments/run_comparison.py --methods reinforce,ppo --curriculum lesson
 
 **Why it exists:** the reward-engineering brief's first question. The discount sets how far ahead a decision can see: with the default 0.98 a reward loses half its value every 34 ticks, so a win 500 ticks away is worth almost nothing to an opening move while the next survival tick pays at once, and the brief calls hiding the rational policy under that horizon. Experiment 3 tried one alternative (0.995 with a bigger win bonus) and could not judge it, because its cold learners never left the first hunting lesson. This block sweeps the discount alone, with every other reward weight at its default, on the fixed lessons, for the two cold learners, over two seeds: 0.95 (half-life 13 ticks), 0.9715 (24 ticks, one game day), 0.98 (34), 0.99 (69), 0.995 (138), 0.9975 (277), 0.9979 (330, a reward one day away keeps 95 percent of its value) and 0.999 (693, longer than the 576-tick game). It also chose the discount the reward sweeps of blocks 6 to 11 ran on: `experiments/pick_discount.py` took the mean cold win rate over both seeds and picked 0.9975.
 **Machine:** an 8-core Apple M1, 6 workers, 4.9 to 10.5 hours per cell, 110 hours in all (2026-09-10 12:54 to 09-15 02:45, the seed-0 0.98 cell included), no sleep stalls.
-**Not here yet:** PPO's advantage horizon (GAE lambda 0.98 and 0.99 crossed with discounts 0.995 and 0.999), which the launcher refused and the follow-up launcher runs after the evolution blocks; it will be added to this page when those eight cells save.
+**Also here:** PPO's advantage horizon, GAE lambda 0.98 and 0.99 crossed with discounts 0.995 and 0.999 over the same two seeds, eight cells that the launcher refused and `run_growth_followup.sh` ran between 2026-09-25 and 09-28 (section below; table in [lambda_cells.csv](lambda_cells.csv)).
 
 ## What was run
 
@@ -40,6 +40,25 @@ Two cold variants per cell, `reinforce` and `ppo`, from random weights on the co
 **Cold REINFORCE wants the default, and the long horizons break it.** Its best cell is 0.98 (25 of 150); at 0.9979 and 0.999 it wins 7 and 9 (p = 0.001 and 0.006 against 0.98) and never meets the criterion on either seed at any discount of 0.99 or above, except once at 0.9975 (seed 0, at 3,583). The `failed_lessons` column fills as the horizon lengthens: beat 7 and beat 11 at 0.99 and 0.995 (beat 3 as well on seed 1 at 0.995), beat 1 and beat 3 at 0.9979 on both seeds and at 0.999 on seed 1, and on seed 0 at 0.999 the first hunting lesson itself, so the champions there were pushed through most of the opponent lessons by the patience and met the field having learned little of it. A Monte Carlo return with no baseline beyond the running mean gets noisier as the discount rises, because the return then sums hundreds of rewards, and REINFORCE's gradient drowns in it where PPO's clipped, advantage-normalised update does not.
 
 **A longer horizon made a better survivor, not a fighter.** Cold PPO's tournament survival rises from 267 ticks at 0.98 to 305 at 0.995 and 324 at 0.999, and its kills per copy stay between 0.01 and 0.08 at every discount; the best fighting cell is 0.99 at 0.075 kills, still an eighth of the imitation teacher's 0.64. So the extra wins at 0.995 and 0.9975 come from outliving a field that kills itself, not from killing it. That answers the brief's first question for this reward: the horizon alone turns a hider into a longer-lived hider.
+
+## PPO's advantage horizon: GAE lambda against the discount
+
+PPO does not use the discounted return directly. Generalised advantage estimation (Schulman and others, 2016) blends one-step value-function errors over a horizon set by lambda: at lambda 0 the advantage is the critic's one-step error, low in variance and biased by the critic; at lambda 1 it is the full discounted return, unbiased and noisy. The default here is 0.95. The brief asked whether a longer discount horizon needs a longer advantage horizon to go with it, so the two long discounts were crossed with lambda 0.98 and 0.99, cold PPO only, two seeds, the same lessons, cap and settings as the main sweep.
+
+| discount | lambda | cold PPO wins / 150 | win rate | criterion (seed 0, seed 1) | forced lessons | against lambda 0.95 (main sweep) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.995 | 0.95 | 37 | 0.247 | 1,458, 1,503 | none | |
+| 0.995 | 0.98 | 16 | 0.107 | never, 2,340 | beat 7, 11, 23; beat 7 | 16 against 37, p = 0.002 |
+| 0.995 | 0.99 | 2 | 0.013 | never, never | beat 7, 11, 23; both hunting lessons, beat 7, 11 | 2 against 37, p = 3e-10 |
+| 0.999 | 0.95 | 23 | 0.153 | 1,319, 1,855 | none; beat 23 | |
+| 0.999 | 0.98 | 35 | 0.233 | 2,477, 2,981 | beat 23; beat 23 | 35 against 23, p = 0.11 |
+| 0.999 | 0.99 | 9 | 0.060 | never, never | beat 11, 23; beat 7, 11, 23 | 9 against 23, p = 0.014 |
+
+**A longer advantage horizon hurts, and lambda 0.99 breaks cold PPO the way the long discounts broke REINFORCE.** At 0.995, raising lambda from 0.95 to 0.98 cut the wins from 37 to 16 (p = 0.002) and to 0.99 from 37 to 2 (p = 3e-10); at 0.999, lambda 0.99 cut them from 23 to 9. In all four lambda-0.99 cells the learner never met the criterion and was forced through two to four lessons, once including both hunting lessons, the first time a cold PPO failed those in the experiment. The one cell that went the other way, 0.999 with lambda 0.98 at 35 against 23, does not clear the test. Survival tells the same story: 292 ticks in that cell, 170 to 218 in the lambda-0.99 cells, against 305 and 324 at the default lambda.
+
+The reading is that PPO's hump at 0.995 to 0.9975 in the main sweep depends on the short advantage horizon: the discount decides how far a reward reaches, and the critic with lambda 0.95 keeps the estimate of that reach low in variance. Push lambda towards 1 and the advantage becomes the Monte Carlo return, which is what REINFORCE uses, and which the discount sweep already showed cannot be learned from at these horizons and budgets. Kills per copy stayed between 0.01 and 0.04 in every lambda cell, so no cell found fighting either.
+
+**Cost.** Seven of the eight cells took 3 to 5.6 hours of training. The first, 0.995 with lambda 0.98 on seed 0, took 37.3 hours at a median of 33 seconds per iteration against 5.2 in the others, because another process held the Mac's cores for a day and a half while it ran; its numbers are valid, its cost is not representative.
 
 ## How the champions behave (30 replayed games per champion)
 
@@ -83,6 +102,7 @@ REINFORCE costs about four hours per cell whatever the discount, because it near
 ## Gotchas
 
 - **The reward sweeps ran at 0.9975 because of this table.** The picker takes the mean cold win rate over both learners and both seeds; 0.9975 (0.203) edged 0.995 (0.200). Under PPO alone the two are within noise of each other; under REINFORCE alone 0.98 would have won. The sweeps therefore measure their terms on a discount that suits PPO and not REINFORCE, and every cold REINFORCE row in them is a learner that did not graduate.
+- **The lambda cells came from the follow-up launcher**, on the same commit, six days after the main sweep; the `config.json` of each stamps `8fbef8c`, a docs commit on top of `1819a90` with no source change.
 - **Two seeds.** The PPO hump is significant against the default and against 0.999, but where its peak lies between 0.995 and 0.9975 is not resolved, and the REINFORCE cells at 0.98 and 0.995 are indistinguishable (25 against 23, p = 0.88).
 - **The win bonus stayed at 5.** Experiment 3's far-sighted block also raised it to 10; that combination is rerun on the fixed lessons as the first block of experiment 5.
 - **The hunt rates the hunting lessons were passed on are not in the learning rows** (queued for the next release); the retention matrices in each cell's `retention/retention.md` are the only record of greedy hunting skill.

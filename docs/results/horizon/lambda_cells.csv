@@ -1,0 +1,9 @@
+discount,lam,seed,crit,failed,wins,surv,kills,need,atk_late,hours
+0.995,0.98,0,never,beat 7 beat 11 beat 23,1,205,0.01,0.57,0.0,37.3
+0.995,0.98,1,2340,beat 7,15,249,0.04,0.6,0.0,3.0
+0.995,0.99,0,never,beat 7 beat 11 beat 23,0,207,0.01,0.56,0.0,5.3
+0.995,0.99,1,never,hunt 1 passive hunt 1 aggressive beat 7 beat 11,2,176,0.02,0.62,0.0,5.3
+0.999,0.98,0,2477,beat 23,17,299,0.04,0.57,0.0,3.6
+0.999,0.98,1,2981,beat 23,18,286,0.03,0.42,0.0,4.4
+0.999,0.99,0,never,beat 11 beat 23,8,218,0.03,0.59,0.0,5.6
+0.999,0.99,1,never,beat 7 beat 11 beat 23,1,170,0.01,0.61,0.0,5.3

@@ -1,0 +1,2 @@
+variant,wins,games,win_rate,ci_low,ci_high
+ppo,15,75,0.2,0.12512038203120296,0.3041149455116171
