@@ -159,7 +159,7 @@ Release tags `vX.Y.Z` match the changelog headings; experiment tags `expN-<name>
 
 ## Claims and evidence
 
-The claims above were tested on 2026-09-03 with `experiments/run_full.sh`, on 2026-09-03 to 07 with the lesson runs, on 2026-09-07 to 09 with `experiments/run_rewards.sh` (the third paper, [docs/results/rewards_farsighted/paper.md](docs/results/rewards_farsighted/paper.md)), and from 2026-09-09 with `experiments/run_growth.sh` (experiment 4, in progress): every
+The claims above were tested on 2026-09-03 with `experiments/run_full.sh`, on 2026-09-03 to 07 with the lesson runs, on 2026-09-07 to 09 with `experiments/run_rewards.sh` (the third paper, [docs/results/rewards_farsighted/paper.md](docs/results/rewards_farsighted/paper.md)), and from 2026-09-09 to 09-28 with `experiments/run_growth.sh` and its follow-up (experiment 4, the fourth paper, [docs/results/growth_fixed/paper.md](docs/results/growth_fixed/paper.md)): every
 method, cold and warm, trained to the win criterion with the curriculum,
 slow starters extended, then a 75-game tournament. The research paper, with
 the statistics, the ladders each variant climbed, the charts and the

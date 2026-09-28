@@ -23,6 +23,10 @@ that way: whenever code, docs or defaults change, add a line under
   per copy; cold REINFORCE best at the default and graduating in one of ten
   cells at 0.99 and above), with the per-cell artefacts, the pooled table and a
   by-discount chart. README claims rows and the results index.
+- The fourth paper, `docs/results/growth_fixed/paper.md`, covering every block
+  of experiment 4: abstract, background and the two briefs, seven research
+  questions, methods, results per block, discussion against the hypotheses,
+  limitations, and the next two experiments.
 - The evolution blocks written up: `docs/results/growth_neat` (NEAT plain,
   growing interface and cascade: one earned promotion in 24,450 generations,
   0 of 75 each, the growth rules working as built, speciation collapsed to one
