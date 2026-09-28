@@ -23,6 +23,13 @@ that way: whenever code, docs or defaults change, add a line under
   per copy; cold REINFORCE best at the default and graduating in one of ten
   cells at 0.99 and above), with the per-cell artefacts, the pooled table and a
   by-discount chart. README claims rows and the results index.
+- The evolution blocks written up: `docs/results/growth_neat` (NEAT plain,
+  growing interface and cascade: one earned promotion in 24,450 generations,
+  0 of 75 each, the growth rules working as built, speciation collapsed to one
+  species in every run) and `docs/results/growth_evolution` (the genetic
+  algorithm cold and warm, tournament rebuilt after the run crashed on a full
+  disk: nothing learned, the warm start's skill lost within a thousand
+  generations on the hunting lesson). README claims row and the results index.
 - The eight lambda crossings added to `docs/results/horizon`: a longer GAE
   lambda hurts cold PPO at both long discounts and lambda 0.99 never met the
   criterion, so the discount hump depends on the short advantage horizon.
