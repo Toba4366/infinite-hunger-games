@@ -186,13 +186,21 @@ class CurriculumConfig:
 | `win_threshold` | `0.5` | With `promote_on="win_rate"`, promote when the last `window` win rates average at least this (a majority of games) |
 | `threshold` | `3.0` | With `promote_on="score"`, promote when the last `window` mean scores average at least this |
 | `window` | `5` | Iterations averaged for the promotion test |
-| `learners` | `1` | Learner copies per game, for the chance-based win bars; the comparison and the dashboard set it from the trainer's `learners_per_game`, and a lesson's own `learners` wins when it sets one (since 0.10.0) |
-| `chance_multiple` | `2.0` | Every win-rate bar is capped at this multiple of the chance of winning by luck (`win_bar`); `None` keeps the bars as written. Twice chance for one learner: 0.5 against one or three opponents, 0.25 against seven, 0.167 against eleven, 2 / 24 against the full field (since 0.10.0) |
+| `learners` | `1` | Learner copies per game, for the chance of winning by luck; every trainer sets it from its `learners_per_game`, and a lesson's own `learners` wins when it sets one (since 0.10.0) |
+| `games_per_iteration` | `6` | Validation games per iteration, so a window of win rates reads back as a win count; every trainer sets it from its `validation_games` (since 0.10.1) |
+| `alpha` | `0.01` | The significance level of every win-rate lesson: the window's wins must be a count luck alone reaches with probability at most this (`significant_wins`), and so must the confirmation batch. `None` judges by `win_threshold` as written, the rule before 0.10.1, which luck could pass (since 0.10.1) |
+| `confirmation_games` | `60` | Fresh games, on new seeds, played by the trainer when a window passes; the promotion stands only when they pass the same test. `0` promotes on the window alone (since 0.10.1) |
 | `max_iterations_per_stage` | `0` | The lesson's patience: promote anyway after this many iterations in a stage, and record the lesson as failed; `0` means never (the learner must earn every promotion). The runner's `--lesson-patience` flag sets it |
 
-#### `win_bar(threshold, opponents, learners=1, chance_multiple=2.0) -> float` (module function)
+#### `luck_chance(opponents, learners=1)`, `binomial_tail(games, chance, wins)`, `significant_wins(games, chance, alpha)` (module functions)
 
-The bar a lesson or the win criterion asks for: `threshold` capped at `chance_multiple` times the chance of winning by luck, which is `learners / (opponents + learners)` because a game is won when any copy is the victor. A fixed 0.5 was six times chance for one learner against 23 (0.10.0 trains one learner per game; the imitation champion measured solo won 1 of 75) and unreachable; twice chance keeps 0.5 for the early lessons and asks 2 / 24 = 0.083 of the full field (0.414 for six copies). `None`, a non-positive multiple or no opponents leaves the threshold as written. Measured and decided on 2026-10-01 (the alternative, a placement criterion, was not taken so that one rule covers the lessons and the criterion).
+The arithmetic behind every win bar since 0.10.1. `luck_chance` is the chance of winning one game by luck alone: with L learner copies among N opponents, L / (N + L), because a game is won when any copy is the victor (1 / 24 for one learner against 23). `binomial_tail` is the probability of at least `wins` wins in `games` games at that chance, summed exactly from the binomial coefficients. `significant_wins` is the fewest wins in `games` games that luck reaches with probability at most `alpha`: at one percent, one learner among 23 must win 5 of 30 window games and 8 of 60 confirmation games; against 7 opponents 9 of 30; against one, 22 of 30. When no count is significant (too few games) it returns `games + 1`, unreachable by design.
+
+Why: 0.10.0 trains one learner per game, and a fixed bar of half the games was a coin flip against one opponent and six times chance against the full field (the imitation champion measured solo won 1 of 75). The 0.10.0 cap at twice chance was no better: a learner at chance passed 13 percent of the windows it was checked on, and the window is checked every iteration, so it would have graduated every lesson by luck within a thousand iterations. The significance test with a confirmation batch makes passing by luck about one chance in a hundred per attempt, and an attempt costs a fresh window.
+
+#### `run_confirmation(curriculum, play, stats, events, seed) -> bool` (module function)
+
+The step every trainer takes when `observe` leaves `pending_confirmation` set: play `confirmation_games` fresh games through the trainer's own `play(games, seed)` (greedy, on seeds past the validation ones), judge them with `confirm`, write the result into the learning row as `extra["confirmation"]` and into the event log (`confirmation on beat 7: 11 of 60 games won (needed 9, p = 0.000381): promotion stands`), and return whether the promotion stands.
 
 #### `lessons(win_threshold=0.5, survival_threshold=0.6, rules_survival_threshold=0.3, window=5, masked=False, combat=False, hunt_threshold=0.5, hunt_arena=60, hunt_learners=None, loot_threshold=0.5, fine=False)` (classmethod)
 
@@ -224,7 +232,7 @@ Starts at `stage = 0` with `iterations_in_stage = 0` and an empty `recent` list.
 
 #### `stages` (property), `stage_spec` (property), `describe()`
 
-`stages` is the tuple of lessons: `config.stages` when given, else one `Stage("beat N", N)` per entry of `config.opponents`, judged on wins with `win_threshold` (or on score with `threshold` when `promote_on="score"`); every stage judged on `win_rate` then has its bar replaced by `win_bar(threshold, opponents, learners, chance_multiple)` (a `dataclasses.replace` copy, so the configured stages are untouched), with the stage's own `learners` when it sets one, else `config.learners`. `stage_spec` is the current lesson, the last one when the curriculum is off, clamped at the end. `describe()` is `"beat 7 (7 opponents)"` for events.
+`stages` is the tuple of lessons: `config.stages` when given, else one `Stage("beat N", N)` per entry of `config.opponents`, judged on wins with `win_threshold` (or on score with `threshold` when `promote_on="score"`). A stage's `threshold` is the bar only for the non-win metrics and for win-rate stages without a significance level; with `alpha` set, a win-rate stage's bar is the significant count (`chance(stage)`, `significant_wins`). `stage_spec` is the current lesson, the last one when the curriculum is off, clamped at the end. `describe()` is `"beat 7 (7 opponents)"` for events.
 
 #### `opponents` (property)
 
@@ -244,6 +252,10 @@ def finished(self) -> bool:
 
 `True` when the curriculum is off or `stage` is the last index of `stages`. A finished curriculum never promotes again. The method comparison reads this to decide whether a variant is at the final stage before it tests the win criterion.
 
+#### `chance(stage=None)`, `confirm(wins, games)`
+
+`chance` is the chance of winning one game of a stage by luck, with the stage's own `learners` or the config's. `confirm` judges a confirmation batch: the promotion stands when `wins` reaches `significant_wins(games, chance, alpha)`; either way `pending_confirmation` is cleared and `last_confirmation` records the stage, the wins, the games, the wins needed, the p-value (`binomial_tail`) and whether it passed. Returns `True` when promoted.
+
 #### `observe(mean_score, win_rate=0.0, survival=0.0, kills=0.0, hunts=0.0, loots=0.0)`
 
 ```python
@@ -258,14 +270,15 @@ def observe(
 ) -> bool:
 ```
 
-Records one iteration's mean score, win rate, survival share (ticks survived divided by `ticks_per_game`, 0 to 1), kills per learner copy, hunt rate and loot rate. Returns `True` when the learner is promoted. The rule: Since 0.10.0 it also stores `last_judged = (metric, value, bar)`, the lesson's metric name, this iteration's value of it and the bar, which the trainers copy onto the `IterationStats` as `judged_metric`, `judged` and `judged_bar`; before the first observation, and on the final lesson (judged by the win criterion, not here), it is `("", None, None)`.
+Records one iteration's mean score, win rate, survival share (ticks survived divided by `ticks_per_game`, 0 to 1), kills per learner copy, hunt rate and loot rate. Returns `True` when the learner is promoted. Since 0.10.1 a win-rate lesson with a significance level is judged on the window's win count: the window's games are `window x games_per_iteration`, the chance is `chance(stage)`, the wins are read back from the window's mean win rate, and the window passes when they reach `significant_wins`. A passed window does not promote by itself when `confirmation_games` is set: it sets `pending_confirmation`, clears the window (it is spent either way) and returns `False`; the trainer then plays the batch and calls `confirm`. The patience still forces a promotion on its own. The rule for the other metrics and for `alpha=None`: Since 0.10.0 it also stores `last_judged = (metric, value, bar)`, the lesson's metric name, this iteration's value of it and the bar, which the trainers copy onto the `IterationStats` as `judged_metric`, `judged` and `judged_bar`; before the first observation, and on the final lesson (judged by the win criterion, not here), it is `("", None, None)`.
 
 1. If `finished`, return `False` without counting anything.
 2. Add one to `iterations_in_stage`. Look up the current lesson's `judged` value from `{"win_rate": win_rate, "survival": survival, "kills": kills, "hunt_rate": hunts, "loot_rate": loots, "score": mean_score}[stage.metric]`, append it to `recent`, and keep only the last `window` entries.
-3. `good_enough` is true when `recent` has at least `window` entries and their mean is at least the lesson's `threshold` (for the classic ladder that is `win_threshold`, or `threshold` when judging on score).
+3. On a win-rate lesson with `alpha` set (and opponents to beat), `good_enough` is true when `recent` is full and its wins, read back as `round(mean x entries x games_per_iteration)`, reach `significant_wins(window x games_per_iteration, chance(stage), alpha)`; the judged bar is that count as a rate. Otherwise `good_enough` is true when `recent` has at least `window` entries and their mean is at least the lesson's `threshold` (for the classic ladder that is `win_threshold`, or `threshold` when judging on score).
 4. `timed_out` is true when `max_iterations_per_stage` is greater than 0 and `iterations_in_stage` has reached it. With the default `0` it is never true.
 5. `last_promotion_forced` is set to `timed_out and not good_enough`: a promotion that would not have happened on the metric alone. When it is true, the lesson's name is appended to `failed`.
-6. If `good_enough` or `timed_out`, add one to `stage`, reset `iterations_in_stage` to 0 and `recent` to empty, and return `True`.
+6. On a tested lesson with `confirmation_games` set, a `good_enough` window does not promote here: `pending_confirmation` is set, `recent` is cleared (the window is spent either way), and `False` is returned; the trainer plays the batch and `confirm` decides. If the patience ran out in the same iteration the batch is still played, and a failed batch then promotes as forced (a promotion is never marked earned without a confirmation).
+7. Otherwise, if `good_enough` or `timed_out`, add one to `stage`, reset `iterations_in_stage` to 0 and `recent` to empty, and return `True`.
 
 The metrics that are not being judged are ignored: passing `hunts` and `loots` on every call costs nothing on a lesson judged on wins, because the lookup only ever reads the one key `stage.metric` names. With the default ladder, `mean_score`, `survival`, `hunts` and `loots` play no part in promotion; in a survival lesson, wins play no part; and so on for every lesson and every metric it does not use.
 

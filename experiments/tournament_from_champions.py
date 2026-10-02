@@ -71,11 +71,23 @@ def final_stage(curriculum: bool | str) -> int | None:
 
 
 def criterion(
-    rows: list[dict], until: float | None, window: int, last_stage: int | None
+    rows: list[dict], until: float | None, window: int, last_stage: int | None, confirmed: bool = False
 ) -> tuple[int | None, float | None]:
-    """The (iterations, seconds) at which the rows first met the win criterion, judged as the comparison judges it."""
+    """The (iterations, seconds) at which the rows first met the win criterion, judged as the comparison judges it.
+
+    With `confirmed` (a run with a significance level, since 0.10.1) the criterion was met at the first row whose
+    confirmation batch passed, which the comparison wrote into the row as `extra_criterion_confirmation`; the
+    window test alone never counts. Without it, the rule before 0.10.1: the window's mean win rate against `until`.
+    """
     # No criterion.
     if until is None:
+        return None, None
+    # A confirmed criterion: the first passed batch.
+    if confirmed:
+        for index, row in enumerate(rows, start=1):
+            result = row.get("extra_criterion_confirmation")
+            if isinstance(result, dict) and result.get("passed"):
+                return index, float(row["cumulative_seconds"])
         return None, None
     # Slide the window.
     for end in range(window, len(rows) + 1):
@@ -137,7 +149,13 @@ def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) 
         # Criterion, judged on the rows as the comparison does: against the variant's own bar (`until_win_rate` capped
         # at the chance multiple, written into config.json since 0.10.0; older runs had no cap).
         bar = setup.get("win_bars", {}).get(name, comparison["until_win_rate"])
-        reached = criterion(history, bar, comparison["win_window"], final_stage(variant["curriculum"]))
+        reached = criterion(
+            history,
+            bar,
+            comparison["win_window"],
+            final_stage(variant["curriculum"]),
+            confirmed=comparison.get("alpha") is not None,
+        )
         # The tournament, when there is a champion.
         if source is not None:
             spec = load_spec(source / "champion.json")

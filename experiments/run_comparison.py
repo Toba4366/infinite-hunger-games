@@ -154,10 +154,16 @@ def main() -> None:
     )
     parser.add_argument("--window", type=int, default=5, help="iterations averaged for the win criterion")
     parser.add_argument(
-        "--chance-multiple",
+        "--alpha",
         type=float,
-        default=2.0,
-        help="cap every win bar (the criterion and the beat-N lessons) at this multiple of the chance of winning by luck (0: no cap)",
+        default=0.01,
+        help="significance level of every win bar: the wins must be a count luck reaches with at most this probability (0: the bars as written)",
+    )
+    parser.add_argument(
+        "--confirmation-games",
+        type=int,
+        default=60,
+        help="fresh games a passed window must also win significantly before a promotion or the criterion stands (0: the window alone)",
     )
     parser.add_argument(
         "--extend-iterations",
@@ -375,7 +381,8 @@ def main() -> None:
             time_budget=args.time_budget,
             until_win_rate=None if args.until_win < 0 else args.until_win,
             win_window=args.window,
-            chance_multiple=None if args.chance_multiple <= 0 else args.chance_multiple,
+            alpha=None if args.alpha <= 0 else args.alpha,
+            confirmation_games=args.confirmation_games,
             extended_iterations=args.extend_iterations,
             extended_time_budget=None if args.extend_hours is None else args.extend_hours * 3600,
             lesson_patience=args.lesson_patience,

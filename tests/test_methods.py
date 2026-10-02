@@ -58,14 +58,16 @@ def test_neat_genome_grows_and_round_trips():
 def test_curriculum_promotes_on_wins_or_timeout():
     """The learner moves up a stage when it wins enough recent games, or after enough tries when a limit is set."""
     curriculum = Curriculum(
-        CurriculumConfig(opponents=(1, 3, 7), win_threshold=0.5, window=2, max_iterations_per_stage=4)
+        CurriculumConfig(opponents=(1, 3, 7), win_threshold=0.5, window=2, max_iterations_per_stage=4, alpha=None)
     )
     assert curriculum.opponents == 1
     assert not curriculum.observe(0.0, win_rate=0.0)
     assert curriculum.observe(0.0, win_rate=1.0) is True and curriculum.opponents == 3
     assert not any(curriculum.observe(9.0, win_rate=0.0) for _ in range(3))
     assert curriculum.observe(9.0, win_rate=0.0) is True and curriculum.opponents == 7 and curriculum.finished
-    never = Curriculum(CurriculumConfig(opponents=(1, 3), win_threshold=0.5, window=1, max_iterations_per_stage=0))
+    never = Curriculum(
+        CurriculumConfig(opponents=(1, 3), win_threshold=0.5, window=1, max_iterations_per_stage=0, alpha=None)
+    )
     assert not any(never.observe(0.0, win_rate=0.0) for _ in range(50))
     by_score = Curriculum(CurriculumConfig(opponents=(1, 3), promote_on="score", threshold=1.0, window=1))
     assert by_score.observe(2.0, win_rate=0.0) is True

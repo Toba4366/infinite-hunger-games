@@ -47,7 +47,16 @@ from hunger_games.research import plots
 from hunger_games.research.experiments import make_run_dir
 
 # Trainers and the shared pieces.
-from hunger_games.training.common import Curriculum, CurriculumConfig, IterationStats, LearnerSpec, learner_ids, win_bar
+from hunger_games.training.common import (
+    Curriculum,
+    CurriculumConfig,
+    IterationStats,
+    LearnerSpec,
+    binomial_tail,
+    learner_ids,
+    luck_chance,
+    significant_wins,
+)
 from hunger_games.training.genetic import GeneticTrainer, TrainingConfig
 from hunger_games.training.imitation import ImitationConfig, ImitationTrainer
 from hunger_games.training.neat import NeatTrainer, NeatTrainerConfig
@@ -107,10 +116,14 @@ class ComparisonConfig:
     until_win_rate: float | None = 0.5
     # Iterations averaged for the criterion.
     win_window: int = 5
-    # The criterion's bar is `until_win_rate` capped at this multiple of the chance of winning by luck at the final
-    # stage (`win_bar` in training/common.py: one learner among 23 opponents, twice chance, is 2 / 24); None keeps
-    # `until_win_rate` as written. The same multiple caps every lesson's win bar.
-    chance_multiple: float | None = 2.0
+    # The significance level of the win criterion and of every win-rate lesson: the window's wins must be a count
+    # luck alone reaches with probability at most this (`significant_wins` in training/common.py: one learner among
+    # 23 opponents must win 5 of 30 window games), and so must the confirmation batch. None judges by
+    # `until_win_rate` as written, the rule before 0.10.1, which luck could pass.
+    alpha: float | None = 0.01
+    # Fresh games, on new seeds, played when a window passes; the criterion is met only when they pass the same
+    # test (8 of 60 for one learner among 23). The lessons use the same batch size. 0 trusts the window alone.
+    confirmation_games: int = 60
     # After every variant has had `iterations`, those still short of the criterion keep training for up to this
     # many more iterations (0: never extend). Slow starters get their chance after the quick ones have finished.
     extended_iterations: int = 0
@@ -261,9 +274,15 @@ class MethodComparison:
         self.failed_lessons: dict[str, list[str]] = {}
         # The iteration at which the stall rule stopped a variant on its final lesson (None: it did not).
         self.stalled: dict[str, int | None] = {}
-        # Per variant, its learner copies per game and the win bar its criterion asks for (filled by `_build`).
+        # Per variant, its learner copies per game and the win bar its criterion asks for (filled by `_build`): the
+        # window's significant win count as a rate, or `until_win_rate` without a significance level.
         self.learners: dict[str, int] = {}
         self.win_bars: dict[str, float] = {}
+        # Per variant, the criterion's arithmetic (`_criterion_for`), the confirmation batches played, and the
+        # iteration of the last attempt (a fresh window must pass before another).
+        self.criteria: dict[str, dict] = {}
+        self.confirmations: dict[str, list[dict]] = {}
+        self.last_attempt: dict[str, int] = {}
         # Trainers that missed the criterion in the first budget, kept alive for the extension.
         self._pending: dict[str, Any] = {}
         # When each variant's first budget ended, so the extension can subtract the wait from the trainer's clock.
@@ -298,30 +317,47 @@ class MethodComparison:
             curriculum = Curriculum(CurriculumConfig.lessons(**lesson_kinds[variant.curriculum]))
         else:
             curriculum = Curriculum(CurriculumConfig()) if variant.curriculum else None
-        # The lesson patience applies to every curriculum kind, the opponent ladder included; so do the learner count
-        # and the chance multiple that set every win bar.
+        # The lesson patience applies to every curriculum kind, the opponent ladder included; so do the significance
+        # level and the confirmation batch (the trainer sets the learner count and the games per iteration).
         if curriculum is not None:
             curriculum.config.max_iterations_per_stage = self.comparison.lesson_patience
-            curriculum.config.learners = int(getattr(settings, "learners_per_game", 1))
-            curriculum.config.chance_multiple = self.comparison.chance_multiple
+            curriculum.config.alpha = self.comparison.alpha
+            curriculum.config.confirmation_games = self.comparison.confirmation_games
         # Done.
         return curriculum
 
-    def _win_bar_for(self, variant: Variant, settings: Any, config: SimulationConfig) -> float:
-        """The win rate the variant's criterion asks for: `until_win_rate` capped at the chance multiple at its final
-        stage (the last lesson's opponents, or the full field without a curriculum).
+    def _criterion_for(self, variant: Variant, settings: Any, config: SimulationConfig) -> dict:
+        """The variant's win criterion in numbers: the chance of winning a game by luck at its final stage (the last
+        lesson's opponents, or the full field without a curriculum), the window's games and the wins luck would not
+        reach in them, the same for the confirmation batch, and the window bar as a rate (`until_win_rate` as written
+        when there is no significance level).
         """
-        # The learner count and the opponents at the end.
+        # The learner count, the validation games per iteration and the opponents at the end.
         learners = int(getattr(settings, "learners_per_game", 1))
+        per_iteration = max(1, int(getattr(settings, "validation_games", 1)))
         curriculum = self._make_curriculum(variant, settings)
         final_opponents = curriculum.stages[-1].opponents if curriculum is not None else config.num_players - learners
-        # The bar.
-        return win_bar(
-            self.comparison.until_win_rate if self.comparison.until_win_rate is not None else 0.0,
-            final_opponents,
-            learners,
-            self.comparison.chance_multiple,
-        )
+        chance = luck_chance(final_opponents, learners)
+        games = self.comparison.win_window * per_iteration
+        # The point bar, when no significance level is set.
+        if self.comparison.alpha is None:
+            rate = self.comparison.until_win_rate if self.comparison.until_win_rate is not None else 0.0
+            return {"chance": chance, "games": games, "needed": None, "confirmation_needed": None, "rate": rate}
+        # The significant counts.
+        needed = significant_wins(games, chance, self.comparison.alpha)
+        confirmation_needed = significant_wins(self.comparison.confirmation_games, chance, self.comparison.alpha)
+        return {
+            "chance": chance,
+            "games": games,
+            "needed": needed,
+            "confirmation_needed": confirmation_needed,
+            "rate": needed / games,
+        }
+
+    def _win_bar_for(self, variant: Variant, settings: Any, config: SimulationConfig) -> float:
+        """The window bar as a rate, for the table and config.json."""
+        # From the criterion's numbers.
+        return float(self._criterion_for(variant, settings, config)["rate"])
 
     def _variant_settings(self, variant: Variant) -> Any:
         """The variant's settings object: its own, or the method's defaults."""
@@ -349,7 +385,9 @@ class MethodComparison:
         # The curriculum (checked names, the patience, the learner count and the chance multiple), and the bar.
         curriculum = self._make_curriculum(variant, settings)
         self.learners[variant.name] = int(getattr(settings, "learners_per_game", 1))
-        self.win_bars[variant.name] = self._win_bar_for(variant, settings, config)
+        self.criteria[variant.name] = self._criterion_for(variant, settings, config)
+        self.win_bars[variant.name] = float(self.criteria[variant.name]["rate"])
+        self.confirmations.setdefault(variant.name, [])
         initial = None
         if variant.warm_from is not None and variant.warm_from in self.champions:
             spec = self.champions[variant.warm_from]
@@ -399,7 +437,8 @@ class MethodComparison:
                 and at_final_stage
                 and played_at_final
                 and len(recent) >= self.comparison.win_window
-                and float(np.mean([s.val_win_rate for s in recent])) >= self.win_bars.get(variant.name, 0.0)
+                and self._window_passes(variant.name, recent)
+                and self._confirmed(variant, trainer, stats, done)
             ):
                 if on_progress is not None:
                     on_progress(variant.name, done, "reached the win criterion")
@@ -421,6 +460,52 @@ class MethodComparison:
                 break
         # Not met within this phase.
         return (None, None)
+
+    def _window_passes(self, name: str, recent: list) -> bool:
+        """Whether the window's validation wins meet the criterion: a significant count, or the point bar."""
+        # The criterion's numbers.
+        numbers = self.criteria.get(name)
+        mean = float(np.mean([s.val_win_rate for s in recent]))
+        # The point bar, without a significance level (or for a variant built outside `_build`).
+        if numbers is None or numbers["needed"] is None:
+            return mean >= self.win_bars.get(name, self.comparison.until_win_rate or 0.0)
+        # The window's wins, read back from its mean win rate.
+        wins = int(round(mean * numbers["games"]))
+        return wins >= numbers["needed"]
+
+    def _confirmed(self, variant: Variant, trainer: Any, stats: Any, done: int) -> bool:
+        """Play the confirmation batch a passed window owes, once per fresh window, and judge it.
+
+        Without a significance level or a batch the window alone decides. Otherwise the trainer plays
+        `confirmation_games` fresh games greedily, and the criterion is met only when their wins are significant
+        against chance; the result goes into the learning row (`extra["criterion_confirmation"]`) and
+        `confirmations`, so the report and the rebuild can read every attempt.
+        """
+        # The window alone.
+        numbers = self.criteria.get(variant.name)
+        if numbers is None or numbers["needed"] is None or self.comparison.confirmation_games <= 0:
+            return True
+        # One attempt per fresh window: the rolling check would otherwise retest the same lucky games every iteration.
+        if done - self.last_attempt.get(variant.name, -self.comparison.win_window) < self.comparison.win_window:
+            return False
+        self.last_attempt[variant.name] = done
+        # Fresh seeds for every batch: past the validation seeds, a new block each attempt.
+        games = self.comparison.confirmation_games
+        seed = 900_000 + len(self.confirmations[variant.name]) * 10_000
+        wins = int(trainer.play_confirmation(games, seed))
+        # Judge it.
+        result = {
+            "iteration": done,
+            "wins": wins,
+            "games": games,
+            "needed": numbers["confirmation_needed"],
+            "p": binomial_tail(games, numbers["chance"], wins),
+            "passed": wins >= numbers["confirmation_needed"],
+        }
+        self.confirmations[variant.name].append(result)
+        stats.extra["criterion_confirmation"] = result
+        # Done.
+        return bool(result["passed"])
 
     def _stalled_on_final_lesson(self, trainer: Any) -> bool:
         """Has the trainer spent `stall_windows` patience windows on its final lesson with no criterion?"""
@@ -827,13 +912,23 @@ class MethodComparison:
                 f"{self.comparison.win_window} iterations, at the final curriculum stage)"
             )
             lines.append("")
-            # The bar each variant was held to, which the chance cap can lower below the stated share.
-            if self.comparison.chance_multiple is not None and self.win_bars:
-                bars = ", ".join(f"{name} {bar:.1%}" for name, bar in self.win_bars.items())
+            # What each variant had to show: significant wins in the window, then in the confirmation batch.
+            if self.comparison.alpha is not None and self.criteria:
+                parts = []
+                for name, numbers in self.criteria.items():
+                    attempts = self.confirmations.get(name, [])
+                    played = f"{len(attempts)} batch{'es' if len(attempts) != 1 else ''} played" + (
+                        f", {sum(a['passed'] for a in attempts)} passed" if attempts else ""
+                    )
+                    parts.append(
+                        f"{name}: {numbers['needed']} of {numbers['games']} window games, then "
+                        f"{numbers['confirmation_needed']} of {self.comparison.confirmation_games} fresh games ({played})"
+                    )
                 lines.append(
-                    f"The bar is capped at {self.comparison.chance_multiple:g} times the chance of winning by luck "
-                    f"at the final stage (one learner among 23 opponents: 2 / 24 = 8.3%), so each variant was held "
-                    f"to: {bars}."
+                    f"A win count luck alone would reach with probability at most {self.comparison.alpha:g} was "
+                    f"required, in the window and again in a confirmation batch on fresh seeds. "
+                    + "; ".join(parts)
+                    + "."
                 )
                 lines.append("")
             if self.comparison.extended_iterations > 0:

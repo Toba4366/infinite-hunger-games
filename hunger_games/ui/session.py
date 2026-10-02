@@ -861,9 +861,6 @@ class Session:
         scenario = Scenario(terrain=self.painter.terrain.tolist())
         # The curriculum.
         curriculum_object = Curriculum(curriculum) if curriculum is not None and curriculum.enabled else None
-        # The lessons' win bars depend on how many learner copies play (see `win_bar` in training/common.py).
-        if curriculum_object is not None:
-            curriculum_object.config.learners = int(getattr(settings, "learners_per_game", 1))
         # The trainer.
         self.training_method = method
         self._feed_steps_seen = 0

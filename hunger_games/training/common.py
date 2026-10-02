@@ -14,7 +14,10 @@ processes can rebuild.
 # Settings and stats.
 # Timestamps for events.
 import time
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
+
+# Exact binomial coefficients for the significance test.
+from math import comb
 
 # Type hints.
 from typing import Any
@@ -178,22 +181,64 @@ class Stage:
     learners: int | None = None
 
 
-def win_bar(threshold: float, opponents: int, learners: int = 1, chance_multiple: float | None = 2.0) -> float:
-    """The win-rate bar a lesson or the win criterion asks for: `threshold`, capped at a multiple of chance.
+def luck_chance(opponents: int, learners: int = 1) -> float:
+    """The chance of winning one game by luck alone: with L learner copies among N opponents, L / (N + L)."""
+    # A game is won when any copy is the victor, so every copy is one more lottery ticket.
+    return max(1, learners) / (max(0, opponents) + max(1, learners))
 
-    With one learner among N opponents the chance of winning a game by luck is 1 / (N + 1); with L copies it is
-    L / (N + L), because a game is won when any copy is the victor. A fixed bar of 0.5 was six times chance for
-    one learner against 23 (0.10.0 trains one learner per game; the solo measurement of the imitation champion was
-    1 win in 75) and unreachable, so the bar is `min(threshold, chance_multiple * chance)`: twice chance by
-    default, which keeps 0.5 for the early lessons (one or three opponents) and asks 2 / 24 of the full field.
-    `None` or a non-positive multiple, or no opponents at all, leaves the threshold as it is.
+
+def binomial_tail(games: int, chance: float, wins: int) -> float:
+    """The probability of at least `wins` wins in `games` games when each is won with probability `chance`."""
+    # Nothing to win: certain.
+    if wins <= 0:
+        return 1.0
+    # More than the games: impossible.
+    if wins > games:
+        return 0.0
+    # Sum the binomial probabilities of every count from `wins` up (exact; the games are at most a few hundred).
+    return float(sum(comb(games, k) * chance**k * (1.0 - chance) ** (games - k) for k in range(wins, games + 1)))
+
+
+def significant_wins(games: int, chance: float, alpha: float) -> int:
+    """The fewest wins in `games` games that luck alone reaches with probability at most `alpha`.
+
+    This is the bar every win-rate lesson and the win criterion ask for since 0.10.1: a win count that chance would
+    produce less than one time in a hundred (alpha 0.01). One learner among 23 opponents (chance 1 / 24) must win 5
+    of 30 window games and 8 of 60 confirmation games; against 7 opponents, 9 of 30; against one, 22 of 30. A fixed
+    bar of half the games was a coin flip against one opponent and six times chance against the full field, and the
+    0.10.0 cap at twice chance let a learner at chance pass 13 percent of the windows it was checked on. When even
+    every game won is not significant (too few games), the bar is `games + 1`: unreachable, by design.
     """
-    # No cap asked for, or nothing to beat: the threshold stands.
-    if chance_multiple is None or chance_multiple <= 0.0 or opponents <= 0:
-        return float(threshold)
-    # The chance of winning by luck, and the capped bar.
-    chance = max(1, learners) / (opponents + max(1, learners))
-    return float(min(threshold, chance_multiple * chance))
+    # The smallest count whose tail probability is within alpha.
+    for wins in range(games + 1):
+        if binomial_tail(games, chance, wins) <= alpha:
+            return wins
+    # None is.
+    return games + 1
+
+
+def run_confirmation(curriculum, play, stats, events, seed: int) -> bool:
+    """Play the confirmation batch a passed window owes and judge it; True when the promotion stands.
+
+    `play(games, seed)` is the trainer's own routine returning the games won, greedily, on fresh seeds. The result
+    goes into the learning row (`extra["confirmation"]`) and the event log, so a reader can see every promotion
+    was earned: the wins, the games, the wins needed and the p-value.
+    """
+    # The batch.
+    games = curriculum.config.confirmation_games
+    wins = int(play(games, seed))
+    # Judge it.
+    promoted = curriculum.confirm(wins, games)
+    result = dict(curriculum.last_confirmation)
+    stats.extra["confirmation"] = result
+    # Say so.
+    events.add(
+        "curriculum",
+        f"confirmation on {result['stage']}: {wins} of {games} games won (needed {result['needed']}, "
+        f"p = {result['p']:.3g}): {'promotion stands' if promoted else 'not yet'}",
+    )
+    # Done.
+    return promoted
 
 
 def stage_learners(curriculum, default: int) -> int:
@@ -270,12 +315,20 @@ class CurriculumConfig:
     threshold: float = 3.0
     # Iterations averaged for the promotion test.
     window: int = 5
-    # Learner copies per game, for the chance-based win bars (the comparison and the dashboard set it from the
-    # trainer's `learners_per_game`; a lesson's own `learners` wins when it sets one).
+    # Learner copies per game, for the chance of winning by luck (every trainer sets it from its `learners_per_game`;
+    # a lesson's own `learners` wins when it sets one).
     learners: int = 1
-    # Every win-rate bar is capped at this multiple of the chance of winning by luck (see `win_bar`); None keeps
-    # the bars as written. Twice chance: 0.5 against one or three opponents, 0.25 against seven, 2 / 24 at the end.
-    chance_multiple: float | None = 2.0
+    # Validation games per iteration, so a window of win rates can be read back as a win count (every trainer sets
+    # it from its `validation_games`).
+    games_per_iteration: int = 6
+    # The significance level of every win-rate lesson: the window's wins must be a count luck alone reaches with
+    # probability at most this (`significant_wins`), and so must the confirmation batch. None judges win-rate
+    # lessons by `win_threshold` as written, the rule before 0.10.1, which luck could pass.
+    alpha: float | None = 0.01
+    # Fresh games played when a window passes, on new seeds, that must pass the same test before the promotion
+    # stands: the rolling window is checked every iteration, so without this a lucky window anywhere in a long run
+    # would count. 0 promotes on the window alone.
+    confirmation_games: int = 60
     # The patience of every lesson: promote anyway after this many iterations in a stage and record the lesson as
     # failed; 0 means never (the learner must earn every promotion). The runner's --lesson-patience sets it.
     max_iterations_per_stage: int = 0
@@ -523,32 +576,23 @@ class Curriculum:
         self.failed: list[str] = []
         # Whether the most recent promotion was forced by the patience cap (for the trainers' event text).
         self.last_promotion_forced = False
+        # Whether a window has passed the significance test and the trainer owes a confirmation batch.
+        self.pending_confirmation = False
+        # Whether the patience ran out as that window passed: a failed batch then promotes anyway, as forced.
+        self._forced_after_confirmation = False
+        # The most recent confirmation batch: stage, wins, games, the wins needed, the p-value and whether it passed.
+        self.last_confirmation: dict | None = None
 
     @property
     def stages(self) -> tuple[Stage, ...]:
         """The lessons: the explicit ones, or one "beat N" stage per entry of the opponents ladder."""
-        # Explicit lessons, or the classic ladder judged on wins or on score as configured.
+        # Explicit lessons.
         if self.config.stages:
-            stages = self.config.stages
-        else:
-            metric = "win_rate" if self.config.promote_on == "win_rate" else "score"
-            threshold = self.config.win_threshold if metric == "win_rate" else self.config.threshold
-            stages = tuple(Stage(f"beat {n}", n, metric=metric, threshold=threshold) for n in self.config.opponents)
-        # Every win-rate bar capped at the configured multiple of chance (see `win_bar`); other metrics untouched.
-        return tuple(
-            replace(
-                stage,
-                threshold=win_bar(
-                    stage.threshold,
-                    stage.opponents,
-                    stage.learners if stage.learners is not None else self.config.learners,
-                    self.config.chance_multiple,
-                ),
-            )
-            if stage.metric == "win_rate"
-            else stage
-            for stage in stages
-        )
+            return self.config.stages
+        # The classic ladder, judged on wins or on score as configured.
+        metric = "win_rate" if self.config.promote_on == "win_rate" else "score"
+        threshold = self.config.win_threshold if metric == "win_rate" else self.config.threshold
+        return tuple(Stage(f"beat {n}", n, metric=metric, threshold=threshold) for n in self.config.opponents)
 
     @property
     def stage_spec(self) -> Stage:
@@ -604,18 +648,79 @@ class Curriculum:
         }[stage.metric]
         self.recent.append(judged)
         self.recent = self.recent[-self.config.window :]
+        # A win-rate lesson with a significance level is judged on the window's win count against chance.
+        tested = stage.metric == "win_rate" and self.config.alpha is not None and stage.opponents > 0
+        if tested:
+            # The window's games, the chance of winning one by luck, and the wins luck would not reach.
+            per_iteration = max(1, self.config.games_per_iteration)
+            games = self.config.window * per_iteration
+            needed = significant_wins(games, self.chance(stage), self.config.alpha)
+            # The window's wins, read back from its mean win rate.
+            wins = int(round(float(np.mean(self.recent)) * len(self.recent) * per_iteration))
+            bar = needed / games
+            good_enough = len(self.recent) >= self.config.window and wins >= needed
+        else:
+            bar = float(stage.threshold)
+            good_enough = len(self.recent) >= self.config.window and float(np.mean(self.recent)) >= stage.threshold
         # What was judged, for the learning row and the progress line: the metric, its value and its bar.
-        self.last_judged = (stage.metric, float(judged), float(stage.threshold))
-        # Ready?
-        good_enough = len(self.recent) >= self.config.window and float(np.mean(self.recent)) >= stage.threshold
+        self.last_judged = (stage.metric, float(judged), bar)
         # Or stuck long enough (never, when the limit is 0): the lesson's patience ran out.
         timed_out = 0 < self.config.max_iterations_per_stage <= self.iterations_in_stage
         # A lesson left on patience alone is a failed lesson; the record keeps its name.
         self.last_promotion_forced = timed_out and not good_enough
         if self.last_promotion_forced:
             self.failed.append(stage.name)
+        # Earned on a tested lesson with a confirmation batch to play: the trainer plays it and calls `confirm`;
+        # the window is spent either way, so a fresh one is needed for another attempt. When the patience ran out
+        # in the same iteration the batch is still played (a promotion is never marked earned without it), and a
+        # failed batch then promotes as forced.
+        if good_enough and tested and self.config.confirmation_games > 0:
+            self.pending_confirmation = True
+            self._forced_after_confirmation = timed_out
+            self.recent = []
+            return False
         # Promote.
         if good_enough or timed_out:
+            self.stage += 1
+            self.iterations_in_stage = 0
+            self.recent = []
+            return True
+        # Stay.
+        return False
+
+    def chance(self, stage: Stage | None = None) -> float:
+        """The chance of winning one game of a stage by luck: the learner copies against the stage's opponents."""
+        # The current stage by default.
+        stage = self.stage_spec if stage is None else stage
+        # Its learner count, or the trainer's.
+        learners = stage.learners if stage.learners is not None else self.config.learners
+        return luck_chance(stage.opponents, learners)
+
+    def confirm(self, wins: int, games: int) -> bool:
+        """Judge a confirmation batch: promote when its wins are significant against chance, else stay; True when promoted."""
+        # The stage under test and the wins luck would not reach in this many games.
+        stage = self.stage_spec
+        chance = self.chance(stage)
+        needed = significant_wins(games, chance, self.config.alpha if self.config.alpha is not None else 1.0)
+        passed = wins >= needed
+        # The record, for the event text and the learning row.
+        self.last_confirmation = {
+            "stage": stage.name,
+            "wins": int(wins),
+            "games": int(games),
+            "needed": int(needed),
+            "p": binomial_tail(games, chance, wins),
+            "passed": bool(passed),
+        }
+        # The batch is spent.
+        self.pending_confirmation = False
+        # Promote on a pass; or on the patience that ran out as the window passed, recorded as a failed lesson.
+        forced = self._forced_after_confirmation and not passed
+        self._forced_after_confirmation = False
+        self.last_promotion_forced = forced
+        if forced:
+            self.failed.append(stage.name)
+        if passed or forced:
             self.stage += 1
             self.iterations_in_stage = 0
             self.recent = []

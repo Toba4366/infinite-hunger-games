@@ -12,7 +12,7 @@ A comparison writes `results.csv` and `summary.json` only at the very end, after
 
 **The tournament.** Every champion plays the same seeded games (seed 50000 upward, 75 of them by default) with six copies of itself in the learner slots against voting opponents, greedily, on the run's own base config. The script replays exactly those games, so its numbers are the ones the comparison would have written.
 
-**The win criterion.** A variant met the criterion at the first iteration where the last `win_window` validation win rates average at least the variant's bar (`win_bars` in `config.json`: `until_win_rate` capped at the chance multiple since 0.10.0; a run without the key, from before 0.10.0, is judged at `until_win_rate` as it was) and every record in that window was played at the final curriculum stage. The script judges each variant's `learning.json` rows by that rule, so `iterations_to_criterion` means the same thing as in a run that finished.
+**The win criterion.** A variant met the criterion at the first iteration where the last `win_window` validation win rates average at least the variant's bar (`win_bars` in `config.json`; a run without the key, from before 0.10.0, is judged at `until_win_rate` as it was) and every record in that window was played at the final curriculum stage. The script judges each variant's `learning.json` rows by that rule, so `iterations_to_criterion` means the same thing as in a run that finished.
 
 **Two folders per extended variant.** A variant that missed the criterion in its first budget has a `runs_first_budget/` snapshot and, if its extension ran, a later `runs/` folder with the whole history. The script prefers `runs/` and falls back to `runs_first_budget/`, and says which it used.
 
@@ -22,7 +22,9 @@ A comparison writes `results.csv` and `summary.json` only at the very end, after
 
 The index of a variant's last curriculum stage: `None` without a curriculum, 4 for the opponent ladder, the last lesson for any `lessons*` name (`lessons`, `lessons_masked`, `lessons_combat`, `lessons_full` and `lessons_fine`, each built through `CurriculumConfig.lessons` with the flags the comparison uses for that name, so the index follows the code rather than a hand-typed number; a name it does not know gets the full ladder, since the comparison would have refused it at launch).
 
-### `criterion(rows, until, window, last_stage)`
+### `criterion(rows, until, window, last_stage, confirmed=False)`
+
+With `confirmed` (a run whose `comparison` settings carry a significance level, since 0.10.1) the criterion was met at the first row whose `extra_criterion_confirmation` passed, the confirmation batch the comparison played and wrote into the row; the window test alone never counts, because the comparison never let it. Without it, the rule before 0.10.1 below.
 
 Slides a window of `window` rows over the learning history and returns `(iterations, seconds)` at the first window that meets the rule above, or `(None, None)`. Seconds are the last row's `cumulative_seconds`.
 

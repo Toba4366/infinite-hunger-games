@@ -60,6 +60,7 @@ from hunger_games.training.common import (
     episode_config,
     learner_ids,
     memory_mb,
+    run_confirmation,
     stage_config,
     stage_learners,
 )
@@ -158,7 +159,16 @@ class NeatTrainer:
         self.config = config
         self.neat = neat
         self.scenario = scenario
+        # The curriculum, if any; it judges wins against chance, so it needs the learner count and the validation
+        # games per iteration.
         self.curriculum = curriculum
+        if curriculum is not None:
+            curriculum.config.learners = neat.learners_per_game
+            curriculum.config.games_per_iteration = (
+                neat.validation_games or neat.population_size * neat.rounds_per_generation
+            )
+        # Confirmation batches played so far, so each gets fresh seeds.
+        self._confirmations = 0
         # Randomness.
         self.rng = np.random.default_rng(neat.seed)
         # Innovation numbers.
@@ -356,6 +366,16 @@ class NeatTrainer:
             genome.fitness = float(total / max(1, count))
         # Done.
         return telemetry, showcase
+
+    def play_confirmation(self, games: int, seed: int) -> int:
+        """Games won out of `games` fresh games (seeds `seed` onward) by the champion, played greedily."""
+        # The champion on new seeds, as the validation games are played.
+        learners = self._learner_ids()
+        # Before the first generation there is no champion yet: the first genome stands in.
+        spec = self.champion_spec() if self.champion is not None else LearnerSpec("neat", self.population[0].to_dict())
+        jobs = [(self.config, self.scenario, spec, learners, seed + i, True, False) for i in range(games)]
+        results = self._play(jobs)
+        return int(sum(int(result.get("learner_won", False)) for result in results))
 
     def validate(self, genome: NeatGenome) -> tuple[float, float]:
         """Mean return and game-level win rate of a genome on the fixed validation seeds."""
@@ -565,6 +585,11 @@ class NeatTrainer:
         # What the lesson was judged on, for the row and the progress line.
         if self.curriculum is not None:
             stats.judged_metric, stats.judged, stats.judged_bar = self.curriculum.last_judged
+        # A window that passed owes a confirmation batch on fresh seeds before the promotion stands.
+        if self.curriculum is not None and self.curriculum.pending_confirmation:
+            self._confirmations += 1
+            seed = self.neat.validation_seed + 100_000 + self._confirmations * 1_000
+            promoted = run_confirmation(self.curriculum, self.play_confirmation, stats, self.events, seed)
         if promoted:
             # Earned, or forced by the lesson patience: the event says which.
             how = " (patience ran out)" if self.curriculum.last_promotion_forced else ""

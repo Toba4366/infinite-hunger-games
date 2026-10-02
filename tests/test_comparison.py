@@ -64,6 +64,7 @@ def test_comparison_extends_variants_that_miss_the_criterion(tmp_path):
             name="t",
             iterations=1,
             until_win_rate=0.0,
+            alpha=None,
             win_window=2,
             extended_iterations=5,
             tournament_games=1,

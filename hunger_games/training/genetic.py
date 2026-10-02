@@ -56,6 +56,7 @@ from hunger_games.training.common import (
     episode_config,
     learner_ids,
     memory_mb,
+    run_confirmation,
     stage_config,
     stage_learners,
 )
@@ -288,8 +289,16 @@ class GeneticTrainer:
         """Create a random starting population, or one seeded from a genome (a warm start)."""
         # The game settings.
         self.config = config
-        # The curriculum, if any.
+        # The curriculum, if any; it judges wins against chance, so it needs the learner count and the validation
+        # games per iteration.
         self.curriculum = curriculum
+        if curriculum is not None:
+            curriculum.config.learners = training.learners_per_game
+            curriculum.config.games_per_iteration = (
+                training.validation_games or training.population_size * training.rounds_per_generation
+            )
+        # Confirmation batches played so far, so each gets fresh seeds.
+        self._confirmations = 0
         # Events and the unified history.
         self.events = EventLog()
         self.learning_history: list[IterationStats] = []
@@ -600,6 +609,22 @@ class GeneticTrainer:
         self._last_showcase = showcase
         return self.fitness, telemetry, showcase, lengths, wins
 
+    def play_confirmation(self, games: int, seed: int) -> int:
+        """Games won out of `games` fresh games (seeds `seed` onward) by the champion against the config's brain."""
+        # The champion, played greedily as the validation games are, on new seeds.
+        from hunger_games.training.reinforce import _run_episode_job
+
+        learners = self._learner_ids()
+        jobs = [
+            (self.config, self.scenario, self.champion_spec(), learners, seed + i, True, False) for i in range(games)
+        ]
+        if self.training.workers > 1 and len(jobs) > 1:
+            with ProcessPoolExecutor(max_workers=self.training.workers) as pool:
+                results = list(pool.map(_run_episode_job, jobs))
+        else:
+            results = [_run_episode_job(job) for job in jobs]
+        return int(sum(int(result.get("learner_won", False)) for result in results))
+
     def validate(self, genome: np.ndarray) -> float:
         """Mean score of a genome against the config's brain on the fixed validation seeds."""
         # Score only.
@@ -797,6 +822,11 @@ class GeneticTrainer:
         # What the lesson was judged on, for the row and the progress line.
         if self.curriculum is not None:
             record.judged_metric, record.judged, record.judged_bar = self.curriculum.last_judged
+        # A window that passed owes a confirmation batch on fresh seeds before the promotion stands.
+        if self.curriculum is not None and self.curriculum.pending_confirmation:
+            self._confirmations += 1
+            seed = self.training.validation_seed + 100_000 + self._confirmations * 1_000
+            promoted = run_confirmation(self.curriculum, self.play_confirmation, record, self.events, seed)
         if promoted:
             # Earned, or forced by the lesson patience: the event says which.
             how = " (patience ran out)" if self.curriculum.last_promotion_forced else ""

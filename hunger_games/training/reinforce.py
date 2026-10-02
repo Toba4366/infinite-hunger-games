@@ -76,6 +76,7 @@ from hunger_games.training.common import (
     episode_config,
     learner_ids,
     memory_mb,
+    run_confirmation,
     stage_config,
     stage_learners,
 )
@@ -461,8 +462,14 @@ class ReinforceTrainer:
         self.config = config
         # Learner settings.
         self.rl = rl
-        # The curriculum (opponents grow as the learner improves), if any.
+        # The curriculum (opponents grow as the learner improves), if any; it judges wins against chance, so it
+        # needs the learner count and the validation games per iteration.
         self.curriculum = curriculum
+        if curriculum is not None:
+            curriculum.config.learners = rl.learners_per_game
+            curriculum.config.games_per_iteration = rl.validation_games or rl.episodes_per_epoch
+        # Confirmation batches played so far, so each gets fresh seeds.
+        self._confirmations = 0
         # The event monitor.
         self.events = EventLog()
         # The unified per-iteration history every method shares.
@@ -610,6 +617,11 @@ class ReinforceTrainer:
         # What the lesson was judged on, now that the curriculum has looked at this iteration.
         if self.curriculum is not None:
             stats.judged_metric, stats.judged, stats.judged_bar = self.curriculum.last_judged
+        # A window that passed owes a confirmation batch on fresh seeds before the promotion stands.
+        if self.curriculum is not None and self.curriculum.pending_confirmation:
+            promoted = run_confirmation(
+                self.curriculum, self.play_confirmation, stats, self.events, self._confirmation_seed()
+            )
         if promoted:
             # Earned, or forced by the lesson patience: the event says which.
             how = " (patience ran out)" if self.curriculum.last_promotion_forced else ""
@@ -853,6 +865,18 @@ class ReinforceTrainer:
         return [(grad_w * scale, grad_b * scale) for grad_w, grad_b in grads]
 
     # --------------------------------------------------------------- epoch
+
+    def _confirmation_seed(self) -> int:
+        """A fresh first seed for the next confirmation batch (never the validation seeds, never a batch twice)."""
+        # Count the batch and step the seeds past the validation ones.
+        self._confirmations += 1
+        return self.rl.validation_seed + 100_000 + self._confirmations * max(1, self.rl.learners_per_game) * 1_000
+
+    def play_confirmation(self, games: int, seed: int) -> int:
+        """Games won out of `games` fresh games (seeds `seed` onward) by the current policy played greedily."""
+        # The same greedy play as validation, on new seeds.
+        episodes = self._collect([seed + i for i in range(games)], greedy=True)
+        return int(sum(int(episode.get("learner_won", False)) for episode in episodes))
 
     @staticmethod
     def _outcome_means(episodes: list[dict]) -> tuple[float, float, float, float, float, float, float]:

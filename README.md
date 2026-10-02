@@ -134,11 +134,12 @@ python experiments/run_rl.py --epochs 30 --episodes 4 --learners 6 --workers 4
 python experiments/run_sweep.py --parameter chaos --values 0,0.25,0.5,0.75,1 --games 50 --workers 4
 ```
 
-The comparison trains every variant until its validation win rate over five
-iterations at the final curriculum stage reaches the criterion (or the
-iteration cap): half the games, capped at twice the chance of winning by
-luck, which for one learner among 23 opponents is 2 of 24 games, and the same
-cap sets every "beat N" lesson's bar (`win_bar` in `training/common.py`), recording how many iterations and seconds that took, then
+The comparison trains every variant until it meets the win criterion at the
+final curriculum stage (or the iteration cap): its validation wins over five
+iterations must be a count luck alone would reach less than one time in a
+hundred (5 of 30 games for one learner among 23 opponents), and then 60
+fresh games must pass the same test (8 of 60); every "beat N" lesson is
+passed the same way (`significant_wins` in `training/common.py`), recording how many iterations and seconds that took, then
 every champion plays the same 75 seeded games against voting opponents. A
 game counts as won when a copy of the learner is the victor. `--pairs`
 trains a cold and a warm-started variant of every method so the value of

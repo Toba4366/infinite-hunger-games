@@ -435,6 +435,19 @@ class ImitationTrainer:
         # Done.
         return stats
 
+    def play_confirmation(self, games: int, seed: int) -> int:
+        """Games won out of `games` fresh games (seeds `seed` onward) by the student played greedily."""
+        # The student on new seeds, as the validation games are played.
+        genome = self.policy.genome()
+        learners = self._learner_ids()
+        jobs = [(self.config, self.scenario, genome, learners, seed + i, True, False) for i in range(games)]
+        if self.imitation.workers > 1 and len(jobs) > 1:
+            with ProcessPoolExecutor(max_workers=self.imitation.workers) as pool:
+                episodes = list(pool.map(_validation_job, jobs))
+        else:
+            episodes = [_validation_job(job) for job in jobs]
+        return int(sum(int(episode.get("learner_won", False)) for episode in episodes))
+
     def _validate(self) -> tuple[float, float, dict, Recording | None, list[float]]:
         """Play the student greedily on the fixed validation seeds."""
         # None asked for.

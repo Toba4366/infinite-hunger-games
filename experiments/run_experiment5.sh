@@ -1,5 +1,6 @@
 #!/bin/bash
-# Experiment 5, on 0.10.0: one learner per game, chance-based win bars, the solo and the population tournament.
+# Experiment 5, on 0.10.1: one learner per game, win bars that must beat luck (significant in the window, then in a
+# confirmation batch of fresh games), the solo and the population tournament.
 #
 # Blocks, in order (log: results/experiment5_log.txt, ends with EXPERIMENT5 DONE):
 #   0  baseline_s0                       the default reward cell once, through run_baseline.sh (the sweeps' reference)
@@ -27,8 +28,8 @@ CAP=${CAP:-3000}
 PATIENCE=${PATIENCE:-1000}
 BATCH_HOURS=${BATCH_HOURS:-3}
 GAMMA=${GAMMA:-0.995}
-# What every block shares: the criterion (2 / 24 for one learner, through the chance cap), the patience, the
-# tournament and the workers.
+# What every block shares: the criterion (significant wins at one percent, 5 of 30 window games then 8 of 60 fresh
+# ones for one learner among 23, through the runner's defaults), the patience, the tournament and the workers.
 BASE="--iterations 150 --until-win 0.5 --window 5 --lesson-patience $PATIENCE --games 75 --workers $WORKERS"
 # The cold-start settings experiment 3 used, with the retention panel after every promotion.
 GRADIENT="--cold-set episodes_per_epoch=16 --cold-set entropy_bonus=0.001 --cold-set reinforce.learning_rate=3e-3 --cold-set retention_games=5 --warm-set retention_games=5"

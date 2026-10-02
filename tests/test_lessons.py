@@ -16,9 +16,11 @@ def test_opponent_ladder_is_unchanged():
     curriculum = Curriculum(CurriculumConfig())
     assert [s.opponents for s in curriculum.stages] == [1, 3, 7, 11, 23]
     assert curriculum.stage_spec.metric == "win_rate" and curriculum.opponents == 1
-    # Five majority-win iterations promote, as before.
-    assert [curriculum.observe(0.0, 1.0) for _ in range(5)] == [False, False, False, False, True]
-    assert curriculum.opponents == 3
+    # Five winning iterations pass the window's significance test; since 0.10.1 that owes a confirmation batch on
+    # fresh seeds, and the promotion stands once the batch passes too.
+    assert [curriculum.observe(0.0, 1.0) for _ in range(5)] == [False, False, False, False, False]
+    assert curriculum.pending_confirmation and curriculum.opponents == 1
+    assert curriculum.confirm(60, 60) and curriculum.opponents == 3
 
 
 def test_lessons_start_with_survival_and_end_with_generalisation():

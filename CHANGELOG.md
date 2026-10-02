@@ -8,7 +8,31 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
-Nothing yet.
+## 0.10.1 - 2026-10-02 (promotions and the win criterion must beat luck, then be confirmed)
+
+Asked for on 2026-10-02 after the 0.10.0 bars were shown to be passable by
+luck: a learner at chance would have met the criterion by luck 13 percent of
+the windows it was checked on, and the window is checked every iteration.
+
+### Changed
+- Every win-rate lesson and the win criterion are judged by a significance
+  test instead of a point bar: the window's wins must be a count luck alone
+  reaches with probability at most `alpha` (0.01; `significant_wins`,
+  `binomial_tail`, `luck_chance` in `training/common.py`), and a passed
+  window then owes a confirmation batch of `confirmation_games` (60) fresh
+  games on new seeds that must pass the same test before the promotion or
+  the criterion stands (`Curriculum.pending_confirmation`, `confirm`,
+  `last_confirmation`, `run_confirmation`; every trainer's
+  `play_confirmation`; `ComparisonConfig.alpha` and `confirmation_games`,
+  `--alpha`, `--confirmation-games`, `_criterion_for`, `_window_passes`,
+  `_confirmed`, the confirmation results in the learning rows and the
+  report). One learner among 23 opponents must win 5 of 30 window games and
+  8 of 60 fresh ones; against seven, 9 of 30; against one, 22 of 30. The
+  0.10.0 cap at twice chance (`win_bar`, `chance_multiple`,
+  `--chance-multiple`) is gone; `alpha=None` keeps the bars as written. The
+  tournament rebuild reads the passed batch from the rows. Tests in
+  `tests/test_significance.py` (a coin-flip learner judged for 300
+  iterations is never promoted), replacing `tests/test_chance_bars.py`.
 
 ## 0.10.0 - 2026-10-02 (one learner per game, the block brain, chance-based win bars, run hygiene, and experiment 5 ready to launch)
 

@@ -101,6 +101,8 @@ Evolves NEAT genomes against voting opponents.
 
 #### `__init__(config, neat, scenario=None, initial_genome=None, curriculum=None)`
 
+Since 0.10.1 a curriculum passed in is told the trainer's `learners_per_game` and `validation_games` (`curriculum.config.learners`, `games_per_iteration`), which its significance test needs, and a counter of confirmation batches played starts at zero.
+
 ```python
 def __init__(self, config: SimulationConfig, neat: NeatTrainerConfig, scenario: Scenario | None = None, initial_genome: dict | None = None, curriculum: Curriculum | None = None) -> None:
 ```
@@ -190,6 +192,10 @@ Scores every genome by its mean episode return against voting opponents. `_votin
 
 Note `greedy=True`: NEAT genomes play with chaos 0 and take the argmax. There is no exploration noise in the episodes; the variety comes from mutation.
 
+#### `play_confirmation(games, seed)`
+
+Games won out of `games` fresh games, seeds `seed` onward, by the champion genome played greedily against the config's opponents, as the validation games are played. The curriculum's confirmation batch (`run_confirmation` in [common.md](common.md)) and the comparison's criterion call it; a window that passed the significance test must be confirmed on these games before a promotion or the criterion stands (since 0.10.1).
+
 #### `validate(genome)`
 
 ```python
@@ -231,6 +237,8 @@ Builds the next population from the species:
 The `adjusted` attribute is set on the genome objects on the fly; it is not a field of `NeatGenome`.
 
 #### `step(on_progress=None)`
+
+Since 0.10.1, after the curriculum has observed the iteration, a window that passed leaves `pending_confirmation` set, and the step plays the confirmation batch through `run_confirmation` before deciding whether a promotion happened: the result goes into the row's `extra["confirmation"]` and the event log, and the retention panel and growth hooks run only when the promotion stands.
 
 ```python
 def step(self, on_progress: Callable[[int, int], None] | None = None) -> IterationStats:

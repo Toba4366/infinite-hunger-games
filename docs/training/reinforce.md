@@ -198,6 +198,8 @@ class ReinforceTrainer:
 
 #### `__init__(config, rl, scenario=None, initial_genome=None, curriculum=None)`
 
+Since 0.10.1 a curriculum passed in is told the trainer's `learners_per_game` and `validation_games` (`curriculum.config.learners`, `games_per_iteration`), which its significance test needs, and a counter of confirmation batches played starts at zero.
+
 ```python
 def __init__(self, config: SimulationConfig, rl: RLConfig, scenario: Scenario | None = None, initial_genome: np.ndarray | None = None, curriculum: Curriculum | None = None) -> None:
 ```
@@ -295,11 +297,17 @@ Before widening, it captures the policy's action probabilities on `self._last_st
 
 #### `step(on_progress=None)`
 
+Since 0.10.1, after the curriculum has observed the iteration, a window that passed leaves `pending_confirmation` set, and the step plays the confirmation batch through `run_confirmation` before deciding whether a promotion happened: the result goes into the row's `extra["confirmation"]` and the event log, and the retention panel and growth hooks run only when the promotion stands.
+
 ```python
 def step(self, on_progress: Callable[[int, int], None] | None = None) -> IterationStats:
 ```
 
 Runs `step_epoch` and returns `learning_history[-1]`. The dashboard and the method comparison call this.
+
+#### `play_confirmation(games, seed)`
+
+Games won out of `games` fresh games, seeds `seed` onward, by the champion (the current policy for REINFORCE and PPO) played greedily against the config's opponents, as the validation games are played. The curriculum's confirmation batch (`run_confirmation` in [common.md](common.md)) and the comparison's criterion call it; a window that passed the significance test must be confirmed on these games before a promotion or the criterion stands (since 0.10.1).
 
 #### `_collect(seeds, greedy, on_progress=None, record_first=False)`
 
