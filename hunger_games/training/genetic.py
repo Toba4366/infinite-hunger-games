@@ -246,9 +246,9 @@ def play_validation_game(
             )
             brain.set_genome(genome)
             return brain
-        # An opponent, with the lesson's voting genes (before 0.10.0 the genetic algorithm's opponents ignored them,
-        # so its hunting lessons faced the hand-tuned voter rather than the passive or aggressive one) and the
-        # config's block program.
+        # An opponent, with the lesson's voting genes and the config's block program. Before 0.10.0 this self-play
+        # validation game ignored the genes (the voting-mode path every experiment ran, `_run_episode_job`, always
+        # passed them, so no experiment was affected).
         return create_brain(
             game_config.brain_name,
             game_config.chaos,
@@ -609,7 +609,7 @@ class GeneticTrainer:
         self._last_showcase = showcase
         return self.fitness, telemetry, showcase, lengths, wins
 
-    def play_confirmation(self, games: int, seed: int, metric: str = "win_rate") -> int:
+    def play_confirmation(self, games: int, seed: int, metric: str = "win_rate") -> float:
         """How many of `games` fresh games (seeds `seed` onward) the champion, played greedily against the config's
         brain, counted on `metric`: won, with a kill, or with loot.
         """
@@ -625,7 +625,7 @@ class GeneticTrainer:
                 results = list(pool.map(_run_episode_job, jobs))
         else:
             results = [_run_episode_job(job) for job in jobs]
-        return count_confirmations(results, metric)
+        return count_confirmations(results, metric, self.config.ticks_per_game)
 
     def validate(self, genome: np.ndarray) -> float:
         """Mean score of a genome against the config's brain on the fixed validation seeds."""

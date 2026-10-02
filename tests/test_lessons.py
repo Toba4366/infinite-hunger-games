@@ -30,11 +30,13 @@ def test_lessons_start_with_survival_and_end_with_generalisation():
     assert names[:2] == ["survive", "survive the rules"] and names[-1] == "generalise"
     assert [s.opponents for s in curriculum.stages] == [0, 0, 1, 3, 7, 11, 23, 23]
     assert curriculum.stage_spec.metric == "survival"
-    # Winning does not promote a survival lesson; five half-game survivals sit below the 0.6 bar.
+    # Winning does not promote a survival lesson; five half-game survivals sit below the 0.93 bar.
     assert not any(curriculum.observe(0.0, win_rate=1.0, survival=0.5) for _ in range(5))
-    # Surviving most of the game does: within five more iterations the window mean passes the bar.
+    # Surviving the game as the teacher does passes the window, which owes a confirmation batch (since 0.10.3);
+    # the promotion stands when the batch's mean survival reaches the bar too.
     promoted = [curriculum.observe(0.0, win_rate=0.0, survival=0.95) for _ in range(5)]
-    assert promoted.count(True) == 1 and curriculum.stage == 1
+    assert promoted.count(True) == 0 and curriculum.pending_confirmation
+    assert curriculum.confirm(0.95, 60) and curriculum.stage == 1
     assert curriculum.describe() == "survive the rules (0 opponents)"
     assert not curriculum.finished
 
@@ -74,12 +76,14 @@ def test_patience_promotes_and_records_the_failed_lesson():
     # Three iterations of patience per lesson.
     config.max_iterations_per_stage = 3
     curriculum = Curriculum(config)
-    # "survive" asks for a survival share of 0.6; give it nothing three times: the third observation promotes.
+    # "survive" asks for a survival share of 0.93; give it nothing three times: the third observation promotes.
     promoted = [curriculum.observe(0.0, survival=0.0) for _ in range(3)]
     assert promoted == [False, False, True]
     assert curriculum.stage == 1 and curriculum.failed == ["survive"] and curriculum.last_promotion_forced
-    # "survive the rules" asks for 0.3; two perfect iterations earn it, so nothing is added to `failed`.
-    assert [curriculum.observe(0.0, survival=1.0) for _ in range(2)] == [False, True]
+    # "survive the rules" asks for 0.95; two perfect iterations pass the window and owe a batch, and the promotion
+    # the batch earns adds nothing to `failed`.
+    assert [curriculum.observe(0.0, survival=1.0) for _ in range(2)] == [False, False]
+    assert curriculum.pending_confirmation and curriculum.confirm(1.0, 60)
     assert curriculum.stage == 2 and curriculum.failed == ["survive"] and not curriculum.last_promotion_forced
 
 

@@ -368,7 +368,7 @@ class NeatTrainer:
         # Done.
         return telemetry, showcase
 
-    def play_confirmation(self, games: int, seed: int, metric: str = "win_rate") -> int:
+    def play_confirmation(self, games: int, seed: int, metric: str = "win_rate") -> float:
         """How many of `games` fresh games (seeds `seed` onward) the champion, played greedily, counted on `metric`:
         won, with a kill, or with loot.
         """
@@ -378,7 +378,7 @@ class NeatTrainer:
         spec = self.champion_spec() if self.champion is not None else LearnerSpec("neat", self.population[0].to_dict())
         jobs = [(self.config, self.scenario, spec, learners, seed + i, True, False) for i in range(games)]
         results = self._play(jobs)
-        return count_confirmations(results, metric)
+        return count_confirmations(results, metric, self.config.ticks_per_game)
 
     def validate(self, genome: NeatGenome) -> tuple[float, float]:
         """Mean return and game-level win rate of a genome on the fixed validation seeds."""

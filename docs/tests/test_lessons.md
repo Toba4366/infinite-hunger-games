@@ -23,7 +23,7 @@ The lesson curriculum changes what a stage is: not just a number of opponents bu
 
 ### `test_lessons_start_with_survival_and_end_with_generalisation()`
 
-`CurriculumConfig.lessons()` gives `survive`, `survive the rules`, five `beat N` lessons and `generalise`, with 0, 0, 1, 3, 7, 11, 23 and 23 opponents. The first lesson is judged on survival: five iterations with a perfect win rate but half-game survival do not promote; five with 95 percent survival do. `describe()` then reads `survive the rules (0 opponents)`, and the curriculum is not finished.
+`CurriculumConfig.lessons()` gives `survive`, `survive the rules`, five `beat N` lessons and `generalise`, with 0, 0, 1, 3, 7, 11, 23 and 23 opponents. The first lesson is judged on survival: five iterations with a perfect win rate but half-game survival do not promote (the bar is the voting brain's 0.93 since 0.10.3); five with 95 percent survival pass the window and owe a confirmation batch, and `confirm(0.95, 60)` promotes. `describe()` then reads `survive the rules (0 opponents)`, and the curriculum is not finished.
 
 ### `test_stage_config_applies_opponents_and_rules()`
 
@@ -35,7 +35,7 @@ Sixty seeds through the `generalise` stage produce at least four distinct rule s
 
 ### `test_patience_promotes_and_records_the_failed_lesson()`
 
-`CurriculumConfig.lessons(window=2)` with `max_iterations_per_stage` set to `3`: a lesson stuck at `0.0` survival for three iterations in a row is promoted on the third anyway (`[False, False, True]`), because patience ran out rather than because the bar was met. That lesson's name (`"survive"`) is added to `curriculum.failed`, and `last_promotion_forced` is `True`. The next lesson (`"survive the rules"`, bar `0.3`) is then earned properly, in two perfect iterations (`[False, True]`): nothing new is added to `failed`, and `last_promotion_forced` is `False`. `failed` accumulates across the whole run, so it still shows `["survive"]` after the second, honestly-earned promotion.
+`CurriculumConfig.lessons(window=2)` with `max_iterations_per_stage` set to `3`: a lesson stuck at `0.0` survival for three iterations in a row is promoted on the third anyway (`[False, False, True]`), because patience ran out rather than because the bar was met. That lesson's name (`"survive"`) is added to `curriculum.failed`, and `last_promotion_forced` is `True`. The next lesson (`"survive the rules"`, bar `0.95` since 0.10.3) is then earned properly: two perfect iterations pass the window (`[False, False]`, because a passed window owes a confirmation batch since 0.10.3), `confirm(1.0, 60)` promotes, nothing new is added to `failed`, and `last_promotion_forced` is `False`. `failed` accumulates across the whole run, so it still shows `["survive"]` after the second, honestly-earned promotion.
 
 ### `test_comparison_applies_the_lesson_patience_to_every_curriculum()`
 

@@ -249,7 +249,7 @@ Until 0.9.0 this loop never appended to the three lists, so in `"voting"` mode t
 
 #### `play_confirmation(games, seed, metric="win_rate")`
 
-Games won out of `games` fresh games, seeds `seed` onward, by the champion genome played greedily against the config's opponents, as the validation games are played. The count is on `metric`: games won, games with a kill (`hunt_rate`) or games with a successful pick-up or heal (`loot_rate`), through `count_confirmations`. The curriculum's confirmation batch (`run_confirmation` in [common.md](common.md)) and the comparison's criterion call it; a window that passed the significance test must be confirmed on these games before a promotion or the criterion stands (since 0.10.1).
+Games won out of `games` fresh games, seeds `seed` onward, by the champion genome played greedily against the config's opponents, as the validation games are played. The score is on `metric`: games won, games with a kill (`hunt_rate`), games with a successful pick-up or heal (`loot_rate`), or the mean survival share (`survival`, a float), through `count_confirmations`. The curriculum's confirmation batch (`run_confirmation` in [common.md](common.md)) and the comparison's criterion call it; a window that passed the significance test must be confirmed on these games before a promotion or the criterion stands (since 0.10.1).
 
 #### `validate(genome)`
 

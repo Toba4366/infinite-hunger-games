@@ -448,7 +448,7 @@ class ImitationTrainer:
         # Done.
         return stats
 
-    def play_confirmation(self, games: int, seed: int, metric: str = "win_rate") -> int:
+    def play_confirmation(self, games: int, seed: int, metric: str = "win_rate") -> float:
         """How many of `games` fresh games (seeds `seed` onward) the student, played greedily, counted on `metric`."""
         # The student on new seeds, as the validation games are played.
         genome = self.policy.genome()
@@ -459,7 +459,7 @@ class ImitationTrainer:
                 episodes = list(pool.map(_validation_job, jobs))
         else:
             episodes = [_validation_job(job) for job in jobs]
-        return count_confirmations(episodes, metric)
+        return count_confirmations(episodes, metric, self.config.ticks_per_game)
 
     def _validate(self) -> tuple[float, float, dict, Recording | None, list[float]]:
         """Play the student greedily on the fixed validation seeds."""

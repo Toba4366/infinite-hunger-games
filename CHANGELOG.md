@@ -8,6 +8,32 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+## 0.10.3 - 2026-10-02 (every non-win bar is the voting brain's own level, and the survival lessons owe the confirmation batch too)
+
+The user's decision of 2026-10-02: the teacher is the baseline, so a lesson
+is passed when the learner does what the voting brain does on it.
+
+### Changed
+- Every non-win lesson's bar is the voting brain's measured level on that
+  lesson (`VOTING_BASELINE` in `training/common.py`, one learner per game,
+  100 seeded games each, seeds 16 to 115): survival 0.93 alone and 0.95
+  under the arena's rules (were 0.85), loot in every game (was 0.5; the
+  voter picks up every parachute), a kill in 0.44 of games against the
+  passive voter and 0.25 against the aggressive one (one bar of 0.5 served
+  both before, more than the teacher manages: `hunt_threshold` and the new
+  `hunt_aggressive_threshold`).
+- The survival lessons owe the confirmation batch too: a window whose mean
+  reaches the bar sets `pending_confirmation`, and the batch's mean over 60
+  fresh games must reach it before the promotion stands
+  (`Curriculum.confirm(value, games)`, `count_confirmations` scoring a mean
+  survival share, `play_confirmation` returning a float), so no lesson of
+  any kind is passed on one window.
+- The 0.10.0 changelog entry about the genetic algorithm's opponents is
+  corrected: only its self-play validation game and the imitation teacher
+  ignored `voting_genes`; the voting-mode path every experiment ran passed
+  them, so experiments 3 and 4 were not affected and their write-ups need
+  no caveat.
+
 ## 0.10.2 - 2026-10-02 (the survival bars raised, the hunting and loot lessons judged against luck, a tribute alone plays the whole game)
 
 Asked for on 2026-10-02: the non-win lessons should be as hard to pass by
@@ -118,12 +144,13 @@ design change the copy-count brief argued for, before experiment 5 runs.
   hung the suite; launchers write such lines with `env`).
 
 ### Fixed
-- The genetic algorithm's voting-mode opponents ignored the config's
-  `voting_genes`, so on the hunting lessons (which set a passive, then an
-  aggressive opponent) the GA faced the hand-tuned voter instead, in
-  experiments 3 and 4; they now take the lesson's genes, and the imitation
-  teacher does too. Every trainer also passes `block_program` through, so a
-  run against `blocks` opponents plays the program it was given.
+- The genetic algorithm's self-play-mode validation game
+  (`play_validation_game`) and the imitation teacher ignored the config's
+  `voting_genes`; both take them now. The voting-mode path every experiment
+  ran (`_run_episode_job`) always passed them, so no experiment was affected
+  (checked on 2026-10-02; an earlier draft of this entry said experiments 3
+  and 4 were). Every trainer also passes `block_program` through, so a run
+  against `blocks` opponents plays the program it was given.
 - NEAT's speciation collapsed to one species in every run of experiment 4:
   the compatibility threshold stepped down by 0.3 to a floor of 0.5, above
   every distance an 816-connection population has. It now moves by a factor

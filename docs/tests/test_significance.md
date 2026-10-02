@@ -31,7 +31,7 @@ Five winning iterations leave a batch owed and the window spent; a batch of 20 w
 
 ### `test_hunt_and_loot_lessons_are_judged_against_luck_with_their_bar_as_a_floor()`
 
-The fine combat lessons carry the measured luck rates (0.03 on the hunting lessons, 0.42 on the loot lesson) and the survival bars of 0.85, and the survival lessons have no luck rate. On the hunting lesson luck alone would need fewer than 15 kills in 30 games, so the lesson's floor of half the games is the bar: 14 of 30 does not pass, 15 does and owes a batch. On the loot lesson the significant count, 20 of 30, is above the floor: 19 does not pass, 20 does; a batch of 34 of 60 fails and 35 passes. Five iterations at 0.85 survival promote on the window alone.
+The fine combat lessons carry the voting brain's levels as bars (survival 0.93 and 0.95, loot in every game, kills in 0.44 and 0.25 of games) and the measured luck rates (0.03 on the hunting lessons, 0.42 on the loot lesson); the survival lessons have no luck rate. On the hunting lesson luck alone would need fewer than 14 kills in 30 games, so the teacher's 0.44 (14 of 30) is the bar: 13 of 30 does not pass, 14 does and owes a batch. On the loot lesson the significant count would be 20 of 30, but the teacher loots in every game, so 29 of 30 does not pass and 30 does; a batch of 59 of 60 fails and 60 passes. A survival window at 0.92 does not pass the 0.93 bar; one at 0.95 does and owes a batch whose mean must reach the bar too: 0.90 fails (no p-value, it is a share), 0.93 passes.
 
 ### `test_a_tribute_alone_plays_the_whole_game_and_loot_counts_successes_only()`
 
@@ -39,7 +39,7 @@ A one-player game with no circle and no gifts runs to the time limit (until 0.10
 
 ### `test_every_trainer_plays_a_confirmation_batch_and_sets_the_curriculum_counts()`
 
-REINFORCE, the genetic algorithm and NEAT on the ladder with two validation games: each tells its curriculum two games per iteration and one learner, and each plays three fresh games and reports an integer count of wins, and two more counted on the hunt and loot metrics; imitation plays them too, for the comparison's criterion.
+REINFORCE, the genetic algorithm and NEAT on the ladder with two validation games: each tells its curriculum two games per iteration and one learner, and each plays three fresh games and reports a count of wins, two more counted on the hunt and loot metrics, and two scored as a mean survival share; imitation plays them too, for the comparison's criterion.
 
 ### `test_comparison_requires_significant_window_wins_then_a_confirmed_batch(tmp_path)`
 

@@ -873,13 +873,13 @@ class ReinforceTrainer:
         self._confirmations += 1
         return self.rl.validation_seed + 100_000 + self._confirmations * max(1, self.rl.learners_per_game) * 1_000
 
-    def play_confirmation(self, games: int, seed: int, metric: str = "win_rate") -> int:
+    def play_confirmation(self, games: int, seed: int, metric: str = "win_rate") -> float:
         """How many of `games` fresh games (seeds `seed` onward), played greedily, counted on `metric`: won, with a
         kill, or with loot.
         """
         # The same greedy play as validation, on new seeds.
         episodes = self._collect([seed + i for i in range(games)], greedy=True)
-        return count_confirmations(episodes, metric)
+        return count_confirmations(episodes, metric, self.config.ticks_per_game)
 
     @staticmethod
     def _outcome_means(episodes: list[dict]) -> tuple[float, float, float, float, float, float, float]:
