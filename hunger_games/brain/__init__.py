@@ -10,7 +10,10 @@ import numpy as np
 # The abstract base class.
 from hunger_games.brain.base import Brain
 
-# The three built-in brains.
+# The block brain: hand-written logic blocks, as the video's bots.
+from hunger_games.brain.blocks import BlockBrain, BlockProgram
+
+# The other built-in brains.
 from hunger_games.brain.neural import NeuralBrain
 from hunger_games.brain.random_brain import RandomBrain
 from hunger_games.brain.voting import VotingBrain
@@ -23,6 +26,7 @@ BRAIN_REGISTRY: dict[str, type[Brain]] = {
     VotingBrain.name: VotingBrain,
     RandomBrain.name: RandomBrain,
     NeuralBrain.name: NeuralBrain,
+    BlockBrain.name: BlockBrain,
 }
 
 
@@ -33,6 +37,7 @@ def create_brain(
     neural: NeuralConfig | None = None,
     endgame: bool = False,
     voting_genes: tuple[float, ...] | None = None,
+    block_program: BlockProgram | dict | str | None = None,
 ) -> Brain:
     """Build a fresh brain of the given kind."""
     # A NEAT brain without a saved genome starts minimal: inputs wired straight to the outputs.
@@ -54,9 +59,21 @@ def create_brain(
     if name == VotingBrain.name:
         genome = None if voting_genes is None else np.asarray(voting_genes, dtype=float)
         return VotingBrain(chaos=chaos, genome=genome, endgame=endgame)
+    # The block brain runs a program: a preset name, a program dictionary or a program; None is the survivor.
+    if name == BlockBrain.name:
+        return BlockBrain(block_program, chaos=chaos)
     # Every other brain only needs the chaos dial.
     return BRAIN_REGISTRY[name](chaos=chaos)
 
 
 # What `from hunger_games.brain import *` exposes.
-__all__ = ["Brain", "VotingBrain", "RandomBrain", "NeuralBrain", "BRAIN_REGISTRY", "create_brain"]
+__all__ = [
+    "Brain",
+    "VotingBrain",
+    "RandomBrain",
+    "NeuralBrain",
+    "BlockBrain",
+    "BlockProgram",
+    "BRAIN_REGISTRY",
+    "create_brain",
+]

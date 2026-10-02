@@ -1,7 +1,7 @@
 # `game.py`
 
 **Source:** [hunger_games/game.py](../hunger_games/game.py)
-**Depends on:** [actions.py](actions.md) (`Action`, `ActionType`), [arena.py](arena.md) (`Arena`), [brain/init.md](brain/init.md) (`Brain`, `create_brain`), `brain/neat.py` (`NeatBrain`, `NeatGenome`, imported inside `_make_brain` only when a NEAT roster genome is met), [config.py](config.md) (`SimulationConfig`), [districts.py](districts.md) (`SEXES`, `default_tribute_name`), [gamemaker.py](gamemaker.md) (`Gamemaker`), [perception.py](perception.md) (`Perception`), [player.py](player.md) (`Player`), [records.py](records.md) (`Elimination`, `EliminationMethod`, `GameResult`, `PlayerResult`), [resources.py](resources.md) (`ResourceKind`, `build_layout`, `weapon_name`), [scenario.py](scenario.md) (`Scenario`, `TributeSpec`), [sponsors.py](sponsors.md) (`SponsorGift`, `SponsorPool`), `numpy`, and `collections.abc.Callable`.
+**Depends on:** [actions.py](actions.md) (`Action`, `ActionType`), [arena.py](arena.md) (`Arena`), [brain/init.md](brain/init.md) (`Brain`, `create_brain`), `brain/neat.py` (`NeatBrain`, `NeatGenome`) and `brain/blocks.py` (`BlockBrain`), both imported inside `_make_brain` only when a roster genome of that kind is met, [config.py](config.md) (`SimulationConfig`), [districts.py](districts.md) (`SEXES`, `default_tribute_name`), [gamemaker.py](gamemaker.md) (`Gamemaker`), [perception.py](perception.md) (`Perception`), [player.py](player.md) (`Player`), [records.py](records.md) (`Elimination`, `EliminationMethod`, `GameResult`, `PlayerResult`), [resources.py](resources.md) (`ResourceKind`, `build_layout`, `weapon_name`), [scenario.py](scenario.md) (`Scenario`, `TributeSpec`), [sponsors.py](sponsors.md) (`SponsorGift`, `SponsorPool`), `numpy`, and `collections.abc.Callable`.
 **Used by:** [runner.py](runner.md), [init.md](init.md), [main.md](main.md), [renderer.py](renderer.md), [recorder.py](recorder.md), `research/telemetry.py` (attaches hooks), [training/genetic.md](training/genetic.md), `training/reinforce.py` (attaches hooks), `training/imitation.py`, `ui/session.py`, and [tests/test_game.md](tests/test_game.md), [tests/test_scenario.md](tests/test_scenario.md), [tests/test_brains.md](tests/test_brains.md), [tests/test_recorder_training.md](tests/test_recorder_training.md), [tests/test_research.md](tests/test_research.md).
 
 ## Purpose
@@ -68,13 +68,14 @@ Setup, in order:
 def _make_brain(self, index: int, name: str, genome: list[float] | dict | None) -> Brain
 ```
 
-Builds one tribute's brain. Three cases, checked in this order:
+Builds one tribute's brain. Four cases, checked in this order:
 
 1. **A factory wins outright.** If a `brain_factory` was given, `self.brain_factory(index, self.rng)` is returned and `name` and `genome` are ignored. Trainers use this.
-2. **A NEAT genome.** If `name == "neat"` and `genome` is a dictionary, `NeatBrain(NeatGenome.from_dict(genome), chaos=self.config.chaos)` is returned. `NeatGenome.from_dict` rebuilds the node and connection genes from the plain lists a champion file or a saved scenario holds. This branch never calls `create_brain`, so `config.neural` and `config.endgame_instinct` play no part.
-3. **A named kind.** Otherwise `create_brain(name, config.chaos, self.rng, config.neural, config.endgame_instinct)` builds the named kind. The fifth argument is the endgame flag: `create_brain` passes it to `VotingBrain(endgame=...)` and ignores it for other brains. A roster genome, if present, is loaded with `brain.set_genome(np.asarray(genome, dtype=float))`.
+2. **A block program.** If `name == "blocks"` and `genome` is a dictionary, `BlockBrain(genome, chaos=self.config.chaos)` is returned: the roster's own program for this tribute, as the dashboard's block editor writes it (since 0.10.0).
+3. **A NEAT genome.** If `name == "neat"` and `genome` is a dictionary, `NeatBrain(NeatGenome.from_dict(genome), chaos=self.config.chaos)` is returned. `NeatGenome.from_dict` rebuilds the node and connection genes from the plain lists a champion file or a saved scenario holds. This branch never calls `create_brain`, so `config.neural` and `config.endgame_instinct` play no part.
+4. **A named kind.** Otherwise `create_brain(name, config.chaos, self.rng, config.neural, config.endgame_instinct, config.voting_genes, config.block_program)` builds the named kind. The fifth argument is the endgame flag, passed to `VotingBrain(endgame=...)`; the sixth the voting opponents' genes; the seventh the program a `"blocks"` tribute without its own runs (a preset name or a dictionary, `None` for the survivor). Each is ignored by the brains it does not concern. A roster genome, if present, is loaded with `brain.set_genome(np.asarray(genome, dtype=float))`.
 
-The roster's `genome` field comes from `TributeSpec.genome` (see [scenario.md](scenario.md)). The dashboard fills it in with a flat list for voting and neural champions and with a dictionary for NEAT champions.
+The roster's `genome` field comes from `TributeSpec.genome` (see [scenario.md](scenario.md)). The dashboard fills it in with a flat list for voting and neural champions, with a dictionary for NEAT champions, and with a program dictionary from the block editor.
 
 ### `Game._start_value`
 

@@ -159,7 +159,7 @@ class SimulationConfig:
     # ---- the tributes ----
     # Number of tributes entering the arena (24 = two per district, one female and one male).
     num_players: int = 24
-    # Which brain each player gets by default ("voting", "random" or "neural").
+    # Which brain each player gets by default ("voting", "random", "neural", "neat" or "blocks").
     brain_name: str = "voting"
     # Every tribute starts with a thirst bar drawn between this and 1.0 (1.0 = everyone starts full).
     start_thirst_min: float = 1.0
@@ -209,6 +209,10 @@ class SimulationConfig:
     # The eight voting-brain genes every voting opponent uses (see brain/voting.py GENE_NAMES); None means the
     # hand-tuned defaults. A lesson can set them, e.g. aggression 0 and caution 1 for opponents that never fight.
     voting_genes: tuple[float, ...] | None = None
+    # The program every block-brain tribute runs when the roster gives it none (see brain/blocks.py): a preset
+    # name ("survivor", "coward", "brawler"), a program dictionary saved by the dashboard's block editor, or None
+    # for the survivor preset. With brain_name "blocks" this is what a whole field of archetype opponents plays.
+    block_program: str | dict | None = None
     # ---- nested settings ----
     # The Perlin noise settings (a nested dataclass, so it needs a default factory).
     noise: NoiseConfig = field(default_factory=NoiseConfig)

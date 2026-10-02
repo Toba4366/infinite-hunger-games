@@ -31,9 +31,10 @@ class TributeSpec:
     training_score: int
     # The 0.05 to 0.95 survival aptitude.
     survival_score: float
-    # Which brain drives them: "voting", "random" or "neural".
+    # Which brain drives them: "voting", "random", "neural", "neat" or "blocks".
     brain_name: str = "voting"
-    # A saved genome for that brain (a list of weights, or a NEAT genome dictionary), or None for a fresh one.
+    # A saved genome for that brain (a list of weights, a NEAT genome dictionary or a block program dictionary),
+    # or None for a fresh one.
     genome: list[float] | dict | None = None
     # A weapon granted before the games (0.0 = none).
     weapon_quality: float = 0.0

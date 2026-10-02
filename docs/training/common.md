@@ -1,7 +1,7 @@
 # `common.py`
 
 **Source:** [hunger_games/training/common.py](../../hunger_games/training/common.py)
-**Depends on:** `time`, `dataclasses`, `typing.Any` (standard library); `numpy`; [brain/base.py](../brain/base.md) (`Brain`); [brain/neural.py](../brain/neural.md) (`MENU_NAMES`, `NeuralBrain`); [hunger_games/config.py](../config.md) (`NeuralConfig`, `SimulationConfig`); [hunger_games/perception.py](../perception.md) (`VECTOR_NAMES`, the input names `inputs_named` resolves); [hunger_games/recorder.py](../recorder.md) (`Recording`); [brain/neat.py](../brain/neat.md) and [brain/voting.py](../brain/voting.md) (imported inside `build_learner` to avoid an import cycle); `psutil` (imported inside `SystemMonitor.__init__`, with a fallback when it is missing). `psutil>=5` is listed in `requirements.txt` and in the `dependencies` of `pyproject.toml`, so a normal `pip install` brings it in.
+**Depends on:** `time`, `dataclasses`, `typing.Any` (standard library); `numpy`; [brain/base.py](../brain/base.md) (`Brain`); [brain/neural.py](../brain/neural.md) (`MENU_NAMES`, `NeuralBrain`); [hunger_games/config.py](../config.md) (`NeuralConfig`, `SimulationConfig`); [hunger_games/perception.py](../perception.md) (`VECTOR_NAMES`, the input names `inputs_named` resolves); [hunger_games/recorder.py](../recorder.md) (`Recording`); [brain/neat.py](../brain/neat.md), [brain/voting.py](../brain/voting.md) and [brain/blocks.py](../brain/blocks.md) (imported inside `build_learner` to avoid an import cycle); `psutil` (imported inside `SystemMonitor.__init__`, with a fallback when it is missing). `psutil>=5` is listed in `requirements.txt` and in the `dependencies` of `pyproject.toml`, so a normal `pip install` brings it in.
 **Used by:** [training/genetic.py](genetic.md), [training/imitation.py](imitation.md), [training/neat.py](neat.md), [training/reinforce.py](reinforce.md) and through it [training/ppo.py](ppo.md) (every trainer fills `IterationStats`, keeps an `EventLog`, accepts a `Curriculum`, builds `LearnerSpec`s and calls `learner_ids`, `stage_learners`, `stage_config`, `episode_config`); [training/retention.py](retention.md) (`LearnerSpec`, `Stage`, `learner_ids`, `stage_config`); [training/runs.py](runs.md) (`learning_history` rows and `events.events`); [training/__init__.py](init.md) (re-exports `Curriculum`, `CurriculumConfig`, `EventLog`, `IterationStats`, `LearnerSpec`, `SystemMonitor`); [research/comparison.py](../research/comparison.md) (`Curriculum`, `CurriculumConfig`, `LearnerSpec`, `learner_ids`); [ui/session.py](../ui/session.md) (`Curriculum`, `CurriculumConfig`, `SystemMonitor`, `events.tail`, `learning_history`); [ui/app.py](../ui/app.md) (`CurriculumConfig` backs the curriculum settings); `tests/test_methods.py`
 
 ## Purpose
@@ -337,8 +337,8 @@ How to rebuild a learner brain in a worker process: its kind and its genome.
 
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `kind` | `str` | required | `"neural"` (a `NeuralBrain` genome array) or `"neat"` (a NEAT genome dictionary); `build_learner` also accepts `"voting"` |
-| `genome` | `Any` | required | The genome: a flat array for neural, a dict for NEAT, eight genes for voting |
+| `kind` | `str` | required | `"neural"` (a `NeuralBrain` genome array), `"neat"` (a NEAT genome dictionary), `"voting"` (eight genes) or `"blocks"` (a block program dictionary, since 0.10.0) |
+| `genome` | `Any` | required | The genome: a flat array for neural, a dict for NEAT and blocks, eight genes for voting |
 | `neural` | `NeuralConfig | None` | `None` | The neural architecture (neural only) |
 
 Every trainer has `learner_spec()` (the current learner) and `champion_spec()` (the best so far), both returning one of these. The method comparison keeps `champion_spec()` of every variant for its tournament.

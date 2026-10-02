@@ -49,6 +49,14 @@ Calls `fig.tight_layout()`, creates the parent folder, saves at 140 dpi, closes 
 
 Every k-th point of `xs` and each series, so a chart of 16,000 rows draws 2,000 and keeps its shape: k is the smallest step that brings the count under `limit`, and the last point is always kept, so the end of a curve is exact. Below the limit the lists come back unchanged. `curves`, `overlay_curves` and `timing` thin what they draw, and `curve_gif` caps its frames (see each). In experiment 2 a run folder's charts took twenty minutes to draw after a 16,150-row extension, one marker per row, and in experiment 4 the comparison charts were the slowest part of every save; the thinning is where that time went.
 
+### `rule_diagram(program, path, title=None, vector=None) -> Path`
+
+A block program ([../brain/blocks.md](../brain/blocks.md)) as its rules, the compact view for a paper: one row per proposal from `program.rule_parts()`, its conditions as green boxes joined by "and" or "or", the score with its urgency, and the proposal in gold (a `step toward (water dx, water dy)` is shown as `step toward water`); anything the reading could not name is listed after "also". With a perception `vector` every condition box shows its input's value and "yes" or "no", the score text shows the score the proposal reached, the winning row is framed in red and the title names the chosen action. A 180-block preset is twenty rows. `experiments/draw_blocks.py` draws it by default (since 0.10.0).
+
+### `block_diagram(program, path, title=None, vector=None) -> Path`
+
+The same program as every block and wire, laid out by the program's own `layout`: one column per depth, one horizontal band per rule with the rule's sentence above it and a faint alternating background, rounded boxes, and an arrow per wire ending with the name of the port it feeds. Sense blocks are green, constants grey, processing blocks blue, proposals gold, and each box carries `program.label`. With a `vector` every box shows its value, a condition that holds gets a green edge and the winning proposal a thick red edge. The figure grows with the program (a preset runs to several thousand pixels tall), so it is the editor's view rather than the paper's; `--wiring` on the drawing script asks for it (since 0.10.0).
+
 ### Chapter 3 charts (from the CSV tables)
 
 | Function | Draws | Needs | What a researcher wants to see |

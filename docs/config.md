@@ -162,7 +162,7 @@ The master object handed to `Game`, `Runner`, `Renderer` and the dashboard. Ever
 | `layout` | `LayoutName.RING` | Supply layout. |
 | `allow_water_podiums` | `True` | Whether podiums may stand in water. |
 | `num_players` | `24` | Tributes entering the arena (two per district). |
-| `brain_name` | `"voting"` | Default brain: `"voting"`, `"random"` or `"neural"`. |
+| `brain_name` | `"voting"` | Default brain: `"voting"`, `"random"`, `"neural"`, `"neat"` or `"blocks"`. |
 | `start_thirst_min` | `1.0` | Starting thirst is drawn between this and 1.0. |
 | `start_hunger_min` | `1.0` | Same for hunger. |
 | `start_health_min` | `1.0` | Same for health. |
@@ -183,6 +183,7 @@ The master object handed to `Game`, `Runner`, `Renderer` and the dashboard. Ever
 | `cannon_and_sky` | `True` | Tributes know how many remain and how strong they are. |
 | `endgame_instinct` | `False` | Bold tributes head for the centre once fewer than half remain. |
 | `voting_genes` | `None` | The eight voting-brain genes every voting opponent uses (`GENE_NAMES` in [brain/voting.md](brain/voting.md)); `None` means the hand-tuned defaults. The combat lessons set aggression 0 and caution 1 for opponents that never fight, then aggression 1 and caution 0. |
+| `block_program` | `None` | The program every `"blocks"` tribute runs when the roster gives it none ([brain/blocks.md](brain/blocks.md)): a preset name (`"survivor"`, `"coward"`, `"brawler"`), a program dictionary saved by the dashboard's block editor, or `None` for the survivor. With `brain_name` `"blocks"` this is what a whole field of archetype opponents plays. Saved and loaded as it is (a string or a dictionary are both JSON). |
 | `noise` | `NoiseConfig()` | Perlin noise settings. |
 | `terrain` | `TerrainConfig()` | Terrain thresholds. |
 | `neural` | `NeuralConfig()` | Neural brain architecture. |

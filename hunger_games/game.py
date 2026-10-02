@@ -135,6 +135,11 @@ class Game:
         # A factory (used by trainers) overrides everything.
         if self.brain_factory is not None:
             return self.brain_factory(index, self.rng)
+        # A block program is a dictionary of blocks and wires: the roster's own program for this tribute.
+        if name == "blocks" and isinstance(genome, dict):
+            from hunger_games.brain.blocks import BlockBrain  # noqa: PLC0415 - avoid an import cycle
+
+            return BlockBrain(genome, chaos=self.config.chaos)
         # A NEAT genome is a dictionary of nodes and connections, not a flat vector.
         if name == "neat" and isinstance(genome, dict):
             from hunger_games.brain.neat import NeatBrain, NeatGenome  # noqa: PLC0415 - avoid an import cycle
@@ -148,6 +153,7 @@ class Game:
             self.config.neural,
             self.config.endgame_instinct,
             self.config.voting_genes,
+            self.config.block_program,
         )
         # Load a saved genome if the roster has one.
         if genome is not None:

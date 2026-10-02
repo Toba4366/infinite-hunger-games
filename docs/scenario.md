@@ -25,7 +25,7 @@ The trainers use the map part alone: each is given `Scenario(terrain=...)` so ev
 
 **`Optional` values.** `float | None = None` means "unset". `Game` checks `is not None` and only then uses the value. That is how "leave it to the config" is expressed.
 
-**Two kinds of genome.** A voting brain has eight genes and a neural brain has thousands of weights; both are saved as a flat `list[float]`. A NEAT brain's genome is a `dict` with `nodes`, `connections` and `fitness` keys, the shape `NeatGenome.to_dict` writes, because the network's wiring is part of the genome. Both are JSON-friendly as they stand, so `TributeSpec` stores whichever it is given without converting.
+**Two kinds of genome.** A voting brain has eight genes and a neural brain has thousands of weights; both are saved as a flat `list[float]`. A NEAT brain's genome is a `dict` with `nodes`, `connections` and `fitness` keys, the shape `NeatGenome.to_dict` writes, because the network's wiring is part of the genome. A block brain's genome is its program, a `dict` with `nodes` and `links`, the shape `BlockProgram.to_dict` writes. All are JSON-friendly as they stand, so `TributeSpec` stores whichever it is given without converting.
 
 **`dataclasses.asdict`.** Recursively turns a dataclass, and any dataclasses nested inside lists, into plain dictionaries and lists. `Scenario.to_dict` is one line because of it.
 
@@ -56,8 +56,8 @@ One tribute as edited in the dashboard.
 | `sex` | `str` | required | `"F"` or `"M"`. |
 | `training_score` | `int` | required | The `1` to `12` training score. |
 | `survival_score` | `float` | required | The `0.05` to `0.95` survival aptitude. |
-| `brain_name` | `str` | `"voting"` | `"voting"`, `"random"` or `"neural"` (built by `create_brain`), or `"neat"` (needs a dictionary `genome`). |
-| `genome` | `list[float] \| dict \| None` | `None` | A saved genome for that brain: a flat list of weights for voting and neural, a NEAT genome dictionary for `"neat"`, or `None` for a fresh brain. |
+| `brain_name` | `str` | `"voting"` | `"voting"`, `"random"`, `"neural"` or `"blocks"` (built by `create_brain`), or `"neat"` (needs a dictionary `genome`). A `"blocks"` tribute with a dictionary `genome` runs that program; without one it runs the config's `block_program`. |
+| `genome` | `list[float] \| dict \| None` | `None` | A saved genome for that brain: a flat list of weights for voting and neural, a NEAT genome dictionary for `"neat"`, a block program dictionary for `"blocks"`, or `None` for a fresh brain. |
 | `weapon_quality` | `float` | `0.0` | A weapon granted before the games (`0.0` = none). |
 | `food` | `int` | `0` | Rations granted before the games. |
 | `medicine` | `int` | `0` | Medkits granted before the games. |

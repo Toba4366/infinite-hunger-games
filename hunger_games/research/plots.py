@@ -7,6 +7,9 @@ tables the runner writes, a telemetry summary from research/telemetry.py,
 or the history rows a trainer keeps.
 """
 
+# Shortening the proposal names in the rules diagram.
+import re
+
 # Filesystem paths.
 from pathlib import Path
 
@@ -26,6 +29,15 @@ import pandas as pd
 
 # Animation for the growing-curve GIF.
 from matplotlib.animation import FuncAnimation
+
+# Rounded boxes for the block diagrams.
+from matplotlib.patches import FancyBboxPatch
+
+# The action menu's names, for the block diagrams' titles.
+from hunger_games.brain.neural import MENU_NAMES
+
+# The perception input names, for the rules diagram's readings.
+from hunger_games.perception import VECTOR_NAMES
 
 # Need bin labels and alive bin labels for axes.
 from hunger_games.research.telemetry import ALIVE_BIN_LABELS, NEED_BIN_LABELS
@@ -69,6 +81,307 @@ def thin(xs: list, *series: list, limit: int = 2000) -> tuple[list, ...]:
         keep.append(count - 1)
     # The thinned lists.
     return ([xs[i] for i in keep], *[[ys[i] for i in keep] for ys in series])
+
+
+def block_diagram(program, path: str | Path, title: str | None = None, vector=None) -> Path:
+    """Draw a block program (brain/blocks.py) rule by rule: one band per proposal with its sentence, boxes and arrows.
+
+    The layout is the program's own (`layout`): one column per depth, one horizontal band per rule. Each band
+    carries the rule in words from `program.rules()` and a faint background, so the picture reads top to bottom
+    as the list of rules it is. Sense blocks are green, constants grey, processing blocks blue, proposals gold;
+    an arrow ends with the name of the port it feeds. With a perception `vector` the diagram shows the program
+    thinking: every box shows its value, a condition that holds gets a green edge, the proposal that won a thick
+    red edge, and the title names the chosen action. Papers use it to show what an archetype opponent does.
+    """
+    # The layout on a unit grid: column = depth, row = order within the band.
+    positions = program.layout(column=1.0, row=1.0, margin=0.0)
+    # Nothing to draw.
+    if not positions:
+        fig, ax = plt.subplots(figsize=(4, 2))
+        ax.text(0.5, 0.5, "empty program", ha="center", va="center")
+        ax.axis("off")
+        return _save(fig, path)
+    # The values on the perception, if one was given.
+    values = program.evaluate(vector) if vector is not None else None
+    # The winning proposal: the block behind the best finite score.
+    winner = None
+    if vector is not None:
+        proposals = program.proposals(vector)
+        if proposals:
+            winner = max(proposals)[2]
+    # The grid's extent.
+    columns = int(max(x for x, _ in positions.values())) + 1
+    rows = int(max(y for _, y in positions.values())) + 1
+    # Box size and spacing, in data units.
+    width, height, dx, dy = 2.3, 0.62, 2.95, 1.0
+    # The figure grows with the program.
+    fig, ax = plt.subplots(figsize=(max(6.0, columns * dx + 0.8), max(2.5, rows * dy + 1.2)))
+    # Colours by kind (processing blocks take the default blue).
+    colours = {"input": "#cdebcd", "const": "#e3e3e3", "action": "#f6dc5a", "move_toward": "#f6dc5a"}
+    # The bands: every block's rule, and the rows each rule spans.
+    sink = program.sinks()
+    bands: dict[int, list[float]] = {}
+    for node_id, (_, row) in positions.items():
+        bands.setdefault(sink[node_id], []).append(row)
+    # The sentences, by proposal id, in the order `rules` writes them (lowest proposal id first).
+    proposals_in_order = [n for n in sorted(program.nodes) if program.nodes[n].kind in ("action", "move_toward")]
+    sentences = dict(zip(proposals_in_order, program.rules(), strict=True))
+    # One faint background and one sentence per band, alternating shades.
+    for index, (proposal, band_rows) in enumerate(sorted(bands.items(), key=lambda item: min(item[1]))):
+        top, bottom = -min(band_rows) * dy + height + 0.34, -max(band_rows) * dy - 0.12
+        ax.add_patch(
+            plt.Rectangle(
+                (-0.25, bottom),
+                columns * dx + 0.2,
+                top - bottom,
+                facecolor="#f4f4f8" if index % 2 else "#ffffff",
+                edgecolor="none",
+            )
+        )
+        if proposal in sentences:
+            ax.text(
+                -0.15,
+                top - 0.04,
+                sentences[proposal],
+                ha="left",
+                va="top",
+                fontsize=8,
+                fontweight="bold",
+                color="#333333",
+            )
+    # Where each box's left-middle and right-middle sit, for the arrows.
+    left: dict[int, tuple[float, float]] = {}
+    right: dict[int, tuple[float, float]] = {}
+    # Every block.
+    for node_id, (column, row) in positions.items():
+        # Its corner, colour and kind.
+        x, y = column * dx, -row * dy
+        node = program.nodes[node_id]
+        proposal = node.kind in ("action", "move_toward")
+        # The edge: red and thick for the winner, green for a condition that holds, thin grey otherwise.
+        edge, lw = "#444444", 0.8
+        if values is not None and node_id == winner:
+            edge, lw = "#c0392b", 2.6
+        elif values is not None and node.kind in ("compare", "logic") and values[node_id] > 0.5:
+            edge, lw = "#2e8b57", 2.0
+        # The box.
+        ax.add_patch(
+            FancyBboxPatch(
+                (x, y),
+                width,
+                height,
+                boxstyle="round,pad=0.02,rounding_size=0.1",
+                facecolor=colours.get(node.kind, "#c9dcf3"),
+                edgecolor=edge,
+                lw=lw,
+            )
+        )
+        # The label, with the value when a perception was given.
+        text = f"{node_id}: {program.label(node_id)}"
+        if values is not None:
+            text += f"\n= {values[node_id]:.2f}"
+        ax.text(
+            x + width / 2,
+            y + height / 2,
+            text,
+            ha="center",
+            va="center",
+            fontsize=7.5,
+            fontweight="bold" if proposal else "normal",
+        )
+        # The anchor points.
+        left[node_id], right[node_id] = (x, y + height / 2), (x + width, y + height / 2)
+    # Every wire, as an arrow from the source's right edge to the target's left edge, named by the port it feeds.
+    for link in program.links:
+        # Several wires into one box fan out over its height so their port names stay readable.
+        ports = _block_inputs(program.nodes[link.dst].kind)
+        slot = ports.index(link.dst_port) if link.dst_port in ports else 0
+        target = (left[link.dst][0], left[link.dst][1] + (len(ports) - 1 - 2 * slot) * 0.14)
+        ax.annotate(
+            "",
+            xy=target,
+            xytext=right[link.src],
+            arrowprops={"arrowstyle": "->", "color": "#666666", "lw": 0.8, "shrinkA": 0, "shrinkB": 0},
+        )
+        if len(ports) > 1:
+            ax.text(target[0] - 0.05, target[1], link.dst_port, ha="right", va="center", fontsize=6, color="#555555")
+    # Frame.
+    ax.set_xlim(-0.3, columns * dx)
+    ax.set_ylim(-rows * dy - 0.2, height + 0.5)
+    ax.axis("off")
+    # The title, naming the chosen action when a perception was given.
+    if vector is not None and winner is not None:
+        chosen = program.nodes[winner]
+        name = (
+            MENU_NAMES[int(chosen.params["index"])] if chosen.kind == "action" else "a step toward the wired direction"
+        )
+        title = f"{title + ': ' if title else ''}chosen {name}"
+    if title:
+        ax.set_title(title, fontsize=10)
+    # The legend, in words.
+    ax.text(
+        -0.15,
+        -rows * dy - 0.12,
+        "green: a sense block (one perception input)   grey: a number   blue: compare, maths, logic   gold: a proposal; the highest score wins"
+        + ("   green edge: a condition that holds   red edge: the chosen proposal" if values is not None else ""),
+        ha="left",
+        va="top",
+        fontsize=6.5,
+        color="#555555",
+    )
+    # Save.
+    return _save(fig, path)
+
+
+def rule_diagram(program, path: str | Path, title: str | None = None, vector=None) -> Path:
+    """Draw a block program as its rules: one row per proposal, its conditions as boxes, then the score, then the action.
+
+    The compact view for a paper: a 180-block preset is twenty rows. Each row reads left to right as the rule's
+    sentence (`rule_parts`): the conditions in green boxes, the score with its urgency, and the proposal in gold.
+    With a perception `vector` every condition box shows the input's value and a tick or a cross, the score box
+    the score the proposal reached, and the winning row is framed in red; the title names the chosen action.
+    """
+    # The rules.
+    parts = program.rule_parts()
+    # Nothing to draw.
+    if not parts:
+        fig, ax = plt.subplots(figsize=(5, 1.5))
+        ax.text(0.5, 0.5, "no proposals", ha="center", va="center")
+        ax.axis("off")
+        return _save(fig, path)
+    # The values on the perception, if one was given, and the winner.
+    values = program.evaluate(vector) if vector is not None else None
+    winner = None
+    if vector is not None:
+        proposals = program.proposals(vector)
+        if proposals:
+            winner = max(proposals)[2]
+    # Where the inputs sit in the vector, by name, so a condition box can show its input's value.
+    index_of = {name: index for index, name in enumerate(VECTOR_NAMES)}
+    # Geometry: the widest row sets the figure's width.
+    box_w, box_h, gap, row_h = 2.2, 0.55, 0.15, 0.78
+    most = max(len(part["conditions"]) for part in parts)
+    score_x = 0.3 + most * (box_w + gap) + 0.2
+    width = score_x + 2.0 + box_w + 0.3
+    fig, ax = plt.subplots(figsize=(max(7.0, width * 0.95), len(parts) * row_h * 0.9 + 1.2))
+    # Every rule, top to bottom.
+    for row, part in enumerate(parts):
+        # The row's baseline.
+        y = -row * row_h
+        # The winning row is framed.
+        if values is not None and part["proposal"] == winner:
+            ax.add_patch(
+                plt.Rectangle(
+                    (0.05, y - 0.1), width - 0.2, box_h + 0.2, facecolor="#fff3f0", edgecolor="#c0392b", lw=1.8
+                )
+            )
+        elif row % 2:
+            ax.add_patch(
+                plt.Rectangle((0.05, y - 0.1), width - 0.2, box_h + 0.2, facecolor="#f4f4f8", edgecolor="none")
+            )
+        # The conditions, or "always".
+        if not part["conditions"]:
+            ax.text(0.3, y + box_h / 2, "always", ha="left", va="center", fontsize=8, style="italic")
+        for slot, (text, block, name) in enumerate(part["conditions"]):
+            # The box, green-edged when the condition holds on the perception.
+            x = 0.3 + slot * (box_w + gap)
+            holds = values is not None and values[block] > 0.5
+            ax.add_patch(
+                FancyBboxPatch(
+                    (x, y),
+                    box_w,
+                    box_h,
+                    boxstyle="round,pad=0.02,rounding_size=0.08",
+                    facecolor="#cdebcd",
+                    edgecolor="#2e8b57" if holds else "#777777",
+                    lw=1.8 if holds else 0.7,
+                )
+            )
+            # The condition and, with a perception, the input's value and a tick or a cross.
+            label = text
+            if values is not None:
+                reading = f" = {vector[index_of[name]]:.2f}" if name in index_of else ""
+                label = f"{text}{reading} {'yes' if holds else 'no'}"
+            ax.text(x + box_w / 2, y + box_h / 2, label, ha="center", va="center", fontsize=7)
+            # The joiner between boxes.
+            if slot + 1 < len(part["conditions"]):
+                ax.text(
+                    x + box_w + gap / 2,
+                    y + box_h / 2,
+                    part["joiner"],
+                    ha="center",
+                    va="center",
+                    fontsize=6.5,
+                    color="#555555",
+                )
+        # The score, with its urgency, and with a perception the score reached.
+        score = f"score {part['score']:g}" + (f" x (1 - {part['urgency']})" if part["urgency"] else "")
+        if values is not None:
+            score += f" = {values[part['proposal']]:.2f}"
+        ax.text(score_x, y + box_h / 2, score, ha="left", va="center", fontsize=7.5, color="#333333")
+        # The proposal.
+        px = score_x + 2.0
+        ax.add_patch(
+            FancyBboxPatch(
+                (px, y),
+                box_w,
+                box_h,
+                boxstyle="round,pad=0.02,rounding_size=0.08",
+                facecolor="#f6dc5a",
+                edgecolor="#c0392b" if part["proposal"] == winner else "#444444",
+                lw=2.4 if part["proposal"] == winner else 0.8,
+            )
+        )
+        # "step toward (water dx, water dy)" is shown as "step toward water", so it fits the box.
+        shown = re.sub(r"step toward \((.*?) dx, .*\)", r"step toward \1", part["name"])
+        ax.text(px + box_w / 2, y + box_h / 2, shown, ha="center", va="center", fontsize=7.5, fontweight="bold")
+        # Anything the sentence could not read.
+        if part["leftovers"]:
+            ax.text(
+                px + box_w + 0.1,
+                y + box_h / 2,
+                "also: " + ", ".join(part["leftovers"]),
+                ha="left",
+                va="center",
+                fontsize=6,
+                color="#777777",
+            )
+    # Frame.
+    ax.set_xlim(0, width)
+    ax.set_ylim(-len(parts) * row_h + box_h - 0.3, box_h + 0.4)
+    ax.axis("off")
+    # The title, naming the chosen action when a perception was given.
+    if vector is not None and winner is not None:
+        chosen = program.nodes[winner]
+        name = (
+            MENU_NAMES[int(chosen.params["index"])]
+            if chosen.kind == "action"
+            else next(p["name"] for p in parts if p["proposal"] == winner)
+        )
+        title = f"{title + ': ' if title else ''}chosen {name}"
+    if title:
+        ax.set_title(title, fontsize=10)
+    # The legend, in words.
+    ax.text(
+        0.3,
+        -len(parts) * row_h + box_h - 0.2,
+        "each row is one rule: its conditions, the score it proposes with, and the action; the highest score wins"
+        + ("   green edge: a condition that holds   red frame: the chosen rule" if values is not None else ""),
+        ha="left",
+        va="top",
+        fontsize=6.5,
+        color="#555555",
+    )
+    # Save.
+    return _save(fig, path)
+
+
+def _block_inputs(kind: str) -> tuple[str, ...]:
+    """The input ports of a block kind, from the block table (imported on demand to keep the load order simple)."""
+    # Imported on demand: research code draws programs but does not depend on the brain package otherwise.
+    from hunger_games.brain.blocks import BLOCK_KINDS  # noqa: PLC0415 - avoid an import cycle
+
+    return tuple(BLOCK_KINDS[kind]["inputs"])
 
 
 def eliminations_per_day(eliminations: pd.DataFrame, num_games: int, path: str | Path) -> Path:

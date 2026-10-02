@@ -16,7 +16,7 @@ python -m hunger_games ui
 
 | Panel | Where | What it holds |
 | --- | --- | --- |
-| Controls | Left | The four mouse tools and nine tabs: Tutorial, Setup, Map, Loot, Tributes, Brains, Play, Train, Research |
+| Controls | Left | The four mouse tools and ten tabs: Tutorial, Setup, Map, Loot, Tributes, Brains, Blocks, Play, Train, Research |
 | Arena | Centre | The map, with the transport bar (play controls) underneath |
 | Analysis | Right | Three tabs: Inspector, Network, Charts |
 
@@ -43,7 +43,7 @@ Female tributes are circles and male tributes are squares, filled with their dis
 
 ### Tutorial
 
-The first tab is a walkthrough in ten folding steps, the same steps as the [illustrated walkthrough](../tutorial/README.md). The first two are open when the dashboard starts. Each step explains one part of the dashboard, and all but the first have a "Show me" button that performs the step for you with the same code the real controls use, then opens the tab where it lives.
+The first tab is a walkthrough in eleven folding steps, the same steps as the [illustrated walkthrough](../tutorial/README.md). The first two are open when the dashboard starts. Each step explains one part of the dashboard, and all but the first have a "Show me" button that performs the step for you with the same code the real controls use, then opens the tab where it lives.
 
 | Step | Show me does |
 | --- | --- |
@@ -57,6 +57,7 @@ The first tab is a walkthrough in ten folding steps, the same steps as the [illu
 | 7. Train and watch training | Switches the Train tab's method to `imitation`, sets the training feed to `live`, and starts a fixed short imitation run: 2 demonstration games, 4 epochs, 1 validation game, 1 learner slot. Opens Train |
 | 8. Research | Opens Research |
 | 9. Save and share | Opens Play, where the replay and GIF buttons are; the other files are on Setup, Map and Train |
+| 10. Build a brain from blocks | Loads the coward preset into the block editor, gives it to every tribute, starts a game at 4 ticks per second, selects the first tribute, opens the editor window and the Blocks tab |
 
 Step 7 uses its own fixed numbers, never warm-starts and uses no curriculum; the Train tab's Advanced settings are left as you set them. It does nothing while another run is already going.
 
@@ -144,6 +145,12 @@ The table lists the roster; click a name to select. A `*` after the brain name m
 | Apply network settings | Read the fields into the settings and show the shape and parameter count, e.g. `Network: 50 -> 64 -> 32 -> 16, tanh, xavier_uniform, 5872 params` for the defaults |
 
 The width fields change nothing until you press Apply network settings; the Network tab's caption shows the architecture in force. The folding section "Inputs (50) and outputs (16)" lists the perception vector in order and the 16 actions (rest, drink, eat, hunt, pick_up, heal, attack, flee and eight moves). The brain takes the highest score, or a softmax sample when chaos is above 0. The NEAT method ignores this architecture: it grows its own.
+
+### Blocks
+
+A brain built from logic blocks, the way the "7 devs simulate survival" video's developers build theirs ([block_editor.md](block_editor.md), [../brain/blocks.md](../brain/blocks.md)). The tab holds the toolbar: open the editor window, load a preset (survivor, coward, brawler), give the program to the selected tribute or to every tribute, use it as the opponents' program (the config's `block_program` with the default brain set to `blocks`), save and load it as `.blocks.json`, and the trace, which during a game lists the selected tribute's rules with the score each reached on its last perception and marks the one that won. The editor window draws the program as nodes: drag from an output pin on the right of a block to an input pin on the left of another to wire them, type a number into an unwired pin, add blocks of any kind, delete the selected ones, or tidy the layout. A wire that would make a loop is refused.
+
+![The block editor](../tutorial/images/10_blocks.png)
 
 ### Play
 

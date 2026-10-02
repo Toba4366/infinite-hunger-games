@@ -32,6 +32,7 @@ you want to click before you read.
 | [brain/random_brain.md](brain/random_brain.md) | `brain/random_brain.py` | The dice-rolling baseline |
 | [brain/neural.md](brain/neural.md) | `brain/neural.py` | The multi-layer numpy network |
 | [brain/neat.md](brain/neat.md) | `brain/neat.py` | NEAT genomes: networks whose shape evolves |
+| [brain/blocks.md](brain/blocks.md) | `brain/blocks.py` | A brain built from logic blocks, as the video's bots: programs, presets, genes |
 | [brain/grow.md](brain/grow.md) | `brain/grow.py` | Net2WiderNet and Net2DeeperNet: a trained network made wider or deeper without changing what it computes |
 | [player.md](player.md) | `player.py` | The body |
 | [sponsors.md](sponsors.md) | `sponsors.py` | Parachutes for favoured tributes |
@@ -61,6 +62,7 @@ you want to click before you read.
 | [ui/painter.md](ui/painter.md) | `ui/painter.py` | The paintable terrain grid |
 | [ui/session.md](ui/session.md) | `ui/session.py` | The dashboard's state |
 | [ui/canvas.md](ui/canvas.md) | `ui/canvas.py` | Drawing the arena |
+| [ui/block_editor.md](ui/block_editor.md) | `ui/block_editor.py` | The node editor for block brains and the live trace |
 | [ui/visualizer.md](ui/visualizer.md) | `ui/visualizer.py` | The neural network as a node graph |
 | [ui/screenshots.md](ui/screenshots.md) | `ui/screenshots.py` | Taking the tutorial's pictures from the real dashboard |
 | [ui/app.md](ui/app.md) | `ui/app.py` | The window, tabs and buttons |
@@ -78,6 +80,7 @@ you want to click before you read.
 | [experiments/run_comparison.md](experiments/run_comparison.md) | `experiments/run_comparison.py` | Compare methods, sizes or initializers and run the tournament |
 | [experiments/scripts.md](experiments/scripts.md) | `experiments/run_full.sh`, `experiments/run_sensitivity.sh`, `experiments/run_lessons.sh` | The full experiment, the cold-start sensitivity sweep and the lesson-curriculum experiment as one command each |
 | [experiments/analyze_comparison.md](experiments/analyze_comparison.md) | `experiments/analyze_comparison.py` | Confidence intervals, Fisher tests, learning trends and smoothed charts for a finished comparison |
+| [experiments/draw_blocks.md](experiments/draw_blocks.md) | `experiments/draw_blocks.py` | Block programs as diagrams for the papers |
 | [experiments/render_champions.md](experiments/render_champions.md) | `experiments/render_champions.py` | One tournament-game GIF per champion of a finished comparison |
 | [experiments/tournament_from_champions.md](experiments/tournament_from_champions.md) | `experiments/tournament_from_champions.py` | Rebuilds the tournament and results table of a comparison whose process died before writing them |
 | [experiments/analyze_behaviour.md](experiments/analyze_behaviour.md) | `experiments/analyze_behaviour.py` | The behavioural evaluation vector of every champion: attack share early and late, fight or flight by health, distance kept, draws, deaths by cause, first-attack timing, placement and resource competence |
@@ -112,6 +115,7 @@ you want to click before you read.
 | [tests/test_neat_growth.md](tests/test_neat_growth.md) | `test_neat_growth.py` | Growing-interface NEAT and Cascade-NEAT |
 | [tests/test_fine_lessons.md](tests/test_fine_lessons.md) | `test_fine_lessons.py` | Masks by name, the hydrate, feed and recover lessons, normalised entropy |
 | [tests/test_topology_plots.md](tests/test_topology_plots.md) | `test_topology_plots.py` | The topology charts |
+| [tests/test_blocks.md](tests/test_blocks.md) | `test_blocks.py` | The block brain, its presets, its diagram and the editor's round trip |
 | [tests/test_hygiene.md](tests/test_hygiene.md) | `test_hygiene.py` | Thinned charts, the capped animation, the stall rule, the disk check |
 | [tests/test_evolution_fixes.md](tests/test_evolution_fixes.md) | `test_evolution_fixes.py` | Speciation that finds its scale, common seeds per generation |
 | [tests/test_solo.md](tests/test_solo.md) | `test_solo.py` | One learner per game, the lesson on every row, the solo and population tournaments |

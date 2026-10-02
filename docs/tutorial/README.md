@@ -141,6 +141,24 @@ Configs (Setup), scenarios (Map), replays (Play), champions and run folders
 (Train) all save to files. The command line and the `experiments/` scripts
 reproduce anything the dashboard does; see the [README](../../README.md).
 
+## 10. Build a brain from blocks
+
+The **Blocks** tab builds a brain the way the "7 devs simulate survival"
+video's developers build theirs: blocks that sense the world (one of the 50
+perception inputs each), blocks that compare and combine, and blocks that
+propose an action with a score; the highest score wins each tick. Load a
+preset (the survivor looks after its bars and never fights; the coward runs
+from anyone close; the brawler attacks while healthy and armed), open the
+editor, drag wires between pins and type thresholds into unwired pins, then
+give the program to one tribute or to everyone and play. The trace on the tab
+lists the selected tribute's rules with the score each reached on its last
+perception and marks the one that won, so a rule can be watched working. **Save JSON** keeps the
+program; **Use as the opponents' program** makes it what every `blocks`
+opponent plays, in the dashboard and in a training run. Show me loads the
+coward preset, gives it to everyone and starts a game.
+
+![The block editor with the coward preset and the live trace](images/10_blocks.png)
+
 ## Regenerating these pictures
 
 ```bash

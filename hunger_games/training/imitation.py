@@ -151,7 +151,15 @@ def collect_demonstration_game(
 
     # Every tribute is the teacher.
     def factory(index: int, rng: np.random.Generator) -> Brain:
-        return create_brain(teacher, game_config.chaos, rng, game_config.neural, game_config.endgame_instinct)
+        return create_brain(
+            teacher,
+            game_config.chaos,
+            rng,
+            game_config.neural,
+            game_config.endgame_instinct,
+            game_config.voting_genes,
+            game_config.block_program,
+        )
 
     # The game.
     game = Game(game_config, 0, brain_factory=factory, scenario=scenario)

@@ -57,6 +57,7 @@ the world regenerate the arena at once.
 | Loot | Click to place food, weapons or medkits with a quantity and quality. |
 | Tributes | Podium presets (edge ring, around cornucopia, random, two sides) or drag tributes. Rename, change district, sex, scores, brain, grant a weapon, food, medkits or sponsor favour, set starting bars. |
 | Brains | Default brain, and the neural network: the number of hidden layers, the nodes in each, activation, every initializer, with the 50 inputs and 16 outputs listed. |
+| Blocks | A brain built from logic blocks, as the "7 devs simulate survival" video's bots: a node editor wiring the 50 perception inputs through compare, math and logic blocks to the 16 actions, three presets (survivor, coward, brawler), given to one tribute, to everyone or to every opponent, saved as JSON, with a live trace of the rules and the one that wins. |
 | Play | Speed presets, back-to-back games, replays, GIF export. |
 | Train | One network trained against the voting brain, marked with a gold star on the arena. Five methods with one-line help: imitation, genetic, NEAT, REINFORCE, PPO. Warm starts, an opponent curriculum (1, 3, 7, 11, 23, promoted only by winning), and a dashboard modelled on the zombie video: latest-score bars, an event monitor, average score, entropy and game-length graphs, learning statistics with a rollout bar, CPU and memory, Start, Pause, Stop, Reset and Watch agent, plus a training feed that replays a real training game every iteration or lets the newest learner play live. |
 | Research | Parameter sweeps over any setting, and one-PNG-per-chart exports of the behaviour of every game watched. |
@@ -87,7 +88,7 @@ Shared options for `watch` and `simulate`:
 | `--seed N` | random | Repeatable runs. |
 | `--size N` | 120 | Arena width and height in cells. |
 | `--players N` | 24 | Number of tributes. |
-| `--brain NAME` | `voting` | `voting`, `random` or `neural`. |
+| `--brain NAME` | `voting` | `voting`, `random`, `neural` or `blocks` (the survivor block program; `SimulationConfig.block_program` picks another). |
 | `--days N` | 24 | Strict cutoff; a draw if more than one tribute remains. |
 | `--gamemaker` / `--no-gamemaker` | on | The slowly shrinking safe circle. |
 | `--sponsors` / `--no-sponsors` | on | Parachute gifts. |
@@ -115,6 +116,7 @@ bash experiments/run_interface.sh                                          # the
 bash experiments/run_growth.sh                                             # experiment 4: growth against size, NEAT growing interface and cascade, the discount sweep, then the reward sweeps
 python experiments/pick_discount.py results                                # the discount the horizon sweep favoured (the launcher runs the reward sweeps on it)
 python experiments/analyze_retention.py results/<run>                      # the retention matrix: how a champion still does on the lessons it passed, after every promotion
+python experiments/draw_blocks.py                                          # the three block-brain presets as diagrams (docs/results/block_presets/)
 bash experiments/run_horizon.sh                                            # the discount sweep on its own (SEEDS, BUDGET, WORKERS variables)
 bash experiments/run_ablations.sh                                          # one reward term at a time removed, at GAMMA; potential shaping in place of the heuristics
 bash experiments/run_pareto.sh                                             # the survival tick crossed with the win bonus
@@ -277,7 +279,8 @@ and is one toggle away.
 | `shape`, `layout` | `OPEN_FIELD`, `RING` | the films, the video | The 74th games' forest; the redesign under test. |
 | `allow_water_podiums` | `True` | the films | The 75th games' podiums stood in the sea. |
 | `num_players` | 24 | the books | Two per district, one female and one male. |
-| `brain_name` | `"voting"` | the video | Chapter 4's instinct-voting brain. |
+| `brain_name` | `"voting"` | the video | Chapter 4's instinct-voting brain. `"blocks"` is the hand-wired block brain. |
+| `block_program` | `None` | decision | The program every `blocks` tribute without its own runs: a preset name (`survivor`, `coward`, `brawler`) or a program from the dashboard's block editor; `None` is the survivor. |
 | `start_thirst_min`, `start_hunger_min`, `start_health_min` | 1.0 | convention | Everyone starts full; lower a minimum for a random spread. |
 | `career_districts` | (1, 2, 4) | the books | Districts that train and attract sponsors. |
 | `chaos` | 0.5 | convention | Halfway. |

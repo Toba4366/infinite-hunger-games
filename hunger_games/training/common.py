@@ -620,9 +620,10 @@ class SystemMonitor:
 class LearnerSpec:
     """How to rebuild a learner brain in a worker process: its kind and its genome."""
 
-    # "neural" (a NeuralBrain genome array) or "neat" (a NEAT genome dictionary).
+    # "neural" (a NeuralBrain genome array), "neat" (a NEAT genome dictionary), "voting" (eight genes) or "blocks"
+    # (a block program dictionary).
     kind: str
-    # The genome: a flat array for neural, a dict for NEAT.
+    # The genome: a flat array for neural, a dict for NEAT and blocks.
     genome: Any
     # The neural architecture (neural only).
     neural: NeuralConfig | None = None
@@ -635,6 +636,11 @@ def build_learner(spec: LearnerSpec, chaos: float, rng: np.random.Generator) -> 
         from hunger_games.brain.neat import NeatBrain, NeatGenome  # noqa: PLC0415 - avoid an import cycle
 
         return NeatBrain(NeatGenome.from_dict(spec.genome), chaos=chaos)
+    # A block program.
+    if spec.kind == "blocks":
+        from hunger_games.brain.blocks import BlockBrain  # noqa: PLC0415 - avoid an import cycle
+
+        return BlockBrain(spec.genome, chaos=chaos)
     # A voting brain's eight genes.
     if spec.kind == "voting":
         from hunger_games.brain.voting import VotingBrain  # noqa: PLC0415 - avoid an import cycle

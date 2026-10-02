@@ -32,6 +32,12 @@ design change the copy-count brief argued for, before experiment 5 runs.
   selection compares genomes on the same maps and opponents.
 
 ### Fixed
+- The genetic algorithm's voting-mode opponents ignored the config's
+  `voting_genes`, so on the hunting lessons (which set a passive, then an
+  aggressive opponent) the GA faced the hand-tuned voter instead, in
+  experiments 3 and 4; they now take the lesson's genes, and the imitation
+  teacher does too. Every trainer also passes `block_program` through, so a
+  run against `blocks` opponents plays the program it was given.
 - NEAT's speciation collapsed to one species in every run of experiment 4:
   the compatibility threshold stepped down by 0.3 to a floor of 0.5, above
   every distance an 816-connection population has. It now moves by a factor
@@ -51,6 +57,34 @@ design change the copy-count brief argued for, before experiment 5 runs.
   through the shared `summarise_tournament`, which the rebuild script uses too.
 - `memory_mb()`, the process's peak resident memory, on every row and line.
 - Tests in `tests/test_solo.py`.
+- The block brain (`brain/blocks.py`, `BlockBrain`, registry name `blocks`): a
+  brain built from logic blocks the way the "7 devs simulate survival" video's
+  developers build theirs. Sense blocks read one of the 50 perception inputs,
+  compare, math, logic and select blocks combine them, action blocks propose
+  one of the 16 menu actions with a score and the highest score wins; a
+  `move_toward` block steps toward two direction inputs. Programs are plain
+  data (JSON), every typed number is a gene, loops and bad ports are refused
+  at construction, and three presets (survivor, coward, brawler) give the
+  experiments archetype opponents whose behaviour is known by construction.
+  `SimulationConfig.block_program` names the program every `blocks` tribute
+  runs; a roster entry carries its own as its genome; `build_learner` and
+  `create_brain` know the kind. The dashboard's Blocks tab and block editor
+  window (`ui/block_editor.py`, Dear PyGui's node editor): presets, wiring,
+  typed thresholds, give to one tribute or everyone or the opponents, save
+  and load, a live trace of the rules with the score each reached; tutorial step 10 and its
+  picture. `plots.block_diagram` and `experiments/draw_blocks.py` draw a
+  program for the papers (`docs/results/block_presets/`): `rule_diagram`, one
+  row per rule with its conditions, score and action, and `block_diagram`,
+  every block and wire banded rule by rule; both can show the program
+  thinking on a perception (`--situation`), and `BlockProgram.rules` reads a
+  program back as sentences from its wires. The presets are the voting brain's
+  instincts as blocks (hazard escape, downhill water search, grass search,
+  urgency-scaled scores, a critical tier); measured over 40 seeded games each,
+  one coward among 23 voting tributes survives 9.4 days and places 11.9 of 24
+  against the voting brain's own 9.6 and 11.8, the survivor 8.6 and 12.6, the
+  brawler 8.2 and 12.7 with 0.2 kills; a brawler field has 10.3 kills a game
+  and always a victor, a survivor field 11.7 days survived and a victor in 11
+  games of 40. Tests in `tests/test_blocks.py` (the editor is tested headless).
 - Run hygiene from experiment 4's failures: `run_comparison.py` refuses to
   start with under 30 GB free on the results disk (`--min-free-gb`), enables
   `faulthandler` so a fatal signal leaves a traceback, and stops a variant that

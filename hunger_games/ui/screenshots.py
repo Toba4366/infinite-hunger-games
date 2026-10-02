@@ -41,6 +41,7 @@ SHOTS = [
     ("07_network.png", "network", ("tab_brains", "tab_network"), 30),
     ("08_train.png", "train", ("tab_train", "tab_network"), 60),
     ("09_research.png", "research", ("tab_research", "tab_charts"), 3),
+    ("10_blocks.png", "blocks", ("tab_blocks", "tab_inspector"), 30),
 ]
 
 

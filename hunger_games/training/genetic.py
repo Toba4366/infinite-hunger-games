@@ -178,7 +178,14 @@ def play_evaluation_game(
     # Build each tribute's brain from its genome.
     def factory(index: int, rng: np.random.Generator) -> Brain:
         # A fresh brain of the right kind and architecture.
-        brain = create_brain(brain_name, game_config.chaos, rng, game_config.neural, game_config.endgame_instinct)
+        brain = create_brain(
+            brain_name,
+            game_config.chaos,
+            rng,
+            game_config.neural,
+            game_config.endgame_instinct,
+            block_program=game_config.block_program,
+        )
         # Load the genome.
         brain.set_genome(genomes[index])
         # Done.
@@ -224,12 +231,27 @@ def play_validation_game(
     def factory(index: int, rng: np.random.Generator) -> Brain:
         # A learner.
         if index in learner_ids:
-            brain = create_brain(brain_name, game_config.chaos, rng, game_config.neural, game_config.endgame_instinct)
+            brain = create_brain(
+                brain_name,
+                game_config.chaos,
+                rng,
+                game_config.neural,
+                game_config.endgame_instinct,
+                block_program=game_config.block_program,
+            )
             brain.set_genome(genome)
             return brain
-        # An opponent.
+        # An opponent, with the lesson's voting genes (before 0.10.0 the genetic algorithm's opponents ignored them,
+        # so its hunting lessons faced the hand-tuned voter rather than the passive or aggressive one) and the
+        # config's block program.
         return create_brain(
-            game_config.brain_name, game_config.chaos, rng, game_config.neural, game_config.endgame_instinct
+            game_config.brain_name,
+            game_config.chaos,
+            rng,
+            game_config.neural,
+            game_config.endgame_instinct,
+            game_config.voting_genes,
+            game_config.block_program,
         )
 
     # Play.
@@ -279,7 +301,9 @@ class GeneticTrainer:
         # The trainer's own random generator.
         self.rng = np.random.default_rng(training.seed)
         # A template brain tells us how long a genome is.
-        template = create_brain(training.brain_name, config.chaos, self.rng, config.neural)
+        template = create_brain(
+            training.brain_name, config.chaos, self.rng, config.neural, block_program=config.block_program
+        )
         # Genome length.
         self.genome_size = template.genome().size
         # A brain with nothing to tune cannot be trained.
@@ -288,7 +312,9 @@ class GeneticTrainer:
         # Fresh random genomes, each from a freshly initialised brain...
         if initial_genome is None:
             self.population = [
-                create_brain(training.brain_name, config.chaos, self.rng, config.neural).genome()
+                create_brain(
+                    training.brain_name, config.chaos, self.rng, config.neural, block_program=config.block_program
+                ).genome()
                 for _ in range(training.population_size)
             ]
         # ...or a warm start: the given genome plus close relatives of it. The spread is a quarter of the
@@ -827,7 +853,9 @@ class GeneticTrainer:
         # Chaos from the config unless overridden.
         chaos = self.config.chaos if chaos is None else chaos
         # A fresh brain of the trained kind.
-        brain = create_brain(self.training.brain_name, chaos, self.rng, self.config.neural)
+        brain = create_brain(
+            self.training.brain_name, chaos, self.rng, self.config.neural, block_program=self.config.block_program
+        )
         # Load the champion.
         if self.champion is not None:
             brain.set_genome(self.champion)

@@ -41,7 +41,7 @@ BRAIN_REGISTRY = {
 
 The keys come from each class's `name` attribute, so the string in the config, the key here, and the `brain` column in the results CSV always match. Order matters a little: the dashboard lists brains in this order, and the error message from `create_brain` lists them in this order.
 
-### `create_brain(name: str, chaos: float, rng: np.random.Generator, neural: NeuralConfig | None = None, endgame: bool = False, voting_genes: tuple[float, ...] | None = None) -> Brain`
+### `create_brain(name: str, chaos: float, rng: np.random.Generator, neural: NeuralConfig | None = None, endgame: bool = False, voting_genes: tuple[float, ...] | None = None, block_program: BlockProgram | dict | str | None = None) -> Brain`
 
 Builds one fresh brain.
 
@@ -52,12 +52,14 @@ Builds one fresh brain.
 | `rng` | The game's numpy generator | Only `"neural"`, to draw its starting weights |
 | `neural` | A `NeuralConfig`, or `None` for the defaults | Only `"neural"` |
 | `endgame` | Switch on the head-for-the-centre instinct | Only `"voting"` |
+| `block_program` | A `BlockProgram`, a program dictionary, a preset name, or `None` for the survivor preset | Only `"blocks"` (since 0.10.0; see [blocks.md](blocks.md)) |
 
 The logic, in order:
 
-1. If `name` is not in the registry, raise `KeyError("Unknown brain 'x'. Choose from: voting, random, neural")`.
+1. If `name` is not in the registry, raise `KeyError("Unknown brain 'x'. Choose from: voting, random, neural, blocks or neat")`.
 2. If `name == "neural"`, return `NeuralBrain(chaos=chaos, config=neural, rng=rng)`.
 3. If `name == "voting"`, return `VotingBrain(chaos=chaos, endgame=endgame)`.
+3b. If `name == "blocks"`, return `BlockBrain(block_program, chaos=chaos)`.
 4. Otherwise return `BRAIN_REGISTRY[name](chaos=chaos)`, which today means `RandomBrain(chaos=chaos)`.
 
 Returns a `Brain` instance.

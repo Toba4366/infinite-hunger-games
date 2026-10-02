@@ -32,6 +32,7 @@ SHOTS = [
     ("07_network.png", "network", ("tab_brains", "tab_network"), 30),
     ("08_train.png", "train", ("tab_train", "tab_network"), 60),
     ("09_research.png", "research", ("tab_research", "tab_charts"), 3),
+    ("10_blocks.png", "blocks", ("tab_blocks", "tab_inspector"), 30),
 ]
 ```
 
@@ -48,6 +49,7 @@ One row per picture: the file name, the tutorial action to perform first (`None`
 | `07_network.png` | `network` (everyone neural, game at 4 ticks per second, first tribute selected) | Brains | Network | 30 |
 | `08_train.png` | `train` (5 generations of voting brains, feed `live`) | Train | Network | 60 |
 | `09_research.png` | `research` | Research | Charts | 3 |
+| `10_blocks.png` | `blocks` | Blocks (and the block editor window) | Inspector | 30 |
 
 ### `WINDOW_TITLE`
 
@@ -110,7 +112,7 @@ Calls `capture_tutorial_images(sys.argv[1])`, or `"docs/tutorial/images"` when n
 python -m hunger_games.ui.screenshots docs/tutorial/images
 ```
 
-A window titled "tutorial screenshots" opens, runs through the nine steps in a few seconds (the training step takes the longest), and closes. The nine PNGs replace the ones [../tutorial/README.md](../tutorial/README.md) embeds. Do not touch the mouse or switch windows while it runs.
+A window titled "tutorial screenshots" opens, runs through the ten steps in a few seconds (the training step takes the longest), and closes. The ten PNGs replace the ones [../tutorial/README.md](../tutorial/README.md) embeds. Do not touch the mouse or switch windows while it runs.
 
 **Take one picture from a script.**
 
@@ -121,7 +123,7 @@ paths = capture_tutorial_images(Path("output/shots"), width=1280, height=800)
 print(paths[0])
 ```
 
-**Add a picture.** Append a row to `SHOTS`, for example `("10_charts.png", None, ("tab_play", "tab_charts"), 3)`. To photograph a new tutorial step, add its action to `Dashboard._tutorial_action` first (see [app.md](app.md)). Then reference the new file from the tutorial page.
+**Add a picture.** Append a row to `SHOTS`, for example `("11_charts.png", None, ("tab_play", "tab_charts"), 3)`. To photograph a new tutorial step, add its action to `Dashboard._tutorial_action` first (see [app.md](app.md)). Then reference the new file from the tutorial page.
 
 **Check the window is found.** In a Python shell on macOS while the dashboard is open under that title: `from hunger_games.ui.screenshots import find_window_id; find_window_id("tutorial screenshots")`. `None` means the title does not match or the window is not on screen.
 

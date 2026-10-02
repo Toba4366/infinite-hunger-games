@@ -261,6 +261,7 @@ def play_rl_episode(
             game_config.neural,
             game_config.endgame_instinct,
             game_config.voting_genes,
+            game_config.block_program,
         )
 
     # The game.

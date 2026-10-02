@@ -60,6 +60,9 @@ from hunger_games.training import (
 # The learner-slot rule every trainer uses.
 from hunger_games.training.common import learner_ids
 
+# The block editor.
+from hunger_games.ui.block_editor import BlockEditor
+
 # The canvas.
 from hunger_games.ui.canvas import ArenaCanvas
 
@@ -123,6 +126,8 @@ class Dashboard:
         self.canvas = ArenaCanvas(self.session)
         # The network picture.
         self.visualizer = NetworkVisualizer()
+        # The block editor (its tab and window are built in `build`).
+        self.blocks = BlockEditor(self.session, self._file_dialog, self._rebuild_roster_table)
         # The active mouse tool.
         self.tool = TOOLS[0]
         # Paint settings.
@@ -309,6 +314,8 @@ class Dashboard:
                             self._build_tributes()
                         with dpg.tab(label="Brains", tag="tab_brains"):
                             self._build_brains()
+                        with dpg.tab(label="Blocks", tag="tab_blocks"):
+                            self.blocks.build_tab()
                         with dpg.tab(label="Play", tag="tab_play"):
                             self._build_play()
                         with dpg.tab(label="Train", tag="tab_train"):
@@ -328,6 +335,8 @@ class Dashboard:
                             self._build_network()
                         with dpg.tab(label="Charts", tag="tab_charts"):
                             self._build_charts()
+        # The block editor's own window, hidden until the Blocks tab opens it.
+        self.blocks.build_window()
         # Make it fill the viewport.
         dpg.set_primary_window("root", True)
 
@@ -385,6 +394,7 @@ class Dashboard:
         self._refresh_transport()
         self._refresh_inspector()
         self._refresh_network()
+        self.blocks.refresh()
         self._refresh_training()
         self._refresh_research()
         # Slower refreshes.
@@ -463,6 +473,14 @@ class Dashboard:
             "the research guide and one page per source file are in docs/.",
             "files",
         ),
+        (
+            "10. Build a brain from blocks",
+            "The Blocks tab builds a brain the way the '7 devs simulate survival' video does: sense blocks read the "
+            "perception, compare and logic blocks combine them, action blocks propose a move with a score, and the "
+            "highest score wins. Open the editor to drag wires; give the program to a tribute or to everyone; the "
+            "trace shows every block's value live. Show me loads the coward preset, gives it to everyone and plays.",
+            "blocks",
+        ),
     ]
 
     def _build_tutorial(self) -> None:
@@ -535,6 +553,17 @@ class Dashboard:
         # Files.
         elif name == "files":
             dpg.set_value("left_tabs", "tab_play")
+        # Blocks.
+        elif name == "blocks":
+            self.blocks.load_preset("coward")
+            self.blocks.give_all()
+            self.session.new_game()
+            self._set_speed(4.0)
+            self.session.playing = True
+            if self.session.tributes:
+                self._select(self.session.tributes[0].player_id)
+            dpg.configure_item("block_window", show=True)
+            dpg.set_value("left_tabs", "tab_blocks")
 
     # ============================================================== setup
 
