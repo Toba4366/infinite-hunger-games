@@ -9,8 +9,11 @@ BASE="--methods imitation,reinforce,ppo --pairs --curriculum lessons_combat --it
 GAMMA=${GAMMA:-0.995}
 # The placement bonus at 0.5, 1 and 2 at the discount GAMMA: second place should beat twentieth without making a
 # perpetual two-person draw look like a win. Watch the draw rate in the behaviour report.
+# The default cell is skipped unless RUN_BASELINE=1: experiment 4 ran it seven times, once per sweep script;
+# experiments/run_baseline.sh runs it once for all of them.
 for seed in ${SEEDS:-0}; do
   for p in 0.5 1 2; do
+    if [ "$p" = "2" ] && [ "${RUN_BASELINE:-0}" != "1" ]; then continue; fi
     python3 -u experiments/run_comparison.py $BASE --seed $seed --config reward.discount=$GAMMA \
       --config reward.placement=$p --name placement_p${p}_s${seed} 2>&1
   done

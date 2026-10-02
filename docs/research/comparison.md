@@ -106,6 +106,7 @@ class ComparisonConfig:
 | `extended_time_budget` | `None` | Wall-clock cap in seconds for that extension, per variant; `None` leaves only the iteration cap |
 | `lesson_patience` | `0` | The patience of every lesson in a curriculum: after this many iterations stuck in one stage, promote anyway and record the stage as failed; `0` means the learner must earn every promotion, with no timeout |
 | `hunt_learners` | `None` | Learner copies played on the two hunting lessons of the `lessons_combat`, `lessons_full` and `lessons_fine` curricula; `None` uses the trainer's usual `learners_per_game` |
+| `stall_windows` | `2` | Stop a variant that has sat on the final lesson for this many patience windows (`lesson_patience` iterations each) without meeting the win criterion; `0` never stops it. Experiment 4's warm PPO spent 7,066 of its 8,000 extension iterations on the final lesson with a rising entropy; this would have ended it after 2,000 |
 | `tournament_games` | `75` | Games each champion plays in the tournament |
 | `tournament_learners` | `1` | Learner copies per tournament game. One since 0.10.0: the tournament is then the solo benchmark, one champion tribute against the full field, and its win rate is the champion's own |
 | `population_tournament_learners` | `6` | Learner copies in a second tournament, reported as the `population_*` columns; `0` skips it. Six keeps the measure every run before 0.10.0 reported (a game counts as won when any copy wins) beside the solo one, for comparison |
@@ -164,6 +165,7 @@ Stores the three inputs and empty result stores:
 | `tournament: dict[str, dict]` | `run_tournament` | Per variant, the tournament numbers |
 | `criterion: dict[str, tuple[int \| None, float \| None]]` | `train_all` | Per variant, `(iterations, seconds)` at which the win criterion was first met, or `(None, None)` |
 | `extended: dict[str, int]` | `train_all` | Per extended variant, the iterations trained in the extension phase |
+| `stalled: dict[str, int \| None]` | `_train_steps` | Per variant, the iteration at which the stall rule stopped it on its final lesson; `None` when it did not (since 0.10.0) |
 | `failed_lessons: dict[str, list[str]]` | `train_all` (via `_finish_variant`) | Per variant, the names of the curriculum stages it left on `lesson_patience` rather than earning; empty for a variant with no curriculum |
 | `_pending: dict[str, Any]` | `train_all` | Trainers waiting for the extension phase (emptied as they run) |
 | `run_dir: Path \| None` | `run` | The run folder (`None` until `run` is called) |
@@ -193,6 +195,10 @@ Runs up to `iterations` steps of one trainer and returns `(iterations completed,
 5. Otherwise, if `deadline` (an absolute time, or `None`) has passed, the loop breaks.
 
 The criterion is tested before the deadline, so a variant that meets both in the same step is recorded as having reached the criterion.
+
+#### `_stalled_on_final_lesson(self, trainer) -> bool`
+
+The stall rule (since 0.10.0). False without a curriculum, a `lesson_patience` or a `stall_windows`; false until the curriculum is `finished` (on its final lesson); otherwise counts the trailing learning records played on that final stage and returns true once there are at least `stall_windows * lesson_patience` of them. `_train_steps` checks it after the criterion every iteration: when it fires, `stalled[name]` records the iteration, the callback gets `"stopped: N patience windows on the final lesson without the win criterion"`, and the phase ends for that variant as if its budget had run out. `train_all` does not extend a stalled variant, whatever `extended_iterations` says: the rule has already judged it stuck, and an extension would run until the rule fired again. Lessons before the final one need no such rule, because the patience itself ends them.
 
 #### `_finish_variant(self, variant, trainer, reached, started, subdir) -> None`
 
@@ -258,6 +264,7 @@ One row per variant, in variant order:
 | `extended_iterations` | Iterations trained in the extension phase (`0` when not extended) |
 | `failed_lessons` | The stage names in `failed_lessons[name]`, space-separated (empty string when none) |
 | `final_val_win_rate` | `val_win_rate` of the last iteration |
+| `stopped_on_final_lesson` | The iteration at which the stall rule stopped the variant, `None` when it did not (since 0.10.0) |
 | `tournament_score` | `mean_score` from the tournament |
 | `tournament_win_rate` | `win_rate` from the tournament |
 | `tournament_survival` | `mean_survival` from the tournament |

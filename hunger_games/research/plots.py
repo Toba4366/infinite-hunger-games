@@ -51,6 +51,26 @@ def _save(fig, path: str | Path) -> Path:
 # =============================================================== chapter 3
 
 
+def thin(xs: list, *series: list, limit: int = 2000) -> tuple[list, ...]:
+    """Every k-th point of `xs` and each series, so a chart of 16,000 rows draws 2,000 and keeps its shape.
+
+    k is the smallest step that brings the count under `limit`; the last point is always kept, so the end of a
+    curve is exact. Below the limit nothing changes. In experiment 2 the run folder's charts took twenty minutes
+    to draw after a 16,150-row extension, one marker per row.
+    """
+    # Nothing to thin.
+    count = len(xs)
+    if count <= limit:
+        return (list(xs), *[list(ys) for ys in series])
+    # The step, and the indices it keeps, with the last row added.
+    step = -(-count // limit)
+    keep = list(range(0, count, step))
+    if keep[-1] != count - 1:
+        keep.append(count - 1)
+    # The thinned lists.
+    return ([xs[i] for i in keep], *[[ys[i] for i in keep] for ys in series])
+
+
 def eliminations_per_day(eliminations: pd.DataFrame, num_games: int, path: str | Path) -> Path:
     """Average eliminations per day (chapter 2's exponential decay)."""
     # Figure.
@@ -393,9 +413,10 @@ def curves(xs, series: dict[str, list[float]], title: str, xlabel: str, ylabel: 
     """A generic multi-line chart: one line per entry of `series`."""
     # Figure.
     fig, ax = plt.subplots(figsize=(7, 4))
-    # Each line.
+    # Each line, thinned to a drawable number of points.
     for label, ys in series.items():
-        ax.plot(xs, ys, marker=".", label=label)
+        thin_x, thin_y = thin(list(xs), list(ys))
+        ax.plot(thin_x, thin_y, marker=".", label=label)
     # Labels.
     ax.set_title(title)
     ax.set_xlabel(xlabel)
@@ -479,11 +500,18 @@ def timing(history_rows: list[dict], path: str | Path, xlabel: str = "step") -> 
     )
     # Figure.
     fig, ax = plt.subplots(figsize=(7, 4))
-    # Per step.
-    ax.bar(xs, [row["seconds"] for row in history_rows], color="lightgrey", label="seconds per step")
-    # Cumulative on a second axis.
+    # Per step: bars while there are few enough to see, a line once there are thousands (bars draw one patch
+    # each, and 16,000 of them took minutes).
+    seconds = [row["seconds"] for row in history_rows]
+    if len(xs) <= 2000:
+        ax.bar(xs, seconds, color="lightgrey", label="seconds per step")
+    else:
+        thin_x, thin_s = thin(xs, seconds)
+        ax.plot(thin_x, thin_s, color="lightgrey", label="seconds per step")
+    # Cumulative on a second axis, thinned the same way.
     ax2 = ax.twinx()
-    ax2.plot(xs, cumulative, color="firebrick", marker=".", label="cumulative")
+    thin_x, thin_c = thin(xs, cumulative)
+    ax2.plot(thin_x, thin_c, color="firebrick", marker=".", label="cumulative")
     # Labels.
     ax.set_title("Training time")
     ax.set_xlabel(xlabel)
@@ -494,9 +522,20 @@ def timing(history_rows: list[dict], path: str | Path, xlabel: str = "step") -> 
 
 
 def curve_gif(
-    xs, series: dict[str, list[float]], title: str, xlabel: str, ylabel: str, path: str | Path, fps: int = 6
+    xs,
+    series: dict[str, list[float]],
+    title: str,
+    xlabel: str,
+    ylabel: str,
+    path: str | Path,
+    fps: int = 6,
+    max_frames: int = 200,
 ) -> Path:
-    """Animate a chart growing one point at a time (a loss curve that draws itself)."""
+    """Animate a chart growing a few points at a time (a loss curve that draws itself).
+
+    At most `max_frames` frames: a run of 16,000 iterations draws 80 points per frame rather than one, so the
+    animation takes seconds to render instead of the better part of an hour it took in experiment 2.
+    """
     # Figure.
     fig, ax = plt.subplots(figsize=(7, 4))
     # One line per series, empty to start.
@@ -516,15 +555,20 @@ def curve_gif(
     ax.set_ylabel(ylabel)
     ax.legend()
 
+    # How many points each frame reveals, so the frame count stays under the cap; the last frame shows all.
+    count = max(1, len(xs))
+    per_frame = -(-count // max(1, max_frames))
+    cuts = list(range(per_frame, count, per_frame)) + [count]
+
     # Per-frame update.
     def draw(frame: int):
-        # Show the first `frame + 1` points of each line.
+        # Show the first `cuts[frame]` points of each line.
         for label, line in lines.items():
-            line.set_data(xs[: frame + 1], series[label][: frame + 1])
+            line.set_data(xs[: cuts[frame]], series[label][: cuts[frame]])
         return list(lines.values())
 
     # Animate.
-    animation = FuncAnimation(fig, draw, frames=max(1, len(xs)), interval=1000 // fps, repeat=False)
+    animation = FuncAnimation(fig, draw, frames=len(cuts), interval=1000 // fps, repeat=False)
     # Make sure the folder exists.
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     # Save as a GIF.
@@ -545,7 +589,9 @@ def overlay_curves(
     fig, ax = plt.subplots(figsize=(7.5, 4.5))
     for label, (xs, ys) in series.items():
         if len(xs):
-            ax.plot(xs, ys, marker=".", label=label)
+            # Thinned to a drawable number of points (see `thin`).
+            thin_x, thin_y = thin(list(xs), list(ys))
+            ax.plot(thin_x, thin_y, marker=".", label=label)
     ax.set_title(title)
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)

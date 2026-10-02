@@ -140,6 +140,10 @@ nohup bash experiments/run_schedules.sh > results/schedules_log.txt 2>&1 &
 
 The log ends with `SCHEDULES DONE`.
 
+## `run_baseline.sh`
+
+The default reward cell at the chosen discount, once, named `baseline_s<seed>`: the cell every reward sweep compares against. Experiment 4 ran it seven times, once inside each sweep script (`ablation_baseline`, `pareto_s0.01_w5`, `schedule_decay0_kill0`, `gamemaker_q1.0_d6.0`, `kill_k1`, `damage_d-2`, `placement_p2`, all reproducing the same numbers), about a day of compute. Since 0.10.0 the six sweep scripts skip their default cell unless `RUN_BASELINE=1` is set, and a launcher runs this script once before them. Same `BASE` flags and the same `GAMMA`, `BUDGET`, `PATIENCE`, `WORKERS` and `SEEDS` variables as the sweeps; ends with `BASELINE DONE`.
+
 ## `run_kill_sweep.sh`
 
 The kill reward from 0 to 3 at `GAMMA` (`kill_k<k>` for k in 0, 0.25, 0.5, 1, 2, 3). `k=0` asks whether violence emerges instrumentally from the win objective alone, with nothing rewarding a kill directly; `k=3` approximates a Career-tribute phenotype from the source material, which the brief says to label as such and not as some corrected objective. Judged by held-out tournament win rate and the behaviour vector from [analyze_behaviour.md](analyze_behaviour.md), never by training return.

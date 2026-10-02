@@ -51,6 +51,16 @@ design change the copy-count brief argued for, before experiment 5 runs.
   through the shared `summarise_tournament`, which the rebuild script uses too.
 - `memory_mb()`, the process's peak resident memory, on every row and line.
 - Tests in `tests/test_solo.py`.
+- Run hygiene from experiment 4's failures: `run_comparison.py` refuses to
+  start with under 30 GB free on the results disk (`--min-free-gb`), enables
+  `faulthandler` so a fatal signal leaves a traceback, and stops a variant that
+  sits on the final lesson for two patience windows without the win criterion
+  (`ComparisonConfig.stall_windows`, `--stall-windows`, the
+  `stopped_on_final_lesson` column; a stalled variant is not extended). Charts thin to 2,000 points
+  (`plots.thin`) and the curve animation is capped at 200 frames, so a
+  16,000-row run saves in seconds. The six reward-sweep scripts skip their
+  default cell unless `RUN_BASELINE=1`, and `experiments/run_baseline.sh` runs
+  it once. Tests in `tests/test_hygiene.py`.
 - Experiment 4's first two blocks written up: `docs/results/growth_fixed` (the
   fixed-size learners on the fixed combat lessons: every learner reached the
   field, cold PPO earned every lesson, cold REINFORCE met the criterion with two

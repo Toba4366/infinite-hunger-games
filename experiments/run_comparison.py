@@ -10,6 +10,12 @@ python experiments/run_comparison.py --initializers xavier_uniform,he_uniform,ze
 import argparse
 import ast
 
+# Tracebacks on fatal signals, so a crash leaves a record.
+import faulthandler
+
+# Free disk space before a run starts.
+import shutil
+
 # Make the package importable when run from the repo root.
 import sys
 from pathlib import Path
@@ -120,8 +126,19 @@ def apply_side_settings(variants: list[Variant], cold_specs: list[str], warm_spe
     return variants
 
 
+def free_gigabytes(path: str) -> float:
+    """Free space on the disk holding `path`, in gigabytes (the folder is created first so it can be measured)."""
+    # The results folder may not exist yet on a first run.
+    Path(path).mkdir(parents=True, exist_ok=True)
+    # Bytes free, as gigabytes.
+    return shutil.disk_usage(path).free / 1e9
+
+
 def main() -> None:
     """Parse arguments, compare, save."""
+    # A fatal signal (a crash in a worker, an out-of-memory kill) then prints every thread's traceback instead of
+    # dying silently: experiment 4's evolution block died with a one-line log and no record of why.
+    faulthandler.enable()
     parser = argparse.ArgumentParser(description="Compare training methods")
     parser.add_argument(
         "--methods", default="imitation,genetic,neat,reinforce,ppo", help="comma-separated method names"
@@ -158,6 +175,20 @@ def main() -> None:
         default=None,
         help="learner copies on the hunting lessons of lessons_combat / lessons_full (default: the method's "
         "learners_per_game, 1)",
+    )
+    parser.add_argument(
+        "--min-free-gb",
+        type=float,
+        default=30.0,
+        help="refuse to start with less than this many gigabytes free on the results disk (0: no check); a run "
+        "saves hundreds of megabytes and a full disk killed experiment 4's evolution block",
+    )
+    parser.add_argument(
+        "--stall-windows",
+        type=int,
+        default=2,
+        help="stop a variant that sits on the final lesson for this many patience windows without the win "
+        "criterion (0: never; it runs to its cap)",
     )
     parser.add_argument(
         "--population-learners",
@@ -321,6 +352,14 @@ def main() -> None:
         parse_config_overrides(args.cold_config, config),
         parse_config_overrides(args.warm_config, config),
     )
+    # The disk check, before any training is spent.
+    if args.min_free_gb > 0:
+        free = free_gigabytes(args.results)
+        if free < args.min_free_gb:
+            raise SystemExit(
+                f"only {free:.1f} GB free on the disk holding {args.results!r}; this run needs {args.min_free_gb:g} GB "
+                "(pass --min-free-gb 0 to run anyway)"
+            )
     # Run.
     comparison = MethodComparison(
         config,
@@ -334,6 +373,7 @@ def main() -> None:
             extended_time_budget=None if args.extend_hours is None else args.extend_hours * 3600,
             lesson_patience=args.lesson_patience,
             hunt_learners=args.hunt_learners,
+            stall_windows=args.stall_windows,
             save_replays_every=args.save_replays_every,
             population_tournament_learners=args.population_learners,
             tournament_games=args.games,

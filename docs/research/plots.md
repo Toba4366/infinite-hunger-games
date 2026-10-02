@@ -45,6 +45,10 @@ Nine colours in `ACTION_NAMES` order: rest grey, move blue, drink bright blue, e
 
 Calls `fig.tight_layout()`, creates the parent folder, saves at 140 dpi, closes the figure, and returns the path. Every chart ends with it.
 
+### `thin(xs, *series, limit=2000) -> tuple[list, ...]`
+
+Every k-th point of `xs` and each series, so a chart of 16,000 rows draws 2,000 and keeps its shape: k is the smallest step that brings the count under `limit`, and the last point is always kept, so the end of a curve is exact. Below the limit the lists come back unchanged. `curves`, `overlay_curves` and `timing` thin what they draw, and `curve_gif` caps its frames (see each). In experiment 2 a run folder's charts took twenty minutes to draw after a 16,150-row extension, one marker per row, and in experiment 4 the comparison charts were the slowest part of every save; the thinning is where that time went.
+
 ### Chapter 3 charts (from the CSV tables)
 
 | Function | Draws | Needs | What a researcher wants to see |
@@ -85,7 +89,7 @@ Two panels side by side from `unarmed_heat` and `armed_heat`, each normalised on
 
 #### `curves(xs, series, title, xlabel, ylabel, path) -> Path`
 
-The general multi-line chart. `series` maps a label to a list of y values. A legend appears only with more than one line. Every performance chart is built on it.
+The general multi-line chart. `series` maps a label to a list of y values. A legend appears only with more than one line. Every performance chart is built on it. Each line is thinned with `thin` before drawing (since 0.10.0).
 
 #### `stacked_area_over_training(summaries, path, xlabel="generation") -> Path`
 
@@ -101,11 +105,11 @@ A 2 by 2 panel: `mean_survival_ticks`, `win_rate`, `kill_rate`, `entropy` per st
 
 #### `timing(history_rows, path, xlabel="step") -> Path`
 
-Grey bars of `seconds` per step with a red cumulative line on a second y axis. Uses `cumulative_seconds` when present, otherwise a running sum. The x value is `generation` or `epoch`, whichever the row has, else the row index (which is what NEAT's `iteration` rows fall back to).
+Grey bars of `seconds` per step with a red cumulative line on a second y axis. Uses `cumulative_seconds` when present, otherwise a running sum. The x value is `generation` or `epoch`, whichever the row has, else the row index (which is what NEAT's `iteration` rows fall back to). Since 0.10.0 the per-step bars give way to a thinned line above 2,000 rows, and the cumulative line is thinned too (`thin`).
 
-#### `curve_gif(xs, series, title, xlabel, ylabel, path, fps=6) -> Path`
+#### `curve_gif(xs, series, title, xlabel, ylabel, path, fps=6, max_frames=200) -> Path`
 
-Animates a chart growing one point per frame. Fixes the axis limits from all the data with 5 percent padding, and `FuncAnimation` plus `animation.save(..., writer="pillow", fps=fps)` writes the GIF.
+Animates a chart growing one point per frame. Fixes the axis limits from all the data with 5 percent padding, and `FuncAnimation` plus `animation.save(..., writer="pillow", fps=fps)` writes the GIF. Since 0.10.0 it takes `max_frames` (200): a run of 16,000 iterations draws 80 points per frame rather than one, so the animation renders in seconds; a short series still draws one point per frame.
 
 ### Comparison helpers
 
@@ -113,7 +117,7 @@ Animates a chart growing one point per frame. Fixes the axis limits from all the
 
 ```python
 def overlay_curves(series: dict[str, tuple[list, list]], title: str, xlabel: str, ylabel: str, path: str | Path) -> Path:
-```
+``` Each line is thinned with `thin` before drawing (since 0.10.0).
 
 Several `(xs, ys)` lines on one chart, one per method or variant. Unlike `curves`, every entry brings its own x values, so runs of different lengths, or runs plotted against wall-clock time, overlay correctly. Entries with empty `xs` are skipped. A legend is drawn whenever `series` is not empty. The method comparison uses it for `score_by_method.png`, `score_by_time.png`, `validation_by_method.png`, `entropy_by_method.png` and `length_by_method.png`.
 

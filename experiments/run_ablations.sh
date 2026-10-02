@@ -9,11 +9,14 @@ BASE="--methods imitation,reinforce,ppo --pairs --curriculum lessons_combat --it
 # G2, one reward term at a time removed, at the discount G1 chose (GAMMA), plus potential shaping in place of the
 # need-gain heuristic. The question for each: does the learner still learn the skill that term was meant to teach?
 GAMMA=${GAMMA:-0.995}
+# The default cell is skipped unless RUN_BASELINE=1: experiment 4 ran it seven times, once per sweep script;
+# experiments/run_baseline.sh runs it once for all of them.
 for seed in ${SEEDS:-0}; do
   for spec in "baseline:" "no_survive:reward.survive_tick=0" "no_kill:reward.kill=0" "no_placement:reward.placement=0" \
               "no_damage:reward.damage_taken=0" "no_death:reward.death=0" "no_need_gain:reward.need_gain=0"; do
     name=${spec%%:*}
     override=${spec#*:}
+    if [ "$name" = "baseline" ] && [ "${RUN_BASELINE:-0}" != "1" ]; then continue; fi
     extra=""
     if [ -n "$override" ]; then extra="--config $override"; fi
     python3 -u experiments/run_comparison.py $BASE --seed $seed --config reward.discount=$GAMMA $extra \

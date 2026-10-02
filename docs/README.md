@@ -112,6 +112,7 @@ you want to click before you read.
 | [tests/test_neat_growth.md](tests/test_neat_growth.md) | `test_neat_growth.py` | Growing-interface NEAT and Cascade-NEAT |
 | [tests/test_fine_lessons.md](tests/test_fine_lessons.md) | `test_fine_lessons.py` | Masks by name, the hydrate, feed and recover lessons, normalised entropy |
 | [tests/test_topology_plots.md](tests/test_topology_plots.md) | `test_topology_plots.py` | The topology charts |
+| [tests/test_hygiene.md](tests/test_hygiene.md) | `test_hygiene.py` | Thinned charts, the capped animation, the stall rule, the disk check |
 | [tests/test_evolution_fixes.md](tests/test_evolution_fixes.md) | `test_evolution_fixes.py` | Speciation that finds its scale, common seeds per generation |
 | [tests/test_solo.md](tests/test_solo.md) | `test_solo.py` | One learner per game, the lesson on every row, the solo and population tournaments |
 | [tests/test_pick_discount.md](tests/test_pick_discount.md) | `test_pick_discount.py` | The horizon table and the discount choice |

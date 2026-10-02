@@ -117,6 +117,11 @@ class ComparisonConfig:
     lesson_patience: int = 0
     # Learner copies on the hunting lessons of the combat curricula (None: the trainer's learners_per_game).
     hunt_learners: int | None = None
+    # Stop a variant that has sat on the final lesson for this many patience windows (`lesson_patience`
+    # iterations each) without meeting the win criterion (0: never; it then runs to its cap). In experiment 4 a
+    # warm PPO spent 7,066 of its 8,000 extension iterations on the final lesson with a rising entropy and no
+    # criterion, 58 percent of its block's compute, which this rule would have ended after 2,000.
+    stall_windows: int = 2
     # Games each champion plays in the final tournament.
     tournament_games: int = 75
     # Save the recorded showcase game of every Nth iteration as a .replay file the dashboard can load (0 = never).
@@ -250,6 +255,8 @@ class MethodComparison:
         self.extended: dict[str, int] = {}
         # Lessons each variant left on patience alone (names, in order), for the results table.
         self.failed_lessons: dict[str, list[str]] = {}
+        # The iteration at which the stall rule stopped a variant on its final lesson (None: it did not).
+        self.stalled: dict[str, int | None] = {}
         # Trainers that missed the criterion in the first budget, kept alive for the extension.
         self._pending: dict[str, Any] = {}
         # When each variant's first budget ended, so the extension can subtract the wait from the trainer's clock.
@@ -353,11 +360,41 @@ class MethodComparison:
                 if on_progress is not None:
                     on_progress(variant.name, done, "reached the win criterion")
                 return (done, time.time() - started)
+            # The stall rule: enough patience windows on the final lesson without the criterion, and the variant
+            # stops rather than running to its cap.
+            if self._stalled_on_final_lesson(trainer):
+                self.stalled[variant.name] = done
+                if on_progress is not None:
+                    on_progress(
+                        variant.name,
+                        done,
+                        f"stopped: {self.comparison.stall_windows} patience windows on the final lesson without "
+                        "the win criterion",
+                    )
+                break
             # The wall-clock cap for this phase.
             if deadline is not None and time.time() >= deadline:
                 break
         # Not met within this phase.
         return (None, None)
+
+    def _stalled_on_final_lesson(self, trainer: Any) -> bool:
+        """Has the trainer spent `stall_windows` patience windows on its final lesson with no criterion?"""
+        # The rule needs a curriculum, a patience and a window count.
+        if trainer.curriculum is None or self.comparison.lesson_patience <= 0 or self.comparison.stall_windows <= 0:
+            return False
+        # Only the final lesson counts: earlier ones are ended by the patience itself.
+        if not trainer.curriculum.finished:
+            return False
+        # How many trailing records were played on the final lesson.
+        final = trainer.curriculum.stage
+        on_final = 0
+        for record in reversed(trainer.learning_history):
+            if record.stage != final:
+                break
+            on_final += 1
+        # Stalled when that is at least the allowed number of windows.
+        return on_final >= self.comparison.stall_windows * self.comparison.lesson_patience
 
     def _finish_variant(
         self, variant: Variant, trainer: Any, reached: tuple[int | None, float | None], started: float, subdir: str
@@ -384,8 +421,11 @@ class MethodComparison:
             started = time.time()
             deadline = None if self.comparison.time_budget is None else started + self.comparison.time_budget
             reached = self._train_steps(variant, trainer, self.comparison.iterations, started, deadline, on_progress)
-            # A variant that will be extended keeps its first-budget snapshot in a separate folder.
-            will_extend = extending and reached[0] is None and not self._stop
+            # A variant that will be extended keeps its first-budget snapshot in a separate folder. One the stall
+            # rule stopped is not extended: the rule has already judged it stuck on its final lesson, and an
+            # extension would only run until the rule fired again.
+            stalled = self.stalled.get(variant.name) is not None
+            will_extend = extending and reached[0] is None and not stalled and not self._stop
             self._finish_variant(variant, trainer, reached, started, "runs_first_budget" if will_extend else "runs")
             if will_extend:
                 self._pending[variant.name] = trainer
@@ -509,6 +549,8 @@ class MethodComparison:
                     "extended_iterations": self.extended.get(name, 0),
                     # Lessons promoted by the patience cap rather than earned, space-separated ("" when none).
                     "failed_lessons": " ".join(self.failed_lessons.get(name, [])),
+                    # The iteration at which the stall rule ended the variant on its final lesson (None: it did not).
+                    "stopped_on_final_lesson": self.stalled.get(name),
                     "final_val_win_rate": learning[-1]["val_win_rate"] if learning else float("nan"),
                     "tournament_score": tournament.get("mean_score", float("nan")),
                     "tournament_win_rate": tournament.get("win_rate", float("nan")),
@@ -746,19 +788,28 @@ class MethodComparison:
                     "those extra iterations; the run folders under `runs_first_budget/` keep the first-budget snapshot."
                 )
                 lines.append("")
+            if self.comparison.stall_windows > 0 and self.comparison.lesson_patience > 0:
+                lines.append(
+                    f"A variant that sits on the final lesson for {self.comparison.stall_windows} patience windows "
+                    f"({self.comparison.stall_windows * self.comparison.lesson_patience} iterations) without the "
+                    "criterion is stopped there; the 'stopped' column gives the iteration."
+                )
+                lines.append("")
             lines.append(
                 "| variant | reached | iterations to criterion | seconds to criterion | iterations trained | extended | "
-                "final validation win rate |"
+                "stopped | final validation win rate |"
             )
-            lines.append("| --- | --- | --- | --- | --- | --- | --- |")
+            lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
             for row in table.itertuples():
                 # pandas turns a column with a missing value into floats with NaN, so test both None and NaN.
                 reached_it, reached_s = row.iterations_to_criterion, row.seconds_to_criterion
                 iterations = f"{int(reached_it)}" if reached_it is not None and pd.notna(reached_it) else "-"
                 seconds = f"{reached_s:.0f}" if reached_s is not None and pd.notna(reached_s) else "-"
+                stopped = row.stopped_on_final_lesson
+                stopped_text = f"{int(stopped)}" if stopped is not None and pd.notna(stopped) else "-"
                 lines.append(
                     f"| {row.variant} | {'yes' if row.reached_criterion else 'no'} | {iterations} | {seconds} | "
-                    f"{row.iterations} | {row.extended_iterations} | {row.final_val_win_rate:.2f} |"
+                    f"{row.iterations} | {row.extended_iterations} | {stopped_text} | {row.final_val_win_rate:.2f} |"
                 )
             lines.append("")
         # Warm versus cold pairs.

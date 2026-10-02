@@ -37,6 +37,10 @@ python experiments/run_comparison.py --initializers xavier_uniform,he_uniform,ze
 
 ## Walkthrough
 
+### `free_gigabytes(path) -> float`
+
+Free space on the disk holding `path`, in gigabytes, from `shutil.disk_usage`; the folder is created first so a first run can be measured. `main()` calls it before any training when `--min-free-gb` is above zero and stops with `SystemExit` naming the shortfall. `main()` also calls `faulthandler.enable()` first thing, so a fatal signal (a worker crash, an out-of-memory kill) prints every thread's traceback to stderr instead of dying silently, which is what experiment 4's evolution block did.
+
 ### Path setup
 
 ```python
@@ -64,7 +68,9 @@ Then the two package imports with `# noqa: E402`, because they must come after t
 | `--extend-iterations` | `0` | `ComparisonConfig.extended_iterations` | After every variant has had `--iterations`, keep training those short of the criterion for up to this many more; `0` never extends |
 | `--extend-hours` | `None` | `ComparisonConfig.extended_time_budget` (hours times 3600) | Wall-clock cap per variant for that extension |
 | `--lesson-patience` | `0` | `ComparisonConfig.lesson_patience` | With a curriculum, promote out of a lesson anyway after this many iterations stuck in it, and record the lesson as failed; `0` means the learner must earn every promotion, with no timeout |
-| `--hunt-learners` | `None` | `ComparisonConfig.hunt_learners` | Learner copies on the two hunting lessons of `lessons_combat`, `lessons_full` and `lessons_fine`; `None` uses the method's usual `learners_per_game` (6) |
+| `--hunt-learners` | `None` | `ComparisonConfig.hunt_learners` | Learner copies on the two hunting lessons of `lessons_combat`, `lessons_full` and `lessons_fine`; `None` uses the method's usual `learners_per_game` (1) |
+| `--stall-windows` | `2` | `ComparisonConfig.stall_windows` | Stop a variant that sits on the final lesson for this many patience windows without the win criterion; `0` lets it run to its cap |
+| `--min-free-gb` | `30` | the disk check in `main()` | Refuse to start with less than this many gigabytes free on the disk holding `--results`; `0` skips the check. A run saves hundreds of megabytes, and a full disk killed experiment 4's evolution block |
 | `--population-learners` | `6` | `ComparisonConfig.population_tournament_learners` | Learner copies per game in the second, population tournament (`0` skips it); the main tournament always plays one copy, the solo benchmark |
 | `--pairs` | off | two `Variant`s per method | Train a cold and a warm-started variant of every reward or evolution method; needs `imitation` in `--methods` |
 | `--workers` | `1` | `ComparisonConfig.workers` | CPU workers for trainers and the tournament |

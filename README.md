@@ -119,6 +119,7 @@ bash experiments/run_horizon.sh                                            # the
 bash experiments/run_ablations.sh                                          # one reward term at a time removed, at GAMMA; potential shaping in place of the heuristics
 bash experiments/run_pareto.sh                                             # the survival tick crossed with the win bonus
 bash experiments/run_schedules.sh                                          # survival decayed by the field, the endgame kill bonus, and the Gamemaker pressure factorial
+bash experiments/run_baseline.sh                                           # the default reward cell once, the baseline the sweeps compare against
 bash experiments/run_kill_sweep.sh                                         # kill reward 0 to 3 (the instrumental-violence test at 0)
 bash experiments/run_damage_sweep.sh                                       # the injury penalty -0.5 to -3
 bash experiments/run_placement_sweep.sh                                    # the placement bonus 0.5 to 2

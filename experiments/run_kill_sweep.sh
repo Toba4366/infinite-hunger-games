@@ -10,8 +10,11 @@ GAMMA=${GAMMA:-0.995}
 # The kill reward from 0 to 3 at the discount GAMMA. kill = 0 asks whether violence emerges instrumentally from
 # the win objective alone; 3 approximates a Career phenotype (the brief: label it as such, not as the corrected
 # objective). Judge by held-out win rate and the behaviour vector, never by training return.
+# The default cell is skipped unless RUN_BASELINE=1: experiment 4 ran it seven times, once per sweep script;
+# experiments/run_baseline.sh runs it once for all of them.
 for seed in ${SEEDS:-0}; do
   for k in 0 0.25 0.5 1 2 3; do
+    if [ "$k" = "1" ] && [ "${RUN_BASELINE:-0}" != "1" ]; then continue; fi
     python3 -u experiments/run_comparison.py $BASE --seed $seed --config reward.discount=$GAMMA \
       --config reward.kill=$k --name kill_k${k}_s${seed} 2>&1
   done

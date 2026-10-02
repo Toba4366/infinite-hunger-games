@@ -9,8 +9,11 @@ BASE="--methods imitation,reinforce,ppo --pairs --curriculum lessons_combat --it
 GAMMA=${GAMMA:-0.995}
 # The injury penalty from -0.5 to -3 at the discount GAMMA: near 0 trades health for kills, -3 hides. The measure
 # is the interaction P(attack | health, weapon advantage, field size) from the behaviour report, not attack counts.
+# The default cell is skipped unless RUN_BASELINE=1: experiment 4 ran it seven times, once per sweep script;
+# experiments/run_baseline.sh runs it once for all of them.
 for seed in ${SEEDS:-0}; do
   for d in -0.5 -1 -2 -3; do
+    if [ "$d" = "-2" ] && [ "${RUN_BASELINE:-0}" != "1" ]; then continue; fi
     python3 -u experiments/run_comparison.py $BASE --seed $seed --config reward.discount=$GAMMA \
       --config reward.damage_taken=$d --name damage_d${d}_s${seed} 2>&1
   done

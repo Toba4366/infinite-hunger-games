@@ -11,15 +11,19 @@ BASE="--methods imitation,reinforce,ppo --pairs --curriculum lessons_combat --it
 # (a shorter quiet period, a faster circle), to ask whether boring play is better cured by changing what the
 # tribute wants or by changing the world it wants it in.
 GAMMA=${GAMMA:-0.995}
+# The default cell is skipped unless RUN_BASELINE=1: experiment 4 ran it seven times, once per sweep script;
+# experiments/run_baseline.sh runs it once for all of them.
 for seed in ${SEEDS:-0}; do
   for d in 0 1 2; do
     for k in 0 2; do
+      if [ "$d" = "0" ] && [ "$k" = "0" ] && [ "${RUN_BASELINE:-0}" != "1" ]; then continue; fi
       python3 -u experiments/run_comparison.py $BASE --seed $seed --config reward.discount=$GAMMA \
         --config reward.survive_decay=$d --config reward.kill_endgame=$k --name schedule_decay${d}_kill${k}_s${seed} 2>&1
     done
   done
   for q in 1.0 0.5; do
     for days in 6.0 3.0; do
+      if [ "$q" = "1.0" ] && [ "$days" = "6.0" ] && [ "${RUN_BASELINE:-0}" != "1" ]; then continue; fi
       python3 -u experiments/run_comparison.py $BASE --seed $seed --config reward.discount=$GAMMA \
         --config quiet_days_before_intervention=$q --config intervention_days=$days \
         --name gamemaker_q${q}_d${days}_s${seed} 2>&1
