@@ -47,7 +47,7 @@ from hunger_games.research import plots
 from hunger_games.research.experiments import make_run_dir
 
 # Trainers and the shared pieces.
-from hunger_games.training.common import Curriculum, CurriculumConfig, IterationStats, LearnerSpec, learner_ids
+from hunger_games.training.common import Curriculum, CurriculumConfig, IterationStats, LearnerSpec, learner_ids, win_bar
 from hunger_games.training.genetic import GeneticTrainer, TrainingConfig
 from hunger_games.training.imitation import ImitationConfig, ImitationTrainer
 from hunger_games.training.neat import NeatTrainer, NeatTrainerConfig
@@ -107,6 +107,10 @@ class ComparisonConfig:
     until_win_rate: float | None = 0.5
     # Iterations averaged for the criterion.
     win_window: int = 5
+    # The criterion's bar is `until_win_rate` capped at this multiple of the chance of winning by luck at the final
+    # stage (`win_bar` in training/common.py: one learner among 23 opponents, twice chance, is 2 / 24); None keeps
+    # `until_win_rate` as written. The same multiple caps every lesson's win bar.
+    chance_multiple: float | None = 2.0
     # After every variant has had `iterations`, those still short of the criterion keep training for up to this
     # many more iterations (0: never extend). Slow starters get their chance after the quick ones have finished.
     extended_iterations: int = 0
@@ -257,6 +261,9 @@ class MethodComparison:
         self.failed_lessons: dict[str, list[str]] = {}
         # The iteration at which the stall rule stopped a variant on its final lesson (None: it did not).
         self.stalled: dict[str, int | None] = {}
+        # Per variant, its learner copies per game and the win bar its criterion asks for (filled by `_build`).
+        self.learners: dict[str, int] = {}
+        self.win_bars: dict[str, float] = {}
         # Trainers that missed the criterion in the first budget, kept alive for the extension.
         self._pending: dict[str, Any] = {}
         # When each variant's first budget ended, so the extension can subtract the wait from the trainer's clock.
@@ -266,22 +273,10 @@ class MethodComparison:
 
     # ------------------------------------------------------------ training
 
-    def _build(self, variant: Variant) -> Any:
-        """Construct the trainer for a variant."""
-        trainer_class, default_settings = METHODS[variant.method]
-        settings = variant.settings if variant.settings is not None else default_settings()
-        # Shared knobs.
-        for name, value in (("workers", self.comparison.workers), ("seed", self.comparison.seed)):
-            if hasattr(settings, name):
-                setattr(settings, name, value)
-        # A showcase recording is about 8 MB and every trainer keeps one per iteration in its history, so a
-        # 16,000-iteration extension would hold over 100 GB. The comparison only reads showcases to save replays;
-        # without `save_replays_every` it asks for none (the lesson run of 2026-09-03 was killed for memory at
-        # iteration 7,296 of cold REINFORCE, before the PPO extensions and the tournament).
-        if hasattr(settings, "record_showcase"):
-            settings.record_showcase = self.comparison.save_replays_every > 0
-        config = set_overrides(self.base_config, variant.config_overrides)
-        config.seed = self.comparison.seed
+    def _make_curriculum(self, variant: Variant, settings: Any) -> Curriculum | None:
+        """The variant's curriculum: the named lesson set, the opponent ladder, or None, with the comparison's
+        patience, the trainer's learner count and the chance multiple set on it.
+        """
         # A mistyped curriculum name must fail here, not silently fall back to the opponent ladder.
         lesson_kinds = {
             "lessons": {},
@@ -303,9 +298,58 @@ class MethodComparison:
             curriculum = Curriculum(CurriculumConfig.lessons(**lesson_kinds[variant.curriculum]))
         else:
             curriculum = Curriculum(CurriculumConfig()) if variant.curriculum else None
-        # The lesson patience applies to every curriculum kind, the opponent ladder included.
+        # The lesson patience applies to every curriculum kind, the opponent ladder included; so do the learner count
+        # and the chance multiple that set every win bar.
         if curriculum is not None:
             curriculum.config.max_iterations_per_stage = self.comparison.lesson_patience
+            curriculum.config.learners = int(getattr(settings, "learners_per_game", 1))
+            curriculum.config.chance_multiple = self.comparison.chance_multiple
+        # Done.
+        return curriculum
+
+    def _win_bar_for(self, variant: Variant, settings: Any, config: SimulationConfig) -> float:
+        """The win rate the variant's criterion asks for: `until_win_rate` capped at the chance multiple at its final
+        stage (the last lesson's opponents, or the full field without a curriculum).
+        """
+        # The learner count and the opponents at the end.
+        learners = int(getattr(settings, "learners_per_game", 1))
+        curriculum = self._make_curriculum(variant, settings)
+        final_opponents = curriculum.stages[-1].opponents if curriculum is not None else config.num_players - learners
+        # The bar.
+        return win_bar(
+            self.comparison.until_win_rate if self.comparison.until_win_rate is not None else 0.0,
+            final_opponents,
+            learners,
+            self.comparison.chance_multiple,
+        )
+
+    def _variant_settings(self, variant: Variant) -> Any:
+        """The variant's settings object: its own, or the method's defaults."""
+        # The method's trainer class and default settings.
+        _, default_settings = METHODS[variant.method]
+        # Its own when it has them.
+        return variant.settings if variant.settings is not None else default_settings()
+
+    def _build(self, variant: Variant) -> Any:
+        """Construct the trainer for a variant."""
+        trainer_class, default_settings = METHODS[variant.method]
+        settings = variant.settings if variant.settings is not None else default_settings()
+        # Shared knobs.
+        for name, value in (("workers", self.comparison.workers), ("seed", self.comparison.seed)):
+            if hasattr(settings, name):
+                setattr(settings, name, value)
+        # A showcase recording is about 8 MB and every trainer keeps one per iteration in its history, so a
+        # 16,000-iteration extension would hold over 100 GB. The comparison only reads showcases to save replays;
+        # without `save_replays_every` it asks for none (the lesson run of 2026-09-03 was killed for memory at
+        # iteration 7,296 of cold REINFORCE, before the PPO extensions and the tournament).
+        if hasattr(settings, "record_showcase"):
+            settings.record_showcase = self.comparison.save_replays_every > 0
+        config = set_overrides(self.base_config, variant.config_overrides)
+        config.seed = self.comparison.seed
+        # The curriculum (checked names, the patience, the learner count and the chance multiple), and the bar.
+        curriculum = self._make_curriculum(variant, settings)
+        self.learners[variant.name] = int(getattr(settings, "learners_per_game", 1))
+        self.win_bars[variant.name] = self._win_bar_for(variant, settings, config)
         initial = None
         if variant.warm_from is not None and variant.warm_from in self.champions:
             spec = self.champions[variant.warm_from]
@@ -355,7 +399,7 @@ class MethodComparison:
                 and at_final_stage
                 and played_at_final
                 and len(recent) >= self.comparison.win_window
-                and float(np.mean([s.val_win_rate for s in recent])) >= self.comparison.until_win_rate
+                and float(np.mean([s.val_win_rate for s in recent])) >= self.win_bars.get(variant.name, 0.0)
             ):
                 if on_progress is not None:
                     on_progress(variant.name, done, "reached the win criterion")
@@ -498,6 +542,13 @@ class MethodComparison:
                     "base_config": self.base_config.to_dict(),
                     "comparison": asdict(self.comparison),
                     "code": code_version(),
+                    # The win rate each variant's criterion asks for, so a rebuild judges the rows the same way.
+                    "win_bars": {
+                        v.name: self._win_bar_for(
+                            v, self._variant_settings(v), set_overrides(self.base_config, v.config_overrides)
+                        )
+                        for v in self.variants
+                    },
                     "variants": [
                         {**asdict(v), "settings": asdict(v.settings) if v.settings is not None else None}
                         for v in self.variants
@@ -551,6 +602,7 @@ class MethodComparison:
                     "failed_lessons": " ".join(self.failed_lessons.get(name, [])),
                     # The iteration at which the stall rule ended the variant on its final lesson (None: it did not).
                     "stopped_on_final_lesson": self.stalled.get(name),
+                    "win_bar": self.win_bars.get(name),
                     "final_val_win_rate": learning[-1]["val_win_rate"] if learning else float("nan"),
                     "tournament_score": tournament.get("mean_score", float("nan")),
                     "tournament_win_rate": tournament.get("win_rate", float("nan")),
@@ -775,6 +827,15 @@ class MethodComparison:
                 f"{self.comparison.win_window} iterations, at the final curriculum stage)"
             )
             lines.append("")
+            # The bar each variant was held to, which the chance cap can lower below the stated share.
+            if self.comparison.chance_multiple is not None and self.win_bars:
+                bars = ", ".join(f"{name} {bar:.1%}" for name, bar in self.win_bars.items())
+                lines.append(
+                    f"The bar is capped at {self.comparison.chance_multiple:g} times the chance of winning by luck "
+                    f"at the final stage (one learner among 23 opponents: 2 / 24 = 8.3%), so each variant was held "
+                    f"to: {bars}."
+                )
+                lines.append("")
             if self.comparison.extended_iterations > 0:
                 cap = (
                     f" or {self.comparison.extended_time_budget / 3600:.1f} hours"

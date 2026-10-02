@@ -115,6 +115,7 @@ you want to click before you read.
 | [tests/test_neat_growth.md](tests/test_neat_growth.md) | `test_neat_growth.py` | Growing-interface NEAT and Cascade-NEAT |
 | [tests/test_fine_lessons.md](tests/test_fine_lessons.md) | `test_fine_lessons.py` | Masks by name, the hydrate, feed and recover lessons, normalised entropy |
 | [tests/test_topology_plots.md](tests/test_topology_plots.md) | `test_topology_plots.py` | The topology charts |
+| [tests/test_chance_bars.md](tests/test_chance_bars.md) | `test_chance_bars.py` | The chance-based win bars: `win_bar`, the lessons by learner count, the comparison's criterion |
 | [tests/test_blocks.md](tests/test_blocks.md) | `test_blocks.py` | The block brain, its presets, its diagram and the editor's round trip |
 | [tests/test_hygiene.md](tests/test_hygiene.md) | `test_hygiene.py` | Thinned charts, the capped animation, the stall rule, the disk check |
 | [tests/test_evolution_fixes.md](tests/test_evolution_fixes.md) | `test_evolution_fixes.py` | Speciation that finds its scale, common seeds per generation |

@@ -55,7 +55,7 @@ A block program ([../brain/blocks.md](../brain/blocks.md)) as its rules, the com
 
 ### `block_diagram(program, path, title=None, vector=None) -> Path`
 
-The same program as every block and wire, laid out by the program's own `layout`: one column per depth, one horizontal band per rule with the rule's sentence above it and a faint alternating background, rounded boxes, and an arrow per wire ending with the name of the port it feeds. Sense blocks are green, constants grey, processing blocks blue, proposals gold, and each box carries `program.label`. With a `vector` every box shows its value, a condition that holds gets a green edge and the winning proposal a thick red edge. The figure grows with the program (a preset runs to several thousand pixels tall), so it is the editor's view rather than the paper's; `--wiring` on the drawing script asks for it (since 0.10.0).
+The same program as every block and wire, laid out by the program's own `layout` with `keep_positions=False` (the editor's saved pixel positions would read as grid columns): one column per depth, one horizontal band per rule with the rule's sentence above it and a faint alternating background, rounded boxes, and an arrow per wire ending with the name of the port it feeds. Sense blocks are green, constants grey, processing blocks blue, proposals gold, and each box carries `program.label`. With a `vector` every box shows its value, a condition that holds gets a green edge and the winning proposal a thick red edge. The figure grows with the program (a preset runs to several thousand pixels tall), so it is the editor's view rather than the paper's; `--wiring` on the drawing script asks for it (since 0.10.0).
 
 ### Chapter 3 charts (from the CSV tables)
 

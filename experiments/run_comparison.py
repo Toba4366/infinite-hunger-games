@@ -154,6 +154,12 @@ def main() -> None:
     )
     parser.add_argument("--window", type=int, default=5, help="iterations averaged for the win criterion")
     parser.add_argument(
+        "--chance-multiple",
+        type=float,
+        default=2.0,
+        help="cap every win bar (the criterion and the beat-N lessons) at this multiple of the chance of winning by luck (0: no cap)",
+    )
+    parser.add_argument(
         "--extend-iterations",
         type=int,
         default=0,
@@ -369,6 +375,7 @@ def main() -> None:
             time_budget=args.time_budget,
             until_win_rate=None if args.until_win < 0 else args.until_win,
             win_window=args.window,
+            chance_multiple=None if args.chance_multiple <= 0 else args.chance_multiple,
             extended_iterations=args.extend_iterations,
             extended_time_budget=None if args.extend_hours is None else args.extend_hours * 3600,
             lesson_patience=args.lesson_patience,

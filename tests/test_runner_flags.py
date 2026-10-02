@@ -131,10 +131,15 @@ def _expand(text: str) -> str:
         value = default.group(1) if default else value
         # Store it without its surrounding quotes, so it splits into flags later.
         names[match.group(1)] = value.strip('"')
-    # Substitute until nothing changes (a value may name another variable).
+    # Substitute until nothing changes (a value may name another variable), with a cap of twenty rounds so a value
+    # that names itself (a `NAME=$NAME ... command` line, which bash reads as an environment prefix but this reads
+    # as an assignment) fails the test instead of growing the text forever.
     previous = None
+    rounds = 0
     # Loop until stable.
     while previous != text:
+        rounds += 1
+        assert rounds <= 20, f"{sorted(names)}: a variable's value names itself; write such a line with env"
         # Remember this round's text, to see whether the substitutions below change anything.
         previous = text
         # Every known name, longest first so $PATIENCE is not eaten by $P.

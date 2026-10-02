@@ -28,8 +28,15 @@ from hunger_games.brain.neural import MENU_NAMES
 # The perception input names.
 from hunger_games.perception import VECTOR_NAMES
 
+# The two diagrams the tab can export.
+from hunger_games.research.plots import block_diagram, rule_diagram
+
 # The grey the dashboard uses for explanations.
 NOTE = (160, 160, 170)
+# The zoom levels the editor steps through (1.0 is the dashboard's own size).
+ZOOM_LEVELS = (0.5, 0.65, 0.8, 1.0, 1.25, 1.5)
+# The font size at zoom 1.0 (the dashboard's).
+BASE_FONT_SIZE = 15
 
 
 class BlockEditor:
@@ -40,8 +47,9 @@ class BlockEditor:
         session,
         file_dialog: Callable[[Callable[[str], None], str, str | None], None],
         on_roster_changed: Callable[[], None],
+        font_path: str | None = None,
     ) -> None:
-        """Hold the dashboard's session, its file dialog and the callback that redraws the roster table."""
+        """Hold the dashboard's session, its file dialog, the roster-table callback and the font file for zooming."""
         # The dashboard state (config, roster, live game, selection).
         self.session = session
         # The dashboard's file dialog: file_dialog(callback, extension, default_filename).
@@ -58,6 +66,12 @@ class BlockEditor:
         self.node_items: dict[int, int] = {}
         # Link item -> (src, src_port, dst, dst_port).
         self.link_items: dict[int, tuple[int, str, int, str]] = {}
+        # The zoom: node spacing and widths scale with it, and the window's font when a font file is known.
+        self.zoom = 1.0
+        # The font file the dashboard uses (None when no system font was found: zoom then scales spacing only).
+        self.font_path = font_path
+        # Fonts already made, by size.
+        self.fonts: dict[int, int] = {}
 
     # ------------------------------------------------------------------------------------------- building
 
@@ -113,6 +127,25 @@ class BlockEditor:
             )
             # Load a JSON program.
             dpg.add_button(label="Load JSON", callback=lambda: self.file_dialog(self._load, ".blocks.json", None))
+        # Export as a picture: the rules view (one row per rule) or the wiring view (every block and wire).
+        with dpg.group(horizontal=True):
+            # The rules.
+            dpg.add_button(
+                label="Export rules PNG",
+                callback=lambda: self.file_dialog(lambda path: self.export(path, "rules"), ".png", "brain_rules.png"),
+            )
+            # The wiring.
+            dpg.add_button(
+                label="Export wiring PNG",
+                callback=lambda: self.file_dialog(lambda path: self.export(path, "wiring"), ".png", "brain_wiring.png"),
+            )
+        # What the export shows.
+        dpg.add_text(
+            "The PNGs show the whole program at once; during a game with a blocks tribute selected they show it "
+            "thinking on that tribute's last perception, with the winning rule marked.",
+            wrap=360,
+            color=NOTE,
+        )
         # A line.
         dpg.add_separator()
         # The live trace.
@@ -140,6 +173,12 @@ class BlockEditor:
                 dpg.add_button(label="Delete selected", callback=self._on_delete)
                 # Lay everything out again.
                 dpg.add_button(label="Tidy layout", callback=self._on_tidy)
+                # Zoom out, in, and back to the dashboard's size.
+                dpg.add_button(label="Zoom -", callback=lambda: self.set_zoom(self._next_zoom(-1)))
+                dpg.add_button(label="Zoom +", callback=lambda: self.set_zoom(self._next_zoom(1)))
+                dpg.add_button(label="100%", callback=lambda: self.set_zoom(1.0))
+                # The current zoom.
+                dpg.add_text("100%", tag="block_zoom")
                 # The block and wire counts.
                 dpg.add_text("", tag="block_summary", color=NOTE)
             # What the chosen kind does.
@@ -171,9 +210,9 @@ class BlockEditor:
         self.widgets.clear()
         self.node_items.clear()
         self.link_items.clear()
-        # Where every block goes.
+        # Where every block goes, in the program's own (zoom 1) coordinates.
         positions = program.layout()
-        # Draw every block.
+        # Draw every block, scaled by the zoom.
         for node_id in sorted(program.nodes):
             self._draw_node(program.nodes[node_id], positions[node_id])
         # Then every wire (both ends must exist first).
@@ -186,8 +225,11 @@ class BlockEditor:
         """Draw one block: its parameters, then an attribute per input port and per output port."""
         # The block's row in the kind table.
         spec = BLOCK_KINDS[node.kind]
-        # The node, labelled with its id and kind.
-        item = dpg.add_node(label=f"{node.id}: {node.kind}", pos=(float(pos[0]), float(pos[1])), parent="block_editor")
+        # The node, labelled with its id and kind, placed at the program's coordinates scaled by the zoom.
+        z = self.zoom
+        item = dpg.add_node(
+            label=f"{node.id}: {node.kind}", pos=(float(pos[0]) * z, float(pos[1]) * z), parent="block_editor"
+        )
         # Remember which block it draws.
         self.node_items[node.id] = item
         # A static attribute holds the parameters that are not port defaults, and a tooltip saying what the kind does.
@@ -201,22 +243,22 @@ class BlockEditor:
         # A sense block picks its perception input by name.
         if node.kind == "input":
             self.widgets[(node.id, "index")] = dpg.add_combo(
-                VECTOR_NAMES, default_value=VECTOR_NAMES[int(node.params["index"])], width=150, parent=static
+                VECTOR_NAMES, default_value=VECTOR_NAMES[int(node.params["index"])], width=int(150 * z), parent=static
             )
         # A constant is typed.
         elif node.kind == "const":
             self.widgets[(node.id, "value")] = dpg.add_input_float(
-                default_value=float(node.params["value"]), width=100, parent=static, format="%.3f"
+                default_value=float(node.params["value"]), width=int(100 * z), parent=static, format="%.3f"
             )
         # An action block picks its menu item by name.
         elif node.kind == "action":
             self.widgets[(node.id, "index")] = dpg.add_combo(
-                list(MENU_NAMES), default_value=MENU_NAMES[int(node.params["index"])], width=150, parent=static
+                list(MENU_NAMES), default_value=MENU_NAMES[int(node.params["index"])], width=int(150 * z), parent=static
             )
         # Compare, math and logic blocks pick their operator.
         if node.kind in OPERATORS:
             self.widgets[(node.id, "op")] = dpg.add_combo(
-                list(OPERATORS[node.kind]), default_value=str(node.params["op"]), width=70, parent=static
+                list(OPERATORS[node.kind]), default_value=str(node.params["op"]), width=int(70 * z), parent=static
             )
         # One input attribute per input port, holding the number the port reads when nothing is wired to it.
         for port in spec["inputs"]:
@@ -226,7 +268,11 @@ class BlockEditor:
             self.ports[attribute] = (node.id, port, "in")
             # The default number.
             self.widgets[(node.id, port)] = dpg.add_input_float(
-                label=port, default_value=float(node.params.get(port, 0.0)), width=80, parent=attribute, format="%.2f"
+                label=port,
+                default_value=float(node.params.get(port, 0.0)),
+                width=int(80 * z),
+                parent=attribute,
+                format="%.2f",
             )
         # One output attribute per output port.
         for port in spec["outputs"]:
@@ -281,10 +327,12 @@ class BlockEditor:
                 # is rounded to six decimals, which makes a typed number survive the round trip exactly.
                 else:
                     params[name] = round(float(value), 6)
-            # Where the node sits now.
+            # Where the node sits now, back in the program's own (zoom 1) coordinates.
             pos = dpg.get_item_pos(item)
             # The block, rebuilt.
-            program.nodes[node_id] = type(old)(node_id, old.kind, params, (float(pos[0]), float(pos[1])))
+            program.nodes[node_id] = type(old)(
+                node_id, old.kind, params, (float(pos[0]) / self.zoom, float(pos[1]) / self.zoom)
+            )
         # The wires.
         for src, src_port, dst, dst_port in self.link_items.values():
             program.link(src, dst, dst_port, src_port)
@@ -357,6 +405,52 @@ class BlockEditor:
                 program.remove(node_id)
         # Redraw.
         self.show(program)
+
+    def _next_zoom(self, step: int) -> float:
+        """The zoom level one step up or down from the current one (clamped at the ends)."""
+        # The nearest level to the current zoom, then one step along.
+        nearest = min(range(len(ZOOM_LEVELS)), key=lambda i: abs(ZOOM_LEVELS[i] - self.zoom))
+        return ZOOM_LEVELS[max(0, min(len(ZOOM_LEVELS) - 1, nearest + step))]
+
+    def set_zoom(self, zoom: float) -> None:
+        """Redraw the program at a zoom: spacing and widths scale, and the window's font when a font file is known."""
+        # Read the drawing first so edits and positions survive.
+        program = self.read()
+        # The new zoom.
+        self.zoom = float(zoom)
+        # The window's font, made once per size when a font file is known.
+        if self.font_path is not None and dpg.does_item_exist("block_window"):
+            size = int(round(BASE_FONT_SIZE * self.zoom))
+            if size not in self.fonts:
+                with dpg.font_registry():
+                    self.fonts[size] = dpg.add_font(self.font_path, size)
+            dpg.bind_item_font("block_window", self.fonts[size])
+        # The readout.
+        if dpg.does_item_exist("block_zoom"):
+            dpg.set_value("block_zoom", f"{self.zoom:.0%}")
+        # Redraw.
+        self.show(program)
+
+    def export(self, path: str, view: str = "rules") -> None:
+        """Write the program as a PNG: the rules view or the wiring view, thinking on the selected tribute if one plays."""
+        # A usable program.
+        program = self._checked()
+        if program is None:
+            return
+        # The selected blocks tribute's last perception, if a game is live.
+        vector = None
+        game, pid = self.session.game, self.session.selected_id
+        if game is not None and pid is not None and pid in game.player_by_id:
+            player = game.player_by_id[pid]
+            if isinstance(player.brain, BlockBrain) and player.last_perception is not None:
+                vector = player.last_perception.to_vector()
+        # Draw; a view name that is neither is a programming mistake worth a clear message.
+        if view not in ("rules", "wiring"):
+            raise ValueError(f"unknown view {view!r}: use 'rules' or 'wiring'")
+        draw = block_diagram if view == "wiring" else rule_diagram
+        draw(program, path, title=f"{len(program.nodes)} blocks", vector=vector)
+        # Say so.
+        self.session.status = f"Exported the {view} view to {path}"
 
     def _on_tidy(self) -> None:
         """Lay every block out again by depth."""

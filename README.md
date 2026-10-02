@@ -122,6 +122,7 @@ bash experiments/run_ablations.sh                                          # one
 bash experiments/run_pareto.sh                                             # the survival tick crossed with the win bonus
 bash experiments/run_schedules.sh                                          # survival decayed by the field, the endgame kill bonus, and the Gamemaker pressure factorial
 bash experiments/run_baseline.sh                                           # the default reward cell once, the baseline the sweeps compare against
+bash experiments/run_experiment5.sh                                        # experiment 5: the exp 3 rerun on the fixed lessons, batch size, the frontier cells, the legality mask, archetype opponents
 bash experiments/run_kill_sweep.sh                                         # kill reward 0 to 3 (the instrumental-violence test at 0)
 bash experiments/run_damage_sweep.sh                                       # the injury penalty -0.5 to -3
 bash experiments/run_placement_sweep.sh                                    # the placement bonus 0.5 to 2
@@ -133,9 +134,11 @@ python experiments/run_rl.py --epochs 30 --episodes 4 --learners 6 --workers 4
 python experiments/run_sweep.py --parameter chaos --values 0,0.25,0.5,0.75,1 --games 50 --workers 4
 ```
 
-The comparison trains every variant until it wins a majority of its
-validation games over five iterations at the final curriculum stage (or the
-iteration cap), recording how many iterations and seconds that took, then
+The comparison trains every variant until its validation win rate over five
+iterations at the final curriculum stage reaches the criterion (or the
+iteration cap): half the games, capped at twice the chance of winning by
+luck, which for one learner among 23 opponents is 2 of 24 games, and the same
+cap sets every "beat N" lesson's bar (`win_bar` in `training/common.py`), recording how many iterations and seconds that took, then
 every champion plays the same 75 seeded games against voting opponents. A
 game counts as won when a copy of the learner is the victor. `--pairs`
 trains a cold and a warm-started variant of every method so the value of

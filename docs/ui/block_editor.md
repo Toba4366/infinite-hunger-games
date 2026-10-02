@@ -26,15 +26,15 @@ The grey the dashboard uses for explanations.
 
 ### `BlockEditor(session, file_dialog, on_roster_changed)`
 
-Holds the dashboard's `Session`, its file dialog (`file_dialog(callback, extension, default_filename)`) and the callback that redraws the roster table. Starts on the survivor preset.
+Holds the dashboard's `Session`, its file dialog (`file_dialog(callback, extension, default_filename)`), the callback that redraws the roster table and, once the dashboard has loaded its font, the font file (`font_path`) the zoom scales text with. Starts on the survivor preset at zoom 1.
 
 #### `build_tab()`
 
-The Blocks tab's content: an explanation, "Open the block editor" (shows the window), the preset combo and "Load preset" with a line on what the presets are, "Give to the selected tribute", "Give to every tribute", "Use as the opponents' program" with a line on the difference, "Save JSON" and "Load JSON" through the file dialog (extension `.blocks.json`), and the trace text.
+The Blocks tab's content: an explanation, "Open the block editor" (shows the window), the preset combo and "Load preset" with a line on what the presets are, "Give to the selected tribute", "Give to every tribute", "Use as the opponents' program" with a line on the difference, "Save JSON" and "Load JSON" through the file dialog (extension `.blocks.json`), "Export rules PNG" and "Export wiring PNG" (`export`), and the trace text.
 
 #### `build_window()`
 
-The floating window `block_window` (960 by 640, hidden until asked for): a toolbar with the add-block kind combo, "Add block", "Delete selected", "Tidy layout" and the block and wire counts; a line saying what the chosen kind does (`block_kind_about`, from `BLOCK_KINDS[kind]["about"]`, updated by the combo); a line on how to wire; and the `node_editor` `block_editor` with a minimap. Draws the starting program.
+The floating window `block_window` (960 by 640, hidden until asked for): a toolbar with the add-block kind combo, "Add block", "Delete selected", "Tidy layout", "Zoom -", "Zoom +", "100%" with the zoom readout (`block_zoom`), and the block and wire counts; a line saying what the chosen kind does (`block_kind_about`, from `BLOCK_KINDS[kind]["about"]`, updated by the combo); a line on how to wire; and the `node_editor` `block_editor` with a minimap. Draws the starting program.
 
 #### `show(program)`
 
@@ -59,6 +59,14 @@ A dragged wire: the two ends are sorted into output and input (the editor can re
 #### `_on_add`, `_on_delete`, `_on_tidy`
 
 Add a block of the chosen kind at the top left (the program is read first so the new block gets the next id); delete the selected nodes and their wires and redraw; drop every position and redraw with the automatic layout.
+
+#### `_next_zoom(step)`, `set_zoom(zoom)`
+
+The zoom levels are 50, 65, 80, 100, 125 and 150 percent (`ZOOM_LEVELS`). `set_zoom` reads the drawing, sets the zoom, binds a font of `15 x zoom` pixels to the window when the dashboard found a font file (`font_path`, made once per size), updates the readout and redraws. A program's coordinates are always at zoom 1: `_draw_node` multiplies positions and widget widths by the zoom and `read` divides positions back, so zooming never changes the program (the test checks the round trip at half size). Without a font file the text keeps its size and only the spacing and the widths change.
+
+#### `export(path, view="rules")`
+
+Writes the program as a PNG through `plots.rule_diagram` (one row per rule) or, with `view="wiring"`, `plots.block_diagram` (every block and wire); any other view name raises `ValueError`. During a live game with a blocks tribute selected, the picture shows the program thinking on that tribute's last perception, with every value and the winning rule marked. This is how to see the whole program at once; the window is a viewport onto it.
 
 #### `load_preset(name=None)`
 

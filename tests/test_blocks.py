@@ -312,7 +312,7 @@ def test_block_diagram_and_layout(tmp_path):
     assert block_diagram(BlockProgram(), tmp_path / "empty.png").exists()
 
 
-def test_block_editor_round_trips_a_program_headless():
+def test_block_editor_round_trips_a_program_headless(tmp_path):
     """The dashboard's editor draws a program and reads the same program back, without a viewport."""
     # Dear PyGui builds widgets without a window on screen.
     import dearpygui.dearpygui as dpg
@@ -363,6 +363,16 @@ def test_block_editor_round_trips_a_program_headless():
         wires = len(editor.link_items)
         editor._on_link("block_editor", (out_second, in_first))
         assert len(editor.link_items) == wires and "loop" in dashboard.session.status
+        # Zooming scales the drawing but not the program: it reads back the same at half size.
+        unzoomed = editor.read().to_dict()
+        editor.set_zoom(0.5)
+        assert editor.zoom == 0.5 and dpg.get_value("block_zoom") == "50%" and editor.read().to_dict() == unzoomed
+        assert editor._next_zoom(1) == 0.65 and editor._next_zoom(-1) == 0.5
+        editor.set_zoom(1.0)
+        # The export writes the rules view and the wiring view.
+        editor.export(str(tmp_path / "rules.png"), "rules")
+        editor.export(str(tmp_path / "wiring.png"), "wiring")
+        assert (tmp_path / "rules.png").exists() and (tmp_path / "wiring.png").exists()
         # Tidy drops the positions and redraws the same program; delete with nothing selected changes nothing.
         before = editor.read().to_dict()["links"]
         editor._on_tidy()

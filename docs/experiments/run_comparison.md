@@ -65,6 +65,7 @@ Then the two package imports with `# noqa: E402`, because they must come after t
 | `--games` | `75` | `ComparisonConfig.tournament_games` | Tournament games per champion |
 | `--until-win` | `0.5` | `ComparisonConfig.until_win_rate` | Stop a variant once it wins this share of validation games over `--window` iterations; a negative value means never (`None`) |
 | `--window` | `5` | `ComparisonConfig.win_window` | Iterations averaged for the win criterion |
+| `--chance-multiple` | `2` | `ComparisonConfig.chance_multiple` | Cap every win bar (the criterion and the beat-N lessons) at this multiple of the chance of winning by luck; `0` means no cap, the bars as written (since 0.10.0) |
 | `--extend-iterations` | `0` | `ComparisonConfig.extended_iterations` | After every variant has had `--iterations`, keep training those short of the criterion for up to this many more; `0` never extends |
 | `--extend-hours` | `None` | `ComparisonConfig.extended_time_budget` (hours times 3600) | Wall-clock cap per variant for that extension |
 | `--lesson-patience` | `0` | `ComparisonConfig.lesson_patience` | With a curriculum, promote out of a lesson anyway after this many iterations stuck in it, and record the lesson as failed; `0` means the learner must earn every promotion, with no timeout |

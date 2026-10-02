@@ -79,9 +79,9 @@ Raises `ValueError` with a plain message for an unknown kind, an input or action
 
 The topological order (Kahn's algorithm, lowest id first among the ready blocks so the order is stable; blocks on a loop are left out, which is how `validate` detects one), and each block's depth: 0 for a block nothing feeds, otherwise one more than its deepest feeder.
 
-#### `layout(column=230.0, row=120.0, margin=20.0) -> dict[int, tuple[float, float]]`
+#### `layout(column=230.0, row=120.0, margin=20.0, keep_positions=True) -> dict[int, tuple[float, float]]`
 
-A position for every block. The blocks are placed one column per depth, and the rows are grouped rule by rule (`sinks`): the blocks of one rule form a horizontal band as tall as that rule's fullest column, and the next rule starts below. A block with its own `pos` keeps it but still takes a row of its band, so an automatically placed neighbour is not drawn over it. The editor and `plots.block_diagram` both draw with it, so a program looks the same in both.
+A position for every block. The blocks are placed one column per depth, and the rows are grouped rule by rule (`sinks`): the blocks of one rule form a horizontal band as tall as that rule's fullest column, and the next rule starts below. A block with its own `pos` keeps it (still taking a row of its band, so an automatically placed neighbour is not drawn over it) unless `keep_positions` is false, which `plots.block_diagram` passes because it works on a unit grid and a saved editor position is in pixels: read as grid columns, a 1,000-pixel coordinate once made a figure too large to render. The editor and the diagram otherwise draw the same layout.
 
 #### `label(node_id) -> str`
 

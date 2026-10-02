@@ -12,7 +12,7 @@ A comparison writes `results.csv` and `summary.json` only at the very end, after
 
 **The tournament.** Every champion plays the same seeded games (seed 50000 upward, 75 of them by default) with six copies of itself in the learner slots against voting opponents, greedily, on the run's own base config. The script replays exactly those games, so its numbers are the ones the comparison would have written.
 
-**The win criterion.** A variant met the criterion at the first iteration where the last `win_window` validation win rates average at least `until_win_rate` and every record in that window was played at the final curriculum stage. The script judges each variant's `learning.json` rows by that rule, so `iterations_to_criterion` means the same thing as in a run that finished.
+**The win criterion.** A variant met the criterion at the first iteration where the last `win_window` validation win rates average at least the variant's bar (`win_bars` in `config.json`: `until_win_rate` capped at the chance multiple since 0.10.0; a run without the key, from before 0.10.0, is judged at `until_win_rate` as it was) and every record in that window was played at the final curriculum stage. The script judges each variant's `learning.json` rows by that rule, so `iterations_to_criterion` means the same thing as in a run that finished.
 
 **Two folders per extended variant.** A variant that missed the criterion in its first budget has a `runs_first_budget/` snapshot and, if its extension ran, a later `runs/` folder with the whole history. The script prefers `runs/` and falls back to `runs_first_budget/`, and says which it used.
 
@@ -37,7 +37,7 @@ The comparison's `_play_tournament` for one champion: the same job tuples, the s
 ### `rebuild(run_folder, workers=1, games=None)`
 
 1. Reads `config.json` for the base config, the comparison settings and the variant list.
-2. For each variant: its rows (final folder first), the criterion judged on them, the extension length (final rows minus first-budget rows), and the tournament if there is a champion. A variant with no champion is listed with empty tournament numbers, not dropped.
+2. For each variant: its rows (final folder first), the criterion judged on them against the variant's bar (written to the `win_bar` column), the extension length (final rows minus first-budget rows), and the tournament if there is a champion. A variant with no champion is listed with empty tournament numbers, not dropped.
 3. Writes `results.csv` with the comparison's columns plus `champion_from` (`runs`, `runs_first_budget` or `none`), `summary.json` with `table`, `tournament` and `learning`, and a `REBUILT.md` note saying the files were rebuilt and which variants never had their extension.
 
 ### `main()`

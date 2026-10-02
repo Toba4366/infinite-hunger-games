@@ -134,10 +134,10 @@ def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) 
         rows_first = json.loads((first / "learning.json").read_text()) if first else []
         history = rows_final or rows_first
         learning[name] = history
-        # Criterion, judged on the rows as the comparison does.
-        reached = criterion(
-            history, comparison["until_win_rate"], comparison["win_window"], final_stage(variant["curriculum"])
-        )
+        # Criterion, judged on the rows as the comparison does: against the variant's own bar (`until_win_rate` capped
+        # at the chance multiple, written into config.json since 0.10.0; older runs had no cap).
+        bar = setup.get("win_bars", {}).get(name, comparison["until_win_rate"])
+        reached = criterion(history, bar, comparison["win_window"], final_stage(variant["curriculum"]))
         # The tournament, when there is a champion.
         if source is not None:
             spec = load_spec(source / "champion.json")
@@ -165,6 +165,7 @@ def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) 
                 "seconds_to_criterion": reached[1],
                 "extended_iterations": max(0, len(rows_final) - len(rows_first)) if rows_final and rows_first else 0,
                 "final_val_win_rate": history[-1]["val_win_rate"] if history else float("nan"),
+                "win_bar": bar,
                 "tournament_score": tournament.get(name, {}).get("mean_score", float("nan")),
                 "tournament_win_rate": tournament.get(name, {}).get("win_rate", float("nan")),
                 "tournament_survival": tournament.get(name, {}).get("mean_survival", float("nan")),

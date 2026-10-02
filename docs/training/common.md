@@ -186,7 +186,13 @@ class CurriculumConfig:
 | `win_threshold` | `0.5` | With `promote_on="win_rate"`, promote when the last `window` win rates average at least this (a majority of games) |
 | `threshold` | `3.0` | With `promote_on="score"`, promote when the last `window` mean scores average at least this |
 | `window` | `5` | Iterations averaged for the promotion test |
+| `learners` | `1` | Learner copies per game, for the chance-based win bars; the comparison and the dashboard set it from the trainer's `learners_per_game`, and a lesson's own `learners` wins when it sets one (since 0.10.0) |
+| `chance_multiple` | `2.0` | Every win-rate bar is capped at this multiple of the chance of winning by luck (`win_bar`); `None` keeps the bars as written. Twice chance for one learner: 0.5 against one or three opponents, 0.25 against seven, 0.167 against eleven, 2 / 24 against the full field (since 0.10.0) |
 | `max_iterations_per_stage` | `0` | The lesson's patience: promote anyway after this many iterations in a stage, and record the lesson as failed; `0` means never (the learner must earn every promotion). The runner's `--lesson-patience` flag sets it |
+
+#### `win_bar(threshold, opponents, learners=1, chance_multiple=2.0) -> float` (module function)
+
+The bar a lesson or the win criterion asks for: `threshold` capped at `chance_multiple` times the chance of winning by luck, which is `learners / (opponents + learners)` because a game is won when any copy is the victor. A fixed 0.5 was six times chance for one learner against 23 (0.10.0 trains one learner per game; the imitation champion measured solo won 1 of 75) and unreachable; twice chance keeps 0.5 for the early lessons and asks 2 / 24 = 0.083 of the full field (0.414 for six copies). `None`, a non-positive multiple or no opponents leaves the threshold as written. Measured and decided on 2026-10-01 (the alternative, a placement criterion, was not taken so that one rule covers the lessons and the criterion).
 
 #### `lessons(win_threshold=0.5, survival_threshold=0.6, rules_survival_threshold=0.3, window=5, masked=False, combat=False, hunt_threshold=0.5, hunt_arena=60, hunt_learners=None, loot_threshold=0.5, fine=False)` (classmethod)
 
@@ -218,7 +224,7 @@ Starts at `stage = 0` with `iterations_in_stage = 0` and an empty `recent` list.
 
 #### `stages` (property), `stage_spec` (property), `describe()`
 
-`stages` is the tuple of lessons: `config.stages` when given, else one `Stage("beat N", N)` per entry of `config.opponents`, judged on wins with `win_threshold` (or on score with `threshold` when `promote_on="score"`). `stage_spec` is the current lesson, the last one when the curriculum is off, clamped at the end. `describe()` is `"beat 7 (7 opponents)"` for events.
+`stages` is the tuple of lessons: `config.stages` when given, else one `Stage("beat N", N)` per entry of `config.opponents`, judged on wins with `win_threshold` (or on score with `threshold` when `promote_on="score"`); every stage judged on `win_rate` then has its bar replaced by `win_bar(threshold, opponents, learners, chance_multiple)` (a `dataclasses.replace` copy, so the configured stages are untouched), with the stage's own `learners` when it sets one, else `config.learners`. `stage_spec` is the current lesson, the last one when the curriculum is off, clamped at the end. `describe()` is `"beat 7 (7 opponents)"` for events.
 
 #### `opponents` (property)
 

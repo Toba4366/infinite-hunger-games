@@ -153,7 +153,8 @@ editor, drag wires between pins and type thresholds into unwired pins, then
 give the program to one tribute or to everyone and play. The trace on the tab
 lists the selected tribute's rules with the score each reached on its last
 perception and marks the one that won, so a rule can be watched working. **Save JSON** keeps the
-program; **Use as the opponents' program** makes it what every `blocks`
+program; **Export rules PNG** draws the whole program at once, and the
+editor zooms from 50 to 150 percent; **Use as the opponents' program** makes it what every `blocks`
 opponent plays, in the dashboard and in a training run. Show me loads the
 coward preset, gives it to everyone and starts a game.
 

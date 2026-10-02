@@ -8,10 +8,26 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.10.0 - 2026-10-02 (one learner per game, the block brain, chance-based win bars, run hygiene, and experiment 5 ready to launch)
+
 Requested after experiment 4: the measurements the write-ups lacked, and the
 design change the copy-count brief argued for, before experiment 5 runs.
 
 ### Changed
+- Every win bar is capped at twice the chance of winning by luck (`win_bar` in
+  `training/common.py`, `CurriculumConfig.learners` and `chance_multiple`,
+  `ComparisonConfig.chance_multiple`, `--chance-multiple`, the `win_bar`
+  column and a sentence in the report). With one learner per game the old
+  bar of half the games was six times chance against the full field (the
+  imitation champion measured solo won 1 of 75); now beat 1 and beat 3 keep
+  0.5, beat 7 asks 0.25, beat 11 0.167, beat 23 and the criterion 2 / 24,
+  and six copies are held to 0.414. Decided 2026-10-01 over the alternative
+  placement criterion so that one rule covers the lessons and the criterion.
+  `config.json` records every variant's bar under `win_bars`, and the
+  tournament rebuild judges a run against it. Tests in
+  `tests/test_chance_bars.py`.
 - **One learner per game is the default** for every trainer and for the
   tournament (`learners_per_game` 1, `tournament_learners` 1). Six copies in
   one arena fought each other, made every win rate a population capture rate
@@ -30,6 +46,16 @@ design change the copy-count brief argued for, before experiment 5 runs.
 - The evolutionary trainers draw their round seeds once per generation and
   play every genome on the same games (`common_seeds`, on by default), so
   selection compares genomes on the same maps and opponents.
+
+- `experiments/run_experiment5.sh`, experiment 5 in one launcher: the
+  default cell once, experiment 3's RL blocks rerun on the fixed lessons, the
+  batch-size tradeoff at equal wall clock, the frontier reward cells over
+  three seeds with cold and warm PPO, the legality mask on and off, and cold
+  PPO against brawler and coward block-program opponents; lint-checked by
+  `tests/test_runner_flags.py`, whose variable substitution now stops after
+  twenty rounds with a message (a `NAME=$NAME ... command` line, which bash
+  reads as an environment prefix, read to it as a value naming itself and
+  hung the suite; launchers write such lines with `env`).
 
 ### Fixed
 - The genetic algorithm's voting-mode opponents ignored the config's
@@ -72,7 +98,10 @@ design change the copy-count brief argued for, before experiment 5 runs.
   window (`ui/block_editor.py`, Dear PyGui's node editor): presets, wiring,
   typed thresholds, give to one tribute or everyone or the opponents, save
   and load, a live trace of the rules with the score each reached; tutorial step 10 and its
-  picture. `plots.block_diagram` and `experiments/draw_blocks.py` draw a
+  picture; the editor zooms from 50 to 150 percent (the window's font with
+  it when a system font was found) and the tab exports the whole program as
+  a rules or a wiring PNG, thinking on the selected tribute during a game.
+  `plots.block_diagram` and `experiments/draw_blocks.py` draw a
   program for the papers (`docs/results/block_presets/`): `rule_diagram`, one
   row per rule with its conditions, score and action, and `block_diagram`,
   every block and wire banded rule by rule; both can show the program

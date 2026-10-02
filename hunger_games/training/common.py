@@ -14,7 +14,7 @@ processes can rebuild.
 # Settings and stats.
 # Timestamps for events.
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 # Type hints.
 from typing import Any
@@ -178,6 +178,24 @@ class Stage:
     learners: int | None = None
 
 
+def win_bar(threshold: float, opponents: int, learners: int = 1, chance_multiple: float | None = 2.0) -> float:
+    """The win-rate bar a lesson or the win criterion asks for: `threshold`, capped at a multiple of chance.
+
+    With one learner among N opponents the chance of winning a game by luck is 1 / (N + 1); with L copies it is
+    L / (N + L), because a game is won when any copy is the victor. A fixed bar of 0.5 was six times chance for
+    one learner against 23 (0.10.0 trains one learner per game; the solo measurement of the imitation champion was
+    1 win in 75) and unreachable, so the bar is `min(threshold, chance_multiple * chance)`: twice chance by
+    default, which keeps 0.5 for the early lessons (one or three opponents) and asks 2 / 24 of the full field.
+    `None` or a non-positive multiple, or no opponents at all, leaves the threshold as it is.
+    """
+    # No cap asked for, or nothing to beat: the threshold stands.
+    if chance_multiple is None or chance_multiple <= 0.0 or opponents <= 0:
+        return float(threshold)
+    # The chance of winning by luck, and the capped bar.
+    chance = max(1, learners) / (opponents + max(1, learners))
+    return float(min(threshold, chance_multiple * chance))
+
+
 def stage_learners(curriculum, default: int) -> int:
     """How many learner copies the current stage plays: the stage's own count, or the trainer's default."""
     # No curriculum, or a stage that does not say: the trainer's setting.
@@ -252,6 +270,12 @@ class CurriculumConfig:
     threshold: float = 3.0
     # Iterations averaged for the promotion test.
     window: int = 5
+    # Learner copies per game, for the chance-based win bars (the comparison and the dashboard set it from the
+    # trainer's `learners_per_game`; a lesson's own `learners` wins when it sets one).
+    learners: int = 1
+    # Every win-rate bar is capped at this multiple of the chance of winning by luck (see `win_bar`); None keeps
+    # the bars as written. Twice chance: 0.5 against one or three opponents, 0.25 against seven, 2 / 24 at the end.
+    chance_multiple: float | None = 2.0
     # The patience of every lesson: promote anyway after this many iterations in a stage and record the lesson as
     # failed; 0 means never (the learner must earn every promotion). The runner's --lesson-patience sets it.
     max_iterations_per_stage: int = 0
@@ -503,13 +527,28 @@ class Curriculum:
     @property
     def stages(self) -> tuple[Stage, ...]:
         """The lessons: the explicit ones, or one "beat N" stage per entry of the opponents ladder."""
-        # Explicit lessons.
+        # Explicit lessons, or the classic ladder judged on wins or on score as configured.
         if self.config.stages:
-            return self.config.stages
-        # The classic ladder, judged on wins or on score as configured.
-        metric = "win_rate" if self.config.promote_on == "win_rate" else "score"
-        threshold = self.config.win_threshold if metric == "win_rate" else self.config.threshold
-        return tuple(Stage(f"beat {n}", n, metric=metric, threshold=threshold) for n in self.config.opponents)
+            stages = self.config.stages
+        else:
+            metric = "win_rate" if self.config.promote_on == "win_rate" else "score"
+            threshold = self.config.win_threshold if metric == "win_rate" else self.config.threshold
+            stages = tuple(Stage(f"beat {n}", n, metric=metric, threshold=threshold) for n in self.config.opponents)
+        # Every win-rate bar capped at the configured multiple of chance (see `win_bar`); other metrics untouched.
+        return tuple(
+            replace(
+                stage,
+                threshold=win_bar(
+                    stage.threshold,
+                    stage.opponents,
+                    stage.learners if stage.learners is not None else self.config.learners,
+                    self.config.chance_multiple,
+                ),
+            )
+            if stage.metric == "win_rate"
+            else stage
+            for stage in stages
+        )
 
     @property
     def stage_spec(self) -> Stage:

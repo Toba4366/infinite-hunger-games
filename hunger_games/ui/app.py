@@ -126,7 +126,9 @@ class Dashboard:
         self.canvas = ArenaCanvas(self.session)
         # The network picture.
         self.visualizer = NetworkVisualizer()
-        # The block editor (its tab and window are built in `build`).
+        # The font file `_load_font` found, if any (the block editor zooms its window's text with it).
+        self.font_path: str | None = None
+        # The block editor (its tab and window are built in `build`; the font path is read then).
         self.blocks = BlockEditor(self.session, self._file_dialog, self._rebuild_roster_table)
         # The active mouse tool.
         self.tool = TOOLS[0]
@@ -225,6 +227,9 @@ class Dashboard:
                 with dpg.font_registry():
                     font = dpg.add_font(candidate, 15)
                 dpg.bind_font(font)
+                # Remembered for the block editor's zoom.
+                self.font_path = candidate
+                self.blocks.font_path = candidate
                 return
 
     def _apply_theme(self) -> None:

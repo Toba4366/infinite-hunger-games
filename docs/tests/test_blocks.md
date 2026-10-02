@@ -47,9 +47,9 @@ A rule with an urgency and an input-against-input comparison reads back as `atta
 
 In the coward's layout every sense block is in the first column and every wire runs left to right; the labels include `thirst` and a `< b=0.6`; the wiring diagram writes a PNG, plain and with a perception, and so does an empty program; the rules diagram writes one plain, one thinking, and one for a program with no proposals.
 
-### `test_block_editor_round_trips_a_program_headless()`
+### `test_block_editor_round_trips_a_program_headless(tmp_path)`
 
-The dashboard is built without a viewport. The survivor is drawn as 183 nodes and 163 links; `read` returns the same kinds, parameters and wires; loading the brawler updates the summary; `give_all` writes `blocks` and a program into every roster entry; the tutorial's `blocks` step plays the coward and, after a few updates, the trace starts with `chosen:`; adding a constant block to the coward makes 191. Then on a fresh survivor two math blocks are added and wired into each other through `_on_link`: the second wire would make a loop, is refused, and the status line says so; `_on_tidy` redraws the same wires and `_on_delete` with nothing selected changes nothing (185 nodes).
+The dashboard is built without a viewport. The survivor is drawn as 183 nodes and 163 links; `read` returns the same kinds, parameters and wires; loading the brawler updates the summary; `give_all` writes `blocks` and a program into every roster entry; the tutorial's `blocks` step plays the coward and, after a few updates, the trace starts with `chosen:`; adding a constant block to the coward makes 191. Then on a fresh survivor two math blocks are added and wired into each other through `_on_link`: the second wire would make a loop, is refused, and the status line says so. Zooming to 50 percent reads the same program back (the zoom scales the drawing, not the program), the next levels up and down are 65 and 50 percent, and `export` writes a rules PNG and a wiring PNG into `tmp_path`; `_on_tidy` redraws the same wires and `_on_delete` with nothing selected changes nothing (185 nodes).
 
 ## Gotchas
 

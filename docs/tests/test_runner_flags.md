@@ -31,7 +31,7 @@ Valid specs pass. `nonsense=1` raises `SystemExit`, and so does `reinforce.learn
 
 ### `_expand(text)` and `_invocations(script)`
 
-Two helpers that read a launcher script the way bash would, far enough to find its runner calls: `_expand` joins backslash continuations and substitutes the script's own `NAME="..."`, `NAME=${NAME:-default}` and `NAME=value` assignments into the text, repeating until nothing changes so a string that names another string (`COMMON="$BASE $GRADIENT"`) is written out too; `_invocations` then takes every line that calls `experiments/run_comparison.py` and splits it into words with `shlex`. Loop variables such as `$lam` or `$seed` stay as literal text, which is fine, because the runner's check reads only the setting's name.
+Two helpers that read a launcher script the way bash would, far enough to find its runner calls: `_expand` joins backslash continuations and substitutes the script's own `NAME="..."`, `NAME=${NAME:-default}` and `NAME=value` assignments into the text, repeating until nothing changes so a string that names another string (`COMMON="$BASE $GRADIENT"`) is written out too, for at most twenty rounds: a line such as `GAMMA=$GAMMA ... bash other.sh`, which bash reads as an environment prefix on a command, reads here as a value naming itself and would grow forever, so the test fails with a message naming the variables and the launcher writes such lines with `env` (since 0.10.0); `_invocations` then takes every line that calls `experiments/run_comparison.py` and splits it into words with `shlex`. Loop variables such as `$lam` or `$seed` stay as literal text, which is fine, because the runner's check reads only the setting's name.
 
 ### `test_every_launcher_passes_the_runner_setting_checks(script)`
 

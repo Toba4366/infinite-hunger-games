@@ -94,7 +94,7 @@ def block_diagram(program, path: str | Path, title: str | None = None, vector=No
     red edge, and the title names the chosen action. Papers use it to show what an archetype opponent does.
     """
     # The layout on a unit grid: column = depth, row = order within the band.
-    positions = program.layout(column=1.0, row=1.0, margin=0.0)
+    positions = program.layout(column=1.0, row=1.0, margin=0.0, keep_positions=False)
     # Nothing to draw.
     if not positions:
         fig, ax = plt.subplots(figsize=(4, 2))

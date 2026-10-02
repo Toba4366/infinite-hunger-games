@@ -348,10 +348,14 @@ class BlockProgram:
         # Done.
         return depth
 
-    def layout(self, column: float = 230.0, row: float = 120.0, margin: float = 20.0) -> dict[int, tuple[float, float]]:
+    def layout(
+        self, column: float = 230.0, row: float = 120.0, margin: float = 20.0, keep_positions: bool = True
+    ) -> dict[int, tuple[float, float]]:
         """A position for every block: its own if it has one, else one column per depth with blocks stacked in id order.
 
-        The editor and the diagram both draw with this, so a program looks the same in both.
+        The editor draws with this and keeps the positions a user set; the diagram passes `keep_positions=False`
+        because it works on a unit grid, and a saved editor position is in pixels (a 1,000-pixel coordinate read
+        as 1,000 grid columns once made a figure too large to render).
         """
         # Depth of every block (0 for a sense block or a constant, more for blocks fed by them).
         depth = self.depths()
@@ -374,7 +378,7 @@ class BlockProgram:
                 # band, so an automatically placed neighbour is not drawn on top of it.
                 node = self.nodes[node_id]
                 depth_here = depth[node_id]
-                if node.pos is not None:
+                if node.pos is not None and keep_positions:
                     positions[node_id] = node.pos
                 else:
                     positions[node_id] = (
