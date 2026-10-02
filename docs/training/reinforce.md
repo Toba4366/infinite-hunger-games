@@ -64,7 +64,7 @@ class RLConfig:
 | `record_showcase` | `True` | Whether to record the first training game of every epoch for the dashboard's training feed |
 | `grow_on_promotion` | `0` | Units added to every hidden layer of the policy each time the curriculum promotes it (Net2WiderNet, see [../brain/grow.md](../brain/grow.md)): the network keeps computing the same function and gains capacity for the harder lesson. `0` means never |
 | `grow_patience` | `0` | Widen by `grow_on_promotion` units when validation has not improved for this many iterations. `0` means never. This is the growing-network brief's other trigger: capacity is added when learning has stalled, not only when the lesson changes |
-| `retention_games` | `0` | After every promotion, replay this many greedy games on each lesson already passed and keep the win rate, survival share and kills per copy in the record's extras (see [retention.md](retention.md)). `0` means never |
+| `retention_games` | `0` | After every promotion, replay this many games with the sampled policy, as the promotion was judged, on each lesson already passed and keep the win rate, survival share and kills per copy in the record's extras (see [retention.md](retention.md)). `0` means never |
 
 The reward weights and the discount live in `SimulationConfig.reward` (a `RewardConfig`, see [../config.md](../config.md)) because the reward is a property of the game, not of the learner. `PPOConfig` in [ppo.md](ppo.md) extends this dataclass.
 
@@ -273,7 +273,7 @@ Then the curriculum. `judged_win` is `val_win_rate` when `rl.validation_games > 
 def _measure_retention(self, stats: IterationStats) -> None:
 ```
 
-Called right after a promotion. Does nothing when `rl.retention_games <= 0` or there is no curriculum (the default). Otherwise it imports `retention_panel` from [retention.md](retention.md) (inside the method, so this module does not import the trainer that in turn imports this module), replays `rl.retention_games` greedy games of the champion on every lesson before the one just entered (`curriculum.stages[:curriculum.stage]`), on the fixed seed `rl.validation_seed + 1000` (past the validation seeds, so rows are comparable across promotions), and keeps the resulting panel as `stats.extra["retention"]`. It then logs a `"retention"` event: `"forgotten: [...]"` naming any lesson whose judged value has fallen below its promotion threshold, or `"every passed lesson still passes"` when none has.
+Called right after a promotion. Does nothing when `rl.retention_games <= 0` or there is no curriculum (the default). Otherwise it imports `retention_panel` from [retention.md](retention.md) (inside the method, so this module does not import the trainer that in turn imports this module), replays `rl.retention_games` games with the sampled policy (the promotion measure; `greedy=False`, the default since 0.10.0) of the champion on every lesson before the one just entered (`curriculum.stages[:curriculum.stage]`), on the fixed seed `rl.validation_seed + 1000` (past the validation seeds, so rows are comparable across promotions), and keeps the resulting panel as `stats.extra["retention"]`. It then logs a `"retention"` event: `"forgotten: [...]"` naming any lesson whose judged value has fallen below its promotion threshold, or `"every passed lesson still passes"` when none has.
 
 #### `_take_morph_kl()`
 
@@ -509,7 +509,7 @@ trainer.run()
 print(trainer.events.tail(5))
 ```
 
-Every promotion widens each hidden layer by 8 units (Net2WiderNet: the network keeps computing what it already learned, just with room to grow) and replays 10 greedy games on every lesson passed so far, logging what has slipped below its bar. `grow_patience=200` also widens the network if validation return has not improved for 200 epochs, even without a promotion, so a plateau on a hard lesson can be met with more capacity rather than more epochs alone.
+Every promotion widens each hidden layer by 8 units (Net2WiderNet: the network keeps computing what it already learned, just with room to grow) and replays 10 sampled games on every lesson passed so far, logging what has slipped below its bar. `grow_patience=200` also widens the network if validation return has not improved for 200 epochs, even without a promotion, so a plateau on a hard lesson can be met with more capacity rather than more epochs alone.
 
 **Shape the reward.** `SimulationConfig(reward=RewardConfig(kill=3.0, death=-1.0))` breeds fighters; `RewardConfig(survive_tick=0.05, kill=0.0)` breeds hiders (see the zombie video's lesson in [ppo.md](ppo.md)).
 
@@ -530,7 +530,7 @@ Every promotion widens each hidden layer by 8 units (Net2WiderNet: the network k
 - Learners always use `config.neural` for their architecture. An `initial_genome` of the wrong size raises `ValueError` from `set_genome`.
 - `IterationStats.iteration` is `len(learning_history)` at the time of the record, which equals `epoch - 1` after `step_epoch` increments the counter. They agree as long as every epoch records once.
 - Each epoch is one gradient step. Thirty epochs is a smoke test. Real runs need hundreds of epochs, or PPO's several passes per batch, and a warm start.
-- **`retention_games > 0` multiplies the cost of every promotion** by `retention_games * (number of lessons already passed)` extra greedy episodes, on top of validation. It is off by default (`0`) for exactly this reason.
+- **`retention_games > 0` multiplies the cost of every promotion** by `retention_games * (number of lessons already passed)` extra sampled episodes, on top of validation. It is off by default (`0`) for exactly this reason.
 - **`grow_on_promotion` and `grow_patience` change `config.neural.hidden_layers` in place**, on `self.config` and `self._stage_base`. A worker process rebuilds the learner from whatever `LearnerSpec.neural` it was handed, so a growth event between collecting a batch and updating on it is not possible within one epoch, but a saved `champion.json` from before a growth event has a different `hidden_layers` than one saved after.
 - `_grow_for_next_lesson` widens **every** hidden layer by the same amount; there is no per-layer control.
 - `learner_hunted` counts a copy killing another copy, so a hunting lesson can in principle be passed by copies fighting each other rather than fighting a voting opponent; `opponent_kills` is the narrower count for anyone who wants to distinguish the two.

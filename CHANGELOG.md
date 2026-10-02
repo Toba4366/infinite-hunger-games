@@ -24,6 +24,20 @@ design change the copy-count brief argued for, before experiment 5 runs.
   `plots/population_win_rate.png`, in the comparison and in the rebuild script.
 - The event log keeps every event by default (`EventLog(capacity=None)`); the
   cap of 500 lost the early growth events of every long run in experiment 4.
+- Retention replays sample actions, as the training games a promotion is
+  judged on do (`retention_panel(greedy=False)`); the evolutionary trainers
+  pass `greedy=True` because their genomes are judged greedily.
+- The evolutionary trainers draw their round seeds once per generation and
+  play every genome on the same games (`common_seeds`, on by default), so
+  selection compares genomes on the same maps and opponents.
+
+### Fixed
+- NEAT's speciation collapsed to one species in every run of experiment 4:
+  the compatibility threshold stepped down by 0.3 to a floor of 0.5, above
+  every distance an 816-connection population has. It now moves by a factor
+  (0.9 down, 1.1 up, floor 0.001), and each species keeps the member closest
+  to its old representative as the new one; on a population of four families
+  it settles at the target of eight species (`tests/test_evolution_fixes.py`).
 
 ### Added
 - Every learning row and progress line names the lesson and what it was

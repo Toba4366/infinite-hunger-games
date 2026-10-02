@@ -3,7 +3,7 @@
 A curriculum teaches one lesson at a time, and a network that keeps training on a later lesson can lose an
 earlier skill: catastrophic forgetting (McCloskey and Cohen 1989; French 1999). The growing-network programme
 makes progressive columns (Rusu et al. 2016) conditional on measuring forgetting first, so this module measures
-it. After every promotion the trainer calls `retention_panel`, which replays a few greedy games of the champion
+it. After every promotion the trainer calls `retention_panel`, which replays a few games of the champion
 on every lesson already passed and reports, per lesson, the win rate, the survival share and the kills per copy,
 plus the value of the metric that lesson is judged on and its bar. Over a run those rows form a retention
 matrix (one row per promotion, one column per lesson); a lesson whose judged value has fallen below its bar has
@@ -35,12 +35,17 @@ def retention_panel(
     seed: int,
     scenario: Scenario | None = None,
     workers: int = 1,
+    greedy: bool = False,
 ) -> dict[str, dict]:
-    """Replay `games` greedy games of `spec` on every lesson in `stages`; one row of numbers per lesson.
+    """Replay `games` games of `spec` on every lesson in `stages`; one row of numbers per lesson.
 
     `base` is the config the curriculum started from (each lesson's roster and rules are built on it, exactly as
     training did), `learners` the learner copies per game, and `seed` the first game seed (game i uses seed + i,
-    the same for every lesson and every promotion, so rows are comparable).
+    the same for every lesson and every promotion, so rows are comparable). `greedy` picks the policy's most
+    likely action every tick; the default, False, samples actions as training does, so a lesson is retested the
+    way its promotion was judged (in experiment 4, five greedy games read below the bar at the very promotion
+    that passed a lesson, because the sampled policy and the greedy one are different policies). The evolutionary
+    trainers pass True: their genomes played greedily when they were judged.
     """
     # The episode job, imported here so this module does not import the trainer that imports it.
     from hunger_games.training.reinforce import _run_episode_job
@@ -52,8 +57,8 @@ def retention_panel(
         config = stage_config(base, stage, learners)
         # The learner slots on that roster.
         ids = learner_ids(config.num_players, learners)
-        # The jobs: greedy play on fixed seeds, no recording.
-        jobs = [(config, scenario, spec, ids, seed + i, True, False) for i in range(games)]
+        # The jobs: fixed seeds, no recording, sampled play unless `greedy` (see the docstring).
+        jobs = [(config, scenario, spec, ids, seed + i, greedy, False) for i in range(games)]
         # Play, in parallel when asked.
         if workers > 1 and len(jobs) > 1:
             with ProcessPoolExecutor(max_workers=workers) as pool:

@@ -24,7 +24,7 @@ The trainer also reports game-level win rates. A game is won when any of the gen
 
 **Elitism.** The best genome of a large enough species is copied unchanged into the next generation.
 
-**Adaptive threshold.** The compatibility threshold moves each generation: down when there are fewer species than the target, up when there are more. This keeps the species count near `target_species` without hand tuning.
+**Adaptive threshold.** The compatibility threshold moves each generation: down when there are fewer species than the target, up when there are more. This keeps the species count near `target_species` without hand tuning. Since 0.10.0 it moves by a factor (0.9 down, 1.1 up) with a floor of 0.001, not by a step of 0.3 with a floor of 0.5: the distance divides structural differences by the genome size, so for an 816-connection genome it is a number near 0.1 to 0.25, and the 0.9.0 floor sat above every distance the population had. Every NEAT run of experiment 4 counted one species for 8,150 generations because of that.
 
 **Episode return.** The learner's total reward in one game under `RewardConfig`, computed by `play_rl_episode` in [reinforce.md](reinforce.md). The same game and the same reward the RL trainers use, with the NEAT genome in the learner slots.
 
@@ -61,6 +61,7 @@ class NeatTrainerConfig:
 | `record_showcase` | `True` | Record one game per generation for the training feed |
 | `growing_interface` | `False` | Grow the interface with the curriculum: start with connections only among the first lesson's unmasked inputs and actions, and add zero-weight connections (shared innovation numbers) when a later lesson unmasks more. Needs a masked curriculum; without masks the whole interface is active from the start |
 | `cascade` | `False` | Cascade-NEAT (Kohl and Miikkulainen 2009): at every promotion, freeze the champion's structure, add one hidden node wired from every active input and hidden node to every active output, and restart the population from it |
+| `common_seeds` | `True` | Draw the round seeds once per generation and play every genome on the same games (common random numbers), so selection compares genomes on the same maps and opponents rather than on map luck; `False` draws a fresh seed per genome per round, as every run before 0.10.0 did |
 | `retention_games` | `0` | After every promotion, replay this many greedy games on each lesson already passed and keep the panel in the record's extras (see [retention.md](retention.md)). `0` means never |
 | `neat` | `NeatConfig()` | Mutation and speciation settings (see [../brain/neat.md](../brain/neat.md)) |
 
@@ -183,7 +184,7 @@ Runs episode jobs through a `ProcessPoolExecutor` when `workers > 1` and there i
 def evaluate(self, on_progress: Callable[[int, int], None] | None = None) -> tuple[list[dict], Recording | None]:
 ```
 
-Scores every genome by its mean episode return against voting opponents. For every genome and every round it builds a job with a random seed, `greedy=True`, and `record` only for the first genome's first round when `record_showcase` is on. Then `_last_wins`, `_last_kills`, `_last_hunts` and `_last_loots` are emptied and the jobs are played. For each result: the outcomes (one per learner slot) are averaged into the owning genome's total, the telemetry summary is collected, `int(result["learner_won"])` is appended to `_last_wins`, every learner's `kills` is extended onto `_last_kills`, `int(result["learner_hunted"])` is appended to `_last_hunts`, `int(result.get("learner_looted", False))` is appended to `_last_loots`, the recording is kept as the showcase, and `on_progress(done, total)` is called. Finally `genome.fitness = total / count` for every genome. Returns `(telemetry_list, showcase)`.
+Scores every genome by its mean episode return against voting opponents. `_voting_jobs` builds one job per genome per round: with `common_seeds` (the default) the round seeds come from `_round_seeds`, drawn once for the generation and shared by every genome, else each job draws its own; every job is `greedy=True`, and `record` only for the first genome's first round when `record_showcase` is on. Then `_last_wins`, `_last_kills`, `_last_hunts` and `_last_loots` are emptied and the jobs are played. For each result: the outcomes (one per learner slot) are averaged into the owning genome's total, the telemetry summary is collected, `int(result["learner_won"])` is appended to `_last_wins`, every learner's `kills` is extended onto `_last_kills`, `int(result["learner_hunted"])` is appended to `_last_hunts`, `int(result.get("learner_looted", False))` is appended to `_last_loots`, the recording is kept as the showcase, and `on_progress(done, total)` is called. Finally `genome.fitness = total / count` for every genome. Returns `(telemetry_list, showcase)`.
 
 `_last_wins`, `_last_hunts` and `_last_loots` each have one entry per job, so with the defaults that is 48 flags, one per game of the generation; `_last_kills` has one entry per learner slot per job (48 times `learners_per_game`). Unlike the genetic trainer's `evaluate_against_voting` (see [genetic.md](genetic.md)), these lists are actually filled here, so a NEAT curriculum stage judged on `kills`, `hunt_rate` or `loot_rate` can be earned normally.
 
@@ -208,9 +209,10 @@ Assigns every genome to a species by distance to the species' representative:
 1. Empty every existing species' `members` (the species objects and their representatives survive from the previous generation).
 2. For each genome, walk the species in order and join the first whose representative is closer than `compatibility_threshold`. If none fits, found a new `Species` with a copy of the genome as representative, log an `"evolution"` event (`new species N founded (H hidden nodes)`), and advance `next_species_id`.
 3. Drop species with no members and log how many died out.
-4. Nudge the threshold toward the target: if there are fewer species than `target_species`, subtract `0.3` (never below `0.5`); if more, add `0.3`.
+4. Nudge the threshold toward the target: if there are fewer species than `target_species`, multiply it by `0.9` (never below `0.001`); if more, by `1.1`. A small factor matters: a large one halves the count one generation and doubles it the next and never settles.
+5. Give every surviving species the member closest to its old representative as its new representative (a copy), so a species drifts with its members instead of being pinned to its founder.
 
-With the default threshold of 3.0 and minimal genomes at distance about 0.13, the first generation is one species. The threshold then falls by 0.3 per generation, reaching 0.5 after nine generations, and species appear as weights and structure diverge.
+With the default threshold of 3.0 and minimal genomes at distance about 0.13, the first generation is one species. The threshold then falls by a tenth per generation, passing 0.25 after about 24 generations and 0.1 after about 32, and species appear as weights and structure diverge; on a population of four families of mutated genomes it settles at exactly the target of eight (`tests/test_evolution_fixes.py`).
 
 #### `reproduce()`
 

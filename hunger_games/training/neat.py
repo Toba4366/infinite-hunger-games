@@ -80,6 +80,10 @@ class NeatTrainerConfig:
     rounds_per_generation: int = 1
     # Learner copies per game (the same genome in several slots gives a steadier score).
     learners_per_game: int = 1
+    # Draw the round seeds once per generation and play every genome on the same games (common random numbers):
+    # genomes are then compared on the same maps and the same opponents, so selection sees genome differences
+    # rather than map luck. False draws a fresh seed per genome per round, as every run before 0.10.0 did.
+    common_seeds: bool = True
     # Fraction of each species allowed to reproduce.
     survival_threshold: float = 0.3
     # Generations without improvement before a species is removed.
@@ -280,16 +284,22 @@ class NeatTrainer:
         # Sequential.
         return [_neat_job(job) for job in jobs]
 
-    def evaluate(self, on_progress: Callable[[int, int], None] | None = None) -> tuple[list[dict], Recording | None]:
-        """Score every genome by its mean episode return against voting opponents."""
-        # Learners.
-        learners = self._learner_ids()
-        # Jobs: each genome, each round; the first job records.
-        jobs = []
-        owners = []
+    def _round_seeds(self, rounds: int) -> list[int]:
+        """The seeds of one generation's rounds, drawn once so every genome plays the same games."""
+        # One seed per round.
+        return [int(self.rng.integers(2**31 - 1)) for _ in range(rounds)]
+
+    def _voting_jobs(self, learners: list[int]) -> tuple[list[tuple], list[int]]:
+        """One episode job per genome per round, and the index of the genome each job belongs to."""
+        # The jobs and their owners.
+        jobs: list[tuple] = []
+        owners: list[int] = []
+        # Common seeds: drawn once for the generation; otherwise one per genome per round, as before 0.10.0.
+        shared = self._round_seeds(self.neat.rounds_per_generation) if self.neat.common_seeds else None
         for index, genome in enumerate(self.population):
             for r in range(self.neat.rounds_per_generation):
-                seed = int(self.rng.integers(2**31 - 1))
+                # The round's seed: shared across genomes, or fresh.
+                seed = shared[r] if shared is not None else int(self.rng.integers(2**31 - 1))
                 jobs.append(
                     (
                         self._episode_config(seed),
@@ -302,6 +312,15 @@ class NeatTrainer:
                     )
                 )
                 owners.append(index)
+        # Done.
+        return jobs, owners
+
+    def evaluate(self, on_progress: Callable[[int, int], None] | None = None) -> tuple[list[dict], Recording | None]:
+        """Score every genome by its mean episode return against voting opponents."""
+        # Learners.
+        learners = self._learner_ids()
+        # Jobs: each genome, each round; the first job records.
+        jobs, owners = self._voting_jobs(learners)
         # Play.
         results = self._play(jobs)
         # Fitness = mean return.
@@ -386,11 +405,20 @@ class NeatTrainer:
         self.species = [s for s in self.species if s.members]
         if len(self.species) < before:
             self.events.add("evolution", f"{before - len(self.species)} species died out")
-        # Nudge the threshold toward the target species count.
+        # Nudge the threshold toward the target species count, by a factor rather than a step, so it can find the
+        # scale the distances live at. The distance divides excess and disjoint counts by the genome size, so for
+        # an 816-connection genome it is a number near 0.1; 0.9.0 stepped the threshold down by 0.3 with a floor
+        # of 0.5, which those distances never reached, and every run of experiment 4 ran as a single species.
+        # The factor is small, because a large one overshoots: a threshold that halves the species count one
+        # generation and doubles it the next never settles near the target.
         if len(self.species) < self.neat.target_species:
-            self.compatibility_threshold = max(0.5, self.compatibility_threshold - 0.3)
+            self.compatibility_threshold = max(1e-3, self.compatibility_threshold * 0.9)
         elif len(self.species) > self.neat.target_species:
-            self.compatibility_threshold += 0.3
+            self.compatibility_threshold *= 1.1
+        # Each surviving species keeps the member closest to its old representative as the new one, so a species
+        # drifts with its members instead of being pinned to a copy of its founder forever.
+        for s in self.species:
+            s.representative = min(s.members, key=lambda m: m.distance(s.representative, self.neat.neat)).copy()
 
     def reproduce(self) -> None:
         """Build the next population from the species."""
@@ -559,6 +587,7 @@ class NeatTrainer:
                     self.neat.validation_seed + 1000,
                     self.scenario,
                     self.neat.workers,
+                    greedy=True,
                 )
         # Count.
         self.generation += 1

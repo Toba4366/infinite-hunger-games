@@ -104,6 +104,10 @@ class TrainingConfig:
     opponents: str = "voting"
     # Learner copies per game in "voting" mode.
     learners_per_game: int = 1
+    # Draw the round seeds once per generation and play every genome on the same games (common random numbers),
+    # so selection compares genomes on the same maps and opponents rather than on map luck. False draws a fresh
+    # seed per genome per round, as every run before 0.10.0 did.
+    common_seeds: bool = True
     # After every promotion, replay this many greedy games on each lesson already passed (see training/retention.py).
     retention_games: int = 0
 
@@ -498,6 +502,11 @@ class GeneticTrainer:
         # No curriculum: the config as it is.
         return episode_config(self.config, self.curriculum.stage_spec if self.curriculum is not None else None, seed)
 
+    def _round_seeds(self, rounds: int) -> list[int]:
+        """The seeds of one generation's rounds, drawn once so every genome plays the same games."""
+        # One seed per round.
+        return [int(self.rng.integers(2**31 - 1)) for _ in range(rounds)]
+
     def evaluate_against_voting(
         self, on_progress: Callable[[int, int], None] | None = None
     ) -> tuple[np.ndarray, list[dict], Recording | None, list[float], list[int]]:
@@ -515,9 +524,12 @@ class GeneticTrainer:
         self._last_loots: list[int] = []
         # Kills of voting opponents per learner copy, so copy-on-copy kills can be told apart.
         self._last_opponent_kills: list[float] = []
+        # Common seeds: drawn once for the generation; otherwise one per genome per round, as before 0.10.0.
+        shared = self._round_seeds(self.training.rounds_per_generation) if self.training.common_seeds else None
         for index, genome in enumerate(self.population):
             for r in range(self.training.rounds_per_generation):
-                seed = int(self.rng.integers(2**31 - 1))
+                # The round's seed: shared across genomes, or fresh.
+                seed = shared[r] if shared is not None else int(self.rng.integers(2**31 - 1))
                 jobs.append(
                     (
                         self._episode_config(seed),
@@ -778,6 +790,7 @@ class GeneticTrainer:
                     self.training.validation_seed + 1000,
                     self.scenario,
                     self.training.workers,
+                    greedy=True,
                 )
 
     def step(self, on_progress: Callable[[int, int], None] | None = None) -> IterationStats:
