@@ -75,6 +75,7 @@ from hunger_games.training.common import (
     champion_key,
     episode_config,
     learner_ids,
+    memory_mb,
     stage_config,
     stage_learners,
 )
@@ -86,10 +87,14 @@ class RLConfig:
 
     # How many epochs (rounds of collect-then-update) to run.
     epochs: int = 30
-    # Games played per epoch to collect experience.
-    episodes_per_epoch: int = 4
-    # How many tributes in each game are driven by the learning policy (the rest use the config's brain).
-    learners_per_game: int = 6
+    # Games played per epoch to collect experience. One learner per game is the default since 0.10.0, so this is
+    # also the number of learner trajectories per update; 24 keeps the 0.9.0 default of 4 games of 6 copies.
+    episodes_per_epoch: int = 24
+    # How many tributes in each game are driven by the learning policy (the rest use the config's brain). One is
+    # the default since 0.10.0: six copies in one arena fought each other, inflated every win rate (a game counted
+    # as won when any copy won) and made the hunting lessons passable by fratricide; the copy count is now an
+    # experimental condition, not the definition of the problem.
+    learners_per_game: int = 1
     # Step size for the policy network.
     learning_rate: float = 1e-3
     # Step size for the value network.
@@ -98,8 +103,9 @@ class RLConfig:
     entropy_bonus: float = 0.01
     # Hidden layer widths of the value network.
     value_hidden: tuple[int, ...] = (32,)
-    # Games played per epoch with the greedy policy on fixed seeds, for validation.
-    validation_games: int = 2
+    # Games played per epoch with the greedy policy on fixed seeds, for validation. Six since 0.10.0: with one
+    # learner a game is a rarer win than with six copies, and two games made the win criterion a coin flip.
+    validation_games: int = 6
     # The first validation seed (validation game i uses this + i).
     validation_seed: int = 90000
     # Gradients larger than this are scaled down (training stability).
@@ -548,13 +554,15 @@ class ReinforceTrainer:
         kills: float = 0.0,
         hunts: float = 0.0,
         loots: float = 0.0,
+        opponent_kills: float = 0.0,
     ) -> IterationStats:
         """Append a unified IterationStats, log events, and advance the curriculum."""
         # Mean.
         mean_score = float(np.mean(scores)) if scores else 0.0
-        # Stage info.
+        # Stage info, read before the curriculum moves on: this iteration was played on the current lesson.
         stage = self.curriculum.stage if self.curriculum is not None else 0
         opponents = self.curriculum.opponents if self.curriculum is not None else self.config.num_players - 1
+        lesson = self.curriculum.stage_spec.name if self.curriculum is not None else ""
         # The stats.
         stats = IterationStats(
             iteration=len(self.learning_history),
@@ -571,6 +579,12 @@ class ReinforceTrainer:
             + seconds,
             stage=stage,
             opponents=opponents,
+            lesson=lesson,
+            kills=kills,
+            copy_kills=max(0.0, kills - opponent_kills),
+            hunt_rate=hunts,
+            loot_rate=loots,
+            memory_mb=memory_mb(),
             extra=extra,
             learner=self.learner_spec().genome,
             telemetry=telemetry,
@@ -589,9 +603,13 @@ class ReinforceTrainer:
         # Curriculum (promotion is judged on the validation games when there are any, else on training games).
         judged_win = val_win_rate if self.rl.validation_games > 0 else win_rate
         survival = mean_length / max(1, self.config.ticks_per_game)
-        if self.curriculum is not None and self.curriculum.observe(
+        promoted = self.curriculum is not None and self.curriculum.observe(
             mean_score, judged_win, survival, kills, hunts, loots
-        ):
+        )
+        # What the lesson was judged on, now that the curriculum has looked at this iteration.
+        if self.curriculum is not None:
+            stats.judged_metric, stats.judged, stats.judged_bar = self.curriculum.last_judged
+        if promoted:
             # Earned, or forced by the lesson patience: the event says which.
             how = " (patience ran out)" if self.curriculum.last_promotion_forced else ""
             self.events.add(
@@ -836,15 +854,15 @@ class ReinforceTrainer:
     # --------------------------------------------------------------- epoch
 
     @staticmethod
-    def _outcome_means(episodes: list[dict]) -> tuple[float, float, float, float, float, float]:
-        """Mean return, survival, game-level win rate, kill rate, hunt rate and loot rate over the episodes."""
+    def _outcome_means(episodes: list[dict]) -> tuple[float, float, float, float, float, float, float]:
+        """Mean return, survival, game-level win rate, kill rate, hunt rate, loot rate and opponent-kill rate."""
         # All outcomes.
         outcomes = [o for episode in episodes for o in episode["outcomes"].values()]
         # Empty.
         if not outcomes:
-            return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+            return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
         # Means (a game is won when any learner copy was the victor; hunted when any copy killed anyone; looted
-        # when any copy picked something up or healed).
+        # when any copy picked something up or healed; opponent kills leave out kills of other learner copies).
         return (
             float(np.mean([o["return"] for o in outcomes])),
             float(np.mean([o["survival"] for o in outcomes])),
@@ -852,6 +870,7 @@ class ReinforceTrainer:
             float(np.mean([o["kills"] for o in outcomes])),
             float(np.mean([episode["learner_hunted"] for episode in episodes])),
             float(np.mean([episode.get("learner_looted", False) for episode in episodes])),
+            float(np.mean([o.get("opponent_kills", o["kills"]) for o in outcomes])),
         )
 
     def _max_entropy(self) -> float:
@@ -880,14 +899,16 @@ class ReinforceTrainer:
         # Update.
         policy_loss, value_loss, entropy = self._update(episodes)
         # Training outcomes.
-        train_return, train_survival, win_rate, kill_rate, hunt_rate, loot_rate = self._outcome_means(episodes)
+        train_return, train_survival, win_rate, kill_rate, hunt_rate, loot_rate, opponent_kill_rate = (
+            self._outcome_means(episodes)
+        )
         # Validation on fixed seeds with the greedy policy.
         val_seeds = [self.rl.validation_seed + i for i in range(self.rl.validation_games)]
         # Play.
         validation = self._collect(val_seeds, greedy=True) if self.rl.validation_games > 0 else []
         # Validation outcomes.
-        val_return, val_survival, val_win_rate, _, _, _ = (
-            self._outcome_means(validation) if validation else (0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+        val_return, val_survival, val_win_rate, _, _, _, _ = (
+            self._outcome_means(validation) if validation else (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
         )
         # Track the best policy by (curriculum stage, validation win rate, validation return), so the champion
         # is the strongest policy at the hardest stage reached rather than a high scorer from an easy rung.
@@ -953,6 +974,7 @@ class ReinforceTrainer:
             kill_rate,
             hunt_rate,
             loot_rate,
+            opponent_kill_rate,
         )
         # Done.
         return stats

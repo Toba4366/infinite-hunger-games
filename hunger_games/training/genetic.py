@@ -55,6 +55,7 @@ from hunger_games.training.common import (
     champion_key,
     episode_config,
     learner_ids,
+    memory_mb,
     stage_config,
     stage_learners,
 )
@@ -91,7 +92,7 @@ class TrainingConfig:
     # Fitness bonus per day survived.
     days_weight: float = 0.01
     # Games played per generation by the champion against the config's brain on fixed seeds (validation).
-    validation_games: int = 2
+    validation_games: int = 6
     # The first validation seed (validation game i uses this + i).
     validation_seed: int = 90000
     # Whether to measure behaviour (slower, but gives the behaviour charts).
@@ -102,7 +103,7 @@ class TrainingConfig:
     # or "self" (the population plays itself, scored by placement, the original tournament style).
     opponents: str = "voting"
     # Learner copies per game in "voting" mode.
-    learners_per_game: int = 6
+    learners_per_game: int = 1
     # After every promotion, replay this many greedy games on each lesson already passed (see training/retention.py).
     retention_games: int = 0
 
@@ -343,6 +344,8 @@ class GeneticTrainer:
         self._last_kills: list[float] = []
         self._last_hunts: list[int] = []
         self._last_loots: list[int] = []
+        # Opponent kills are not told apart from genome kills in self mode: every tribute is a genome there.
+        self._last_opponent_kills: list[float] = []
         # The jobs.
         jobs = self._make_jobs()
         # Arguments for each job.
@@ -510,6 +513,8 @@ class GeneticTrainer:
         self._last_hunts: list[int] = []
         # Whether each game saw a copy pick up loot or heal, for the loot_rate metric.
         self._last_loots: list[int] = []
+        # Kills of voting opponents per learner copy, so copy-on-copy kills can be told apart.
+        self._last_opponent_kills: list[float] = []
         for index, genome in enumerate(self.population):
             for r in range(self.training.rounds_per_generation):
                 seed = int(self.rng.integers(2**31 - 1))
@@ -545,6 +550,7 @@ class GeneticTrainer:
             wins.append(int(result.get("learner_won", False)))
             # The curriculum's metrics: kills per copy, and the game-level hunt and loot flags.
             self._last_kills.extend(float(o["kills"]) for o in outcomes)
+            self._last_opponent_kills.extend(float(o.get("opponent_kills", o["kills"])) for o in outcomes)
             self._last_hunts.append(int(result.get("learner_hunted", False)))
             self._last_loots.append(int(result.get("learner_looted", False)))
             if result.get("recording") is not None:
@@ -700,6 +706,13 @@ class GeneticTrainer:
         """Append the unified IterationStats, log events, and advance the curriculum."""
         # Shape.
         mean_score = float(np.mean(scores)) if scores else 0.0
+        # The curriculum's metrics for this generation, read before the curriculum can move on.
+        kills = float(np.mean(self._last_kills)) if getattr(self, "_last_kills", None) else 0.0
+        hunts = float(np.mean(self._last_hunts)) if getattr(self, "_last_hunts", None) else 0.0
+        loots = float(np.mean(self._last_loots)) if getattr(self, "_last_loots", None) else 0.0
+        opponent_kills = (
+            float(np.mean(self._last_opponent_kills)) if getattr(self, "_last_opponent_kills", None) else kills
+        )
         record = IterationStats(
             iteration=stats.generation,
             scores=list(scores),
@@ -718,6 +731,12 @@ class GeneticTrainer:
             cumulative_seconds=stats.cumulative_seconds,
             stage=self.curriculum.stage if self.curriculum else 0,
             opponents=self.curriculum.opponents if self.curriculum else self.config.num_players - 1,
+            lesson=self.curriculum.stage_spec.name if self.curriculum else "",
+            kills=kills,
+            copy_kills=max(0.0, kills - opponent_kills),
+            hunt_rate=hunts,
+            loot_rate=loots,
+            memory_mb=memory_mb(),
             extra={"worst_fitness": stats.worst_fitness},
             learner=stats.champion,
             telemetry=stats.telemetry,
@@ -734,12 +753,13 @@ class GeneticTrainer:
         # Promotion is judged on validation wins when there are validation games, else on training-game wins.
         judged_win = record.val_win_rate if self.training.validation_games > 0 else record.win_rate
         survival = record.mean_length / max(1, self.config.ticks_per_game)
-        kills = float(np.mean(self._last_kills)) if getattr(self, "_last_kills", None) else 0.0
-        hunts = float(np.mean(self._last_hunts)) if getattr(self, "_last_hunts", None) else 0.0
-        loots = float(np.mean(self._last_loots)) if getattr(self, "_last_loots", None) else 0.0
-        if self.curriculum is not None and self.curriculum.observe(
+        promoted = self.curriculum is not None and self.curriculum.observe(
             mean_score, judged_win, survival, kills, hunts, loots
-        ):
+        )
+        # What the lesson was judged on, for the row and the progress line.
+        if self.curriculum is not None:
+            record.judged_metric, record.judged, record.judged_bar = self.curriculum.last_judged
+        if promoted:
             # Earned, or forced by the lesson patience: the event says which.
             how = " (patience ran out)" if self.curriculum.last_promotion_forced else ""
             self.events.add(

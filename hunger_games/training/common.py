@@ -66,6 +66,24 @@ class IterationStats:
     stage: int = 0
     # Opponents faced.
     opponents: int = 23
+    # The lesson this iteration was played on ("" without a curriculum), so a log line and a row name it.
+    lesson: str = ""
+    # Kills per learner copy per game in the training games.
+    kills: float = 0.0
+    # Of those, the kills of other learner copies (zero with one learner per game).
+    copy_kills: float = 0.0
+    # The share of training games in which the learner killed anyone.
+    hunt_rate: float = 0.0
+    # The share of training games in which the learner picked up loot or healed.
+    loot_rate: float = 0.0
+    # What the lesson was judged on this iteration: the metric's name ("" when nothing was judged).
+    judged_metric: str = ""
+    # That metric's value this iteration, as the curriculum saw it.
+    judged: float | None = None
+    # The bar the lesson must reach on it.
+    judged_bar: float | None = None
+    # The training process's peak resident memory in megabytes, so a run that is swapping says so in its log.
+    memory_mb: float = 0.0
     # Method-specific numbers (losses, species counts, accuracy, ...).
     extra: dict = field(default_factory=dict)
     # The learner after this iteration: a genome array for neural brains, a NEAT genome dict for NEAT.
@@ -97,14 +115,26 @@ def champion_key(stage: int, val_win_rate: float, val_score: float) -> tuple[int
     return (int(stage), float(val_win_rate), float(val_score))
 
 
+def memory_mb() -> float:
+    """Peak resident memory of this process in megabytes (macOS reports bytes, Linux kilobytes)."""
+    # The resource module is part of the standard library on macOS and Linux.
+    import resource
+    import sys
+
+    # Peak resident set size, in the platform's unit.
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # Megabytes.
+    return peak / (1024 * 1024) if sys.platform == "darwin" else peak / 1024
+
+
 class EventLog:
     """Timestamped one-line messages about what training is doing (the dashboard's event monitor)."""
 
-    def __init__(self, capacity: int = 500) -> None:
-        """Keep at most `capacity` recent events."""
+    def __init__(self, capacity: int | None = None) -> None:
+        """Keep every event (the default), or at most `capacity` recent ones."""
         # The events, newest last.
         self.events: list[str] = []
-        # How many to keep.
+        # How many to keep (None: all of them; a 0.9.0 cap of 500 lost the early growth events of long runs).
         self.capacity = capacity
         # When the log started, so timestamps are relative.
         self.started = time.time()
@@ -115,8 +145,8 @@ class EventLog:
         stamp = time.time() - self.started
         # Append.
         self.events.append(f"[{stamp:7.1f}s] {kind:<10} {message}")
-        # Trim.
-        if len(self.events) > self.capacity:
+        # Trim, only when a cap was asked for.
+        if self.capacity is not None and len(self.events) > self.capacity:
             self.events = self.events[-self.capacity :]
 
     def tail(self, count: int = 20) -> list[str]:
@@ -131,7 +161,7 @@ class Stage:
 
     # A label for events and charts ("survive", "beat 3", "generalise").
     name: str
-    # Voting opponents in every game of this stage (the learner's own copies are added on top).
+    # Voting opponents in every game of this stage (the learner, or its copies when more than one, is added on top).
     opponents: int
     # Dotted `SimulationConfig` overrides applied to every game of the stage, e.g. {"gamemaker_enabled": False}.
     overrides: dict = field(default_factory=dict)
@@ -457,6 +487,9 @@ class Curriculum:
         # Settings.
         self.config = config
         # Current stage index.
+        # What the last observed iteration was judged on: (metric name, value, bar); empty until the first
+        # observation, and empty on the final lesson, where the win criterion judges instead of the curriculum.
+        self.last_judged: tuple[str, float | None, float | None] = ("", None, None)
         self.stage = 0
         # Iterations spent in the current stage.
         self.iterations_in_stage = 0
@@ -514,8 +547,9 @@ class Curriculum:
         loots: float = 0.0,
     ) -> bool:
         """Record an iteration's score, win rate, survival, kills per copy, hunt and loot rates; True when promoted."""
-        # Off or done.
+        # Off or done: the final lesson is judged by the win criterion, not here, so there is no judgement.
         if self.finished:
+            self.last_judged = ("", None, None)
             return False
         # Count.
         self.iterations_in_stage += 1
@@ -531,6 +565,8 @@ class Curriculum:
         }[stage.metric]
         self.recent.append(judged)
         self.recent = self.recent[-self.config.window :]
+        # What was judged, for the learning row and the progress line: the metric, its value and its bar.
+        self.last_judged = (stage.metric, float(judged), float(stage.threshold))
         # Ready?
         good_enough = len(self.recent) >= self.config.window and float(np.mean(self.recent)) >= stage.threshold
         # Or stuck long enough (never, when the limit is 0): the lesson's patience ran out.

@@ -32,7 +32,7 @@ The final folder and the first-budget folder of a variant, either of which may b
 
 ### `play_tournament(spec, config, games, learners, workers)`
 
-The comparison's `run_tournament` for one champion: the same job tuples, the same seeds, the same five numbers (`mean_score`, `win_rate`, `mean_survival`, `mean_kills`, `games`), in parallel when `workers` is above 1.
+The comparison's `_play_tournament` for one champion: the same job tuples, the same seeds, and the same numbers through the comparison's own `summarise_tournament` (`mean_score`, `win_rate`, `mean_survival`, `mean_kills`, `mean_opponent_kills`, `games`), in parallel when `workers` is above 1. `rebuild` calls it twice per champion when the run's `config.json` has a `population_tournament_learners` above zero: once with `tournament_learners` copies for the headline columns and once with the population count for the `population_*` columns; a run from before 0.10.0 has no such key and gets the one tournament it always had.
 
 ### `rebuild(run_folder, workers=1, games=None)`
 

@@ -41,7 +41,7 @@ from render_champions import load_spec  # noqa: E402
 
 # Settings, the curriculum (to know the final stage of each variant), the line counter and learner slots.
 from hunger_games.config import SimulationConfig  # noqa: E402
-from hunger_games.research.comparison import count_lines  # noqa: E402
+from hunger_games.research.comparison import count_lines, summarise_tournament  # noqa: E402
 from hunger_games.training.common import Curriculum, CurriculumConfig, learner_ids  # noqa: E402
 from hunger_games.training.reinforce import _run_episode_job  # noqa: E402
 
@@ -110,14 +110,8 @@ def play_tournament(spec, config: SimulationConfig, games: int, learners: int, w
             results = list(pool.map(_run_episode_job, jobs))
     else:
         results = [_run_episode_job(job) for job in jobs]
-    outcomes = [o for r in results for o in r["outcomes"].values()]
-    return {
-        "mean_score": float(np.mean([o["return"] for o in outcomes])),
-        "win_rate": float(np.mean([r.get("learner_won", False) for r in results])),
-        "mean_survival": float(np.mean([o["survival"] for o in outcomes])),
-        "mean_kills": float(np.mean([o["kills"] for o in outcomes])),
-        "games": len(results),
-    }
+    # The comparison's own summary, so the rebuilt numbers are the same numbers.
+    return summarise_tournament(results)
 
 
 def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) -> Path:
@@ -130,7 +124,7 @@ def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) 
     config = SimulationConfig(**{**base.to_dict_raw(), "seed": comparison["seed"]})
     games = comparison["tournament_games"] if games is None else games
     # Each variant.
-    rows, tournament, learning = [], {}, {}
+    rows, tournament, population, learning = [], {}, {}, {}
     for variant in setup["variants"]:
         name = variant["name"]
         final, first = variant_folders(run, name)
@@ -146,9 +140,12 @@ def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) 
         )
         # The tournament, when there is a champion.
         if source is not None:
-            tournament[name] = play_tournament(
-                load_spec(source / "champion.json"), config, games, comparison["tournament_learners"], workers
-            )
+            spec = load_spec(source / "champion.json")
+            tournament[name] = play_tournament(spec, config, games, comparison["tournament_learners"], workers)
+            # The population tournament, when the run asked for one (runs before 0.10.0 did not know it).
+            copies = comparison.get("population_tournament_learners", 0)
+            if copies > 0 and copies != comparison["tournament_learners"]:
+                population[name] = play_tournament(spec, config, games, copies, workers)
             print(
                 f"{name}: {tournament[name]['win_rate']:.2f} win rate over {games} games"
                 + ("" if final else " (first-budget champion: the extension never ran)")
@@ -172,6 +169,11 @@ def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) 
                 "tournament_win_rate": tournament.get(name, {}).get("win_rate", float("nan")),
                 "tournament_survival": tournament.get(name, {}).get("mean_survival", float("nan")),
                 "tournament_kills": tournament.get(name, {}).get("mean_kills", float("nan")),
+                "tournament_opponent_kills": tournament.get(name, {}).get("mean_opponent_kills", float("nan")),
+                "population_win_rate": population.get(name, {}).get("win_rate", float("nan")),
+                "population_survival": population.get(name, {}).get("mean_survival", float("nan")),
+                "population_kills": population.get(name, {}).get("mean_kills", float("nan")),
+                "population_opponent_kills": population.get(name, {}).get("mean_opponent_kills", float("nan")),
                 "lines_of_code": count_lines(variant["method"]),
                 # Honest provenance: which folder the champion came from.
                 "champion_from": "runs" if final else ("runs_first_budget" if first else "none"),
@@ -182,7 +184,12 @@ def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) 
     table.to_csv(run / "results.csv", index=False)
     (run / "summary.json").write_text(
         json.dumps(
-            {"table": table.to_dict(orient="records"), "tournament": tournament, "learning": learning},
+            {
+                "table": table.to_dict(orient="records"),
+                "tournament": tournament,
+                "population_tournament": population,
+                "learning": learning,
+            },
             indent=2,
             default=str,
         )

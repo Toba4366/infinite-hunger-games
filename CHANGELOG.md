@@ -8,7 +8,35 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+Requested after experiment 4: the measurements the write-ups lacked, and the
+design change the copy-count brief argued for, before experiment 5 runs.
+
+### Changed
+- **One learner per game is the default** for every trainer and for the
+  tournament (`learners_per_game` 1, `tournament_learners` 1). Six copies in
+  one arena fought each other, made every win rate a population capture rate
+  (a game counted as won when any copy won) and let the hunting lessons be
+  passed by copies killing copies. `episodes_per_epoch` defaults to 24 so an
+  update still sees 24 trajectories, and `validation_games` to 6 so a win rate
+  is not a coin flip. A second, population tournament with six copies keeps
+  the old measure beside the solo one (`population_tournament_learners`,
+  `--population-learners`), reported as the `population_*` columns and
+  `plots/population_win_rate.png`, in the comparison and in the rebuild script.
+- The event log keeps every event by default (`EventLog(capacity=None)`); the
+  cap of 500 lost the early growth events of every long run in experiment 4.
+
 ### Added
+- Every learning row and progress line names the lesson and what it was
+  judged on: `IterationStats.lesson`, `kills`, `copy_kills`, `hunt_rate`,
+  `loot_rate`, `judged_metric`, `judged`, `judged_bar` and `memory_mb`,
+  filled by every trainer from `Curriculum.last_judged`; `progress_line`
+  prints them (`iteration 7: hunt 1 passive (1 opponents, judged hunt_rate
+  0.40 / 0.50), ... kills 0.25 (0.00 on copies), ... 512 MB`).
+- Kills of voting opponents separated from kills of other copies in the
+  tournament tables (`tournament_opponent_kills`, `population_opponent_kills`)
+  through the shared `summarise_tournament`, which the rebuild script uses too.
+- `memory_mb()`, the process's peak resident memory, on every row and line.
+- Tests in `tests/test_solo.py`.
 - Experiment 4's first two blocks written up: `docs/results/growth_fixed` (the
   fixed-size learners on the fixed combat lessons: every learner reached the
   field, cold PPO earned every lesson, cold REINFORCE met the criterion with two

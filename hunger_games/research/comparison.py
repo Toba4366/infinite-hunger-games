@@ -47,7 +47,7 @@ from hunger_games.research import plots
 from hunger_games.research.experiments import make_run_dir
 
 # Trainers and the shared pieces.
-from hunger_games.training.common import Curriculum, CurriculumConfig, LearnerSpec, learner_ids
+from hunger_games.training.common import Curriculum, CurriculumConfig, IterationStats, LearnerSpec, learner_ids
 from hunger_games.training.genetic import GeneticTrainer, TrainingConfig
 from hunger_games.training.imitation import ImitationConfig, ImitationTrainer
 from hunger_games.training.neat import NeatTrainer, NeatTrainerConfig
@@ -121,14 +121,53 @@ class ComparisonConfig:
     tournament_games: int = 75
     # Save the recorded showcase game of every Nth iteration as a .replay file the dashboard can load (0 = never).
     save_replays_every: int = 0
-    # Learner copies per tournament game.
-    tournament_learners: int = 6
+    # Learner copies per tournament game. One since 0.10.0: the tournament is then the solo benchmark, one champion
+    # tribute against the full field, and its win rate is the champion's own.
+    tournament_learners: int = 1
+    # Learner copies in a second tournament, reported as the "population" numbers (0: skip it). Six keeps the
+    # measure every run before 0.10.0 reported (a game counts as won when any copy wins), for comparison.
+    population_tournament_learners: int = 6
     # CPU workers for trainers and the tournament.
     workers: int = 1
     # Seed.
     seed: int = 0
     # Where run folders go.
     results_dir: str = "results"
+
+
+def summarise_tournament(results: list[dict]) -> dict:
+    """The tournament numbers for one champion from its episode results: score, wins, survival, kills."""
+    # Every learner copy's outcome in every game.
+    outcomes = [o for r in results for o in r["outcomes"].values()]
+    # Means over copies (and over games for the win rate, which is a game-level flag).
+    return {
+        "mean_score": float(np.mean([o["return"] for o in outcomes])),
+        "win_rate": float(np.mean([r.get("learner_won", False) for r in results])),
+        "mean_survival": float(np.mean([o["survival"] for o in outcomes])),
+        "mean_kills": float(np.mean([o["kills"] for o in outcomes])),
+        # Kills of voting opponents only: with several copies, kills of other copies are left out here.
+        "mean_opponent_kills": float(np.mean([o.get("opponent_kills", o["kills"]) for o in outcomes])),
+        "games": len(results),
+    }
+
+
+def progress_line(stats: IterationStats, ticks_per_game: int) -> str:
+    """One printed line per iteration: the lesson, what it was judged on, and the numbers a reader watches."""
+    # The lesson by name when there is a curriculum, else the stage number.
+    where = stats.lesson or f"stage {stats.stage}"
+    # The judgement, when the curriculum made one this iteration.
+    judged = (
+        f", judged {stats.judged_metric} {stats.judged:.2f} / {stats.judged_bar:.2f}"
+        if stats.judged_metric and stats.judged is not None and stats.judged_bar is not None
+        else ""
+    )
+    # The line.
+    return (
+        f"iteration {stats.iteration}: {where} ({stats.opponents} opponents{judged}), validation win rate "
+        f"{stats.val_win_rate:.2f}, survival share {stats.mean_length / max(1, ticks_per_game):.2f}, "
+        f"kills {stats.kills:.2f} ({stats.copy_kills:.2f} on copies), mean score {stats.mean_score:.2f}, "
+        f"{stats.seconds:.1f}s, {stats.memory_mb:.0f} MB"
+    )
 
 
 def code_version() -> dict:
@@ -203,6 +242,8 @@ class MethodComparison:
         self.champions: dict[str, LearnerSpec] = {}
         self.train_seconds: dict[str, float] = {}
         self.tournament: dict[str, dict] = {}
+        # The population tournament's numbers (several copies per game), when it runs.
+        self.population_tournament: dict[str, dict] = {}
         # Iterations and seconds at which each variant first met the win criterion (None if never).
         self.criterion: dict[str, tuple[int | None, float | None]] = {}
         # Iterations each variant trained in the extension phase (absent or 0: it was not extended).
@@ -377,31 +418,31 @@ class MethodComparison:
 
     # ---------------------------------------------------------- tournament
 
-    def run_tournament(self, on_progress: Callable[[str, int, int], None] | None = None) -> None:
-        """Every champion plays the same seeded games as the learner against voting opponents."""
+    def _play_tournament(self, spec: LearnerSpec, learners: int) -> dict:
+        """One champion's numbers over the seeded tournament games with `learners` copies in each."""
         config = SimulationConfig(**{**self.base_config.to_dict_raw(), "seed": self.comparison.seed})
-        learners = learner_ids(config.num_players, self.comparison.tournament_learners)
+        ids = learner_ids(config.num_players, learners)
+        jobs = [(config, None, spec, ids, 50000 + i, True, False) for i in range(self.comparison.tournament_games)]
+        if self.comparison.workers > 1:
+            from concurrent.futures import ProcessPoolExecutor
+
+            with ProcessPoolExecutor(max_workers=self.comparison.workers) as pool:
+                results = list(pool.map(_run_episode_job, jobs))
+        else:
+            results = [_run_episode_job(job) for job in jobs]
+        return summarise_tournament(results)
+
+    def run_tournament(self, on_progress: Callable[[str, int, int], None] | None = None) -> None:
+        """Every champion plays the same seeded games against voting opponents: solo, then as a population."""
         for name, spec in self.champions.items():
             if self._stop:
                 break
-            jobs = [
-                (config, None, spec, learners, 50000 + i, True, False) for i in range(self.comparison.tournament_games)
-            ]
-            if self.comparison.workers > 1:
-                from concurrent.futures import ProcessPoolExecutor
-
-                with ProcessPoolExecutor(max_workers=self.comparison.workers) as pool:
-                    results = list(pool.map(_run_episode_job, jobs))
-            else:
-                results = [_run_episode_job(job) for job in jobs]
-            outcomes = [o for r in results for o in r["outcomes"].values()]
-            self.tournament[name] = {
-                "mean_score": float(np.mean([o["return"] for o in outcomes])),
-                "win_rate": float(np.mean([r.get("learner_won", False) for r in results])),
-                "mean_survival": float(np.mean([o["survival"] for o in outcomes])),
-                "mean_kills": float(np.mean([o["kills"] for o in outcomes])),
-                "games": len(results),
-            }
+            # The benchmark: `tournament_learners` copies (one by default) against the full field.
+            self.tournament[name] = self._play_tournament(spec, self.comparison.tournament_learners)
+            # The population measure, when asked for and different from the benchmark.
+            population = self.comparison.population_tournament_learners
+            if population > 0 and population != self.comparison.tournament_learners:
+                self.population_tournament[name] = self._play_tournament(spec, population)
             if on_progress is not None:
                 on_progress(name, len(self.tournament), len(self.champions))
 
@@ -430,14 +471,7 @@ class MethodComparison:
             lambda name, i, stats: (
                 on_progress(
                     name,
-                    stats
-                    if isinstance(stats, str)
-                    else (
-                        f"iteration {i}: stage {stats.stage} ({stats.opponents} opponents), validation win rate "
-                        f"{stats.val_win_rate:.2f}, survival share "
-                        f"{stats.mean_length / max(1, self.base_config.ticks_per_game):.2f}, "
-                        f"mean score {stats.mean_score:.2f}, {stats.seconds:.1f}s"
-                    ),
+                    stats if isinstance(stats, str) else progress_line(stats, self.base_config.ticks_per_game),
                 )
                 if on_progress
                 else None
@@ -460,6 +494,7 @@ class MethodComparison:
             name = variant.name
             learning = self.learning.get(name, [])
             tournament = self.tournament.get(name, {})
+            population = self.population_tournament.get(name, {})
             rows.append(
                 {
                     "variant": name,
@@ -479,6 +514,12 @@ class MethodComparison:
                     "tournament_win_rate": tournament.get("win_rate", float("nan")),
                     "tournament_survival": tournament.get("mean_survival", float("nan")),
                     "tournament_kills": tournament.get("mean_kills", float("nan")),
+                    "tournament_opponent_kills": tournament.get("mean_opponent_kills", float("nan")),
+                    # The population tournament (several copies per game), for comparison with earlier runs.
+                    "population_win_rate": population.get("win_rate", float("nan")),
+                    "population_survival": population.get("mean_survival", float("nan")),
+                    "population_kills": population.get("mean_kills", float("nan")),
+                    "population_opponent_kills": population.get("mean_opponent_kills", float("nan")),
                     "lines_of_code": count_lines(variant.method),
                 }
             )
@@ -492,7 +533,12 @@ class MethodComparison:
         table.to_csv(self.run_dir / "results.csv", index=False)
         (self.run_dir / "summary.json").write_text(
             json.dumps(
-                {"table": table.to_dict(orient="records"), "tournament": self.tournament, "learning": self.learning},
+                {
+                    "table": table.to_dict(orient="records"),
+                    "tournament": self.tournament,
+                    "population_tournament": self.population_tournament,
+                    "learning": self.learning,
+                },
                 indent=2,
                 default=str,
             )
@@ -601,6 +647,15 @@ class MethodComparison:
                 plots.bars(
                     names, [self.tournament[n][key] for n in names], title, key, folder / f"tournament_{key}.png"
                 )
+            # The population tournament's win rate, when it ran.
+            if self.population_tournament:
+                plots.bars(
+                    names,
+                    [self.population_tournament.get(n, {}).get("win_rate", 0.0) for n in names],
+                    f"Population tournament ({self.comparison.population_tournament_learners} copies): win rate",
+                    "win_rate",
+                    folder / "population_win_rate.png",
+                )
         plots.bars(
             list(table["variant"]),
             list(table["lines_of_code"]),
@@ -628,7 +683,10 @@ class MethodComparison:
                 if self.comparison.extended_iterations > 0 and self.comparison.until_win_rate is not None
                 else ""
             )
-            + f", then each champion played {self.comparison.tournament_games} seeded games as the learner against voting opponents."
+            + f", then each champion played {self.comparison.tournament_games} seeded games as the learner against voting "
+            f"opponents, with {self.comparison.tournament_learners} learner cop"
+            + ("y" if self.comparison.tournament_learners == 1 else "ies")
+            + " per game."
         )
         lines.append("")
         if self.tournament:
@@ -636,14 +694,27 @@ class MethodComparison:
             lines.append("## Ranking by tournament score")
             lines.append("")
             lines.append(
-                "| rank | variant | method | tournament score | tournament win rate | survival | iterations | train seconds | lines of code |"
+                "| rank | variant | method | tournament score | tournament win rate | survival | kills per copy (of which opponents) | iterations | train seconds | lines of code |"
             )
-            lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+            lines.append("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
             for rank, row in enumerate(ranked.itertuples(), 1):
                 lines.append(
-                    f"| {rank} | {row.variant} | {row.method} | {row.tournament_score:.2f} | {row.tournament_win_rate:.2f} | {row.tournament_survival:.0f} | {row.iterations} | {row.train_seconds:.0f} | {row.lines_of_code} |"
+                    f"| {rank} | {row.variant} | {row.method} | {row.tournament_score:.2f} | {row.tournament_win_rate:.2f} | {row.tournament_survival:.0f} | {row.tournament_kills:.2f} ({row.tournament_opponent_kills:.2f}) | {row.iterations} | {row.train_seconds:.0f} | {row.lines_of_code} |"
                 )
             lines.append("")
+            # The population tournament, when it ran: the measure every run before 0.10.0 reported.
+            if self.population_tournament:
+                copies = self.comparison.population_tournament_learners
+                lines.append(f"### Population tournament ({copies} copies per game; a game is won when any copy wins)")
+                lines.append("")
+                lines.append("| variant | win rate | survival | kills per copy (of opponents) |")
+                lines.append("| --- | --- | --- | --- |")
+                for row in ranked.itertuples():
+                    lines.append(
+                        f"| {row.variant} | {row.population_win_rate:.2f} | {row.population_survival:.0f} | "
+                        f"{row.population_kills:.2f} ({row.population_opponent_kills:.2f}) |"
+                    )
+                lines.append("")
             best = ranked.iloc[0]
             lines.append(
                 f"**Best in the tournament:** {best.variant} ({best.method}) with a mean score of {best.tournament_score:.2f} and a win rate of {best.tournament_win_rate:.2f}."

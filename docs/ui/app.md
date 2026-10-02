@@ -374,7 +374,7 @@ Four groups, one visible at a time, plus the reward and curriculum headers. The 
 | --- | --- | --- | --- |
 | epochs | `epochs` | 30 | 1 to 10000 |
 | games per epoch | `episodes_per_epoch` | 4 | 1 to 64 |
-| learner copies per game | `learners_per_game` | 6 | 1 to 24 |
+| learner copies per game | `learners_per_game` | 1 | 1 to 24 |
 | learning rate | `learning_rate` | 0.001 | any (`%.5f`) |
 | entropy bonus | `entropy_bonus` | 0.01 | 0 to 0.2 |
 | PPO clip ratio | `ppo.clip_ratio` only | 0.2 | 0.05 to 0.5 |

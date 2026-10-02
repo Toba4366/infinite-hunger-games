@@ -157,7 +157,14 @@ def main() -> None:
         type=int,
         default=None,
         help="learner copies on the hunting lessons of lessons_combat / lessons_full (default: the method's "
-        "learners_per_game, 6)",
+        "learners_per_game, 1)",
+    )
+    parser.add_argument(
+        "--population-learners",
+        type=int,
+        default=6,
+        help="learner copies per game in the second, population tournament (0: skip it; the main tournament "
+        "always plays one copy, the solo benchmark)",
     )
     parser.add_argument(
         "--save-replays-every",
@@ -328,6 +335,7 @@ def main() -> None:
             lesson_patience=args.lesson_patience,
             hunt_learners=args.hunt_learners,
             save_replays_every=args.save_replays_every,
+            population_tournament_learners=args.population_learners,
             tournament_games=args.games,
             workers=args.workers,
             seed=args.seed,

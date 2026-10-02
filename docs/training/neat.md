@@ -48,13 +48,13 @@ class NeatTrainerConfig:
 | `population_size` | `48` | Genomes per generation |
 | `generations` | `30` | Generations `run()` plays |
 | `rounds_per_generation` | `1` | Games each genome plays per generation |
-| `learners_per_game` | `6` | Learner copies per game (the same genome in several slots gives a steadier score) |
+| `learners_per_game` | `1` | Learner copies per game (one since 0.10.0; several slots of the same genome gave a steadier score at the price of copies fighting each other, see [reinforce.md](reinforce.md)) |
 | `survival_threshold` | `0.3` | Fraction of each species allowed to reproduce |
 | `stagnation` | `15` | Generations without improvement before a species is removed |
 | `target_species` | `8` | The number of species aimed for; the compatibility threshold adjusts to reach it |
 | `crossover_rate` | `0.75` | Chance a child comes from crossover rather than a mutated clone |
 | `elite_species_size` | `5` | Champions of species at least this big are copied unchanged |
-| `validation_games` | `2` | Greedy validation games on fixed seeds for the champion |
+| `validation_games` | `6` | Greedy validation games on fixed seeds for the champion |
 | `validation_seed` | `90000` | The first validation seed (game `i` uses `validation_seed + i`) |
 | `workers` | `1` | CPU cores for the episode jobs |
 | `seed` | `None` | Seed for the trainer's own randomness |
@@ -128,7 +128,7 @@ Returns `self.neat`, for `save_run`.
 def _learner_ids(self) -> list[int]:
 ```
 
-`learner_ids(config.num_players, stage_learners(curriculum, neat.learners_per_game))`; with 6 of 24 and no stage override that is `[0, 4, 8, 12, 16, 20]`. A hunting lesson with `Stage.learners` set uses that count instead (see [common.md](common.md)).
+`learner_ids(config.num_players, stage_learners(curriculum, neat.learners_per_game))`; with the default of 1 that is `[0]`; with 6 of 24 and no stage override it would be `[0, 4, 8, 12, 16, 20]`. A hunting lesson with `Stage.learners` set uses that count instead (see [common.md](common.md)).
 
 #### `_first_config()`
 

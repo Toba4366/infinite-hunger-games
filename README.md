@@ -364,13 +364,13 @@ chart. All five accept a warm start and the opponent curriculum.
 
 | Setting | Imitation (`ImitationConfig`) | Genetic (`TrainingConfig`) | REINFORCE (`RLConfig`) |
 | --- | --- | --- | --- |
-| Steps | 30 epochs over 12 teacher games (about 40,000 decisions), batch 256 | 20 generations, population 48, 2 games per genome | 30 epochs, 4 games each, 6 learners per game |
+| Steps | 30 epochs over 12 teacher games (about 40,000 decisions), batch 256 | 20 generations, population 48, 2 games per genome | 30 epochs, 24 games each, 1 learner per game |
 | Update | Adam 1e-3 on cross-entropy against the voting brain's choices (teacher at chaos 0) | elite 10%, tournament of 3, crossover 0.5, mutation rate 0.1, scale 0.1 (use about 0.02 after a warm start) | Adam, learning rate 1e-3 (value 3e-3), entropy bonus 0.01, gradient clip 5 |
-| Validation | held-out 20% of decisions, plus 1 greedy game on a fixed seed | champion versus the default brain on 2 fixed seeds | greedy policy on 2 fixed seeds |
+| Validation | held-out 20% of decisions, plus 6 greedy games on fixed seeds | champion versus the default brain on 6 fixed seeds | greedy policy on 6 fixed seeds |
 | Logged per step | train and validation loss and accuracy, validation survival and win rate, seconds, telemetry | best, mean, worst and validation fitness, seconds, telemetry | policy and value loss, entropy, train and validation return, survival, win and kill rate, seconds, telemetry |
 | Warm start | from a champion, optional | population seeded with the champion and close relatives | policy starts from the champion |
 
-NEAT (`NeatTrainerConfig`): population 48, 30 generations, 6 learner copies per game, target 8 species, add-node 0.03, add-connection 0.08, stagnation 15. PPO (`PPOConfig`): REINFORCE's settings plus clip 0.2, 4 passes per batch, minibatch 256, GAE lambda 0.95. Curriculum (`CurriculumConfig`): opponents 1, 3, 7, 11, 23, promoted only when the learner has won at least half of its last 5 iterations' validation games; there is no timeout unless you set one.
+NEAT (`NeatTrainerConfig`): population 48, 30 generations, 1 learner per game, target 8 species, add-node 0.03, add-connection 0.08, stagnation 15. PPO (`PPOConfig`): REINFORCE's settings plus clip 0.2, 4 passes per batch, minibatch 256, GAE lambda 0.95. Curriculum (`CurriculumConfig`): opponents 1, 3, 7, 11, 23, promoted only when the learner has won at least half of its last 5 iterations' validation games; there is no timeout unless you set one.
 
 Why imitation comes first: a fresh network chooses "drink" one time in
 sixteen even while standing in water, so every untrained tribute dies of

@@ -52,9 +52,9 @@ class ImitationConfig:
 | `batch_size` | `256` | Samples per gradient step |
 | `learning_rate` | `1e-3` | Adam step size |
 | `validation_fraction` | `0.2` | Fraction of the demonstrations held out for validation loss and accuracy |
-| `validation_games` | `1` | Greedy games the student plays per epoch on fixed seeds (survival, win rate, telemetry, showcase) |
+| `validation_games` | `6` | Greedy games the student plays per epoch on fixed seeds (survival, win rate, telemetry, showcase); six since 0.10.0, the same as the other trainers |
 | `validation_seed` | `90000` | The first validation seed (game `i` uses `validation_seed + i`) |
-| `learners_per_game` | `6` | Tributes driven by the student in validation games; the rest use the config's brain |
+| `learners_per_game` | `1` | Tributes driven by the student in validation games; the rest use the config's brain (one since 0.10.0) |
 | `workers` | `1` | CPU cores for collecting demonstrations and playing validation games |
 | `seed` | `None` | The trainer's own seed (data shuffling, network init) |
 | `record_showcase` | `True` | Whether to record the first validation game of each epoch for the dashboard's training feed |
@@ -149,7 +149,7 @@ Returns `self.imitation`.
 def _learner_ids(self) -> list[int]:
 ```
 
-`learner_ids(config.num_players, imitation.learners_per_game)`; with 6 of 24 that is `[0, 4, 8, 12, 16, 20]`.
+`learner_ids(config.num_players, imitation.learners_per_game)`; with the default of 1 that is `[0]`; with 6 of 24 it would be `[0, 4, 8, 12, 16, 20]`.
 
 #### `learner_spec()` and `champion_spec()`
 

@@ -59,6 +59,7 @@ from hunger_games.training.common import (
     champion_key,
     episode_config,
     learner_ids,
+    memory_mb,
     stage_config,
     stage_learners,
 )
@@ -78,7 +79,7 @@ class NeatTrainerConfig:
     # Games each genome plays per generation.
     rounds_per_generation: int = 1
     # Learner copies per game (the same genome in several slots gives a steadier score).
-    learners_per_game: int = 6
+    learners_per_game: int = 1
     # Fraction of each species allowed to reproduce.
     survival_threshold: float = 0.3
     # Generations without improvement before a species is removed.
@@ -90,7 +91,7 @@ class NeatTrainerConfig:
     # Champions of species this big are copied unchanged.
     elite_species_size: int = 5
     # Greedy validation games on fixed seeds for the champion.
-    validation_games: int = 2
+    validation_games: int = 6
     # The first validation seed.
     validation_seed: int = 90000
     # CPU cores.
@@ -313,6 +314,8 @@ class NeatTrainer:
         self._last_hunts: list[int] = []
         # Whether each game saw a copy pick up loot or heal, for the loot_rate metric.
         self._last_loots: list[int] = []
+        # Kills of voting opponents per learner copy, so copy-on-copy kills can be told apart.
+        self._last_opponent_kills: list[float] = []
         for job_index, result in enumerate(results):
             returns = [o["return"] for o in result["outcomes"].values()]
             totals[owners[job_index]] += float(np.mean(returns)) if returns else 0.0
@@ -320,6 +323,9 @@ class NeatTrainer:
             telemetry.append(result["telemetry"])
             self._last_wins.append(int(result.get("learner_won", False)))
             self._last_kills.extend(float(o["kills"]) for o in result["outcomes"].values())
+            self._last_opponent_kills.extend(
+                float(o.get("opponent_kills", o["kills"])) for o in result["outcomes"].values()
+            )
             self._last_hunts.append(int(result["learner_hunted"]))
             self._last_loots.append(int(result.get("learner_looted", False)))
             if result.get("recording") is not None:
@@ -469,6 +475,13 @@ class NeatTrainer:
         # Scores.
         scores = [g.fitness for g in self.population]
         mean_score = float(np.mean(scores))
+        # The curriculum's metrics for this generation, read before the curriculum can move on.
+        kills = float(np.mean(self._last_kills)) if getattr(self, "_last_kills", None) else 0.0
+        hunts = float(np.mean(self._last_hunts)) if getattr(self, "_last_hunts", None) else 0.0
+        loots = float(np.mean(self._last_loots)) if getattr(self, "_last_loots", None) else 0.0
+        opponent_kills = (
+            float(np.mean(self._last_opponent_kills)) if getattr(self, "_last_opponent_kills", None) else kills
+        )
         # Speciate and reproduce.
         self.speciate()
         # Remember which species the overall champion belongs to, so stagnation never removes it.
@@ -495,6 +508,12 @@ class NeatTrainer:
             cumulative_seconds=time.time() - self._started,
             stage=self.curriculum.stage if self.curriculum else 0,
             opponents=self.curriculum.opponents if self.curriculum else self.config.num_players - 1,
+            lesson=self.curriculum.stage_spec.name if self.curriculum else "",
+            kills=kills,
+            copy_kills=max(0.0, kills - opponent_kills),
+            hunt_rate=hunts,
+            loot_rate=loots,
+            memory_mb=memory_mb(),
             extra={
                 "species": species_count,
                 "hidden_nodes": champion.hidden_count,
@@ -512,12 +531,13 @@ class NeatTrainer:
         # Curriculum (judged on validation wins when there are validation games).
         judged_win = val_win_rate if self.neat.validation_games > 0 else stats.win_rate
         survival = stats.mean_length / max(1, self.config.ticks_per_game)
-        kills = float(np.mean(self._last_kills)) if getattr(self, "_last_kills", None) else 0.0
-        hunts = float(np.mean(self._last_hunts)) if getattr(self, "_last_hunts", None) else 0.0
-        loots = float(np.mean(self._last_loots)) if getattr(self, "_last_loots", None) else 0.0
-        if self.curriculum is not None and self.curriculum.observe(
+        promoted = self.curriculum is not None and self.curriculum.observe(
             mean_score, judged_win, survival, kills, hunts, loots
-        ):
+        )
+        # What the lesson was judged on, for the row and the progress line.
+        if self.curriculum is not None:
+            stats.judged_metric, stats.judged, stats.judged_bar = self.curriculum.last_judged
+        if promoted:
             # Earned, or forced by the lesson patience: the event says which.
             how = " (patience ran out)" if self.curriculum.last_promotion_forced else ""
             self.events.add(

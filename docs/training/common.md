@@ -25,7 +25,7 @@ Every method here trains one learner network against opponents that use the voti
 
 **Entropy.** `H = -sum p(a) log p(a)` in nats. High means the learner is still exploring, low means it is confident. A uniform choice over the 16-item menu has `H = ln 16 = 2.77`.
 
-**Win rate, game-level.** The learner plays several copies of itself in one game (6 by default). A game has one victor, so at most one copy can win it. A game counts as won when any learner copy was the victor. `win_rate` and `val_win_rate` are fractions of games won, not fractions of learner copies that won. The old per-copy count capped six copies at one sixth; the game-level rate can reach 1.0.
+**Win rate, game-level.** Since 0.10.0 the learner plays one tribute per game by default, so a win is the learner's own and `win_rate` is the plain fraction of games it won. With several copies per game (`learners_per_game` above 1, the 0.9.0 default of 6), a game has one victor, so at most one copy can win it, and a game counts as won when any copy was the victor: a population capture rate, which the four papers before 0.10.0 report. The two are not comparable, which is why the comparison keeps a six-copy population tournament beside the solo one.
 
 **Curriculum.** Start easy and get harder. Here "easy" means few opponents. By default the learner is promoted when it has won at least half of its recent validation games. It can instead be judged on mean score. A timeout can be added, but there is none by default: the learner has to earn each stage.
 
@@ -59,6 +59,15 @@ One iteration of any method, in the same shape for every method.
 | `val_win_rate` | `float` | `0.0` | Fraction of validation games a learner copy won (game-level) |
 | `stage` | `int` | `0` | Curriculum stage index |
 | `opponents` | `int` | `23` | Opponents faced |
+| `lesson` | `str` | `""` | The lesson this iteration was played on, by name (empty without a curriculum), so a log line and a row name it |
+| `kills` | `float` | `0.0` | Kills per learner copy per game in the training games |
+| `copy_kills` | `float` | `0.0` | Of those, kills of other learner copies (zero with one learner per game, the default since 0.10.0) |
+| `hunt_rate` | `float` | `0.0` | Share of training games in which the learner killed anyone |
+| `loot_rate` | `float` | `0.0` | Share of training games in which the learner picked up loot or healed |
+| `judged_metric` | `str` | `""` | What the lesson was judged on this iteration (`win_rate`, `survival`, `kills`, `hunt_rate`, `loot_rate` or `score`) |
+| `judged` | `float \| None` | `None` | The value of that metric this iteration, as the curriculum saw it |
+| `judged_bar` | `float \| None` | `None` | The bar the lesson must reach |
+| `memory_mb` | `float` | `0.0` | The training process's peak resident memory in megabytes, from `memory_mb()`, so a run that is swapping says so in its log |
 | `extra` | `dict` | `{}` | Method-specific numbers (losses, species counts, accuracy, and so on) |
 | `learner` | `Any` | `None` (`repr=False`) | The learner after this iteration: a genome array for neural brains, a NEAT genome dictionary for NEAT |
 | `telemetry` | `dict` | `{}` (`repr=False`) | Behaviour telemetry summary of the learner's episodes |
@@ -83,6 +92,10 @@ def to_row(self) -> dict:
 
 A JSON-friendly dictionary without the big arrays. It walks `self.__dict__` and skips `learner`, `telemetry`, `showcase`, `scores` and `extra`. Then it flattens the extras in with an `extra_` prefix, so a NEAT row has `extra_species` and `extra_hidden_nodes`, and an RL row has `extra_policy_loss`. `val_win_rate` is a plain field, so it is in every row. `save_run` writes these rows to `learning.json`, `learning_curve_plots` reads them, and the method comparison reads `val_win_rate` from them for its win criterion and its win-rate charts.
 
+### `memory_mb() -> float`
+
+The peak resident memory of this process in megabytes, read from `resource.getrusage` (which reports bytes on macOS and kilobytes on Linux, so the division differs by platform). Every trainer stamps it on each `IterationStats`, and the comparison prints it at the end of every progress line: a run whose memory keeps climbing is the memory failure of the second experiment coming back, and a machine that is swapping shows it here before it shows it anywhere else.
+
 ### `EventLog`
 
 ```python
@@ -91,13 +104,13 @@ class EventLog:
 
 Timestamped one-line messages about what training is doing. The dashboard's event monitor shows the tail of it.
 
-#### `__init__(capacity=500)`
+#### `__init__(capacity=None)`
 
 ```python
-def __init__(self, capacity: int = 500) -> None:
+def __init__(self, capacity: int | None = None) -> None:
 ```
 
-Starts with an empty `events` list (newest last), remembers `capacity`, and records `started = time.time()` so stamps are relative to when the log was made. Every trainer makes its log in its constructor, so stamps count from the trainer's creation, not from the first `step()`.
+Starts with an empty `events` list (newest last), remembers `capacity` (`None`, the default since 0.10.0, keeps every event; 0.9.0's cap of 500 lost the early growth events of every long run, so the cap is now opt-in), and records `started = time.time()` so stamps are relative to when the log was made. Every trainer makes its log in its constructor, so stamps count from the trainer's creation, not from the first `step()`.
 
 #### `add(kind, message)`
 
@@ -105,7 +118,7 @@ Starts with an empty `events` list (newest last), remembers `capacity`, and reco
 def add(self, kind: str, message: str) -> None:
 ```
 
-Appends one line of the form `[{stamp:7.1f}s] {kind:<10} {message}`, where `stamp` is seconds since the log started. The kind is padded to ten characters so the messages line up. The kinds the trainers use are `"rollout"`, `"evolution"`, `"curriculum"`, `"record"` and `"info"`. When the list grows past `capacity`, the oldest entries are dropped.
+Appends one line of the form `[{stamp:7.1f}s] {kind:<10} {message}`, where `stamp` is seconds since the log started. The kind is padded to ten characters so the messages line up. The kinds the trainers use are `"rollout"`, `"evolution"`, `"curriculum"`, `"record"` and `"info"`. When a `capacity` was given and the list grows past it, the oldest entries are dropped.
 
 Example line: `[   12.4s] curriculum promoted to stage 1: 3 opponents`.
 
@@ -239,7 +252,7 @@ def observe(
 ) -> bool:
 ```
 
-Records one iteration's mean score, win rate, survival share (ticks survived divided by `ticks_per_game`, 0 to 1), kills per learner copy, hunt rate and loot rate. Returns `True` when the learner is promoted. The rule:
+Records one iteration's mean score, win rate, survival share (ticks survived divided by `ticks_per_game`, 0 to 1), kills per learner copy, hunt rate and loot rate. Returns `True` when the learner is promoted. The rule: Since 0.10.0 it also stores `last_judged = (metric, value, bar)`, the lesson's metric name, this iteration's value of it and the bar, which the trainers copy onto the `IterationStats` as `judged_metric`, `judged` and `judged_bar`; before the first observation, and on the final lesson (judged by the win criterion, not here), it is `("", None, None)`.
 
 1. If `finished`, return `False` without counting anything.
 2. Add one to `iterations_in_stage`. Look up the current lesson's `judged` value from `{"win_rate": win_rate, "survival": survival, "kills": kills, "hunt_rate": hunts, "loot_rate": loots, "score": mean_score}[stage.metric]`, append it to `recent`, and keep only the last `window` entries.
@@ -389,7 +402,7 @@ trainer.run()
 print([s.opponents for s in trainer.learning_history])
 ```
 
-Each trainer's `_apply_curriculum` resizes the roster before every iteration to `min(learners_per_game, 24) + curriculum.opponents` players. With 6 learners the stages are games of 7, 9, 13, 17 and 29 tributes. The `curriculum.png` chart in a run folder shows the ladder.
+Each trainer's `_apply_curriculum` resizes the roster before every iteration to `min(learners_per_game, 24) + curriculum.opponents` players. With one learner (the default since 0.10.0) the stages are games of 2, 4, 8, 12 and 24 tributes, the last being the real game; with the 0.9.0 default of 6 copies they were 7, 9, 13, 17 and 29. The `curriculum.png` chart in a run folder shows the ladder.
 
 **Tune the promotion rule.** A lower `win_threshold` or a shorter `window` promotes sooner. `promote_on="score"` with `threshold` brings back the old score-based rule. `max_iterations_per_stage` is the lesson's patience, an optional safety net: set it above 0 and a stuck learner still moves on after that many iterations, with the lesson's name recorded in `curriculum.failed` and the promotion event marked `"(patience ran out)"`. Leave it at 0 when the point of the experiment is whether the learner can earn each stage.
 

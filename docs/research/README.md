@@ -22,7 +22,7 @@ Every method here trains **one** network. It plays as the learner in a few of th
 
 The score is always the episode return under `RewardConfig` (see "How reward points are gained and lost" below), even for the evolutionary methods, which use it as fitness.
 
-**What "win rate" means with several learner copies.** The learner drives six tributes in one game, and a game has one victor, so at most one copy can win it. Every win rate in this project is game-level: a game counts as won when any learner copy was the victor, and the rate is the fraction of games won. Counting wins per copy would cap six copies at one sixth; counting games lets the rate reach 1.0, which is what "the learner beats this field" should mean. `win_rate` is over training games, `val_win_rate` over the greedy validation games, and the tournament's `win_rate` over its 75 seeded games.
+**What "win rate" means with several learner copies.** Before 0.10.0 the learner drove six tributes in one game (since 0.10.0 it drives one, and the six-copy measure survives as the population tournament); with six, a game has one victor, and a game has one victor, so at most one copy can win it. Every win rate in this project is game-level: a game counts as won when any learner copy was the victor, and the rate is the fraction of games won. Counting wins per copy would cap six copies at one sixth; counting games lets the rate reach 1.0, which is what "the learner beats this field" should mean. `win_rate` is over training games, `val_win_rate` over the greedy validation games, and the tournament's `win_rate` over its 75 seeded games.
 
 ## The five methods
 
@@ -282,9 +282,9 @@ The output is a menu of 16 items: rest, drink, eat, hunt, pick up, heal, attack 
 | Number | Games behind it, with the defaults |
 | --- | --- |
 | One imitation epoch's accuracy | No new games: one pass over 80 percent of about 40,000 recorded decisions; validation on the other 20 percent |
-| One imitation epoch's `val_score` and `val_win_rate` | 1 fixed-seed game with 6 students, greedy; the win rate is 0 or 1 |
-| One REINFORCE or PPO epoch's `mean_score` | 4 episodes times 6 learners, 24 learner episodes; `win_rate` is over the 4 games |
-| One GA generation's `mean_score` | 48 genomes times 2 rounds, each a game with 6 learner copies; `win_rate` is over those 96 games |
+| One imitation epoch's `val_score` and `val_win_rate` | 6 fixed-seed games with one student each, greedy, since 0.10.0 (before: 1 game with 6 students, a win rate of 0 or 1) |
+| One REINFORCE or PPO epoch's `mean_score` | 24 episodes with one learner each since 0.10.0 (before: 4 episodes times 6 learners), 24 learner episodes; `win_rate` is over the 24 games (before: the 4) |
+| One GA generation's `mean_score` | 48 genomes times 2 rounds, each a game with one learner copy since 0.10.0 (6 before); `win_rate` is over those 96 games |
 | One NEAT generation's `mean_score` | 48 genomes times 1 round; `win_rate` is over those 48 games |
 | Any method's `val_score` | 2 fixed-seed games times 6 learners (imitation: 1 game); `val_win_rate` is over the 2 games, so 0, 0.5 or 1 |
 | The win criterion | The mean of `val_win_rate` over 5 iterations: 10 validation games (imitation: 5) |
@@ -368,7 +368,7 @@ Two differences from the PNGs: the live heatmap is scaled to its brightest cell 
 ## Known limitations
 
 - **Small numpy networks.** The brain is a plain MLP written in numpy, two hidden layers of 64 and 32 by default. There is no GPU path and no recurrence, so the tribute has no memory beyond what the perception carries. NEAT genomes compile to a numpy evaluation plan (about 30 microseconds per decision), but a NEAT generation still plays 48 games.
-- **REINFORCE variance.** Returns are noisy, rewards are sparse at the end of an episode, and only 4 episodes with 6 learners feed each update. Expect jagged curves. PPO is steadier but not immune.
+- **REINFORCE variance.** Returns are noisy, rewards are sparse at the end of an episode, and only 24 episodes with one learner each (before 0.10.0, 4 episodes with 6 learners) feed each update. Expect jagged curves. PPO is steadier but not immune.
 - **Imitation is capped by its teacher.** The student learns the voting brain's rules and its mistakes. Its validation games measure survival and wins, but the loss it minimises never sees them; a better copy is not always a better tribute.
 - **The curriculum changes the score's meaning.** Mean score drops at every promotion because the field grows. Compare `val_score`, which is always on the full roster, or turn the curriculum off for a clean curve.
 - **The curriculum can stall, on purpose.** With no timeout a learner that never wins half of its validation games stays on stage 0, and the comparison's criterion is never tested for it.

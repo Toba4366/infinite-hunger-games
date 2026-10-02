@@ -26,7 +26,7 @@ The run's `config.json` holds the base config under `base_config`; anything else
 
 ### `play(spec, config, games, seed, workers)`
 
-The tournament's jobs: six copies in the learner slots, seeds `50000` upward, greedy, no recording; a process pool when `workers` is above 1.
+The tournament's jobs: the run's `tournament_learners` copies in the learner slots (one since 0.10.0, six before), seeds `50000` upward, greedy, no recording; a process pool when `workers` is above 1.
 
 ### `share(counts)`
 

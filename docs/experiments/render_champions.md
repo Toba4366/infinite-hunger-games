@@ -12,7 +12,7 @@ A results table says a champion won 13 of 75 games. A GIF shows what that looks 
 
 **Champion files.** Every run folder under `runs/` has a `champion.json` in the shared shape (`brain_name`, `neural`, `genome`, `fitness`). A neural genome is a flat list of weights; a NEAT genome is a dictionary of nodes and connections.
 
-**Learner slots.** `learner_ids(num_players, learners)` spreads the copies across the roster (slots 0, 4, 8, ... for six copies of 24), exactly as the tournament did.
+**Learner slots.** `learner_ids(num_players, learners)` spreads the copies across the roster (slot 0 for one copy, the default since 0.10.0; slots 0, 4, 8, ... for six copies of 24), exactly as the tournament did.
 
 **Greedy play.** The game is played with `greedy=True`, so the copies take their highest-scoring action every tick, as in the tournament and in validation.
 

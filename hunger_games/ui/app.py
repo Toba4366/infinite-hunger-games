@@ -526,7 +526,7 @@ class Dashboard:
             self._plotted_steps = -1
             self._events_shown = 0
             self.session.start_training(
-                ImitationConfig(demonstration_games=2, epochs=4, validation_games=1, learners_per_game=6), "imitation"
+                ImitationConfig(demonstration_games=2, epochs=4, validation_games=1, learners_per_game=1), "imitation"
             )
             dpg.set_value("left_tabs", "tab_train")
         # Research.

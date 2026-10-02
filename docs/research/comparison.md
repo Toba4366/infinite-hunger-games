@@ -107,7 +107,8 @@ class ComparisonConfig:
 | `lesson_patience` | `0` | The patience of every lesson in a curriculum: after this many iterations stuck in one stage, promote anyway and record the stage as failed; `0` means the learner must earn every promotion, with no timeout |
 | `hunt_learners` | `None` | Learner copies played on the two hunting lessons of the `lessons_combat`, `lessons_full` and `lessons_fine` curricula; `None` uses the trainer's usual `learners_per_game` |
 | `tournament_games` | `75` | Games each champion plays in the tournament |
-| `tournament_learners` | `6` | Learner copies per tournament game |
+| `tournament_learners` | `1` | Learner copies per tournament game. One since 0.10.0: the tournament is then the solo benchmark, one champion tribute against the full field, and its win rate is the champion's own |
+| `population_tournament_learners` | `6` | Learner copies in a second tournament, reported as the `population_*` columns; `0` skips it. Six keeps the measure every run before 0.10.0 reported (a game counts as won when any copy wins) beside the solo one, for comparison |
 | `workers` | `1` | CPU workers for the trainers and the tournament |
 | `seed` | `0` | Seed for the simulation config and every trainer |
 | `results_dir` | `"results"` | Where run folders go |
@@ -123,6 +124,14 @@ Each value averaged with the ones before it, up to `window` values (the first en
 ### `set_overrides(config: SimulationConfig, overrides: dict) -> SimulationConfig`
 
 Deep-copies the config, then for each `"a.b.c": value` walks `getattr` through `a` and `b` and calls `setattr` on the last part. The original is untouched. A key with no dot sets a top-level field, e.g. `{"chaos": 0.0}`.
+
+### `summarise_tournament(results: list[dict]) -> dict`
+
+The tournament numbers for one champion from its episode results: `mean_score` (mean return over every learner outcome), `win_rate` (mean of the game-level `learner_won` flags), `mean_survival` and `mean_kills` (over every learner outcome), `mean_opponent_kills` (the same, counting only kills of voting opponents, so with several copies the kills of other copies are left out; an outcome without the key counts all its kills) and `games`. The rebuild script in `experiments/tournament_from_champions.py` uses the same function, so rebuilt numbers are the same numbers.
+
+### `progress_line(stats: IterationStats, ticks_per_game: int) -> str`
+
+One printed line per iteration, built from the record alone (see the example under `run`). The lesson is `stats.lesson` when there is one, else `stage N`; the judgement `judged <metric> <value> / <bar>` appears only when the curriculum judged this iteration; the survival share divides `mean_length` by `ticks_per_game`; kills show per copy with the copy-on-copy share in brackets; the line ends with `memory_mb` rounded to whole megabytes.
 
 ### `count_lines(method: str) -> int`
 
@@ -199,19 +208,23 @@ Two phases.
 
 So `runs/` always holds the final state of every variant, and `runs_first_budget/` the snapshot of the extended ones at the end of phase one. The `_stop` flag is checked before each variant and each step in both phases.
 
+#### `_play_tournament(self, spec: LearnerSpec, learners: int) -> dict`
+
+One champion's numbers over the seeded tournament games with `learners` copies in each: the jobs below, run through `_run_episode_job` (a process pool when `workers > 1`), summarised by `summarise_tournament`.
+
 #### `run_tournament(self, on_progress: Callable[[str, int, int], None] | None = None) -> None`
 
-Every champion plays the same seeded games as the learner against voting opponents.
+Every champion plays the same seeded games as the learner against voting opponents, twice: the benchmark with `tournament_learners` copies (one by default, stored in `self.tournament`), then, when `population_tournament_learners` is above zero and differs, the population tournament with that many copies (stored in `self.population_tournament`). The callback is called once per champion after both.
 
 - The game config is `base_config` with `seed = comparison.seed`. No variant overrides apply: everyone fights on the same arena settings. A champion still plays with its own architecture, because its `LearnerSpec` carries its `NeuralConfig` (or its NEAT genome).
-- `learners = learner_ids(config.num_players, tournament_learners)`: with 24 players and 6 learners, slots 0, 4, 8, 12, 16, 20.
+- `ids = learner_ids(config.num_players, learners)`: with 24 players and one learner, slot 0; with 6 learners, slots 0, 4, 8, 12, 16, 20.
 - One job per game: `(config, None, spec, learners, 50000 + i, True, False)`. That is no scenario, seed `50000 + i`, greedy play (chaos 0, argmax), no recording. The seeds are the same for every champion.
 - Runs the jobs through `_run_episode_job`, with a `ProcessPoolExecutor` when `workers > 1`.
 - Stores, per variant:
 
 | Key | Value | Averaged over |
 | --- | --- | --- |
-| `mean_score` | Mean episode return under `RewardConfig` | Every learner outcome: 75 games times 6 learners, 450 learner episodes |
+| `mean_score` | Mean episode return under `RewardConfig` | Every learner outcome: 75 games times the learner count (75 learner episodes solo, 450 with six copies) |
 | `win_rate` | Mean of `learner_won`: the fraction of games any learner copy won | The 75 games |
 | `mean_survival` | Mean ticks survived | Every learner outcome |
 | `mean_kills` | Mean kills | Every learner outcome |
@@ -221,7 +234,7 @@ Every champion plays the same seeded games as the learner against voting opponen
 
 #### `run(self, on_progress: Callable[[str, str], None] | None = None) -> Path`
 
-Train, fight, write. Clears the stop flag, makes the run folder with `make_run_dir(results_dir, name)`, writes `config.json` (the base config, the comparison settings including `until_win_rate` and `win_window`, `code` with the git commit and `git describe --tags --dirty` of the running tree so the run can be tied to a tag, and each variant with its settings as a dictionary), then calls `train_all`, `run_tournament` and `write`. The progress callback receives `(name, "iteration 3: stage 1 (2 opponents), validation win rate 0.50, survival share 0.35, mean score 0.12, 9.8s")` during training (the survival share is `mean_length` over the base config's `ticks_per_game`, the metric the survival lessons are judged on, so a survival lesson's progress is visible even though its win rate means nothing there) (`run` formats each `IterationStats` into that line, or passes the criterion message through unchanged) and `(name, "tournament 2/5")` during the tournament. Returns the run folder.
+Train, fight, write. Clears the stop flag, makes the run folder with `make_run_dir(results_dir, name)`, writes `config.json` (the base config, the comparison settings including `until_win_rate` and `win_window`, `code` with the git commit and `git describe --tags --dirty` of the running tree so the run can be tied to a tag, and each variant with its settings as a dictionary), then calls `train_all`, `run_tournament` and `write`. The progress callback receives `(name, progress_line(stats, ticks_per_game))` during training, a line such as `iteration 3: hunt 1 passive (1 opponents, judged hunt_rate 0.40 / 0.50), validation win rate 0.50, survival share 0.35, kills 0.25 (0.00 on copies), mean score 0.12, 9.8s, 512 MB` (the lesson by name, what it was judged on against its bar, the survival share as `mean_length` over the base config's `ticks_per_game`, kills per copy with the share on other copies, and the process's peak memory; without a curriculum the stage number stands in for the lesson and the judgement is left out), or the criterion message passed through unchanged and `(name, "tournament 2/5")` during the tournament. Returns the run folder.
 
 #### `stop(self) -> None`
 
@@ -249,6 +262,8 @@ One row per variant, in variant order:
 | `tournament_win_rate` | `win_rate` from the tournament |
 | `tournament_survival` | `mean_survival` from the tournament |
 | `tournament_kills` | `mean_kills` from the tournament |
+| `tournament_opponent_kills` | `mean_opponent_kills` from the tournament: kills of voting opponents only (since 0.10.0) |
+| `population_win_rate`, `population_survival`, `population_kills`, `population_opponent_kills` | The same from the population tournament, when it ran (since 0.10.0) |
 | `lines_of_code` | `count_lines(method)` |
 
 A variant that has not trained or fought gets `NaN` in the missing columns. A variant that never met the criterion has `reached_criterion` false and `None` in the two criterion columns.
@@ -260,7 +275,7 @@ Does nothing without a `run_dir`. Otherwise writes:
 | File | Contents |
 | --- | --- |
 | `results.csv` | The table |
-| `summary.json` | `{"table": rows, "tournament": self.tournament, "learning": self.learning}` |
+| `summary.json` | `{"table": rows, "tournament": self.tournament, "population_tournament": self.population_tournament, "learning": self.learning}` |
 | `results_table.tex` | `table.to_latex(index=False, float_format="%.2f")`, with pandas' `FutureWarning` silenced |
 | `plots/score_by_method.png` | `mean_score` against `iteration`, one line per variant |
 | `plots/score_by_time.png` | `mean_score` against `cumulative_seconds` |
@@ -271,6 +286,7 @@ Does nothing without a `run_dir`. Otherwise writes:
 | `plots/curriculum_by_method.png` | `opponents` against `iteration`: the curriculum ladder each variant climbed |
 | `plots/length_by_method.png` | `mean_length` (ticks) against `iteration` |
 | `plots/tournament_mean_score.png`, `tournament_win_rate.png`, `tournament_mean_survival.png`, `tournament_mean_kills.png` | Bar charts, only if the tournament ran |
+| `plots/population_win_rate.png` | The population tournament's win rate, only if it ran |
 | `plots/lines_of_code.png` | Bar chart of `lines_of_code` |
 | `plots/train_seconds.png` | Bar chart of `train_seconds` |
 | `report.md` | `self.report(table)` |
@@ -356,7 +372,7 @@ The report then has a "Warm start against cold start" table with both tournament
 - **The time budget is checked after each step.** The last step can overrun it. A NEAT generation with a large population can take minutes.
 - **The tournament ignores config overrides.** By design, every champion plays the same base arena, roster size and opponent brain. An override such as `chaos` or `num_players` shapes training only.
 - **Imitation's curriculum flag does nothing.** `ImitationTrainer` stores the curriculum but never resizes its roster and never calls `observe`, so its curriculum is never `finished` and an imitation variant with `curriculum=True` can never meet the criterion. `run_comparison.py` only enables the curriculum for the four reward methods.
-- **Score, survival and kills are means of learner episodes; the win rate is a mean of games.** With 6 learners per game the first three average 450 numbers and the win rate averages 75.
+- **Score, survival and kills are means of learner episodes; the win rate is a mean of games.** With one learner per game (the default since 0.10.0) all four average 75 numbers; with 6 learners the first three average 450 and the win rate 75.
 - **The ranking heading says score but sorts by win rate.** Two variants with equal win rates are ordered by score. The "best in the tournament" line follows the same order.
 - **NaN rows.** If `stop()` interrupts the run, later variants have no learning rows and no tournament entry; the table shows `NaN` and the report's ranking sorts them last.
 - **`count_lines` reads files by path.** Moving or renaming a training module breaks it with `FileNotFoundError`.

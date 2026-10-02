@@ -50,13 +50,13 @@ class RLConfig:
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `epochs` | `30` | Rounds of collect-then-update `run()` performs |
-| `episodes_per_epoch` | `4` | Games played per epoch to collect experience |
-| `learners_per_game` | `6` | Tributes per game driven by the policy (the rest use the config's brain) |
+| `episodes_per_epoch` | `24` | Games played per epoch to collect experience; with one learner per game this is the number of learner trajectories per update, and 24 keeps the 0.9.0 default of 4 games of 6 copies |
+| `learners_per_game` | `1` | Tributes per game driven by the policy (the rest use the config's brain). One since 0.10.0: six copies in one arena fought each other, inflated every win rate (a game counted as won when any copy won) and let the hunting lessons be passed by copies killing copies, so the copy count is now an experimental condition, not the definition of the problem |
 | `learning_rate` | `1e-3` | Adam step size for the policy network |
 | `value_learning_rate` | `3e-3` | Adam step size for the value network |
 | `entropy_bonus` | `0.01` | Weight `beta` of the entropy term |
 | `value_hidden` | `(32,)` | Hidden layer widths of the value network |
-| `validation_games` | `2` | Games per epoch with the greedy policy on fixed seeds |
+| `validation_games` | `6` | Games per epoch with the greedy policy on fixed seeds (six since 0.10.0: with one learner a win is rarer, and two games made the win criterion a coin flip) |
 | `validation_seed` | `90000` | First validation seed (game `i` uses `validation_seed + i`) |
 | `max_grad_norm` | `5.0` | Gradients with a larger combined length are scaled down |
 | `workers` | `1` | CPU cores for collecting episodes |
@@ -219,7 +219,7 @@ Returns `self.rl`.
 def _learner_ids(self) -> list[int]:
 ```
 
-`learner_ids(config.num_players, stage_learners(curriculum, rl.learners_per_game))`; with 6 of 24 and no stage override that is `[0, 4, 8, 12, 16, 20]`. A hunting lesson with `Stage.learners` set uses that count instead, through `stage_learners` (see [common.md](common.md)).
+`learner_ids(config.num_players, stage_learners(curriculum, rl.learners_per_game))`; with the default of 1 that is `[0]`; with 6 of 24 and no stage override it would be `[0, 4, 8, 12, 16, 20]`. A hunting lesson with `Stage.learners` set uses that count instead, through `stage_learners` (see [common.md](common.md)).
 
 #### `learner_spec()` and `champion_spec()`
 
@@ -362,7 +362,7 @@ Six means over the episodes, or zeros if there are no outcomes:
 | 4 | `learner_hunted` | Every episode: the game-level hunt rate |
 | 5 | `learner_looted` | Every episode: the game-level loot rate |
 
-So with 4 episodes and 6 learners the return is a mean of 24 numbers and the win, hunt and loot rates are each a mean of 4.
+So with the defaults of 24 episodes and one learner the return is a mean of 24 numbers and the win, hunt and loot rates are each a mean of 24 games; with 4 episodes of 6 learners (the 0.9.0 defaults) the return was a mean of 24 and the rates means of 4.
 
 #### `_max_entropy()`
 
@@ -469,7 +469,7 @@ trainer = ReinforceTrainer(
 trainer.run()
 ```
 
-The policy starts as the student; the value network starts fresh. The first stage is a game of 7 tributes (6 learners and 1 opponent). The policy moves to 3 opponents once it has won at least half of its validation games over five epochs, and so on up the ladder. There is no timeout.
+The policy starts as the student; the value network starts fresh. The first stage is a game of 2 tributes (the learner and 1 opponent); with 6 learners it was 7. The policy moves to 3 opponents once it has won at least half of its validation games over five epochs, and so on up the ladder. There is no timeout.
 
 **Score any learner with `play_rl_episode`.**
 

@@ -58,7 +58,7 @@ from hunger_games.recorder import Recording
 from hunger_games.scenario import Scenario
 
 # Shared training pieces.
-from hunger_games.training.common import Curriculum, EventLog, IterationStats, LearnerSpec, learner_ids
+from hunger_games.training.common import Curriculum, EventLog, IterationStats, LearnerSpec, learner_ids, memory_mb
 
 # Greedy validation games reuse the RL episode player.
 from hunger_games.training.reinforce import play_rl_episode
@@ -83,12 +83,13 @@ class ImitationConfig:
     learning_rate: float = 1e-3
     # Fraction of the demonstrations held out to measure validation loss and accuracy.
     validation_fraction: float = 0.2
-    # Greedy games the student plays per epoch on fixed seeds (survival, win rate, telemetry, showcase).
-    validation_games: int = 1
+    # Greedy games the student plays per epoch on fixed seeds (survival, win rate, telemetry, showcase). Six since
+    # 0.10.0, the same as the other trainers, so the champion is chosen on more than one game.
+    validation_games: int = 6
     # The first validation seed.
     validation_seed: int = 90000
-    # Tributes driven by the student in validation games (the rest use the config's brain).
-    learners_per_game: int = 6
+    # Tributes driven by the student in validation games (the rest use the config's brain); one since 0.10.0.
+    learners_per_game: int = 1
     # CPU cores for collecting demonstrations and validation games.
     workers: int = 1
     # The trainer's own seed (data shuffling, network init).
@@ -404,6 +405,7 @@ class ImitationTrainer:
             cumulative_seconds=stats.cumulative_seconds,
             stage=0,
             opponents=self.config.num_players - 1,
+            memory_mb=memory_mb(),
             extra={
                 "train_loss": train_loss,
                 "val_loss": val_loss,

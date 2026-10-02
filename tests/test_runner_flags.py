@@ -60,8 +60,8 @@ def test_side_settings_reach_only_their_side():
     assert by_name["reinforce_cold"].settings.learning_rate == 0.003
     assert by_name["ppo_cold"].settings.episodes_per_epoch == 16
     assert by_name["ppo_cold"].settings.learning_rate == 0.001
-    # The warm variant keeps the default batch size and gets its own entropy bonus.
-    assert by_name["reinforce_warm"].settings.episodes_per_epoch == 4
+    # The warm variant keeps the default batch size (24 games of one learner since 0.10.0) and gets its own bonus.
+    assert by_name["reinforce_warm"].settings.episodes_per_epoch == 24
     assert by_name["reinforce_warm"].settings.entropy_bonus == 0.02
 
 

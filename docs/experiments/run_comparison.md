@@ -65,6 +65,7 @@ Then the two package imports with `# noqa: E402`, because they must come after t
 | `--extend-hours` | `None` | `ComparisonConfig.extended_time_budget` (hours times 3600) | Wall-clock cap per variant for that extension |
 | `--lesson-patience` | `0` | `ComparisonConfig.lesson_patience` | With a curriculum, promote out of a lesson anyway after this many iterations stuck in it, and record the lesson as failed; `0` means the learner must earn every promotion, with no timeout |
 | `--hunt-learners` | `None` | `ComparisonConfig.hunt_learners` | Learner copies on the two hunting lessons of `lessons_combat`, `lessons_full` and `lessons_fine`; `None` uses the method's usual `learners_per_game` (6) |
+| `--population-learners` | `6` | `ComparisonConfig.population_tournament_learners` | Learner copies per game in the second, population tournament (`0` skips it); the main tournament always plays one copy, the solo benchmark |
 | `--pairs` | off | two `Variant`s per method | Train a cold and a warm-started variant of every reward or evolution method; needs `imitation` in `--methods` |
 | `--workers` | `1` | `ComparisonConfig.workers` | CPU workers for trainers and the tournament |
 | `--seed` | `0` | `ComparisonConfig.seed` | Seed for the config and every trainer |

@@ -63,15 +63,15 @@ Every knob of the algorithm. A plain dataclass, so `TrainingConfig(generations=5
 | `seed` | `None` | Seed for the trainer's own randomness (population, breeding, game seeds) |
 | `kills_weight` | `0.05` | Fitness bonus per kill (`"self"` mode) |
 | `days_weight` | `0.01` | Fitness bonus per day survived (`"self"` mode) |
-| `validation_games` | `2` | Games the champion plays per generation against the config's brain on fixed seeds |
+| `validation_games` | `6` | Games the champion plays per generation against the config's brain on fixed seeds (six since 0.10.0) |
 | `validation_seed` | `90000` | The first validation seed (game `i` uses `validation_seed + i`) |
 | `collect_telemetry` | `True` | Whether `"self"` evaluation games record behaviour (`"voting"` games always do) |
 | `record_showcase` | `True` | Whether to record one real evaluation game per generation so the dashboard can replay training |
 | `opponents` | `"voting"` | Who each genome plays against: `"voting"` (the learner against the video's brain, scored by episode return) or `"self"` (the population plays itself, scored by placement) |
-| `learners_per_game` | `6` | Learner copies per game in `"voting"` mode |
+| `learners_per_game` | `1` | Learner copies per game in `"voting"` mode (one since 0.10.0; see [reinforce.md](reinforce.md) for why) |
 | `retention_games` | `0` | After every promotion, replay this many greedy games on each lesson already passed and keep the panel in the record's extras (see [retention.md](retention.md)). `0` means never |
 
-Design reasoning: with the defaults in `"voting"` mode a generation is 96 episodes (48 genomes, 2 rounds), each with 6 copies of one genome against 18 voting opponents. In `"self"` mode it is 4 games of 24 (48 genomes, 2 rounds), the smallest run that gives each genome two independent placements.
+Design reasoning: with the defaults in `"voting"` mode a generation is 96 episodes (48 genomes, 2 rounds), each with one genome against the full field of 23 voting opponents (before 0.10.0, 6 copies of one genome against 18). In `"self"` mode it is 4 games of 24 (48 genomes, 2 rounds), the smallest run that gives each genome two independent placements.
 
 ### `GenerationStats`
 
@@ -203,7 +203,7 @@ def _child(self) -> np.ndarray:
 def _learner_ids(self) -> list[int]:
 ```
 
-`learner_ids(config.num_players, training.learners_per_game)`. With 6 of 24 that is `[0, 4, 8, 12, 16, 20]`. Used for the learner slots in `"voting"` evaluation and in validation in both modes.
+`learner_ids(config.num_players, training.learners_per_game)`. With the default of 1 that is `[0]`; with 6 of 24 it would be `[0, 4, 8, 12, 16, 20]`. Used for the learner slots in `"voting"` evaluation and in validation in both modes.
 
 #### `_kind()`
 

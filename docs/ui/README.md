@@ -54,7 +54,7 @@ The first tab is a walkthrough in ten folding steps, the same steps as the [illu
 | 4. Place loot | Selects the Place loot tool, opens Loot. Click the arena yourself |
 | 5. Play a game | Selects the Select tool, starts a new game at 8 ticks per second, opens Play |
 | 6. Inspect and watch a network think | Sets the default brain to `neural`, gives it to every tribute (dropping any trained genomes), starts a game at 4 ticks per second, selects the first tribute, opens Brains on the left and Network on the right |
-| 7. Train and watch training | Switches the Train tab's method to `imitation`, sets the training feed to `live`, and starts a fixed short imitation run: 2 demonstration games, 4 epochs, 1 validation game, 6 learner slots. Opens Train |
+| 7. Train and watch training | Switches the Train tab's method to `imitation`, sets the training feed to `live`, and starts a fixed short imitation run: 2 demonstration games, 4 epochs, 1 validation game, 1 learner slot. Opens Train |
 | 8. Research | Opens Research |
 | 9. Save and share | Opens Play, where the replay and GIF buttons are; the other files are on Setup, Map and Train |
 
