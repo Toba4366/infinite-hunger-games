@@ -57,6 +57,7 @@ from hunger_games.training.common import (
     IterationStats,
     LearnerSpec,
     champion_key,
+    count_confirmations,
     episode_config,
     learner_ids,
     memory_mb,
@@ -367,15 +368,17 @@ class NeatTrainer:
         # Done.
         return telemetry, showcase
 
-    def play_confirmation(self, games: int, seed: int) -> int:
-        """Games won out of `games` fresh games (seeds `seed` onward) by the champion, played greedily."""
+    def play_confirmation(self, games: int, seed: int, metric: str = "win_rate") -> int:
+        """How many of `games` fresh games (seeds `seed` onward) the champion, played greedily, counted on `metric`:
+        won, with a kill, or with loot.
+        """
         # The champion on new seeds, as the validation games are played.
         learners = self._learner_ids()
         # Before the first generation there is no champion yet: the first genome stands in.
         spec = self.champion_spec() if self.champion is not None else LearnerSpec("neat", self.population[0].to_dict())
         jobs = [(self.config, self.scenario, spec, learners, seed + i, True, False) for i in range(games)]
         results = self._play(jobs)
-        return int(sum(int(result.get("learner_won", False)) for result in results))
+        return count_confirmations(results, metric)
 
     def validate(self, genome: NeatGenome) -> tuple[float, float]:
         """Mean return and game-level win rate of a genome on the fixed validation seeds."""

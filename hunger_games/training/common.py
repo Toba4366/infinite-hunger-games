@@ -179,6 +179,17 @@ class Stage:
     # Learner copies in every game of this stage; None keeps the trainer's `learners_per_game`. The hunting lessons
     # can ask for fewer, so a kill is not spread across six copies that only one of them can make.
     learners: int | None = None
+    # The share of games a brain that is not trying reaches by luck on this lesson's metric, for the significance
+    # test: None computes it from the roster for `win_rate` (L / (N + L)) and leaves the other metrics on their
+    # point bar. The hunting and loot lessons set the random brain's measured rates (see `lessons`).
+    chance: float | None = None
+
+
+# The share of games in which a random brain alone, with sponsors, picks up loot or uses a medkit: the loot
+# lesson's luck rate, 42 of 100 seeded games (seeds 16 to 115) on 2026-10-02, pick-ups and heals that succeeded.
+# Parachutes land beside a lone tribute and a random pick-up on a stocked cell works, so luck alone loots often;
+# the significance test then asks about 20 of 30 window games rather than the lesson's floor of 15.
+LOOT_CHANCE = 0.42
 
 
 def luck_chance(opponents: int, learners: int = 1) -> float:
@@ -217,24 +228,38 @@ def significant_wins(games: int, chance: float, alpha: float) -> int:
     return games + 1
 
 
+# The per-game flag an episode result carries for each lesson metric a confirmation batch can be counted on.
+CONFIRMATION_FLAGS = {"win_rate": "learner_won", "hunt_rate": "learner_hunted", "loot_rate": "learner_looted"}
+
+
+def count_confirmations(results: list[dict], metric: str) -> int:
+    """How many episode results carry the flag of `metric` (games won, with a kill, or with loot)."""
+    # Unknown metrics count wins.
+    flag = CONFIRMATION_FLAGS.get(metric, "learner_won")
+    return int(sum(int(bool(result.get(flag, False))) for result in results))
+
+
 def run_confirmation(curriculum, play, stats, events, seed: int) -> bool:
     """Play the confirmation batch a passed window owes and judge it; True when the promotion stands.
 
-    `play(games, seed)` is the trainer's own routine returning the games won, greedily, on fresh seeds. The result
-    goes into the learning row (`extra["confirmation"]`) and the event log, so a reader can see every promotion
-    was earned: the wins, the games, the wins needed and the p-value.
+    `play(games, seed, metric)` is the trainer's own routine returning how many of `games` fresh games, played
+    greedily, counted on the lesson's metric: games won, games with a kill (`hunt_rate`) or games with a pick-up
+    or a heal (`loot_rate`). The result goes into the learning row (`extra["confirmation"]`) and the event log, so
+    a reader can see every promotion was earned: the count, the games, the count needed and the p-value.
     """
-    # The batch.
+    # The batch, counted on the lesson's metric.
     games = curriculum.config.confirmation_games
-    wins = int(play(games, seed))
+    metric = curriculum.stage_spec.metric
+    wins = int(play(games, seed, metric))
     # Judge it.
     promoted = curriculum.confirm(wins, games)
     result = dict(curriculum.last_confirmation)
     stats.extra["confirmation"] = result
     # Say so.
+    what = {"hunt_rate": "with a kill", "loot_rate": "with loot or a heal"}.get(metric, "won")
     events.add(
         "curriculum",
-        f"confirmation on {result['stage']}: {wins} of {games} games won (needed {result['needed']}, "
+        f"confirmation on {result['stage']}: {wins} of {games} games {what} (needed {result['needed']}, "
         f"p = {result['p']:.3g}): {'promotion stands' if promoted else 'not yet'}",
     )
     # Done.
@@ -337,8 +362,8 @@ class CurriculumConfig:
     def lessons(
         cls,
         win_threshold: float = 0.5,
-        survival_threshold: float = 0.6,
-        rules_survival_threshold: float = 0.3,
+        survival_threshold: float = 0.85,
+        rules_survival_threshold: float = 0.85,
         window: int = 5,
         masked: bool = False,
         combat: bool = False,
@@ -347,16 +372,24 @@ class CurriculumConfig:
         hunt_learners: int | None = None,
         loot_threshold: float = 0.5,
         fine: bool = False,
+        hunt_chance: float = 0.03,
+        loot_chance: float = LOOT_CHANCE,
     ) -> "CurriculumConfig":
         """The lesson curriculum: survive first, then the arena rules, then win against a growing field, then generalise.
 
         Every cold start of the first full experiment died of thirst long before it met an opponent, so the first
         two lessons have no voting opponents at all and are passed on survival, not wins. The survival bars are set
-        by measurement: six copies of the imitation champion (a teacher-quality policy) survive 65 to 78 percent of
-        a game with no opponents, no circle and no gifts, and 30 to 40 percent once the circle is on, because the
-        circle ends the game by driving the copies together and the copies fight each other. So "survive" asks for
-        0.6 and "survive the rules" for 0.3: as long as the teacher would. The last lesson keeps the full field and
-        varies the spawn layout, the arena shape and the rules from game to game.
+        by measurement, on 2026-10-02 with one learner per game: the voting brain alone survives 0.92 of a game
+        with no circle and no gifts and 0.94 with them (40 seeded games each, every death dehydration), a random
+        brain 0.21 and 0.29. A tribute that has learned to survive and is not being hunted should live out the
+        game, so both lessons ask for 0.85: as long as the teacher does, with room for one bad game in a window.
+        (Until 0.10.1 they asked 0.6 and 0.3, measured on six copies that fought each other once the circle drove
+        them together; and with one learner per game a game alone ended at tick 0 until the end rule was fixed in
+        0.10.2, so no lesson alone could be passed at all.) The hunting and loot lessons carry the share of games a
+        random brain reaches by luck (`hunt_chance`, `loot_chance`), so their windows are judged against luck as
+        the win lessons are: a random brain killed the passive opponent in 0 of 100 games, so 0.03 is the most it
+        could be at 95 percent confidence; its loot rate is `LOOT_CHANCE`, measured the same way. The last lesson
+        keeps the full field and varies the spawn layout, the arena shape and the rules from game to game.
 
         With `fine`, "survive" splits into "hydrate" (hunger switched off by a thousand-day hunger clock, so the
         learner faces one need at a time) and "feed" (hunger back on); with `masked` each of those also sees and
@@ -473,6 +506,7 @@ class CurriculumConfig:
                         },
                         metric="loot_rate",
                         threshold=loot_threshold,
+                        chance=loot_chance,
                     ),
                 )
                 if fine
@@ -514,6 +548,7 @@ class CurriculumConfig:
                         metric="hunt_rate",
                         threshold=hunt_threshold,
                         learners=hunt_learners,
+                        chance=hunt_chance,
                     ),
                     Stage(
                         "hunt 1 aggressive",
@@ -528,6 +563,7 @@ class CurriculumConfig:
                         metric="hunt_rate",
                         threshold=hunt_threshold,
                         learners=hunt_learners,
+                        chance=hunt_chance,
                     ),
                 )
                 if combat
@@ -648,14 +684,17 @@ class Curriculum:
         }[stage.metric]
         self.recent.append(judged)
         self.recent = self.recent[-self.config.window :]
-        # A win-rate lesson with a significance level is judged on the window's win count against chance.
-        tested = stage.metric == "win_rate" and self.config.alpha is not None and stage.opponents > 0
+        # A lesson judged on a share of games (wins, hunts, loots) with a significance level and a known chance is
+        # judged on the window's count against that chance; the hunt and loot lessons keep their bar as a floor.
+        tested = self.config.alpha is not None and self.chance(stage) is not None
         if tested:
-            # The window's games, the chance of winning one by luck, and the wins luck would not reach.
+            # The window's games, the chance of a game counting by luck, and the count luck would not reach.
             per_iteration = max(1, self.config.games_per_iteration)
             games = self.config.window * per_iteration
             needed = significant_wins(games, self.chance(stage), self.config.alpha)
-            # The window's wins, read back from its mean win rate.
+            if stage.metric != "win_rate":
+                needed = max(needed, int(np.ceil(stage.threshold * games - 1e-9)))
+            # The window's count, read back from its mean rate.
             wins = int(round(float(np.mean(self.recent)) * len(self.recent) * per_iteration))
             bar = needed / games
             good_enough = len(self.recent) >= self.config.window and wins >= needed
@@ -688,20 +727,31 @@ class Curriculum:
         # Stay.
         return False
 
-    def chance(self, stage: Stage | None = None) -> float:
-        """The chance of winning one game of a stage by luck: the learner copies against the stage's opponents."""
+    def chance(self, stage: Stage | None = None) -> float | None:
+        """The share of games a lesson's metric reaches by luck: the stage's own `chance`, else for wins the learner
+        copies against the stage's opponents (`luck_chance`), else None (a metric with no luck rate to test against).
+        """
         # The current stage by default.
         stage = self.stage_spec if stage is None else stage
-        # Its learner count, or the trainer's.
-        learners = stage.learners if stage.learners is not None else self.config.learners
-        return luck_chance(stage.opponents, learners)
+        # A measured rate, when the lesson carries one.
+        if stage.chance is not None:
+            return float(stage.chance)
+        # Wins: from the roster, when there is anyone to beat.
+        if stage.metric == "win_rate" and stage.opponents > 0:
+            learners = stage.learners if stage.learners is not None else self.config.learners
+            return luck_chance(stage.opponents, learners)
+        # Nothing to test against.
+        return None
 
     def confirm(self, wins: int, games: int) -> bool:
         """Judge a confirmation batch: promote when its wins are significant against chance, else stay; True when promoted."""
         # The stage under test and the wins luck would not reach in this many games.
         stage = self.stage_spec
-        chance = self.chance(stage)
+        chance = self.chance(stage) if self.chance(stage) is not None else 0.0
         needed = significant_wins(games, chance, self.config.alpha if self.config.alpha is not None else 1.0)
+        # The hunt and loot lessons keep their bar as a floor here too.
+        if stage.metric != "win_rate":
+            needed = max(needed, int(np.ceil(stage.threshold * games - 1e-9)))
         passed = wins >= needed
         # The record, for the event text and the learning row.
         self.last_confirmation = {

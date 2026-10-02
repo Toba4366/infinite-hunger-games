@@ -109,6 +109,10 @@ class Player:
         self.weapon_quality = 0.0
         # Number of players this one has eliminated.
         self.kills = 0
+        # Supplies picked up and medkits used, counted only when they succeeded (the loot lesson is judged on
+        # games with at least one; a pressed pick-up on an empty cell is not loot).
+        self.pickups = 0
+        self.heals = 0
         # Whether the player is still in the games.
         self.alive = True
         # Final placing (1 = victor); filled in when eliminated or at the end.
@@ -357,6 +361,9 @@ class Player:
         # Medicine goes in the pack.
         elif kind is ResourceKind.MEDICINE:
             self.medicine += quantity
+        # Count a real pick-up (an empty cell gives NONE).
+        if kind is not ResourceKind.NONE:
+            self.pickups += 1
         # Report what was found.
         return kind
 
@@ -369,6 +376,8 @@ class Player:
         self.medicine -= 1
         # Raise the health bar, capped at full.
         self.health = min(1.0, self.health + self.HEAL_AMOUNT)
+        # Count it.
+        self.heals += 1
         # Report success.
         return True
 

@@ -212,6 +212,8 @@ player = game.players[0]
 print(player.hunt(game.arena, np.random.default_rng(0), chaos=0.0), player.food)
 ```
 
+Since 0.10.2 a player also counts `pickups` (takes from a stocked cell) and `heals` (medkits used), successes only, which the loot lesson is judged on.
+
 ### `Player.pick_up`
 
 ```python

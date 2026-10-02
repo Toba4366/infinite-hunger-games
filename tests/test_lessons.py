@@ -122,5 +122,7 @@ def test_the_fine_lessons_recover_between_feed_and_the_rules():
     curriculum = Curriculum(CurriculumConfig.lessons(fine=True, combat=True))
     curriculum.stage = 2
     assert not any(curriculum.observe(0.0, survival=1.0, kills=1.0, hunts=1.0) for _ in range(5))
-    assert [curriculum.observe(0.0, loots=1.0) for _ in range(5)].count(True) == 1
-    assert curriculum.stage == 3
+    # Five looting iterations pass the window (judged against the random brain's luck rate since 0.10.2) and owe a
+    # confirmation batch; the promotion stands once the batch passes.
+    assert [curriculum.observe(0.0, loots=1.0) for _ in range(5)].count(True) == 0 and curriculum.pending_confirmation
+    assert curriculum.confirm(60, 60) and curriculum.stage == 3

@@ -152,7 +152,7 @@ def day_fraction(self) -> float
 def is_over(self) -> bool
 ```
 
-`len(alive_players) <= 1 or tick >= ticks_per_game`.
+True when nobody is alive, when at most one tribute is alive of a field of several, or when the time limit is reached. A tribute alone in the arena (the survive lessons, which since 0.10.0 play one learner with no opponents) plays until it dies or the time limit: until 0.10.2 the rule was `len(alive_players) <= 1`, which ended a solo game at tick 0, so no lesson alone could be passed on merit.
 
 ### `Game.field_knowledge`
 

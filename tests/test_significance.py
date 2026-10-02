@@ -125,6 +125,74 @@ def test_a_strong_learner_is_promoted_after_the_confirmation_and_the_old_rule_st
     assert promoted and stuck.last_promotion_forced and stuck.failed == ["beat 1"]
 
 
+def test_hunt_and_loot_lessons_are_judged_against_luck_with_their_bar_as_a_floor():
+    """The hunting lessons carry a luck rate of 0.03 and the loot lesson 0.42; the bars are 0.85 for survival."""
+    # The fine combat lessons, one learner, six games per iteration.
+    curriculum = Curriculum(CurriculumConfig.lessons(combat=True, fine=True))
+    curriculum.config.games_per_iteration = 6
+    by_name = {stage.name: stage for stage in curriculum.stages}
+    # The luck rates and the bars as written.
+    assert by_name["hunt 1 passive"].chance == 0.03 and by_name["recover"].chance == 0.42
+    assert by_name["hydrate"].threshold == 0.85 and by_name["survive the rules"].threshold == 0.85
+    assert by_name["hydrate"].chance is None and curriculum.chance(by_name["hydrate"]) is None
+    # Hunting: luck reaches a kill in 0.03 of games, so the floor of half the games (15 of 30) is the bar.
+    assert significant_wins(30, 0.03, 0.01) < 15
+    hunt = Curriculum(CurriculumConfig(stages=(by_name["hunt 1 passive"], by_name["beat 1"]), window=5))
+    hunt.config.games_per_iteration = 6
+    for _ in range(5):
+        hunt.observe(0.0, hunts=14 / 30)
+    assert not hunt.pending_confirmation and hunt.last_judged == ("hunt_rate", 14 / 30, 0.5)
+    for _ in range(5):
+        hunt.observe(0.0, hunts=15 / 30)
+    assert hunt.pending_confirmation
+    # Loot: luck reaches 0.42, so the significant count (20 of 30) is above the floor of 15.
+    assert significant_wins(30, 0.42, 0.01) == 20
+    loot = Curriculum(CurriculumConfig(stages=(by_name["recover"], by_name["beat 1"]), window=5))
+    loot.config.games_per_iteration = 6
+    for _ in range(5):
+        loot.observe(0.0, loots=19 / 30)
+    assert not loot.pending_confirmation and round(loot.last_judged[2], 3) == round(20 / 30, 3)
+    for _ in range(5):
+        loot.observe(0.0, loots=20 / 30)
+    assert loot.pending_confirmation
+    # The confirmation batch is judged the same way: 34 of 60 loot games is not significant, 35 is.
+    assert significant_wins(60, 0.42, 0.01) == 35 and not loot.confirm(34, 60) and loot.stage == 0
+    for _ in range(5):
+        loot.observe(0.0, loots=1.0)
+    assert loot.confirm(35, 60) and loot.stage == 1
+    # Survival lessons stay point bars: five iterations at 0.85 promote on the window alone.
+    alone = Curriculum(CurriculumConfig(stages=(by_name["hydrate"], by_name["beat 1"]), window=5))
+    for _ in range(5):
+        promoted = alone.observe(0.0, survival=0.85)
+    assert promoted and alone.stage == 1
+
+
+def test_a_tribute_alone_plays_the_whole_game_and_loot_counts_successes_only():
+    """A one-player game runs to its death or the time limit, and only a real pick-up or heal counts as loot."""
+    # Alone, no circle, no gifts: the voting brain lives out the game (its cause of death is None).
+    from hunger_games.game import Game
+    from hunger_games.resources import ResourceKind
+
+    game = Game(SimulationConfig(seed=16, num_players=1, gamemaker_enabled=False, sponsors_enabled=False))
+    result = game.run()
+    assert game.tick == game.config.ticks_per_game and result.players[0].days_survived == game.config.max_days
+    # Two players still end with the last survivor or the limit, as before.
+    pair = Game(SimulationConfig(seed=16, num_players=2, max_days=2))
+    pair.run()
+    assert pair.tick <= pair.config.ticks_per_game
+    # Loot counters: an empty cell gives nothing, a stocked cell counts, a heal without a medkit does not.
+    player = game.players[0]
+    before = player.pickups
+    game.arena.resources.take(player.x, player.y)
+    assert player.pick_up(game.arena) is ResourceKind.NONE and player.pickups == before
+    game.arena.resources.place(player.x, player.y, ResourceKind.FOOD, 1, 0.5)
+    assert player.pick_up(game.arena) is ResourceKind.FOOD and player.pickups == before + 1
+    player.medicine = 0
+    assert not player.heal() and player.heals == 0
+    player.medicine = 1
+    assert player.heal() and player.heals == 1
+
+
 def test_every_trainer_plays_a_confirmation_batch_and_sets_the_curriculum_counts():
     """Each trainer tells its curriculum the learner count and the games per iteration, and can play fresh games."""
     # Every trainer on the ladder, two validation games, one learner.
@@ -143,9 +211,13 @@ def test_every_trainer_plays_a_confirmation_batch_and_sets_the_curriculum_counts
     for trainer in trainers:
         # The counts reached the curriculum.
         assert trainer.curriculum.config.games_per_iteration == 2 and trainer.curriculum.config.learners == 1
-        # Three fresh games, zero to three wins.
+        # Three fresh games, zero to three wins; counted on the hunt and loot metrics too.
         wins = trainer.play_confirmation(3, 123)
         assert isinstance(wins, int) and 0 <= wins <= 3
+        assert (
+            0 <= trainer.play_confirmation(2, 7, "hunt_rate") <= 2
+            and 0 <= trainer.play_confirmation(2, 9, "loot_rate") <= 2
+        )
     # Without validation games the judged win rate is the training games' mean, so that is the count per iteration.
     training_only = ReinforceTrainer(
         TINY, RLConfig(epochs=1, episodes_per_epoch=4, validation_games=0), curriculum=Curriculum(ladder)

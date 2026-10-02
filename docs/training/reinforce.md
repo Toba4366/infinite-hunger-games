@@ -172,7 +172,7 @@ Plays one game with the learner driving `learner_ids` and returns their experien
 | --- | --- |
 | `learner_won` | `True` when any learner copy's `won` is 1: the game-level win flag |
 | `learner_hunted` | `True` when any learner copy's `kills` (copies included) is above 0: the game-level flag the hunting lessons are judged on, so copies fighting each other still counts as learning to hunt |
-| `learner_looted` | `True` when the telemetry's `action_counts` shows any `pick_up` or `heal` this game: the flag the recover lesson is judged on |
+| `learner_looted` | `True` when any copy took supplies from a stocked cell or used a medkit this game (its `loots` outcome, `Player.pickups + heals`): the flag the recover lesson is judged on. Until 0.10.2 it read the telemetry's pressed `pick_up` and `heal` actions, which a random brain presses often enough to count in every game |
 | `vectors`, `indices`, `rewards` | `{pid: np.ndarray}` per learner |
 | `outcomes` | `{pid: {"return", "survival", "won", "kills", "opponent_kills"}}` per learner copy |
 | `telemetry` | The telemetry summary |
@@ -305,9 +305,9 @@ def step(self, on_progress: Callable[[int, int], None] | None = None) -> Iterati
 
 Runs `step_epoch` and returns `learning_history[-1]`. The dashboard and the method comparison call this.
 
-#### `play_confirmation(games, seed)`
+#### `play_confirmation(games, seed, metric="win_rate")`
 
-Games won out of `games` fresh games, seeds `seed` onward, by the champion (the current policy for REINFORCE and PPO) played greedily against the config's opponents, as the validation games are played. The curriculum's confirmation batch (`run_confirmation` in [common.md](common.md)) and the comparison's criterion call it; a window that passed the significance test must be confirmed on these games before a promotion or the criterion stands (since 0.10.1).
+Games won out of `games` fresh games, seeds `seed` onward, by the champion (the current policy for REINFORCE and PPO) played greedily against the config's opponents, as the validation games are played. The count is on `metric`: games won, games with a kill (`hunt_rate`) or games with a successful pick-up or heal (`loot_rate`), through `count_confirmations`. The curriculum's confirmation batch (`run_confirmation` in [common.md](common.md)) and the comparison's criterion call it; a window that passed the significance test must be confirmed on these games before a promotion or the criterion stands (since 0.10.1).
 
 #### `_collect(seeds, greedy, on_progress=None, record_first=False)`
 

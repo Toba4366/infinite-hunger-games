@@ -58,7 +58,15 @@ from hunger_games.recorder import Recording
 from hunger_games.scenario import Scenario
 
 # Shared training pieces.
-from hunger_games.training.common import Curriculum, EventLog, IterationStats, LearnerSpec, learner_ids, memory_mb
+from hunger_games.training.common import (
+    Curriculum,
+    EventLog,
+    IterationStats,
+    LearnerSpec,
+    count_confirmations,
+    learner_ids,
+    memory_mb,
+)
 
 # Greedy validation games reuse the RL episode player.
 from hunger_games.training.reinforce import play_rl_episode
@@ -149,7 +157,12 @@ def collect_demonstration_game(
     # A config copy with this game's seed and the teacher's chaos.
     game_config = SimulationConfig(**{**config.to_dict_raw(), "seed": seed, "chaos": teacher_chaos})
 
-    # Every tribute is the teacher.
+    # Every tribute is the teacher. NOTE (2026-10-02): the teacher takes the config's `voting_genes`, which a
+    # lesson sets to shape its opponents (the hunting lessons' passive and aggressive voters). Imitation never
+    # trains on a lesson today, so the student always copies the hand-tuned voter; but a demonstration recorded on
+    # a lesson config would copy that lesson's opponent instead. Planned fix: an `ImitationConfig.teacher_genes`
+    # field (None = the hand-tuned voter) passed here in place of `game_config.voting_genes`, so the teacher is a
+    # choice of the training settings rather than a side effect of the opponents' settings.
     def factory(index: int, rng: np.random.Generator) -> Brain:
         return create_brain(
             teacher,
@@ -435,8 +448,8 @@ class ImitationTrainer:
         # Done.
         return stats
 
-    def play_confirmation(self, games: int, seed: int) -> int:
-        """Games won out of `games` fresh games (seeds `seed` onward) by the student played greedily."""
+    def play_confirmation(self, games: int, seed: int, metric: str = "win_rate") -> int:
+        """How many of `games` fresh games (seeds `seed` onward) the student, played greedily, counted on `metric`."""
         # The student on new seeds, as the validation games are played.
         genome = self.policy.genome()
         learners = self._learner_ids()
@@ -446,7 +459,7 @@ class ImitationTrainer:
                 episodes = list(pool.map(_validation_job, jobs))
         else:
             episodes = [_validation_job(job) for job in jobs]
-        return int(sum(int(episode.get("learner_won", False)) for episode in episodes))
+        return count_confirmations(episodes, metric)
 
     def _validate(self) -> tuple[float, float, dict, Recording | None, list[float]]:
         """Play the student greedily on the fixed validation seeds."""

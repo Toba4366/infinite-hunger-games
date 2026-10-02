@@ -10,19 +10,23 @@
 #   2  batch_e<N>                         the batch-size tradeoff: cold REINFORCE and PPO at 4, 8, 16, 32 and 64
 #                                        games per update, equal wall clock per variant (BATCH_HOURS each), so the
 #                                        record shows time and games to each lesson and to the criterion per hour
-#   3  frontier_*                         experiment 4's standout reward cells rerun at FRONTIER_SEEDS seeds and a
+#   3  frontier_*                         experiment 4's standout reward cells rerun at FRONTIER_SEEDS (16 19 20 21) and a
 #                                        3,000 budget with cold PPO and its warm start only (cold REINFORCE out of
 #                                        the sweeps): the endgame kill bonus (decay 2 kill 2) at three discounts,
 #                                        decay 1 kill 2, kill 2 and 3, no placement, no damage, potential shaping,
 #                                        and the pareto cells survive 0 with win 10 and 20
 #   4  legal_on, legal_off                the legality mask, never run in experiment 4, on the full lessons
 #   5  archetype_brawler, archetype_coward  cold PPO against a field of block-program opponents instead of voters
+# Seeds: 16 for the single-seed blocks and 16, 19, 20 and 21 for the frontier (the user's choice, 2026-10-02).
+# Budgets are experiment 3's and 4's (150 + 3,000), kept for comparability even though the 0.10.1 bars are
+# stricter and each confirmation batch costs 60 games: a pilot cell (CAP=500) is the way to size them before
+# paying for compute.
 # Every run plays the solo tournament (one champion among 23 voters) and the population tournament (six copies),
 # which is the deployment benchmark the copy-count brief asks for. Start it with the sleep guard bound to it:
 #   nohup bash experiments/run_experiment5.sh > results/experiment5_log.txt 2>&1 &  caffeinate -s -i -w $! &
 cd "$(dirname "$0")/.."
-SEED=${SEED:-0}
-FRONTIER_SEEDS=${FRONTIER_SEEDS:-"0 1 2"}
+SEED=${SEED:-16}
+FRONTIER_SEEDS=${FRONTIER_SEEDS:-"16 19 20 21"}
 WORKERS=${WORKERS:-6}
 CAP=${CAP:-3000}
 PATIENCE=${PATIENCE:-1000}

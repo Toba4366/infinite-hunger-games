@@ -204,7 +204,7 @@ def step_epoch(self, on_progress: Callable[[int, int], None] | None = None) -> I
 
 Because `scores` come from validation games, `mean_score` and `val_score` are the same number here, and so are `win_rate` and `val_win_rate`. This trainer plays no training games.
 
-#### `play_confirmation(games, seed)`
+#### `play_confirmation(games, seed, metric="win_rate")`
 
 Games won out of `games` fresh games, seeds `seed` onward, by the student played greedily. Imitation has no lessons to pass, but the comparison's win criterion asks every trainer for a confirmation batch once a window of validation wins is significant (since 0.10.1).
 
@@ -309,6 +309,8 @@ trainer.run()
 **Use the cores.** `ImitationConfig(workers=4)` parallelises the demonstration and validation games, not the gradient steps. The script needs a `__main__` guard on macOS.
 
 ## Gotchas
+
+- **The teacher takes the config's `voting_genes`** (since 0.10.0, when the GA's opponents were fixed to take them too). A lesson sets those genes to shape its opponents, so a demonstration recorded on a lesson config would copy that lesson's passive or aggressive voter rather than the hand-tuned one. Nothing records demonstrations on a lesson today, so the student always copies the hand-tuned voter. Planned fix: an `ImitationConfig.teacher_genes` field (`None` = the hand-tuned voter) passed to the teacher in place of the config's genes, so the teacher is a choice of the training settings and not a side effect of the opponents' settings; the note sits at the `create_brain` call in `_demonstration_job`.
 
 - **Validation loss picks the champion.** A later epoch with better survival or more wins but a slightly higher validation loss is not the champion. `history[-1].genome` is the latest student.
 - **`validation_fraction=0.0` freezes the champion at epoch 0.** With an empty validation set `_loss_and_accuracy` returns `0.0`, which beats `inf` once and never again.

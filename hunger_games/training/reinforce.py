@@ -60,7 +60,7 @@ from hunger_games.player import Player
 from hunger_games.recorder import Recorder, Recording
 
 # Behaviour measurement.
-from hunger_games.research.telemetry import ACTION_NAMES, BehaviorTelemetry
+from hunger_games.research.telemetry import BehaviorTelemetry
 
 # Custom setups.
 from hunger_games.scenario import Scenario
@@ -73,6 +73,7 @@ from hunger_games.training.common import (
     LearnerSpec,
     build_learner,
     champion_key,
+    count_confirmations,
     episode_config,
     learner_ids,
     memory_mb,
@@ -407,6 +408,8 @@ def play_rl_episode(
             "won": int(player.alive and len(game.alive_players) == 1),
             "kills": player.kills,
             "opponent_kills": hunted[pid],
+            # Supplies picked up and medkits used, successes only.
+            "loots": player.pickups + player.heals,
         }
     # Package (learner_won: did any learner copy win this game?).
     return {
@@ -415,12 +418,10 @@ def play_rl_episode(
         # of such games (the user's decision of 2026-09-08: copies fighting each other is still learning to hunt);
         # `opponent_kills` keeps the count of voting opponents killed, reported separately.
         "learner_hunted": bool(any(o["kills"] > 0 for o in outcomes.values())),
-        # Did any copy pick up loot or use a medkit this game? The recover lesson is judged on the share of such
-        # games (with the legality mask on, those decisions are only possible when they can succeed).
-        "learner_looted": bool(
-            telemetry.action_counts[ACTION_NAMES.index("pick_up")] + telemetry.action_counts[ACTION_NAMES.index("heal")]
-            > 0
-        ),
+        # Did any copy pick up loot or use a medkit this game, and succeed? The recover lesson is judged on the
+        # share of such games. Until 0.10.2 this counted the pressed actions, and a random brain alone presses
+        # pick-up often enough to "loot" in every game; only a take from a stocked cell or a used medkit counts now.
+        "learner_looted": bool(any(o["loots"] > 0 for o in outcomes.values())),
         "vectors": {pid: np.asarray(v) for pid, v in vectors.items()},
         "indices": {pid: np.asarray(v, dtype=int) for pid, v in indices.items()},
         "rewards": {pid: np.asarray(v, dtype=float) for pid, v in rewards.items()},
@@ -872,11 +873,13 @@ class ReinforceTrainer:
         self._confirmations += 1
         return self.rl.validation_seed + 100_000 + self._confirmations * max(1, self.rl.learners_per_game) * 1_000
 
-    def play_confirmation(self, games: int, seed: int) -> int:
-        """Games won out of `games` fresh games (seeds `seed` onward) by the current policy played greedily."""
+    def play_confirmation(self, games: int, seed: int, metric: str = "win_rate") -> int:
+        """How many of `games` fresh games (seeds `seed` onward), played greedily, counted on `metric`: won, with a
+        kill, or with loot.
+        """
         # The same greedy play as validation, on new seeds.
         episodes = self._collect([seed + i for i in range(games)], greedy=True)
-        return int(sum(int(episode.get("learner_won", False)) for episode in episodes))
+        return count_confirmations(episodes, metric)
 
     @staticmethod
     def _outcome_means(episodes: list[dict]) -> tuple[float, float, float, float, float, float, float]:

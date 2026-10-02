@@ -48,8 +48,10 @@ def test_combat_lessons_sit_before_beat_one_and_are_judged_on_the_hunt_rate():
     curriculum = Curriculum(CurriculumConfig.lessons(combat=True))
     curriculum.stage = 2
     assert not any(curriculum.observe(0.0, win_rate=1.0, survival=1.0, kills=1.0, hunts=0.0) for _ in range(5))
-    assert [curriculum.observe(0.0, hunts=1.0) for _ in range(5)].count(True) == 1
-    assert curriculum.stage == 3
+    # Five hunting iterations pass the window and owe a confirmation batch (since 0.10.2); the promotion stands
+    # once the batch passes.
+    assert [curriculum.observe(0.0, hunts=1.0) for _ in range(5)].count(True) == 0 and curriculum.pending_confirmation
+    assert curriculum.confirm(60, 60) and curriculum.stage == 3
 
 
 def test_hunting_lessons_can_play_fewer_copies():

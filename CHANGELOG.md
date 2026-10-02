@@ -8,6 +8,42 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+## 0.10.2 - 2026-10-02 (the survival bars raised, the hunting and loot lessons judged against luck, a tribute alone plays the whole game)
+
+Asked for on 2026-10-02: the non-win lessons should be as hard to pass by
+luck as the win lessons, and a tribute that is not being hunted should live
+a long time.
+
+### Changed
+- The survival bars are 0.85 for both survival lessons (were 0.6 and 0.3),
+  measured with one learner per game: the voting brain alone survives 0.92
+  of a game with no circle and no gifts and 0.94 with them (40 seeded games
+  each, seeds 16 to 55, every death dehydration), a random brain 0.21 and
+  0.29; the old bars were measured on six copies that fought each other.
+- The hunting and loot lessons are judged against luck like the win lessons,
+  with their bar as a floor: `Stage.chance` carries the share of games a
+  random brain reaches (`hunt_chance` 0.03, the most it could be at 95
+  percent confidence after 0 kills in 100 games; `loot_chance` =
+  `LOOT_CHANCE` 0.42, 42 of 100 games alone with sponsors), and the
+  confirmation batch is counted on the lesson's metric (`play_confirmation`
+  takes a `metric`, `count_confirmations`, `CONFIRMATION_FLAGS`).
+- The loot lesson counts successes: a take from a stocked cell or a medkit
+  used (`Player.pickups`, `heals`, the episode's `loots` outcome), where it
+  counted pressed pick-up and heal actions before, which a random brain
+  presses often enough to "loot" in every game.
+- `experiments/run_experiment5.sh` runs on seeds 16, 19, 20 and 21 (the
+  user's), 16 for the single-seed blocks; its budgets are unchanged, with a
+  note on sizing them with a pilot cell.
+- A note at the imitation teacher's `create_brain` call records that the
+  teacher takes the config's `voting_genes`, and the planned
+  `ImitationConfig.teacher_genes` fix.
+
+### Fixed
+- A tribute alone in the arena ended its game at tick 0 (`Game.is_over`
+  read one player left as the end), so since one learner per game the
+  survive lessons could only be passed on patience; a field of one now plays
+  to its death or the time limit.
+
 ## 0.10.1 - 2026-10-02 (promotions and the win criterion must beat luck, then be confirmed)
 
 Asked for on 2026-10-02 after the 0.10.0 bars were shown to be passable by

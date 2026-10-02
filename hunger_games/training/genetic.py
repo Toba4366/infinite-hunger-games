@@ -53,6 +53,7 @@ from hunger_games.training.common import (
     IterationStats,
     LearnerSpec,
     champion_key,
+    count_confirmations,
     episode_config,
     learner_ids,
     memory_mb,
@@ -205,11 +206,14 @@ def play_evaluation_game(
         result = game.run()
     # Pull out the numbers, in tribute order.
     by_id = {row.player_id: row for row in result.players}
-    # One tuple per genome, plus the telemetry and the recording.
+    # One tuple per genome, plus the telemetry, the recording, and each genome's successful pick-ups and heals (the
+    # loot lesson counts those, not pressed actions, since 0.10.2).
+    loots = {player.player_id: player.pickups + player.heals for player in game.players}
     return (
         [(by_id[i].placement, by_id[i].kills, by_id[i].days_survived) for i in range(len(genomes))],
         telemetry.summary() if telemetry else None,
         recording,
+        [loots.get(i, 0) for i in range(len(genomes))],
     )
 
 
@@ -411,19 +415,15 @@ class GeneticTrainer:
 
         # Fold one job's results into the totals.
         def absorb(
-            job_index: int, job_result: tuple[list[tuple[int, int, float]], dict | None, Recording | None]
+            job_index: int,
+            job_result: tuple[list[tuple[int, int, float]], dict | None, Recording | None, list[int]],
         ) -> None:
             # Unpack.
-            outcome, telemetry, recording = job_result
+            outcome, telemetry, recording, loots = job_result
             # The game-level flags the hunting and recover lessons are judged on: did any learner copy kill anyone,
-            # and did any pick up loot or heal (from the game's telemetry, when the job kept it)?
+            # and did any take supplies or use a medkit (successes, counted by the player)?
             self._last_hunts.append(int(any(kills > 0 for _, kills, _ in outcome)))
-            if telemetry is not None:
-                from hunger_games.research.telemetry import ACTION_NAMES
-
-                counts = telemetry.get("action_counts", [])
-                looted = counts[ACTION_NAMES.index("pick_up")] + counts[ACTION_NAMES.index("heal")] if counts else 0
-                self._last_loots.append(int(looted > 0))
+            self._last_loots.append(int(any(n > 0 for n in loots)))
             # Keep the telemetry.
             if telemetry is not None:
                 self._last_telemetry.append(telemetry)
@@ -609,8 +609,10 @@ class GeneticTrainer:
         self._last_showcase = showcase
         return self.fitness, telemetry, showcase, lengths, wins
 
-    def play_confirmation(self, games: int, seed: int) -> int:
-        """Games won out of `games` fresh games (seeds `seed` onward) by the champion against the config's brain."""
+    def play_confirmation(self, games: int, seed: int, metric: str = "win_rate") -> int:
+        """How many of `games` fresh games (seeds `seed` onward) the champion, played greedily against the config's
+        brain, counted on `metric`: won, with a kill, or with loot.
+        """
         # The champion, played greedily as the validation games are, on new seeds.
         from hunger_games.training.reinforce import _run_episode_job
 
@@ -623,7 +625,7 @@ class GeneticTrainer:
                 results = list(pool.map(_run_episode_job, jobs))
         else:
             results = [_run_episode_job(job) for job in jobs]
-        return int(sum(int(result.get("learner_won", False)) for result in results))
+        return count_confirmations(results, metric)
 
     def validate(self, genome: np.ndarray) -> float:
         """Mean score of a genome against the config's brain on the fixed validation seeds."""

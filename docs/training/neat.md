@@ -192,9 +192,9 @@ Scores every genome by its mean episode return against voting opponents. `_votin
 
 Note `greedy=True`: NEAT genomes play with chaos 0 and take the argmax. There is no exploration noise in the episodes; the variety comes from mutation.
 
-#### `play_confirmation(games, seed)`
+#### `play_confirmation(games, seed, metric="win_rate")`
 
-Games won out of `games` fresh games, seeds `seed` onward, by the champion genome played greedily against the config's opponents, as the validation games are played. The curriculum's confirmation batch (`run_confirmation` in [common.md](common.md)) and the comparison's criterion call it; a window that passed the significance test must be confirmed on these games before a promotion or the criterion stands (since 0.10.1).
+Games won out of `games` fresh games, seeds `seed` onward, by the champion genome played greedily against the config's opponents, as the validation games are played. The count is on `metric`: games won, games with a kill (`hunt_rate`) or games with a successful pick-up or heal (`loot_rate`), through `count_confirmations`. The curriculum's confirmation batch (`run_confirmation` in [common.md](common.md)) and the comparison's criterion call it; a window that passed the significance test must be confirmed on these games before a promotion or the criterion stands (since 0.10.1).
 
 #### `validate(genome)`
 

@@ -305,9 +305,12 @@ class Game:
 
     @property
     def is_over(self) -> bool:
-        """One (or zero) players left, or the time limit reached."""
-        # Either condition ends the games.
-        return len(self.alive_players) <= 1 or self.tick >= self.config.ticks_per_game
+        """One (or zero) players left of a field of several, nobody left at all, or the time limit reached."""
+        # A field of several ends with its last survivor; a tribute alone in the arena (the survive lessons, since
+        # 0.10.0 trains one learner per game) plays until it dies or the time limit, or the lesson would end at
+        # tick 0 and nothing could be learned from it.
+        alive = len(self.alive_players)
+        return alive == 0 or (alive <= 1 and len(self.players) > 1) or self.tick >= self.config.ticks_per_game
 
     def field_knowledge(self, player: Player, alive: list[Player]) -> tuple[bool, float, float, float]:
         """What the cannon and the nightly sky tell this tribute about the rest
