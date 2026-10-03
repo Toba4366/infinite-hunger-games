@@ -8,6 +8,16 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+### Added
+- `experiments/analyze_promotions.py`, the promotion ledger of a run: per
+  lesson and variant, when the first window passed, how many windows passed,
+  how many confirmation batches passed, how the lesson ended (merit,
+  patience, still there), the expected number of confirmations luck alone
+  would have passed over those attempts (repeated testing stated as a
+  limitation), and the skill at exit against the bar. Written for
+  experiment 5's baseline, where cold PPO had 95 windows pass and 3 batches
+  pass. Tests in `tests/test_analyze_promotions.py`.
+
 ## 0.10.3 - 2026-10-02 (every non-win bar is the voting brain's own level, and the survival lessons owe the confirmation batch too)
 
 The user's decision of 2026-10-02: the teacher is the baseline, so a lesson

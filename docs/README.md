@@ -84,6 +84,7 @@ you want to click before you read.
 | [experiments/render_champions.md](experiments/render_champions.md) | `experiments/render_champions.py` | One tournament-game GIF per champion of a finished comparison |
 | [experiments/tournament_from_champions.md](experiments/tournament_from_champions.md) | `experiments/tournament_from_champions.py` | Rebuilds the tournament and results table of a comparison whose process died before writing them |
 | [experiments/analyze_behaviour.md](experiments/analyze_behaviour.md) | `experiments/analyze_behaviour.py` | The behavioural evaluation vector of every champion: attack share early and late, fight or flight by health, distance kept, draws, deaths by cause, first-attack timing, placement and resource competence |
+| [experiments/analyze_promotions.md](experiments/analyze_promotions.md) | `experiments/analyze_promotions.py` | The promotion ledger: windows, confirmations, lucky passes and the skill at exit per lesson |
 | [experiments/analyze_retention.md](experiments/analyze_retention.md) | `experiments/analyze_retention.py` | The retention matrix of a finished run: one row per promotion, one column per lesson, forgotten cells outlined |
 | [experiments/pick_discount.md](experiments/pick_discount.md) | `experiments/pick_discount.py` | Which discount the horizon sweep favoured, so `run_growth.sh` can run the reward sweeps on it unattended |
 

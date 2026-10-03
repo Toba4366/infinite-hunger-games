@@ -116,6 +116,7 @@ bash experiments/run_interface.sh                                          # the
 bash experiments/run_growth.sh                                             # experiment 4: growth against size, NEAT growing interface and cascade, the discount sweep, then the reward sweeps
 python experiments/pick_discount.py results                                # the discount the horizon sweep favoured (the launcher runs the reward sweeps on it)
 python experiments/analyze_retention.py results/<run>                      # the retention matrix: how a champion still does on the lessons it passed, after every promotion
+python experiments/analyze_promotions.py results/<run>                     # the promotion ledger: candidate windows, confirmations, expected lucky passes, skill at exit per lesson
 python experiments/draw_blocks.py                                          # the three block-brain presets as diagrams (docs/results/block_presets/)
 bash experiments/run_horizon.sh                                            # the discount sweep on its own (SEEDS, BUDGET, WORKERS variables)
 bash experiments/run_ablations.sh                                          # one reward term at a time removed, at GAMMA; potential shaping in place of the heuristics
