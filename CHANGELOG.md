@@ -8,6 +8,14 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+### Fixed
+- `experiments/run_experiment5.sh`'s batch-size block passed the cold settings
+  as `--set`, which sweeps each named setting as its own variant, so every
+  cell ran six variants instead of two (the first cell, `batch_e4` of
+  2026-10-04, holds the extras). The block now sweeps `episodes_per_epoch`
+  alone, and the launcher takes `SKIP_BLOCKS` and `BATCH_SIZES` so a stopped
+  run resumes at the next cell.
+
 ### Added
 - `experiments/analyze_promotions.py`, the promotion ledger of a run: per
   lesson and variant, when the first window passed, how many windows passed,

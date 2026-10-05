@@ -24,6 +24,8 @@
 # Every run plays the solo tournament (one champion among 23 voters) and the population tournament (six copies),
 # which is the deployment benchmark the copy-count brief asks for. Start it with the sleep guard bound to it:
 #   nohup bash experiments/run_experiment5.sh > results/experiment5_log.txt 2>&1 &  caffeinate -s -i -w $! &
+# To resume after a stop, skip the blocks already saved and name the batch cells left, appending to the log:
+#   SKIP_BLOCKS="0 1" BATCH_SIZES="8 16 32 64" nohup bash experiments/run_experiment5.sh >> results/experiment5_log.txt 2>&1 &
 cd "$(dirname "$0")/.."
 SEED=${SEED:-16}
 FRONTIER_SEEDS=${FRONTIER_SEEDS:-"16 19 20 21"}
@@ -31,7 +33,12 @@ WORKERS=${WORKERS:-6}
 CAP=${CAP:-3000}
 PATIENCE=${PATIENCE:-1000}
 BATCH_HOURS=${BATCH_HOURS:-3}
+BATCH_SIZES=${BATCH_SIZES:-"4 8 16 32 64"}
 GAMMA=${GAMMA:-0.995}
+# Blocks to skip when resuming a stopped run (their folders are already saved), e.g. SKIP_BLOCKS="0 1".
+SKIP_BLOCKS=${SKIP_BLOCKS:-""}
+# True when a block number is in SKIP_BLOCKS.
+skip() { case " $SKIP_BLOCKS " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # What every block shares: the criterion (significant wins at one percent, 5 of 30 window games then 8 of 60 fresh
 # ones for one learner among 23, through the runner's defaults), the patience, the tournament and the workers.
 BASE="--iterations 150 --until-win 0.5 --window 5 --lesson-patience $PATIENCE --games 75 --workers $WORKERS"
@@ -43,28 +50,31 @@ PPO_ONLY="--cold-set episodes_per_epoch=16 --cold-set entropy_bonus=0.001 --cold
 # ---- 0: the default reward cell, once -----------------------------------------------------------------------------
 # Through env, not a leading VAR=... assignment: the launcher lint test reads a line that starts with NAME= as a
 # variable definition, and a value naming itself would never settle.
-env GAMMA=$GAMMA BUDGET=$CAP PATIENCE=$PATIENCE WORKERS=$WORKERS SEEDS=$SEED bash experiments/run_baseline.sh 2>&1
+skip 0 || env GAMMA=$GAMMA BUDGET=$CAP PATIENCE=$PATIENCE WORKERS=$WORKERS SEEDS=$SEED bash experiments/run_baseline.sh 2>&1
 
 # ---- 1: experiment 3's RL blocks on the fixed lessons --------------------------------------------------------------
-python3 -u experiments/run_comparison.py --methods imitation,reinforce,ppo --pairs --curriculum lessons_combat \
+skip 1 || python3 -u experiments/run_comparison.py --methods imitation,reinforce,ppo --pairs --curriculum lessons_combat \
   $BASE $GRADIENT --seed $SEED --extend-iterations $CAP \
   --config reward.discount=0.995 --config reward.win=10 --name rewards2_farsighted 2>&1
-python3 -u experiments/run_comparison.py --methods imitation,reinforce,ppo --pairs --curriculum lessons_combat \
+skip 1 || python3 -u experiments/run_comparison.py --methods imitation,reinforce,ppo --pairs --curriculum lessons_combat \
   $BASE $GRADIENT --seed $SEED --extend-iterations $CAP \
   --config reward.discount=0.995 --config reward.win=10 --config reward.approach=0.5 --name rewards2_shaped 2>&1
 
 # ---- 2: the batch-size tradeoff at equal wall clock ------------------------------------------------------------
-for n in 4 8 16 32 64; do
+# One --set only: --set sweeps each named setting as its own variant, so the first launch of batch_e4 (2026-10-04)
+# ran six variants per cell, the two batch ones plus four identical extras; the cells compare batch sizes at the
+# methods' defaults otherwise (the entropy bonus 0.02, the retention panel off), which batch_e4's two batch
+# variants already are.
+skip 2 || for n in $BATCH_SIZES; do
   python3 -u experiments/run_comparison.py --methods reinforce,ppo --curriculum lessons_combat \
     --iterations 10 --until-win 0.5 --window 5 --lesson-patience $PATIENCE --games 75 --workers $WORKERS \
     --seed $SEED --extend-iterations 100000 --extend-hours $BATCH_HOURS \
-    --set episodes_per_epoch=$n --set entropy_bonus=0.001 --set reinforce.learning_rate=3e-3 --set retention_games=5 \
-    --config reward.discount=$GAMMA --name batch_e${n} 2>&1
+    --set episodes_per_epoch=$n --config reward.discount=$GAMMA --name batch_e${n} 2>&1
 done
 
 # ---- 3: the frontier cells, cold PPO and its warm start, over FRONTIER_SEEDS ---------------------------------------
 FRONTIER="--methods imitation,ppo --pairs --curriculum lessons_combat $BASE $PPO_ONLY --extend-iterations $CAP"
-for seed in $FRONTIER_SEEDS; do
+skip 3 || for seed in $FRONTIER_SEEDS; do
   for g in 0.98 0.995 0.9975; do
     python3 -u experiments/run_comparison.py $FRONTIER --seed $seed --config reward.discount=$g \
       --config reward.survive_decay=2 --config reward.kill_endgame=2 --name frontier_decay2_kill2_g${g}_s${seed} 2>&1
@@ -89,13 +99,13 @@ for seed in $FRONTIER_SEEDS; do
 done
 
 # ---- 4: the legality mask on the full lessons ------------------------------------------------------------------
-python3 -u experiments/run_comparison.py --methods ppo --curriculum lessons_full $BASE $PPO_ONLY --seed $SEED \
+skip 4 || python3 -u experiments/run_comparison.py --methods ppo --curriculum lessons_full $BASE $PPO_ONLY --seed $SEED \
   --extend-iterations $CAP --config reward.discount=$GAMMA --config neural.legal_mask=True --name legal_on 2>&1
-python3 -u experiments/run_comparison.py --methods ppo --curriculum lessons_full $BASE $PPO_ONLY --seed $SEED \
+skip 4 || python3 -u experiments/run_comparison.py --methods ppo --curriculum lessons_full $BASE $PPO_ONLY --seed $SEED \
   --extend-iterations $CAP --config reward.discount=$GAMMA --name legal_off 2>&1
 
 # ---- 5: archetype opponents, the block presets as the field ----------------------------------------------------
-for archetype in brawler coward; do
+skip 5 || for archetype in brawler coward; do
   python3 -u experiments/run_comparison.py --methods ppo --curriculum lessons_combat $BASE $PPO_ONLY --seed $SEED \
     --extend-iterations $CAP --config reward.discount=$GAMMA --config brain_name=blocks \
     --config block_program=$archetype --name archetype_${archetype} 2>&1
