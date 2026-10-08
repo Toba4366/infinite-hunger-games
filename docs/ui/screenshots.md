@@ -83,7 +83,7 @@ Why not the frame buffer everywhere: Dear PyGui's frame-buffer export does not w
 Opens the dashboard, walks the tutorial and saves one PNG per row of `SHOTS` into `folder`. Returns the paths written.
 
 1. Makes `folder` (and parents) if needed.
-2. Builds the dashboard as `Dashboard.run` does, but by hand: `Dashboard()`, `dpg.create_context()`, `_load_font()`, `_apply_theme()`, `dpg.create_viewport(title=WINDOW_TITLE, width=width, height=height)`, `build()`, the resize callback, `dpg.setup_dearpygui()`, `dpg.show_viewport()`, `_layout()`. No mouse handlers.
+2. Builds the dashboard as `Dashboard.run` does, but by hand: `Dashboard()`, `dpg.create_context()`, `_load_font()`, `apply_theme()` (from [theme.md](theme.md)), `dpg.create_viewport(title=WINDOW_TITLE, width=width, height=height)`, `build()`, the resize callback, `dpg.setup_dearpygui()`, `dpg.show_viewport()`, `_layout()`. No mouse handlers.
 3. Defines `frames(count)`, which calls `dashboard.on_frame()` then `dpg.render_dearpygui_frame()` `count` times.
 4. For each shot, in order:
    - Performs the action with `dashboard._tutorial_action(action)`, if there is one.
@@ -102,7 +102,7 @@ Opens the dashboard, walks the tutorial and saves one PNG per row of `SHOTS` int
 python -m hunger_games.ui.screenshots [folder]
 ```
 
-Calls `capture_tutorial_images(sys.argv[1])`, or `"docs/tutorial/images"` when no folder is given, and prints one written path per line.
+Calls `capture_tutorial_images(sys.argv[1])`, or `"docs/tutorial/images"` when no folder is given, with any further arguments as the only pictures to take (`08_train.png 10_blocks.png`), and prints one written path per line. Since 0.11.0; every step stands on its own, so a subset is the way to retake one picture without redoing ten.
 
 ## How to use it / experiment
 

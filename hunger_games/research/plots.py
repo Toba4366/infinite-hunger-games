@@ -42,6 +42,11 @@ from hunger_games.perception import VECTOR_NAMES
 # Need bin labels and alive bin labels for axes.
 from hunger_games.research.telemetry import ALIVE_BIN_LABELS, NEED_BIN_LABELS
 
+# Chart series, in order: Okabe and Ito's colour-blind-safe set, which the dashboard's theme shares.
+SERIES = ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#999999"]
+# Every chart draws its series in that order unless it picks colours itself.
+plt.rcParams["axes.prop_cycle"] = plt.cycler(color=SERIES)
+
 # A consistent colour per action, in ACTION_NAMES order.
 ACTION_COLORS = ["#9e9e9e", "#4c78a8", "#1e90ff", "#f2d648", "#59a14f", "#e377c2", "#ff7f0e", "#c41e3a", "#7b3fa0"]
 

@@ -1,7 +1,7 @@
 # `app.py`
 
 **Source:** [hunger_games/ui/app.py](../../hunger_games/ui/app.py)
-**Depends on:** `time`, `pathlib.Path`, `dearpygui.dearpygui as dpg`, `numpy`; project modules [../brain/init.md](../brain/init.md) (`BRAIN_REGISTRY`), [../brain/initializers.md](../brain/initializers.md) (`ACTIVATIONS`, `INITIALIZER_NOTES`, `INITIALIZERS`), [../brain/neural.md](../brain/neural.md) (`MENU_NAMES`, `MENU_SIZE`, `NeuralBrain`), [../brain/voting.md](../brain/voting.md) (`GENE_NAMES`), [../config.md](../config.md) (`ArenaShape`, `LayoutName`, `NeuralConfig`), [../districts.md](../districts.md) (`DISTRICT_INDUSTRIES`, `SEXES`), [../perception.md](../perception.md) (`VECTOR_NAMES`, `VECTOR_SIZE`), [../research/experiments.md](../research/experiments.md) (`SweepConfig`), [../research/telemetry.md](../research/telemetry.md) (`NEED_BIN_LABELS`), [../resources.md](../resources.md) (`ResourceKind`, `weapon_name`), [../terrain.md](../terrain.md) (`TerrainType`), [../training/init.md](../training/init.md) (`CurriculumConfig`, `ImitationConfig`, `NeatTrainerConfig`, `PPOConfig`, `RLConfig`, `TrainingConfig`), [block_editor.md](block_editor.md) (`BlockEditor`), [canvas.md](canvas.md) (`ArenaCanvas`), [painter.md](painter.md) (`MapPainter.PRESETS`), [session.md](session.md) (`Session`), [visualizer.md](visualizer.md) (`NetworkVisualizer`)
+**Depends on:** `time`, `pathlib.Path`, `dearpygui.dearpygui as dpg`, `numpy`; project modules [../brain/init.md](../brain/init.md) (`BRAIN_REGISTRY`), [../brain/initializers.md](../brain/initializers.md) (`ACTIVATIONS`, `INITIALIZER_NOTES`, `INITIALIZERS`), [../brain/neural.md](../brain/neural.md) (`MENU_NAMES`, `MENU_SIZE`, `NeuralBrain`), [../brain/voting.md](../brain/voting.md) (`GENE_NAMES`), [../config.md](../config.md) (`ArenaShape`, `LayoutName`, `NeuralConfig`), [../districts.md](../districts.md) (`DISTRICT_INDUSTRIES`, `SEXES`), [../perception.md](../perception.md) (`VECTOR_NAMES`, `VECTOR_SIZE`), [../research/experiments.md](../research/experiments.md) (`SweepConfig`), [../research/telemetry.md](../research/telemetry.md) (`NEED_BIN_LABELS`), [../resources.md](../resources.md) (`ResourceKind`, `weapon_name`), [../terrain.md](../terrain.md) (`TerrainType`), [../training/init.md](../training/init.md) (`CurriculumConfig`, `ImitationConfig`, `NeatTrainerConfig`, `PPOConfig`, `RLConfig`, `TrainingConfig`), [block_editor.md](block_editor.md) (`BlockEditor`), [canvas.md](canvas.md) (`ArenaCanvas`), [theme.md](theme.md) (`GOLD`, `GOOD`, `MUTED`, `apply_theme`), [painter.md](painter.md) (`MapPainter.PRESETS`), [session.md](session.md) (`Session`), [visualizer.md](visualizer.md) (`NetworkVisualizer`)
 **Used by:** [init.md](init.md) (`launch` builds a `Dashboard`), [screenshots.md](screenshots.md) (builds a `Dashboard` by hand and calls `_tutorial_action`)
 
 ## Purpose
@@ -72,19 +72,13 @@ The training settings being edited are one dataclass per method, all at their de
 
 `def run(self) -> None`
 
-Creates the context, loads the font, applies the theme, creates the viewport (title "Infinite Hunger Games - Game Makers' Dashboard", 1500 by 920, minimum 1100 by 700), calls `build()`, registers the three mouse handlers, sets the resize callback to `_layout`, then runs the manual frame loop: `on_frame()` then `dpg.render_dearpygui_frame()` until the window closes. Destroys the context at the end.
+Creates the context, loads the font, applies the theme (`apply_theme` from [theme.md](theme.md), since 0.11.0; before it a method of this class built it), creates the viewport (title "Infinite Hunger Games - Game Makers' Dashboard", 1500 by 920, minimum 1100 by 700), calls `build()`, registers the three mouse handlers, sets the resize callback to `_layout`, then runs the manual frame loop: `on_frame()` then `dpg.render_dearpygui_frame()` until the window closes. Destroys the context at the end.
 
 #### `Dashboard._load_font`
 
 `def _load_font(self) -> None`
 
 Binds the first existing `FONT_CANDIDATES` file at size 15.
-
-#### `Dashboard._apply_theme`
-
-`def _apply_theme(self) -> None`
-
-A dark theme bound to everything: window background `(22, 24, 30)`, child background `(30, 33, 41)`, frames `(44, 48, 58)`, crimson buttons `(150, 28, 48)`, purple headers `(70, 52, 100)`, gold slider grabs, check marks and histogram bars `(242, 214, 72)`, text `(230, 230, 235)`, rounded corners (6 to 8 pixels) and padding.
 
 #### `Dashboard._tip`
 
@@ -287,6 +281,8 @@ The one-line explanation shown under the combo for each method:
 #### `Dashboard._build_train`
 
 `def _build_train(self) -> None`
+
+Since 0.11.0 the tab is four collapsing headers, all open by default, so a reader can fold what they are not watching: "Method and feed" (the method combo and its help, the warm-start and curriculum boxes, the feed mode), "Run" (Start, Pause, Stop, Reset, Watch agent, the progress bar and summary, the latest-scores plot, the event monitor), "Learning curves" (average score, entropy, game length) and "Statistics" (the learning statistics, the rollout bar, CPU and memory, the genes, the seconds per iteration). Every widget keeps its tag, so the tutorial and the refreshes are unchanged.
 
 The training dashboard, top to bottom. Every widget the refresh code touches has a tag.
 

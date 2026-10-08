@@ -163,6 +163,8 @@ A brain built from logic blocks, the way the "7 devs simulate survival" video's 
 
 ### Train
 
+Since 0.11.0 the tab is four folding sections, all open to start: method and feed, run, learning curves, statistics.
+
 The Train tab trains **one network**. In every training game that network drives a few roster slots (6 by default), marked with gold stars on the arena, and every other tribute uses the voting brain from the video. The tab is laid out like the training dashboard in the PPO zombie-arena video: pick a method, press Start, and read the panels while it runs.
 
 **The five methods.** The combo at the top lists them in the order a learner should try them; the line under the combo is the help text for the chosen one.

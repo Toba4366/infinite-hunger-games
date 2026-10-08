@@ -8,6 +8,20 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+### Changed
+- The dashboard's design pass: `ui/theme.py` holds every colour, spacing and
+  rounding as design tokens (the dense dark dashboard system the UI/UX design
+  database recommends for a data tool, with the project's crimson and gold
+  accents kept; every text colour reads at 4.5 to 1 or better on every
+  background, checked by `tests/test_theme.py`), the dashboard, the block
+  editor and the research charts read them from there (matplotlib's series
+  cycle is the colour-blind-safe Okabe and Ito set), the plots sit on the
+  same slate as the panels, and the Train tab is four folding sections. The
+  tutorial's pictures are regenerated except the Train tab's, which needs a
+  training run the machine could not spare while experiment 5 ran (retake it
+  with the screenshot tool's new subset argument:
+  `python -m hunger_games.ui.screenshots docs/tutorial/images 08_train.png`).
+
 ### Fixed
 - `experiments/run_experiment5.sh` refused its last nine cells (five of seed
   21, `legal_on`/`legal_off`, the two archetype cells) on 2026-10-21 when the

@@ -31,8 +31,11 @@ from hunger_games.perception import VECTOR_NAMES
 # The two diagrams the tab can export.
 from hunger_games.research.plots import block_diagram, rule_diagram
 
+# The dashboard's design tokens.
+from hunger_games.ui.theme import GOLD, MUTED
+
 # The grey the dashboard uses for explanations.
-NOTE = (160, 160, 170)
+NOTE = MUTED
 # The zoom levels the editor steps through (1.0 is the dashboard's own size).
 ZOOM_LEVELS = (0.5, 0.65, 0.8, 1.0, 1.25, 1.5)
 # The font size at zoom 1.0 (the dashboard's).
@@ -149,7 +152,7 @@ class BlockEditor:
         # A line.
         dpg.add_separator()
         # The live trace.
-        dpg.add_text("Trace (select a blocks tribute during a game)", color=(242, 214, 72))
+        dpg.add_text("Trace (select a blocks tribute during a game)", color=GOLD)
         # Filled by `refresh`.
         dpg.add_text("", tag="block_trace", wrap=360)
 

@@ -41,6 +41,10 @@ The functions read four kinds of data:
 
 Nine colours in `ACTION_NAMES` order: rest grey, move blue, drink bright blue, eat yellow, hunt green, pick_up pink, heal orange, attack red, flee purple. Every action chart uses them.
 
+### The series palette
+
+On import the module sets matplotlib's colour cycle to `SERIES`, Okabe and Ito's colour-blind-safe eight (defined here; the dashboard's [../ui/theme.md](../ui/theme.md) re-exports it), so every chart that does not pick its own colours draws its series in the same order as the rest of the project (since 0.11.0). `ACTION_COLORS` stays its own, one fixed colour per action.
+
 ### `_save(fig, path) -> Path`
 
 Calls `fig.tight_layout()`, creates the parent folder, saves at 140 dpi, closes the figure, and returns the path. Every chart ends with it.

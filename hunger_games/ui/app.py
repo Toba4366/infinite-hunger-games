@@ -72,6 +72,9 @@ from hunger_games.ui.painter import MapPainter
 # The state.
 from hunger_games.ui.session import Session
 
+# The design tokens and the theme built from them.
+from hunger_games.ui.theme import GOLD, GOOD, MUTED, apply_theme
+
 # The network picture.
 from hunger_games.ui.visualizer import NetworkVisualizer
 
@@ -182,7 +185,7 @@ class Dashboard:
         # Font and theme.
         self._load_font()
         # Theme.
-        self._apply_theme()
+        apply_theme()
         # The window.
         dpg.create_viewport(
             title="Infinite Hunger Games - Game Makers' Dashboard",
@@ -232,48 +235,6 @@ class Dashboard:
                 self.blocks.font_path = candidate
                 return
 
-    def _apply_theme(self) -> None:
-        """A dark theme with the Capitol's crimson and gold accents."""
-        # The theme.
-        with dpg.theme() as theme:
-            # Applies to everything.
-            with dpg.theme_component(dpg.mvAll):
-                # Backgrounds.
-                dpg.add_theme_color(dpg.mvThemeCol_WindowBg, (22, 24, 30))
-                dpg.add_theme_color(dpg.mvThemeCol_ChildBg, (30, 33, 41))
-                dpg.add_theme_color(dpg.mvThemeCol_FrameBg, (44, 48, 58))
-                dpg.add_theme_color(dpg.mvThemeCol_FrameBgHovered, (58, 63, 76))
-                dpg.add_theme_color(dpg.mvThemeCol_FrameBgActive, (70, 76, 92))
-                dpg.add_theme_color(dpg.mvThemeCol_PopupBg, (30, 33, 41))
-                # Accents.
-                dpg.add_theme_color(dpg.mvThemeCol_Button, (150, 28, 48))
-                dpg.add_theme_color(dpg.mvThemeCol_ButtonHovered, (196, 30, 58))
-                dpg.add_theme_color(dpg.mvThemeCol_ButtonActive, (120, 20, 40))
-                dpg.add_theme_color(dpg.mvThemeCol_Header, (70, 52, 100))
-                dpg.add_theme_color(dpg.mvThemeCol_HeaderHovered, (95, 70, 135))
-                dpg.add_theme_color(dpg.mvThemeCol_HeaderActive, (110, 80, 155))
-                dpg.add_theme_color(dpg.mvThemeCol_Tab, (50, 44, 66))
-                dpg.add_theme_color(dpg.mvThemeCol_TabHovered, (196, 30, 58))
-                dpg.add_theme_color(dpg.mvThemeCol_TabActive, (150, 28, 48))
-                dpg.add_theme_color(dpg.mvThemeCol_SliderGrab, (242, 214, 72))
-                dpg.add_theme_color(dpg.mvThemeCol_SliderGrabActive, (255, 230, 100))
-                dpg.add_theme_color(dpg.mvThemeCol_CheckMark, (242, 214, 72))
-                dpg.add_theme_color(dpg.mvThemeCol_PlotHistogram, (242, 214, 72))
-                dpg.add_theme_color(dpg.mvThemeCol_TitleBgActive, (150, 28, 48))
-                dpg.add_theme_color(dpg.mvThemeCol_Text, (230, 230, 235))
-                dpg.add_theme_color(dpg.mvThemeCol_Border, (60, 64, 78))
-                # Shapes and spacing.
-                dpg.add_theme_style(dpg.mvStyleVar_FrameRounding, 6)
-                dpg.add_theme_style(dpg.mvStyleVar_ChildRounding, 8)
-                dpg.add_theme_style(dpg.mvStyleVar_WindowRounding, 8)
-                dpg.add_theme_style(dpg.mvStyleVar_GrabRounding, 6)
-                dpg.add_theme_style(dpg.mvStyleVar_TabRounding, 6)
-                dpg.add_theme_style(dpg.mvStyleVar_FramePadding, 8, 5)
-                dpg.add_theme_style(dpg.mvStyleVar_ItemSpacing, 8, 6)
-                dpg.add_theme_style(dpg.mvStyleVar_WindowPadding, 10, 10)
-        # Use it everywhere.
-        dpg.bind_theme(theme)
-
     @staticmethod
     def _tip(text: str) -> None:
         """Attach a tooltip to the most recently created widget."""
@@ -289,9 +250,9 @@ class Dashboard:
         with dpg.window(tag="root", no_title_bar=True, no_resize=True, no_move=True, no_scrollbar=True):
             # Title bar.
             with dpg.group(horizontal=True):
-                dpg.add_text("INFINITE HUNGER GAMES", color=(242, 214, 72))
-                dpg.add_text("  game makers' dashboard", color=(160, 160, 170))
-                dpg.add_text("", tag="status_text", color=(180, 220, 180))
+                dpg.add_text("INFINITE HUNGER GAMES", color=GOLD)
+                dpg.add_text("  game makers' dashboard", color=MUTED)
+                dpg.add_text("", tag="status_text", color=GOOD)
             # The three panels.
             with dpg.group(horizontal=True):
                 # Left: controls.
@@ -874,7 +835,7 @@ class Dashboard:
             dpg.add_text(
                 "Pick 'Paint terrain' above, then drag on the arena. The ring shows the brush.",
                 wrap=360,
-                color=(160, 160, 170),
+                color=MUTED,
             )
         # Presets and stamps.
         with dpg.collapsing_header(label="Presets and stamps", default_open=True):
@@ -916,7 +877,7 @@ class Dashboard:
                 default_value=True,
                 callback=lambda s, a: setattr(self.canvas, "show_labels", a),
             )
-            dpg.add_text("", tag="map_coverage", wrap=360, color=(160, 160, 170))
+            dpg.add_text("", tag="map_coverage", wrap=360, color=MUTED)
         # Files.
         with dpg.collapsing_header(label="Scenario files", default_open=True):
             with dpg.group(horizontal=True):
@@ -925,9 +886,7 @@ class Dashboard:
                     callback=lambda: self._file_dialog(self._save_scenario, ".json", "scenario.json"),
                 )
                 dpg.add_button(label="Load scenario", callback=lambda: self._file_dialog(self._load_scenario, ".json"))
-            dpg.add_text(
-                "A scenario file holds the map, the hand-placed loot and the roster.", wrap=360, color=(160, 160, 170)
-            )
+            dpg.add_text("A scenario file holds the map, the hand-placed loot and the roster.", wrap=360, color=MUTED)
 
     def _stamp_circle(self) -> None:
         """Stamp a circle of the brush terrain at the centre."""
@@ -982,11 +941,9 @@ class Dashboard:
             "Weapon quality decides reach and damage: fists 0, rock 0.2, knife 0.4, spear 0.6, sword 0.8, bow 0.9."
         )
         # Preview.
-        dpg.add_text("", tag="loot_weapon_name", color=(160, 160, 170))
+        dpg.add_text("", tag="loot_weapon_name", color=MUTED)
         # Hint.
-        dpg.add_text(
-            "Pick 'Place loot' above. Left-click places, right-click removes.", wrap=360, color=(160, 160, 170)
-        )
+        dpg.add_text("Pick 'Place loot' above. Left-click places, right-click removes.", wrap=360, color=MUTED)
         # Layout loot.
         dpg.add_checkbox(
             label="also scatter the layout's loot",
@@ -997,7 +954,7 @@ class Dashboard:
         # Clear.
         dpg.add_button(label="Clear hand-placed loot", callback=self.session.clear_loot)
         # Count.
-        dpg.add_text("", tag="loot_count", color=(160, 160, 170))
+        dpg.add_text("", tag="loot_count", color=MUTED)
 
     # --------------------------------------------------------- tributes
 
@@ -1187,13 +1144,13 @@ class Dashboard:
         dpg.add_button(label="Give this brain to every tribute", callback=self._on_brain_all)
         dpg.add_separator()
         # Network.
-        dpg.add_text("Neural network", color=(242, 214, 72))
+        dpg.add_text("Neural network", color=GOLD)
         n = self.session.config.neural
         # Inputs and outputs are fixed; the hidden layers are yours to choose.
         dpg.add_text(
             f"{VECTOR_SIZE} inputs (the perception) -> hidden layers -> {MENU_SIZE} outputs (the action menu)",
             wrap=360,
-            color=(160, 160, 170),
+            color=MUTED,
         )
         # How many hidden layers.
         dpg.add_input_int(
@@ -1222,21 +1179,19 @@ class Dashboard:
             tag="nn_init",
             callback=lambda s, a: dpg.set_value("nn_init_note", INITIALIZER_NOTES[a]),
         )
-        dpg.add_text(INITIALIZER_NOTES[n.initializer], tag="nn_init_note", wrap=360, color=(160, 160, 170))
+        dpg.add_text(INITIALIZER_NOTES[n.initializer], tag="nn_init_note", wrap=360, color=MUTED)
         dpg.add_input_float(label="init scale", default_value=n.init_scale, tag="nn_scale", format="%.3f")
         self._tip("Only used by the constant, uniform and normal initializers.")
         dpg.add_slider_float(
             label="sparsity", default_value=n.sparsity, min_value=0.01, max_value=1.0, tag="nn_sparsity"
         )
         dpg.add_button(label="Apply network settings", callback=self._on_apply_neural)
-        dpg.add_text("", tag="nn_summary", wrap=360, color=(160, 160, 170))
+        dpg.add_text("", tag="nn_summary", wrap=360, color=MUTED)
         # Inputs and outputs.
         with dpg.collapsing_header(label=f"Inputs ({VECTOR_SIZE}) and outputs ({MENU_SIZE})", default_open=False):
-            dpg.add_text("Inputs, in order (each scaled to about -1..1):", color=(242, 214, 72))
+            dpg.add_text("Inputs, in order (each scaled to about -1..1):", color=GOLD)
             dpg.add_text(", ".join(f"{i}: {name}" for i, name in enumerate(VECTOR_NAMES)), wrap=360)
-            dpg.add_text(
-                "Outputs, in order (one score each; the highest, or a softmax sample, is taken):", color=(242, 214, 72)
-            )
+            dpg.add_text("Outputs, in order (one score each; the highest, or a softmax sample, is taken):", color=GOLD)
             dpg.add_text(", ".join(f"{i}: {name}" for i, name in enumerate(MENU_NAMES)), wrap=360)
         # Show the current summary.
         self._on_apply_neural()
@@ -1313,7 +1268,7 @@ class Dashboard:
         dpg.add_text(
             "Use the bar under the arena: New game, Play/Pause, Step, To end, Rewind, speed and scrub. Click a tribute to inspect it.",
             wrap=360,
-            color=(160, 160, 170),
+            color=MUTED,
         )
         # Speed presets.
         with dpg.group(horizontal=True):
@@ -1372,123 +1327,135 @@ class Dashboard:
         dpg.add_text(
             "One network is trained. It plays the starred tributes; every other tribute uses the voting brain.",
             wrap=360,
-            color=(160, 160, 170),
+            color=MUTED,
         )
-        # Method.
-        dpg.add_combo(
-            list(self.METHODS), label="method", default_value=self.method, callback=self._on_method, tag="train_method"
-        )
-        dpg.add_text(self.METHOD_HELP[self.method], tag="method_help", wrap=360, color=(160, 160, 170))
-        # Options.
-        dpg.add_checkbox(label="start from the current champion", default_value=True, tag="warm_start")
-        self._tip(
-            "Seeds the run with the last champion (or a loaded champion file). Pretrain by imitation, then evolve or reinforce from it."
-        )
-        dpg.add_checkbox(
-            label="curriculum: opponents grow 1, 3, 7, 11, 23",
-            default_value=False,
-            tag="curriculum_on",
-            callback=lambda s, a: setattr(self.curriculum, "enabled", a),
-        )
-        self._tip(
-            "Like the zombie video's one-to-sixteen ladder: the learner faces few opponents first and is promoted when its recent mean score clears the threshold, or after 40 iterations."
-        )
-        with dpg.group(horizontal=True):
-            dpg.add_text("Training feed")
-            dpg.add_radio_button(
-                list(Session.FEED_MODES),
-                default_value=self.session.feed_mode,
-                horizontal=True,
-                callback=lambda s, a: setattr(self.session, "feed_mode", a),
-                tag="feed_mode",
+        with dpg.collapsing_header(label="Method and feed", default_open=True):
+            # Method.
+            dpg.add_combo(
+                list(self.METHODS),
+                label="method",
+                default_value=self.method,
+                callback=self._on_method,
+                tag="train_method",
             )
-        self._tip(
-            "replay: after every iteration the arena replays one real training game. live: the newest learner plays a fresh game live (stars mark it) so the Network tab shows real activations."
-        )
-        # Controls.
-        with dpg.group(horizontal=True):
-            dpg.add_button(label="Start", callback=self._on_start_training, tag="train_start")
-            dpg.add_button(label="Pause", callback=self._on_pause_training, tag="train_pause")
-            dpg.add_button(label="Stop", callback=self.session.stop_training)
-            dpg.add_button(label="Reset", callback=self._on_reset_training)
-            dpg.add_button(label="Watch agent", callback=self._on_watch_champion)
-        self._tip(
-            "Start begins a run with the settings below. Pause holds it between iterations. Stop ends it after the current one. Reset forgets it. Watch agent gives the champion to the starred tributes and plays a game live."
-        )
-        dpg.add_progress_bar(default_value=0.0, overlay="", tag="train_progress", width=-1)
-        dpg.add_text("", tag="train_summary", wrap=360, color=(160, 160, 170))
-        # Latest scores.
-        with dpg.plot(label="Latest scores (one bar per episode)", height=120, width=-1, tag="score_plot"):
-            dpg.add_plot_axis(dpg.mvXAxis, label="", tag="score_x", no_tick_labels=True)
-            with dpg.plot_axis(dpg.mvYAxis, label="score", tag="score_y"):
-                dpg.add_bar_series([], [], label="score", tag="score_bars")
-        # Event monitor.
-        dpg.add_text("Event monitor", color=(242, 214, 72))
-        with dpg.child_window(height=150, border=True, tag="event_monitor"):
-            dpg.add_text("", tag="event_text", wrap=340)
-        # The three graphs.
-        with dpg.plot(label="Average score", height=130, width=-1, tag="perf_plot"):
-            dpg.add_plot_legend()
-            dpg.add_plot_axis(dpg.mvXAxis, label="iteration", tag="perf_x")
-            with dpg.plot_axis(dpg.mvYAxis, label="score", tag="perf_y"):
-                dpg.add_line_series([], [], label="mean", tag="perf_train")
-                dpg.add_line_series([], [], label="validation", tag="perf_val")
-                dpg.add_line_series([], [], label="best", tag="perf_mean")
-        with dpg.plot(label="Entropy (lower = more confident)", height=110, width=-1, tag="stab_plot"):
-            dpg.add_plot_axis(dpg.mvXAxis, label="iteration", tag="stab_x")
-            with dpg.plot_axis(dpg.mvYAxis, label="nats", tag="stab_y"):
-                dpg.add_line_series([], [], label="entropy", tag="stab_entropy")
-        with dpg.plot(label="Average game length (learner survival)", height=110, width=-1, tag="len_plot"):
-            dpg.add_plot_axis(dpg.mvXAxis, label="iteration", tag="len_x")
-            with dpg.plot_axis(dpg.mvYAxis, label="ticks", tag="len_y"):
-                dpg.add_line_series([], [], label="length", tag="len_series")
-        # Learning statistics.
-        dpg.add_text("Learning statistics", color=(242, 214, 72))
-        dpg.add_text("", tag="learn_stats", wrap=360)
-        dpg.add_progress_bar(default_value=0.0, overlay="rollout", tag="rollout_bar", width=-1)
-        dpg.add_text("", tag="system_stats", wrap=360, color=(160, 160, 170))
-        # Champion genes.
-        with dpg.plot(label="Learner genes (gold = changed since last step)", height=120, width=-1, tag="gene_plot"):
-            dpg.add_plot_axis(dpg.mvXAxis, label="gene", tag="gene_x")
-            with dpg.plot_axis(dpg.mvYAxis, label="value", tag="gene_y"):
-                dpg.add_bar_series([], [], label="unchanged", tag="gene_same")
-                dpg.add_bar_series([], [], label="changed", tag="gene_changed")
-        # Time plot kept for the run folder view.
-        with dpg.plot(label="Seconds per iteration", height=100, width=-1, tag="time_plot"):
-            dpg.add_plot_axis(dpg.mvXAxis, label="iteration", tag="time_x")
-            with dpg.plot_axis(dpg.mvYAxis, label="s", tag="time_y"):
-                dpg.add_bar_series([], [], label="seconds", tag="time_bars")
-        # Champion use and files.
-        with dpg.group(horizontal=True):
+            dpg.add_text(self.METHOD_HELP[self.method], tag="method_help", wrap=360, color=MUTED)
+            # Options.
+            dpg.add_checkbox(label="start from the current champion", default_value=True, tag="warm_start")
+            self._tip(
+                "Seeds the run with the last champion (or a loaded champion file). Pretrain by imitation, then evolve or reinforce from it."
+            )
+            dpg.add_checkbox(
+                label="curriculum: opponents grow 1, 3, 7, 11, 23",
+                default_value=False,
+                tag="curriculum_on",
+                callback=lambda s, a: setattr(self.curriculum, "enabled", a),
+            )
+            self._tip(
+                "Like the zombie video's one-to-sixteen ladder: the learner faces few opponents first and is promoted when its recent mean score clears the threshold, or after 40 iterations."
+            )
+            with dpg.group(horizontal=True):
+                dpg.add_text("Training feed")
+                dpg.add_radio_button(
+                    list(Session.FEED_MODES),
+                    default_value=self.session.feed_mode,
+                    horizontal=True,
+                    callback=lambda s, a: setattr(self.session, "feed_mode", a),
+                    tag="feed_mode",
+                )
+            self._tip(
+                "replay: after every iteration the arena replays one real training game. live: the newest learner plays a fresh game live (stars mark it) so the Network tab shows real activations."
+            )
+        with dpg.collapsing_header(label="Run", default_open=True):
+            # Controls.
+            with dpg.group(horizontal=True):
+                dpg.add_button(label="Start", callback=self._on_start_training, tag="train_start")
+                dpg.add_button(label="Pause", callback=self._on_pause_training, tag="train_pause")
+                dpg.add_button(label="Stop", callback=self.session.stop_training)
+                dpg.add_button(label="Reset", callback=self._on_reset_training)
+                dpg.add_button(label="Watch agent", callback=self._on_watch_champion)
+            self._tip(
+                "Start begins a run with the settings below. Pause holds it between iterations. Stop ends it after the current one. Reset forgets it. Watch agent gives the champion to the starred tributes and plays a game live."
+            )
+            dpg.add_progress_bar(default_value=0.0, overlay="", tag="train_progress", width=-1)
+            dpg.add_text("", tag="train_summary", wrap=360, color=MUTED)
+            # Latest scores.
+            with dpg.plot(label="Latest scores (one bar per episode)", height=120, width=-1, tag="score_plot"):
+                dpg.add_plot_axis(dpg.mvXAxis, label="", tag="score_x", no_tick_labels=True)
+                with dpg.plot_axis(dpg.mvYAxis, label="score", tag="score_y"):
+                    dpg.add_bar_series([], [], label="score", tag="score_bars")
+            # Event monitor.
+            dpg.add_text("Event monitor", color=GOLD)
+            with dpg.child_window(height=150, border=True, tag="event_monitor"):
+                dpg.add_text("", tag="event_text", wrap=340)
+        with dpg.collapsing_header(label="Learning curves", default_open=True):
+            # The three graphs.
+            with dpg.plot(label="Average score", height=130, width=-1, tag="perf_plot"):
+                dpg.add_plot_legend()
+                dpg.add_plot_axis(dpg.mvXAxis, label="iteration", tag="perf_x")
+                with dpg.plot_axis(dpg.mvYAxis, label="score", tag="perf_y"):
+                    dpg.add_line_series([], [], label="mean", tag="perf_train")
+                    dpg.add_line_series([], [], label="validation", tag="perf_val")
+                    dpg.add_line_series([], [], label="best", tag="perf_mean")
+            with dpg.plot(label="Entropy (lower = more confident)", height=110, width=-1, tag="stab_plot"):
+                dpg.add_plot_axis(dpg.mvXAxis, label="iteration", tag="stab_x")
+                with dpg.plot_axis(dpg.mvYAxis, label="nats", tag="stab_y"):
+                    dpg.add_line_series([], [], label="entropy", tag="stab_entropy")
+            with dpg.plot(label="Average game length (learner survival)", height=110, width=-1, tag="len_plot"):
+                dpg.add_plot_axis(dpg.mvXAxis, label="iteration", tag="len_x")
+                with dpg.plot_axis(dpg.mvYAxis, label="ticks", tag="len_y"):
+                    dpg.add_line_series([], [], label="length", tag="len_series")
+        with dpg.collapsing_header(label="Statistics", default_open=True):
+            # Learning statistics.
+            dpg.add_text("Learning statistics", color=GOLD)
+            dpg.add_text("", tag="learn_stats", wrap=360)
+            dpg.add_progress_bar(default_value=0.0, overlay="rollout", tag="rollout_bar", width=-1)
+            dpg.add_text("", tag="system_stats", wrap=360, color=MUTED)
+            # Champion genes.
+            with dpg.plot(
+                label="Learner genes (gold = changed since last step)", height=120, width=-1, tag="gene_plot"
+            ):
+                dpg.add_plot_axis(dpg.mvXAxis, label="gene", tag="gene_x")
+                with dpg.plot_axis(dpg.mvYAxis, label="value", tag="gene_y"):
+                    dpg.add_bar_series([], [], label="unchanged", tag="gene_same")
+                    dpg.add_bar_series([], [], label="changed", tag="gene_changed")
+            # Time plot kept for the run folder view.
+            with dpg.plot(label="Seconds per iteration", height=100, width=-1, tag="time_plot"):
+                dpg.add_plot_axis(dpg.mvXAxis, label="iteration", tag="time_x")
+                with dpg.plot_axis(dpg.mvYAxis, label="s", tag="time_y"):
+                    dpg.add_bar_series([], [], label="seconds", tag="time_bars")
+            # Champion use and files.
+            with dpg.group(horizontal=True):
+                dpg.add_button(
+                    label="Champion to all",
+                    callback=lambda: (self.session.give_champion(), self._rebuild_roster_table()),
+                )
+                dpg.add_button(label="Champion to selected", callback=self._on_champion_selected)
+            with dpg.group(horizontal=True):
+                dpg.add_input_text(label="", default_value="run", tag="run_name", width=120)
+                dpg.add_button(
+                    label="Save run folder", callback=lambda: self.session.save_training_run(dpg.get_value("run_name"))
+                )
+            self._tip(
+                "Writes results/<name>_<timestamp>/ with config, history, learning curves, events, champion and one PNG per chart plus GIFs."
+            )
+            with dpg.group(horizontal=True):
+                dpg.add_button(
+                    label="Save champion",
+                    callback=lambda: self._file_dialog(self._save_champion, ".json", "champion.json"),
+                )
+                dpg.add_button(
+                    label="Load champion into all", callback=lambda: self._file_dialog(self._load_champion, ".json")
+                )
             dpg.add_button(
-                label="Champion to all", callback=lambda: (self.session.give_champion(), self._rebuild_roster_table())
+                label="Load champion into the learner slots and watch",
+                callback=lambda: self._file_dialog(self._load_champion_learners, ".json"),
             )
-            dpg.add_button(label="Champion to selected", callback=self._on_champion_selected)
-        with dpg.group(horizontal=True):
-            dpg.add_input_text(label="", default_value="run", tag="run_name", width=120)
-            dpg.add_button(
-                label="Save run folder", callback=lambda: self.session.save_training_run(dpg.get_value("run_name"))
+            self._tip(
+                "Loads a champion.json (for example from results/<run>/runs/<variant>/) into the six starred slots only, everyone else keeps the voting brain, and starts a game: the same matchup the tournament uses."
             )
-        self._tip(
-            "Writes results/<name>_<timestamp>/ with config, history, learning curves, events, champion and one PNG per chart plus GIFs."
-        )
-        with dpg.group(horizontal=True):
-            dpg.add_button(
-                label="Save champion", callback=lambda: self._file_dialog(self._save_champion, ".json", "champion.json")
-            )
-            dpg.add_button(
-                label="Load champion into all", callback=lambda: self._file_dialog(self._load_champion, ".json")
-            )
-        dpg.add_button(
-            label="Load champion into the learner slots and watch",
-            callback=lambda: self._file_dialog(self._load_champion_learners, ".json"),
-        )
-        self._tip(
-            "Loads a champion.json (for example from results/<run>/runs/<variant>/) into the six starred slots only, everyone else keeps the voting brain, and starts a game: the same matchup the tournament uses."
-        )
-        # Advanced settings per method.
-        with dpg.collapsing_header(label="Advanced settings", default_open=False):
-            self._build_method_settings()
+            # Advanced settings per method.
+            with dpg.collapsing_header(label="Advanced settings", default_open=False):
+                self._build_method_settings()
 
     def _build_method_settings(self) -> None:
         """The per-method settings groups (only the current method's group is shown)."""
@@ -2068,7 +2035,7 @@ class Dashboard:
     def _build_research(self) -> None:
         """Parameter sweeps and chart exports."""
         # Sweep.
-        dpg.add_text("Parameter sweep", color=(242, 214, 72))
+        dpg.add_text("Parameter sweep", color=GOLD)
         dpg.add_combo(SWEEPABLE, label="parameter", default_value="chaos", tag="sweep_param")
         self._tip("Any config field; nested ones use a dot. Each value plays the same seeded games on the painted map.")
         dpg.add_input_text(label="values", default_value="0,0.25,0.5,0.75,1", tag="sweep_values")
@@ -2084,14 +2051,14 @@ class Dashboard:
             dpg.add_button(label="Start sweep", callback=self._on_start_sweep)
             dpg.add_button(label="Stop", callback=self.session.stop_sweep)
         dpg.add_progress_bar(default_value=0.0, overlay="", tag="sweep_progress", width=-1)
-        dpg.add_text("", tag="sweep_results", wrap=360, color=(160, 160, 170))
+        dpg.add_text("", tag="sweep_results", wrap=360, color=MUTED)
         dpg.add_separator()
         # Exports.
-        dpg.add_text("Charts of the games you have watched", color=(242, 214, 72))
+        dpg.add_text("Charts of the games you have watched", color=GOLD)
         dpg.add_text(
             "Every finished game watched in this session (including back-to-back ones) is measured. Export one PNG per chart for a paper.",
             wrap=360,
-            color=(160, 160, 170),
+            color=MUTED,
         )
         dpg.add_input_text(label="folder", default_value="output/watched", tag="export_folder")
         dpg.add_button(
@@ -2101,11 +2068,11 @@ class Dashboard:
         dpg.add_button(label="Forget watched games", callback=lambda: self.session.watched_summaries.clear())
         dpg.add_separator()
         # Questions.
-        dpg.add_text("Answers a reviewer will ask for", color=(242, 214, 72))
+        dpg.add_text("Answers a reviewer will ask for", color=GOLD)
         dpg.add_text(
             "Method: imitation (behaviour cloning of the voting brain), genetic algorithm (neuroevolution), NEAT (neuroevolution of topologies), REINFORCE with a value baseline, or PPO (clipped policy gradient), chosen on the Train tab, with warm starts between them and an optional opponent curriculum; experiments/run_comparison.py trains them all under one budget and runs a 75-game tournament. Rewards: the Reward function section there (the dense approach reward is off by default). Observation: a 50-value vector (Brains tab lists it), not a grid. Dashboard: custom, Dear PyGui; charts by matplotlib.",
             wrap=360,
-            color=(160, 160, 170),
+            color=MUTED,
         )
 
     def _on_start_sweep(self) -> None:
@@ -2185,7 +2152,7 @@ class Dashboard:
             width=-120,
         )
         # Headline.
-        dpg.add_text("", tag="headline", color=(242, 214, 72))
+        dpg.add_text("", tag="headline", color=GOLD)
 
     def _ensure_game(self) -> None:
         """Start a game if none is loaded."""
@@ -2259,13 +2226,13 @@ class Dashboard:
     def _build_inspector(self) -> None:
         """The selected tribute's stats and the event log."""
         # Title.
-        dpg.add_text("Click a tribute on the arena", tag="insp_title", color=(242, 214, 72))
+        dpg.add_text("Click a tribute on the arena", tag="insp_title", color=GOLD)
         dpg.add_text("", tag="insp_facts", wrap=340)
         for name in ("thirst", "hunger", "health"):
             dpg.add_progress_bar(default_value=0.0, overlay=name, tag=f"insp_{name}", width=-1)
         dpg.add_text("", tag="insp_more", wrap=340)
         dpg.add_separator()
-        dpg.add_text("Event log", color=(242, 214, 72))
+        dpg.add_text("Event log", color=GOLD)
         dpg.add_text("", tag="insp_log", wrap=340)
 
     def _refresh_inspector(self) -> None:
@@ -2330,9 +2297,7 @@ class Dashboard:
     def _build_network(self) -> None:
         """The neural network visualiser."""
         # Explain.
-        dpg.add_text(
-            "Select a neural tribute during a live game to watch its layers react.", wrap=340, color=(160, 160, 170)
-        )
+        dpg.add_text("Select a neural tribute during a live game to watch its layers react.", wrap=340, color=MUTED)
         dpg.add_text("", tag="network_caption", wrap=340)
         # Evolution over training.
         with dpg.collapsing_header(
@@ -2415,9 +2380,7 @@ class Dashboard:
     def _build_charts(self) -> None:
         """Live behaviour charts of the games watched this session."""
         # Explain.
-        dpg.add_text(
-            "Behaviour of every game watched this session (updates as games play).", wrap=340, color=(160, 160, 170)
-        )
+        dpg.add_text("Behaviour of every game watched this session (updates as games play).", wrap=340, color=MUTED)
         # Action distribution.
         with dpg.plot(label="Action distribution (%)", height=170, width=-1, tag="chart_actions"):
             dpg.add_plot_axis(dpg.mvXAxis, label="", tag="chart_actions_x")

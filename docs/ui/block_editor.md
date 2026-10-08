@@ -22,7 +22,7 @@ The video's developers build their bots by snapping blocks together on screen. T
 
 ### `NOTE`
 
-The grey the dashboard uses for explanations.
+The grey the dashboard uses for explanations: `MUTED` from [theme.md](theme.md) since 0.11.0.
 
 ### `BlockEditor(session, file_dialog, on_roster_changed)`
 

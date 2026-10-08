@@ -6,6 +6,7 @@ saves the window to a PNG. The repo tutorial (docs/tutorial/README.md)
 embeds those pictures, so they always show the real interface.
 
     python -m hunger_games.ui.screenshots docs/tutorial/images
+    python -m hunger_games.ui.screenshots docs/tutorial/images 08_train.png 10_blocks.png   # only these
 """
 
 # Running the operating system's screenshot tool.
@@ -27,8 +28,9 @@ import dearpygui.dearpygui as dpg
 # Terrain kinds for the demo stroke.
 from hunger_games.terrain import TerrainType
 
-# The dashboard.
+# The dashboard, and its theme.
 from hunger_games.ui.app import Dashboard
+from hunger_games.ui.theme import apply_theme
 
 # The pictures to take: (file name, tutorial action or None, tabs to show, frames to render first).
 SHOTS = [
@@ -85,8 +87,10 @@ def save_window_image(path: Path) -> None:
     dpg.output_frame_buffer(str(path))
 
 
-def capture_tutorial_images(folder: str | Path, width: int = 1440, height: int = 880) -> list[Path]:
-    """Open the dashboard, walk the tutorial, and save one PNG per step into `folder`."""
+def capture_tutorial_images(
+    folder: str | Path, width: int = 1440, height: int = 880, only: set[str] | None = None
+) -> list[Path]:
+    """Open the dashboard, walk the tutorial, and save one PNG per step into `folder` (or only the named ones)."""
     # Where the pictures go.
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -94,7 +98,7 @@ def capture_tutorial_images(folder: str | Path, width: int = 1440, height: int =
     dashboard = Dashboard()
     dpg.create_context()
     dashboard._load_font()
-    dashboard._apply_theme()
+    apply_theme()
     dpg.create_viewport(title=WINDOW_TITLE, width=width, height=height)
     dashboard.build()
     dpg.set_viewport_resize_callback(lambda: dashboard._layout())
@@ -112,6 +116,9 @@ def capture_tutorial_images(folder: str | Path, width: int = 1440, height: int =
     written = []
     # Each shot.
     for name, action, (left_tab, right_tab), count in SHOTS:
+        # Only the pictures asked for, when a subset was named (each step stands on its own).
+        if only and name not in only:
+            continue
         # Perform the step.
         if action is not None:
             dashboard._tutorial_action(action)
@@ -155,5 +162,7 @@ def capture_tutorial_images(folder: str | Path, width: int = 1440, height: int =
 
 # `python -m hunger_games.ui.screenshots <folder>`.
 if __name__ == "__main__":
-    paths = capture_tutorial_images(sys.argv[1] if len(sys.argv) > 1 else "docs/tutorial/images")
+    paths = capture_tutorial_images(
+        sys.argv[1] if len(sys.argv) > 1 else "docs/tutorial/images", only=set(sys.argv[2:])
+    )
     print("\n".join(str(p) for p in paths))

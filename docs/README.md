@@ -63,6 +63,7 @@ you want to click before you read.
 | [ui/session.md](ui/session.md) | `ui/session.py` | The dashboard's state |
 | [ui/canvas.md](ui/canvas.md) | `ui/canvas.py` | Drawing the arena |
 | [ui/block_editor.md](ui/block_editor.md) | `ui/block_editor.py` | The node editor for block brains and the live trace |
+| [ui/theme.md](ui/theme.md) | `ui/theme.py` | The design tokens: one palette, spacing scale and chart series palette |
 | [ui/visualizer.md](ui/visualizer.md) | `ui/visualizer.py` | The neural network as a node graph |
 | [ui/screenshots.md](ui/screenshots.md) | `ui/screenshots.py` | Taking the tutorial's pictures from the real dashboard |
 | [ui/app.md](ui/app.md) | `ui/app.py` | The window, tabs and buttons |
@@ -118,6 +119,7 @@ you want to click before you read.
 | [tests/test_topology_plots.md](tests/test_topology_plots.md) | `test_topology_plots.py` | The topology charts |
 | [tests/test_significance.md](tests/test_significance.md) | `test_significance.py` | The significance test behind every win bar, the confirmation batch, the trainers, the comparison and the rebuild |
 | [tests/test_blocks.md](tests/test_blocks.md) | `test_blocks.py` | The block brain, its presets, its diagram and the editor's round trip |
+| [tests/test_theme.md](tests/test_theme.md) | `test_theme.py` | The contrast floor on every background, the series palette, the theme built headless |
 | [tests/test_hygiene.md](tests/test_hygiene.md) | `test_hygiene.py` | Thinned charts, the capped animation, the stall rule, the disk check |
 | [tests/test_evolution_fixes.md](tests/test_evolution_fixes.md) | `test_evolution_fixes.py` | Speciation that finds its scale, common seeds per generation |
 | [tests/test_solo.md](tests/test_solo.md) | `test_solo.py` | One learner per game, the lesson on every row, the solo and population tournaments |
