@@ -1,0 +1,4 @@
+comparison,first,second,first_wins,second_wins,games,difference,fisher_p,significant
+warm against cold,ppo_warm,ppo_cold,2,1,75,0.013333333333333334,0.9999999999999999,False
+against imitation,ppo_cold,imitation,1,5,75,-0.05333333333333333,0.2092486149748027,False
+against imitation,ppo_warm,imitation,2,5,75,-0.039999999999999994,0.4418867986907793,False

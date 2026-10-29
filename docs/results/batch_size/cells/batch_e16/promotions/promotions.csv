@@ -1,0 +1,11 @@
+variant,lesson,entered,iterations,first_candidate,attempts,confirmed,expected_lucky,exit,skill_at_exit,bar,chance
+ppo_episodes_per_epoch_16,survive,0,429,142.0,31,1,0.0,merit,0.943,0.93,
+ppo_episodes_per_epoch_16,survive the rules,429,27,435.0,5,1,0.0,merit,0.996,0.95,
+ppo_episodes_per_epoch_16,hunt 1 passive,456,949,920.0,45,1,0.0,merit,0.475,0.467,0.03
+ppo_episodes_per_epoch_16,hunt 1 aggressive,1405,5,1409.0,1,1,0.0,merit,0.575,0.267,0.03
+ppo_episodes_per_epoch_16,beat 1,1410,1000,1525.0,20,0,0.135,patience,0.467,0.733,0.5
+ppo_episodes_per_epoch_16,beat 3,2410,646,,0,0,0.0,still there,0.133,0.467,0.25
+reinforce_episodes_per_epoch_16,survive,0,1000,,0,0,0.0,patience,0.714,0.93,
+reinforce_episodes_per_epoch_16,survive the rules,1000,1000,1251.0,8,0,0.0,patience,0.885,0.95,
+reinforce_episodes_per_epoch_16,hunt 1 passive,2000,1000,,0,0,0.0,patience,0.15,0.467,0.03
+reinforce_episodes_per_epoch_16,hunt 1 aggressive,3000,377,,0,0,0.0,still there,0.087,0.267,0.03

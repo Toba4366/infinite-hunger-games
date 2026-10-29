@@ -9,6 +9,14 @@ that way: whenever code, docs or defaults change, add a line under
 ## Unreleased
 
 ### Fixed
+- `experiments/run_experiment5.sh` refused its last nine cells (five of seed
+  21, `legal_on`/`legal_off`, the two archetype cells) on 2026-10-21 when the
+  disk fell to 28.7 GB free against the runner's 30 GB margin, then printed
+  `EXPERIMENT5 DONE`. Every cell now sits behind a `saved` guard that skips it
+  when its `results.csv` exists, so rerunning the launcher resumes at the
+  cells left, and `MIN_FREE_GB` sets the margin for every cell (a frontier
+  run saves 44 MB; the default 30 GB was sized for the GIF-heavy runs of
+  experiment 4).
 - `experiments/run_experiment5.sh`'s batch-size block passed the cold settings
   as `--set`, which sweeps each named setting as its own variant, so every
   cell ran six variants instead of two (the first cell, `batch_e4` of
@@ -17,6 +25,19 @@ that way: whenever code, docs or defaults change, add a line under
   run resumes at the next cell.
 
 ### Added
+- Experiment 5 written up: the fifth paper, `docs/results/frontier/paper.md`,
+  and six run pages (`frontier`, `baseline_lessons`, `rewards2`, `batch_size`,
+  `legal_mask`, `archetypes`) with every cell's results, statistics, promotion
+  ledger and, where taken, behaviour vector; the pooled frontier tests, the
+  ladder's forced-exit chart, four champion GIFs and the two archetypes' rule
+  diagrams; the results index and tag rows; seven README claim rows. Findings:
+  four of 118 curriculum learners met the 0.10 criterion and won 6 to 12 of
+  75; three of 22 pooled frontier pairs beat chance after correction and none
+  beats the control; 8.0 lucky batches expected in 362 passed; the batch size
+  is monotone at equal wall clock (64 games per update met the criterion in
+  812 updates); the legality mask and the coward field each produced a
+  learner that climbed the whole ladder on one seed; every six-copy team is
+  under the population chance line.
 - `experiments/analyze_promotions.py`, the promotion ledger of a run: per
   lesson and variant, when the first window passed, how many windows passed,
   how many confirmation batches passed, how the lesson ended (merit,

@@ -1,0 +1,15 @@
+run,variant,crit,forced,wins,surv,kills,pop_win,pop_surv,val,iters,train_h,wall_h,code,folder
+batch_e16,reinforce_episodes_per_epoch_16,,survive survive the rules hunt 1 passive,0,123,0.0,0.0,121,0.17,3377,3.0,6.0,d416034,batch_e16_20261005_184524
+batch_e16,ppo_episodes_per_epoch_16,,beat 1,1,158,0.21,0.067,131,0.0,3056,3.0,6.0,d416034,batch_e16_20261005_184524
+batch_e32,reinforce_episodes_per_epoch_32,,survive survive the rules,0,132,0.03,0.0,135,0.33,2852,3.0,6.0,d416034,batch_e32_20261006_004804
+batch_e32,ppo_episodes_per_epoch_32,,,6,261,0.28,0.213,186,0.0,2315,3.0,6.0,d416034,batch_e32_20261006_004804
+batch_e4,reinforce_episodes_per_epoch_4,,survive survive the rules hunt 1 passive hunt 1 aggressive,0,111,0.01,0.0,105,0.0,4338,3.0,18.1,f24fbe2,batch_e4_20261004_181318
+batch_e4,reinforce_entropy_bonus_0.001,,survive survive the rules hunt 1 passive,0,134,0.01,0.0,129,0.0,3155,3.0,18.1,f24fbe2,batch_e4_20261004_181318
+batch_e4,reinforce_retention_games_5,,survive survive the rules hunt 1 passive,0,123,0.01,0.0,123,0.0,3154,3.0,18.1,f24fbe2,batch_e4_20261004_181318
+batch_e4,ppo_episodes_per_epoch_4,,hunt 1 passive hunt 1 aggressive,0,127,0.01,0.0,118,0.0,3911,3.0,18.1,f24fbe2,batch_e4_20261004_181318
+batch_e4,ppo_entropy_bonus_0.001,,hunt 1 passive,4,211,0.21,0.133,154,0.17,2755,3.0,18.1,f24fbe2,batch_e4_20261004_181318
+batch_e4,ppo_retention_games_5,,beat 3,2,169,0.15,0.107,138,0.0,2651,3.0,18.1,f24fbe2,batch_e4_20261004_181318
+batch_e64,reinforce_episodes_per_epoch_64,,survive survive the rules,0,139,0.01,0.013,122,0.0,2087,3.0,4.5,d416034,batch_e64_20261006_065053
+batch_e64,ppo_episodes_per_epoch_64,812,,8,260,0.2,0.173,206,0.17,812,1.5,4.5,d416034,batch_e64_20261006_065053
+batch_e8,reinforce_episodes_per_epoch_8,,survive survive the rules hunt 1 passive,0,111,0.04,0.0,111,0.17,3412,3.0,6.0,d416034,batch_e8_20261005_124247
+batch_e8,ppo_episodes_per_epoch_8,,hunt 1 passive beat 1,2,149,0.09,0.067,135,0.0,3222,3.0,6.0,d416034,batch_e8_20261005_124247

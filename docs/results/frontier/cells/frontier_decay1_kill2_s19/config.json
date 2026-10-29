@@ -1,0 +1,194 @@
+{
+  "base_config": {
+    "width": 120,
+    "height": 120,
+    "shape": "open_field",
+    "layout": "ring",
+    "allow_water_podiums": true,
+    "num_players": 24,
+    "brain_name": "voting",
+    "start_thirst_min": 1.0,
+    "start_hunger_min": 1.0,
+    "start_health_min": 1.0,
+    "career_districts": [
+      1,
+      2,
+      4
+    ],
+    "chaos": 0.5,
+    "seed": null,
+    "ticks_per_day": 24,
+    "max_days": 24,
+    "vision_radius": 8,
+    "landmark_radius": 30,
+    "thirst_days": 3.0,
+    "hunger_days": 7.0,
+    "sponsors_enabled": true,
+    "sponsor_gift_chance": 0.5,
+    "gamemaker_enabled": true,
+    "quiet_days_before_intervention": 1.0,
+    "intervention_days": 6.0,
+    "cannon_and_sky": true,
+    "endgame_instinct": false,
+    "voting_genes": null,
+    "block_program": null,
+    "noise": {
+      "scale": 40.0,
+      "octaves": 5,
+      "persistence": 0.5,
+      "lacunarity": 2.0
+    },
+    "terrain": {
+      "water_threshold": 0.25,
+      "sand_size": 0.1,
+      "grass_size": 0.5
+    },
+    "neural": {
+      "hidden_layers": [
+        64,
+        32
+      ],
+      "activation": "tanh",
+      "initializer": "xavier_uniform",
+      "init_scale": 0.05,
+      "sparsity": 0.1,
+      "input_mask": null,
+      "action_mask": null,
+      "legal_mask": false
+    },
+    "reward": {
+      "survive_tick": 0.01,
+      "win": 5.0,
+      "death": -3.0,
+      "kill": 1.0,
+      "damage_taken": -2.0,
+      "need_gain": 0.5,
+      "approach": 0.0,
+      "placement": 2.0,
+      "discount": 0.98,
+      "survive_decay": 0.0,
+      "kill_endgame": 0.0,
+      "potential_thirst": 0.0,
+      "potential_hunger": 0.0,
+      "potential_health": 0.0,
+      "potential_weapon": 0.0,
+      "potential_hazard": 0.0,
+      "potential_water_when_thirsty": 0.0,
+      "potential_grass_when_hungry": 0.0
+    }
+  },
+  "comparison": {
+    "name": "frontier_decay1_kill2_s19",
+    "iterations": 150,
+    "time_budget": null,
+    "until_win_rate": 0.5,
+    "win_window": 5,
+    "alpha": 0.01,
+    "confirmation_games": 60,
+    "extended_iterations": 3000,
+    "extended_time_budget": null,
+    "lesson_patience": 1000,
+    "hunt_learners": null,
+    "stall_windows": 2,
+    "tournament_games": 75,
+    "save_replays_every": 0,
+    "tournament_learners": 1,
+    "population_tournament_learners": 6,
+    "workers": 6,
+    "seed": 19,
+    "results_dir": "results"
+  },
+  "code": {
+    "commit": "d416034",
+    "describe": "exp5-honest-bars-resume"
+  },
+  "win_bars": {
+    "imitation": 0.16666666666666666,
+    "ppo_cold": 0.16666666666666666,
+    "ppo_warm": 0.16666666666666666
+  },
+  "variants": [
+    {
+      "name": "imitation",
+      "method": "imitation",
+      "settings": null,
+      "config_overrides": {
+        "reward.discount": 0.995,
+        "reward.survive_decay": 1,
+        "reward.kill_endgame": 2
+      },
+      "curriculum": false,
+      "warm_from": null
+    },
+    {
+      "name": "ppo_cold",
+      "method": "ppo",
+      "settings": {
+        "epochs": 30,
+        "episodes_per_epoch": 16,
+        "learners_per_game": 1,
+        "learning_rate": 0.001,
+        "value_learning_rate": 0.003,
+        "entropy_bonus": 0.001,
+        "value_hidden": [
+          32
+        ],
+        "validation_games": 6,
+        "validation_seed": 90000,
+        "max_grad_norm": 5.0,
+        "workers": 1,
+        "seed": null,
+        "record_showcase": true,
+        "grow_on_promotion": 0,
+        "grow_patience": 0,
+        "retention_games": 5,
+        "clip_ratio": 0.2,
+        "update_epochs": 4,
+        "minibatch_size": 256,
+        "gae_lambda": 0.95
+      },
+      "config_overrides": {
+        "reward.discount": 0.995,
+        "reward.survive_decay": 1,
+        "reward.kill_endgame": 2
+      },
+      "curriculum": "lessons_combat",
+      "warm_from": null
+    },
+    {
+      "name": "ppo_warm",
+      "method": "ppo",
+      "settings": {
+        "epochs": 30,
+        "episodes_per_epoch": 24,
+        "learners_per_game": 1,
+        "learning_rate": 0.001,
+        "value_learning_rate": 0.003,
+        "entropy_bonus": 0.01,
+        "value_hidden": [
+          32
+        ],
+        "validation_games": 6,
+        "validation_seed": 90000,
+        "max_grad_norm": 5.0,
+        "workers": 1,
+        "seed": null,
+        "record_showcase": true,
+        "grow_on_promotion": 0,
+        "grow_patience": 0,
+        "retention_games": 5,
+        "clip_ratio": 0.2,
+        "update_epochs": 4,
+        "minibatch_size": 256,
+        "gae_lambda": 0.95
+      },
+      "config_overrides": {
+        "reward.discount": 0.995,
+        "reward.survive_decay": 1,
+        "reward.kill_endgame": 2
+      },
+      "curriculum": "lessons_combat",
+      "warm_from": "imitation"
+    }
+  ]
+}

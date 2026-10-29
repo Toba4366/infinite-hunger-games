@@ -1,0 +1,22 @@
+variant,lesson,entered,iterations,first_candidate,attempts,confirmed,expected_lucky,exit,skill_at_exit,bar,chance
+ppo_cold,survive,0,687,119.0,71,1,0.0,merit,0.934,0.93,
+ppo_cold,survive the rules,687,44,691.0,7,1,0.0,merit,0.956,0.95,
+ppo_cold,hunt 1 passive,731,1000,,0,0,0.0,patience,0.0,0.467,0.03
+ppo_cold,hunt 1 aggressive,1731,75,1747.0,5,1,0.0,merit,0.25,0.267,0.03
+ppo_cold,beat 1,1806,1000,1949.0,4,0,0.027,patience,0.467,0.733,0.5
+ppo_cold,beat 3,2806,344,,0,0,0.0,still there,0.1,0.467,0.25
+reinforce_cold,survive,0,1000,,0,0,0.0,patience,0.774,0.93,
+reinforce_cold,survive the rules,1000,1000,1215.0,37,0,0.0,patience,0.994,0.95,
+reinforce_cold,hunt 1 passive,2000,1000,,0,0,0.0,patience,0.013,0.467,0.03
+reinforce_cold,hunt 1 aggressive,3000,121,3035.0,8,1,0.0,merit,0.275,0.267,0.03
+reinforce_cold,beat 1,3121,29,,0,0,0.0,still there,0.0,0.733,0.5
+reinforce_warm,survive,0,108,107.0,1,1,0.0,merit,0.953,0.93,
+reinforce_warm,survive the rules,108,10,112.0,2,1,0.0,merit,0.981,0.95,
+reinforce_warm,hunt 1 passive,118,5,122.0,1,1,0.0,merit,0.608,0.467,0.03
+reinforce_warm,hunt 1 aggressive,123,5,127.0,1,1,0.0,merit,0.525,0.267,0.03
+reinforce_warm,beat 1,128,14,136.0,2,1,0.013,merit,0.767,0.733,0.5
+reinforce_warm,beat 3,142,153,224.0,3,1,0.022,merit,0.467,0.467,0.25
+reinforce_warm,beat 7,295,693,496.0,11,1,0.066,merit,0.3,0.3,0.125
+reinforce_warm,beat 11,988,186,992.0,4,1,0.014,merit,0.267,0.267,0.083
+reinforce_warm,beat 23,1174,1000,1259.0,6,0,0.02,patience,0.0,0.167,0.042
+reinforce_warm,generalise,2174,976,,0,0,0.0,still there,,,0.042

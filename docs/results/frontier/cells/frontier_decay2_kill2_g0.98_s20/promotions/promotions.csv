@@ -1,0 +1,14 @@
+variant,lesson,entered,iterations,first_candidate,attempts,confirmed,expected_lucky,exit,skill_at_exit,bar,chance
+ppo_cold,survive,0,395,169.0,28,1,0.0,merit,0.956,0.93,
+ppo_cold,survive the rules,395,5,399.0,1,1,0.0,merit,0.971,0.95,
+ppo_cold,hunt 1 passive,400,1000,,0,0,0.0,patience,0.0,0.467,0.03
+ppo_cold,hunt 1 aggressive,1400,293,1645.0,4,1,0.0,merit,0.25,0.267,0.03
+ppo_cold,beat 1,1693,1000,2171.0,1,0,0.007,patience,0.433,0.733,0.5
+ppo_cold,beat 3,2693,457,,0,0,0.0,still there,0.233,0.467,0.25
+ppo_warm,survive,0,573,34.0,42,1,0.0,merit,0.93,0.93,
+ppo_warm,survive the rules,573,5,577.0,1,1,0.0,merit,0.962,0.95,
+ppo_warm,hunt 1 passive,578,365,803.0,11,1,0.0,merit,0.45,0.467,0.03
+ppo_warm,hunt 1 aggressive,943,5,947.0,1,1,0.0,merit,0.308,0.267,0.03
+ppo_warm,beat 1,948,1000,1547.0,4,0,0.027,patience,0.6,0.733,0.5
+ppo_warm,beat 3,1948,1000,2562.0,1,0,0.007,patience,0.167,0.467,0.25
+ppo_warm,beat 7,2948,202,,0,0,0.0,still there,0.033,0.3,0.125

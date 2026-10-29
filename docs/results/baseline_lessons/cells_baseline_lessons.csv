@@ -1,0 +1,6 @@
+run,variant,crit,forced,wins,surv,kills,pop_win,pop_surv,val,iters,train_h,wall_h,code,folder
+baseline_s16,imitation,,,4,184,0.71,0.133,167,0.0,3150,2.0,15.4,b7f8b1c,baseline_s16_20261002_211230
+baseline_s16,reinforce_cold,,survive survive the rules hunt 1 passive,0,105,0.01,0.0,100,0.0,3150,2.8,15.4,b7f8b1c,baseline_s16_20261002_211230
+baseline_s16,reinforce_warm,,beat 7 beat 11,2,237,0.29,0.133,216,0.0,3150,4.0,15.4,b7f8b1c,baseline_s16_20261002_211230
+baseline_s16,ppo_cold,,hunt 1 passive beat 1,4,183,0.19,0.08,153,0.17,3150,3.0,15.4,b7f8b1c,baseline_s16_20261002_211230
+baseline_s16,ppo_warm,,,5,202,0.29,0.053,144,0.33,3150,3.4,15.4,b7f8b1c,baseline_s16_20261002_211230
