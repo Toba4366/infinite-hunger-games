@@ -37,7 +37,8 @@ that way: whenever code, docs or defaults change, add a line under
   is monotone at equal wall clock (64 games per update met the criterion in
   812 updates); the legality mask and the coward field each produced a
   learner that climbed the whole ladder on one seed; every six-copy team is
-  under the population chance line.
+  at or under the population chance line (two are above it, neither
+  significantly).
 - `experiments/analyze_promotions.py`, the promotion ledger of a run: per
   lesson and variant, when the first window passed, how many windows passed,
   how many confirmation batches passed, how the lesson ended (merit,

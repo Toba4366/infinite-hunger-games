@@ -11,16 +11,16 @@
 
 | games per update | learner | updates in the three hours | lessons earned, forced, last lesson | criterion | wins of 75 | survival (ticks) | kills a game | population win rate |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 4 | REINFORCE | 4,338 | survive, rules, hunt 1 passive, hunt 1 aggressive all forced; beat 1 | never | 0 | 111 | 0.01 | 0.000 |
-| 4 | PPO | 3,911 | survive and the rules earned; both hunting lessons forced; beat 1 | never | 0 | 127 | 0.01 | 0.000 |
-| 8 | REINFORCE | 3,412 | survive, rules, hunt 1 passive forced; hunt 1 aggressive | never | 0 | 111 | 0.04 | 0.000 |
+| 4 | REINFORCE | 4,338 | survive, survive the rules, hunt 1 passive, hunt 1 aggressive all forced; beat 1 | never | 0 | 111 | 0.01 | 0.000 |
+| 4 | PPO | 3,911 | survive and survive the rules earned; both hunting lessons forced; beat 1 | never | 0 | 127 | 0.01 | 0.000 |
+| 8 | REINFORCE | 3,412 | survive, survive the rules, hunt 1 passive forced; hunt 1 aggressive | never | 0 | 111 | 0.04 | 0.000 |
 | 8 | PPO | 3,222 | hunt 1 passive and beat 1 forced; beat 3 | never | 2 | 149 | 0.09 | 0.067 |
-| 16 | REINFORCE | 3,377 | survive, rules, hunt 1 passive forced; hunt 1 aggressive | never | 0 | 123 | 0.00 | 0.000 |
+| 16 | REINFORCE | 3,377 | survive, survive the rules, hunt 1 passive forced; hunt 1 aggressive | never | 0 | 123 | 0.00 | 0.000 |
 | 16 | PPO | 3,056 | beat 1 forced; beat 3 | never | 1 | 158 | 0.21 | 0.067 |
-| 32 | REINFORCE | 2,852 | survive and the rules forced; hunt 1 passive | never | 0 | 132 | 0.03 | 0.000 |
+| 32 | REINFORCE | 2,852 | survive and survive the rules forced; hunt 1 passive | never | 0 | 132 | 0.03 | 0.000 |
 | 32 | PPO | 2,315 | seven earned, none forced; beat 11 | never | 6 | 261 | 0.28 | 0.213 |
-| 64 | REINFORCE | 2,087 | survive and the rules forced; hunt 1 passive | never | 0 | 139 | 0.01 | 0.013 |
-| 64 | PPO | 812 in 1.43 hours | nine earned, none forced; the criterion | **812** (three runner batches: 4, 2, then 11 of 60) | 8 | 260 | 0.20 | 0.173 |
+| 64 | REINFORCE | 2,087 | survive and survive the rules forced; hunt 1 passive | never | 0 | 139 | 0.01 | 0.013 |
+| 64 | PPO | 812 in 1.47 hours | nine earned, none forced; the criterion | **812** (three runner batches: 4, 2, then 11 of 60) | 8 | 260 | 0.20 | 0.173 |
 
 Chance is 3 of 75 solo wins and 0.207 of the population games.
 
@@ -32,11 +32,11 @@ Chance is 3 of 75 solo wins and 0.207 of the population games.
 | 8 | 0.76 | 0.86 | 1.66 | 1.67 | 2.57 | | | | |
 | 16 | 0.44 | 0.47 | 1.30 | 1.30 | 2.27 | | | | |
 | 32 | 0.24 | 0.28 | 0.72 | 0.73 | 0.94 | 0.96 | 2.29 | | |
-| 64 | 0.16 | 0.18 | 0.34 | 0.34 | 0.48 | 0.69 | 1.33 | 1.34 | 1.43 |
+| 64 | 0.16 | 0.18 | 0.34 | 0.34 | 0.48 | 0.69 | 1.33 | 1.34 | 1.47 |
 
 ![The ladder by batch size](cells/batch_e64/curriculum_by_method.png)
 
-**For cold PPO, the bigger batch wins at equal wall clock, monotonically.** The 64-game learner made 812 updates in 1.43 hours, earned every lesson by merit (31 windows passed, 9 batches, 0.10 lucky expected), and met the criterion on its third runner batch; the 32-game learner earned seven lessons in its three hours and was on beat 11 at the clock; 16 and 8 games were forced through beat 1 and ended on beat 3; 4 games was forced through both hunting lessons and ended on beat 1. Each halving of the batch bought more updates per hour (3,911 at 4 games against about 1,700 at 64 per three hours) and lost more lessons than the updates bought. The tournament follows the ladder: 0, 2, 1, 6 and 8 of 75; the two top cells are 0.093 and 0.013 against chance and are the only two whose six copies came near the population chance line (0.213 and 0.173 against 0.207).
+**For cold PPO, the bigger batch wins at equal wall clock, monotonically.** The 64-game learner made 812 updates in 1.47 hours (the lesson columns count training time; the criterion column adds the runner's three confirmation batches), earned every lesson by merit (31 windows passed, 9 batches, 0.10 lucky expected), and met the criterion on its third runner batch; the 32-game learner earned seven lessons in its three hours and was on beat 11 at the clock; 16 and 8 games were forced through beat 1 and ended on beat 3; 4 games was forced through both hunting lessons and ended on beat 1. Each halving of the batch bought more updates per hour (3,911 at 4 games against about 1,700 at 64 per three hours) and lost more lessons than the updates bought. The tournament follows the ladder: 0, 2, 1, 6 and 8 of 75; the two top cells are 0.093 and 0.013 against chance and are the only two whose six copies came near the population chance line (0.213, just above it, and 0.173, against 0.207).
 
 **Cold REINFORCE learned nothing at any batch size.** It was forced through survive and survive the rules at every size, through the first hunting lesson at 4, 8 and 16 games, and won no game in any cell. The batch did move where it stood at the clock, from hunt 1 aggressive at 4 to hunt 1 passive at 32 and 64, which is the same number of forced lessons reached more slowly.
 
