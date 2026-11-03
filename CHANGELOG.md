@@ -17,10 +17,9 @@ that way: whenever code, docs or defaults change, add a line under
   editor and the research charts read them from there (matplotlib's series
   cycle is the colour-blind-safe Okabe and Ito set), the plots sit on the
   same slate as the panels, and the Train tab is four folding sections. The
-  tutorial's pictures are regenerated except the Train tab's, which needs a
-  training run the machine could not spare while experiment 5 ran (retake it
-  with the screenshot tool's new subset argument:
-  `python -m hunger_games.ui.screenshots docs/tutorial/images 08_train.png`).
+  tutorial's ten pictures are regenerated (the Train tab's last, on 2026-11-03,
+  once experiment 5 had freed the machine, through the screenshot tool's new
+  subset argument).
 
 ### Fixed
 - `experiments/run_experiment5.sh` refused its last nine cells (five of seed
