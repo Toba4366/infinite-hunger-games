@@ -53,9 +53,17 @@ Then the two package imports with `# noqa: E402`, because they must come after t
 
 `"64x32"` becomes `(64, 32)`; `"16"` becomes `(16,)`. Splits on `x` and skips empty parts, so `"64x"` is `(64,)`.
 
+### `parse_lesson_bars(specs: list[str]) -> dict[str, float]`
+
+`["beat 1=0.6"]` becomes `{"beat 1": 0.6}`. The name is everything before the last `=` (so it may hold a space), the rate everything after; a spec with no name, a rate that is not a number, or a rate outside 0 to 1 stops the script with `SystemExit` and the usage. `comparison_config` calls it on `--lesson-bar`.
+
+### `build_parser() -> argparse.ArgumentParser` and `comparison_config(args) -> ComparisonConfig`
+
+Since 0.11.0 the parser and the `ComparisonConfig` construction are functions of their own, so a test can run a command line through exactly the path `main` uses (`runner.comparison_config(runner.build_parser().parse_args([...]))`; see [../tests/test_criterion.md](../tests/test_criterion.md)). `build_parser` declares every flag in the table below; `comparison_config` maps the parsed flags onto the config's fields: a negative `--until-win` becomes `None`, `--alpha 0` becomes `None`, `--extend-hours` becomes seconds, `--lesson-bar` goes through `parse_lesson_bars`, and `--margin`, `--target-rate` and `--no-spend-alpha` land on `margin`, `target_rate` and `spend_alpha`.
+
 ### `main() -> None`
 
-**Flags.**
+**Flags** (declared in `build_parser`).
 
 | Flag | Default | Goes to | Meaning |
 | --- | --- | --- | --- |
@@ -67,6 +75,10 @@ Then the two package imports with `# noqa: E402`, because they must come after t
 | `--window` | `5` | `ComparisonConfig.win_window` | Iterations averaged for the win criterion |
 | `--alpha` | `0.01` | `ComparisonConfig.alpha` | The significance level of every win bar (the criterion and the win-rate lessons): the wins must be a count luck reaches with at most this probability; `0` means the bars as written (since 0.10.1) |
 | `--confirmation-games` | `60` | `ComparisonConfig.confirmation_games` | Fresh games a passed window must also win significantly before a promotion or the criterion stands; `0` trusts the window alone (since 0.10.1) |
+| `--margin` | `0.0` | `ComparisonConfig.margin` | Effect-size margin of the win criterion and of the top win lesson of every curriculum: the wins are tested against chance plus this rather than chance; `0` is chance alone, the rule to 0.10.3 (since 0.11.0) |
+| `--target-rate` | `None` | `ComparisonConfig.target_rate` | The win rate the run means to detect: the report states the batch size it needs at `--alpha` and `--margin`, and the run prints a warning line at start-up when `--confirmation-games` is below it (since 0.11.0) |
+| `--no-spend-alpha` | off (`spend_alpha` `True`) | `ComparisonConfig.spend_alpha` | Judge every confirmation attempt at `--alpha` (the rule to 0.10.3) instead of spending alpha across the attempts on one lesson, the k-th at `alpha / (k (k + 1))` (since 0.11.0) |
+| `--lesson-bar NAME=RATE` | none (repeatable) | `ComparisonConfig.lesson_bars` | Judge one lesson on a plain rate with no significance test, e.g. `--lesson-bar "beat 1=0.6"` (quote the name: it holds a space); the name must be a lesson of the chosen curriculum or the run stops at the first curriculum variant with the known names listed (since 0.11.0) |
 | `--extend-iterations` | `0` | `ComparisonConfig.extended_iterations` | After every variant has had `--iterations`, keep training those short of the criterion for up to this many more; `0` never extends |
 | `--extend-hours` | `None` | `ComparisonConfig.extended_time_budget` (hours times 3600) | Wall-clock cap per variant for that extension |
 | `--lesson-patience` | `0` | `ComparisonConfig.lesson_patience` | With a curriculum, promote out of a lesson anyway after this many iterations stuck in it, and record the lesson as failed; `0` means the learner must earn every promotion, with no timeout |
@@ -105,7 +117,7 @@ Then the two package imports with `# noqa: E402`, because they must come after t
 
 `--sizes` wins over `--initializers`, and both win over `--pairs`. Under `--pairs`, `imitation` and `neat` still get one plain variant each.
 
-**Run.** `MethodComparison(config, ComparisonConfig(...), variants).run(on_progress=...)`. `until_win_rate` is `None` when `--until-win` is negative, else the given value. `--lesson-patience` and `--hunt-learners` pass straight through to `ComparisonConfig.lesson_patience` and `.hunt_learners`. The callback prints one line per event. Training lines carry the curriculum stage, the number of voting opponents at that stage, the validation win rate, the survival share (mean ticks the learner's copies lived over the game's tick budget, the metric the survival lessons are judged on), the mean score and the seconds the iteration took, so a log tail shows at a glance whether a variant is still winning and climbing the ladder:
+**Run.** `MethodComparison(config, comparison_config(args), variants).run(on_progress=...)`. `until_win_rate` is `None` when `--until-win` is negative, else the given value. `--lesson-patience` and `--hunt-learners` pass straight through to `ComparisonConfig.lesson_patience` and `.hunt_learners`. With `--target-rate` the first lines printed may be a warning per variant that `--confirmation-games` is below the batch size the target needs. The callback prints one line per event. Training lines carry the curriculum stage, the number of voting opponents at that stage, the validation win rate, the survival share (mean ticks the learner's copies lived over the game's tick budget, the metric the survival lessons are judged on), the mean score and the seconds the iteration took, so a log tail shows at a glance whether a variant is still winning and climbing the ladder:
 
 ```
 imitation: iteration 1: stage 0 (23 opponents), validation win rate 0.00, survival share 0.17, mean score -1.56, 16.2s
@@ -214,13 +226,27 @@ python experiments/run_comparison.py --methods reinforce,ppo --curriculum lesson
 
 Check the `failed_lessons` column of `results.csv` afterwards: a name there means that lesson was promoted by the patience cap, not earned, and any comparison against a run with `--lesson-patience 0` should account for that before reading the two as equally trained.
 
+**A stricter criterion, stated as an effect size, with the power to detect it.** Experiment 5's write-up asked for a criterion that means more than "not luck": `--margin` tests the wins against chance plus a margin, `--target-rate` says what win rate the run is meant to detect and warns when the batch is too small for it, and alpha spending (on by default) keeps a learner that retries a lesson many times from passing one batch by luck.
+
+```bash
+python experiments/run_comparison.py --methods imitation,ppo --curriculum lessons_full \
+  --margin 0.05 --target-rate 0.3 --confirmation-games 60 --iterations 2000 --workers 4
+```
+
+**One lesson on a plain rate.** The beat-1 ablation of the 0.11.0 plan judges `beat 1` on a stated rate rather than the significance count (22 of 30 against one opponent), to see what the top of the ladder does with learners that cleared it more easily. `--lesson-bar` takes a name and a rate; the name holds a space, so quote it. Every other lesson and the criterion itself are unchanged, and `--no-spend-alpha` brings back one level per attempt when a comparison against a 0.10 run needs it.
+
+```bash
+python experiments/run_comparison.py --methods imitation,ppo --curriculum lessons_full \
+  --lesson-bar "beat 1=0.6" --iterations 2000 --workers 4
+```
+
 ### The results folder
 
 `results/<name>_<timestamp>/`:
 
 | Path | Contents |
 | --- | --- |
-| `config.json` | The base config, the comparison settings (including `until_win_rate` and `win_window`), every variant and its settings |
+| `config.json` | The base config, the comparison settings (including `until_win_rate`, `win_window`, `margin`, `spend_alpha` and `lesson_bars`), `win_bars` (each variant's window bar as a rate), `criteria` (each variant's criterion with its null rate and margin, since 0.11.0), every variant and its settings |
 | `results.csv` | One row per variant: `variant`, `method`, `iterations`, `train_seconds`, `final_mean_score`, `best_val_score`, `reached_criterion`, `iterations_to_criterion`, `seconds_to_criterion`, `extended_iterations`, `failed_lessons`, `final_val_win_rate`, `tournament_score`, `tournament_win_rate`, `tournament_survival`, `tournament_kills`, `lines_of_code` |
 | `summary.json` | The table rows, the tournament dictionary, and every learning curve row |
 | `results_table.tex` | The same table for a paper |
@@ -252,4 +278,6 @@ Check the `failed_lessons` column of `results.csv` afterwards: a name there mean
 - **The unknown method name error is a `KeyError`** from `METHODS`, raised when the first variant is built, after the run folder has already been created.
 - **`--lesson-patience` applies to every curriculum kind alike**, including the plain opponent ladder from the bare `--curriculum` flag, not only the lesson curricula. It is one comparison-wide setting, not something chosen per lesson.
 - **`--hunt-learners` only matters for `lessons_combat`, `lessons_full` and `lessons_fine`.** It is silently unused with `--curriculum opponents` or `--curriculum lessons`/`lessons_masked`, which have no hunting lessons.
+- **`--lesson-bar` names must match a lesson exactly**, spaces included and quoted (`"beat 1=0.6"`); `beat1=0.6` stops the run with the known names listed, but only when the first curriculum variant is built, after the run folder exists. It never touches the runner's own criterion.
+- **`--target-rate` warns and reports; it does not refuse.** A run with `--confirmation-games` below the batch size the target needs still trains; read the warning line and the report's criterion sentence.
 - **`--set` and `--cold-set`/`--warm-set` answer different questions and do not compose the way their names might suggest.** `--set` cannot be limited to one side of a warm/cold pair; `--cold-set` and `--warm-set` cannot sweep more than one value. Reach for `--set` when you want more variants, and `--cold-set`/`--warm-set` when you want to fix a value on variants you already have.

@@ -55,7 +55,8 @@ class NeatTrainerConfig:
 | `crossover_rate` | `0.75` | Chance a child comes from crossover rather than a mutated clone |
 | `elite_species_size` | `5` | Champions of species at least this big are copied unchanged |
 | `validation_games` | `6` | Greedy validation games on fixed seeds for the champion |
-| `validation_seed` | `90000` | The first validation seed (game `i` uses `validation_seed + i`) |
+| `validation_seed` | `90000` | The first validation seed (game `i` uses `validation_seed + i` when the seeds are fixed) |
+| `rotate_validation` | `True` | Every generation plays a fresh block of validation seeds through `validation_seeds` in [common.md](common.md); on since 0.11.0 because experiment 5's baseline overfitted the fixed seeds, passing windows that fresh seeds failed. `False` restores the fixed seeds of the 0.10 rules |
 | `workers` | `1` | CPU cores for the episode jobs |
 | `seed` | `None` | Seed for the trainer's own randomness |
 | `record_showcase` | `True` | Record one game per generation for the training feed |
@@ -202,7 +203,7 @@ Games won out of `games` fresh games, seeds `seed` onward, by the champion genom
 def validate(self, genome: NeatGenome) -> tuple[float, float]:
 ```
 
-Mean return and game-level win rate of a genome on the fixed validation seeds `validation_seed + i`, greedy, never recorded. The return is averaged over every learner slot of every game; the win rate is the mean of `learner_won` over the games. Returns `(0.0, 0.0)` when `validation_games <= 0`.
+Mean return and game-level win rate of a genome on this generation's validation seeds, `validation_seeds(validation_seed, validation_games, self.generation, rotate_validation)` ([common.md](common.md)): a fresh block per generation by default, `validation_seed + i` with `rotate_validation=False`. Greedy, never recorded. The return is averaged over every learner slot of every game; the win rate is the mean of `learner_won` over the games. Returns `(0.0, 0.0)` when `validation_games <= 0`.
 
 #### `speciate()`
 
@@ -249,7 +250,7 @@ One generation, in this order:
 1. Start the clocks.
 2. `_apply_curriculum()`.
 3. `telemetry, showcase = self.evaluate(on_progress)`.
-4. The generation's champion is the fittest genome, and `val_score, val_win_rate = self.validate(champion)` scores it on the fixed seeds.
+4. The generation's champion is the fittest genome, and `val_score, val_win_rate = self.validate(champion)` scores it on the generation's validation seeds.
 5. `key = champion_key(stage, val_win_rate, val_score)` ([common.md](common.md)). If there is no best yet or `key` beats `best_key`, store a copy as `self.best` with the key, and log a `"record"` event with its fitness, hidden node count and connection count. The overall champion is therefore the best genome at the highest curriculum stage reached, by validation wins, not the highest training fitness.
 6. Merge the telemetry with `BehaviorTelemetry.merge`.
 7. `scores` is every genome's fitness; `mean_score` their mean.

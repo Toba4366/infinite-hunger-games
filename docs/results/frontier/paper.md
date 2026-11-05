@@ -128,6 +128,10 @@ Six copies of no champion beat the voting brain. The imitation control's copies 
 
 Five hundred hours in 27 calendar days, 21 of them computing. A frontier cell is three learners through 3,150 iterations with the confirmation batches and the two tournaments; the imitation control is a fifth of it.
 
+### 3.12 Retention
+
+The 88 frontier PPO learners replayed five games on every passed lesson after each of their 498 promotions, and at 343 of those checkpoints (0.69, the same share for the 228 cold and the 270 warm) at least one passed lesson was below its bar; counting only the lessons passed before the one just left, 702 of 1,237 cells were below, 0.56 cold and 0.57 warm. The two survival lessons were below their bars at 0.57 of their checkpoints and the first hunting lesson at 0.66 (63 of its 212 slips with no hunt in five games), while the second hunting lesson and beat 1 held at 0.73 and 0.78. Of the 898 cells below a bar, 498 were one game short of it, which five games cannot tell from a pass, and of the 629 with a later checkpoint 345 (0.55; cold 0.53, warm 0.56) were above the bar again later. The matrices show learners that stayed at the level of the first bars rather than ones that lost a skill as they climbed; the tables, heatmaps and per-learner CSVs are under each cell's `retention/` and the counts in the run page's Retention section ([README.md](README.md)).
+
 ## 4. Discussion
 
 ### 4.1 Interpretation against the hypotheses
@@ -152,7 +156,7 @@ The repeated-testing wrinkle and its ledger are the sequential-testing problem i
 - **One seed for blocks 0, 1, 2, 4 and 5.** Their findings are directions, and the batch and mask blocks are the two to repeat first.
 - **The criterion is a floor.** Section 4.1. The experiment does not measure how far above the voting brain any learner is, because no learner is.
 - **The imitation control is the comparison that matters, and it is at chance** in the solo tournament. A control at chance cannot be beaten by a margin that the correction accepts on 300 games; the next experiment needs either more games per pair or a stronger control.
-- **The retention rows were recorded and not analysed.** Every PPO learner replayed five games on each earlier lesson after every promotion; the heatmap per checkpoint the brief asks for is written up nowhere in this paper.
+- **The retention panel is five games per lesson**, so one game moves a cell across its bar; the analysis is in section 3.12 and in the run page's Retention section, with a matrix and a CSV per learner under each cell's `retention/`.
 - **The behaviour vector was taken for fifteen runs**, chosen after the tournaments; the claims in section 3.9 are about those champions.
 - **The launcher's two stops** changed nothing in the runs (the runs are deterministic from their seed, and the resumed cells stamp the same code), but the record of the experiment is three log segments rather than one.
 

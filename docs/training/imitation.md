@@ -47,13 +47,15 @@ class ImitationConfig:
 | --- | --- | --- |
 | `teacher` | `"voting"` | Which brain to copy (any name `create_brain` accepts) |
 | `teacher_chaos` | `0.0` | The chaos dial while the teacher demonstrates. 0 makes it pick its favourite action every time, which gives clean labels |
+| `teacher_genes` | `None` | The eight voting genes of a `"voting"` teacher; `None` is the hand-tuned voter. A training setting, so a lesson whose opponents are passive or aggressive voters (the config's `voting_genes`) never becomes the teacher by accident |
 | `demonstration_games` | `12` | Teacher games recorded for demonstrations (12 games give about 40,000 decisions) |
 | `epochs` | `30` | Passes over the demonstration data |
 | `batch_size` | `256` | Samples per gradient step |
 | `learning_rate` | `1e-3` | Adam step size |
 | `validation_fraction` | `0.2` | Fraction of the demonstrations held out for validation loss and accuracy |
 | `validation_games` | `6` | Greedy games the student plays per epoch on fixed seeds (survival, win rate, telemetry, showcase); six since 0.10.0, the same as the other trainers |
-| `validation_seed` | `90000` | The first validation seed (game `i` uses `validation_seed + i`) |
+| `validation_seed` | `90000` | The first validation seed (game `i` uses `validation_seed + i` when the seeds are fixed) |
+| `rotate_validation` | `True` | Every epoch plays a fresh block of validation seeds through `validation_seeds` in [common.md](common.md); on since 0.11.0 because experiment 5's baseline overfitted the fixed seeds, passing windows that fresh seeds failed. `False` restores the fixed seeds of the 0.10 rules |
 | `learners_per_game` | `1` | Tributes driven by the student in validation games; the rest use the config's brain (one since 0.10.0) |
 | `workers` | `1` | CPU cores for collecting demonstrations and playing validation games |
 | `seed` | `None` | The trainer's own seed (data shuffling, network init) |
@@ -95,13 +97,13 @@ Every field except `genome`, `telemetry` and `showcase`. These rows become `hist
 ### `collect_demonstration_game(...)`
 
 ```python
-def collect_demonstration_game(config: SimulationConfig, scenario: Scenario | None, teacher: str, seed: int, teacher_chaos: float = 0.0, winners_top: int = 0) -> tuple[np.ndarray, np.ndarray]:
+def collect_demonstration_game(config: SimulationConfig, scenario: Scenario | None, teacher: str, seed: int, teacher_chaos: float = 0.0, winners_top: int = 0, teacher_genes: tuple[float, ...] | None = None) -> tuple[np.ndarray, np.ndarray]:
 ```
 
 Plays one game with the teacher brain and returns every (perception vector, menu index) pair, optionally keeping only the decisions of tributes that placed in the top `winners_top`. A top-level function so worker processes can run it.
 
 1. Copy the config with `seed = seed` and `chaos = teacher_chaos`.
-2. Every tribute is `create_brain(teacher, game_config.chaos, rng, game_config.neural, game_config.endgame_instinct)`.
+2. Every tribute is `create_brain(teacher, game_config.chaos, rng, game_config.neural, game_config.endgame_instinct, teacher_genes, game_config.block_program)`. The voting genes come from `teacher_genes`, never from `game_config.voting_genes`: those belong to the opponents (a hunting lesson sets them to passive or aggressive), and until 0.11.0 the teacher took them too, so a demonstration recorded on a lesson config would have copied the lesson's opponent.
 3. A decision hook stores `perception.to_vector()` in `vectors`, `NeuralBrain.action_to_menu_index(action)` in `labels`, and `player.player_id` in `owners`.
 4. `result = game.run()`.
 5. Build `x` (N by 50) and `y` (N). If `winners_top > 0`, `keep_ids` is the set of player ids whose `placement` satisfies `0 < placement <= winners_top`, and only rows whose owner is in that set are kept.
@@ -174,7 +176,7 @@ Runs `step_epoch` and returns `learning_history[-1]`.
 def collect(self, on_progress: Callable[[int, int], None] | None = None) -> int:
 ```
 
-Draws `demonstration_games` seeds, builds one job `(config, scenario, teacher, seed, teacher_chaos, winners_top)` per seed, runs them (through a pool when `workers > 1`), concatenates, shuffles, and cuts at `int(len(x) * (1 - validation_fraction))` into training and validation sets. Logs an `"info"` event (`collected N demonstrations from G teacher games`). Returns the total number of samples.
+Draws `demonstration_games` seeds, builds one job `(config, scenario, teacher, seed, teacher_chaos, winners_top, teacher_genes)` per seed, runs them (through a pool when `workers > 1`), concatenates, shuffles, and cuts at `int(len(x) * (1 - validation_fraction))` into training and validation sets. Logs an `"info"` event (`collected N demonstrations from G teacher games`). Returns the total number of samples.
 
 `step_epoch` calls this on the first epoch if `train_x` is still `None`.
 
@@ -214,7 +216,7 @@ Games won out of `games` fresh games, seeds `seed` onward, by the student played
 def _validate(self) -> tuple[float, float, dict, Recording | None, list[float]]:
 ```
 
-Plays the student greedily on the fixed validation seeds. Returns `(0.0, 0.0, {}, None, [])` if `validation_games <= 0`. Otherwise one `play_rl_episode` job per game, passing the student's genome as a plain array (the episode player wraps it in a neural `LearnerSpec`), `greedy=True`, and `record` only for the first game. Then:
+Plays the student greedily on this epoch's validation seeds, `validation_seeds(validation_seed, validation_games, self.epoch, rotate_validation)` ([common.md](common.md)): a fresh block per epoch by default, `validation_seed + i` with `rotate_validation=False`. Returns `(0.0, 0.0, {}, None, [])` if `validation_games <= 0`. Otherwise one `play_rl_episode` job per seed, passing the student's genome as a plain array (the episode player wraps it in a neural `LearnerSpec`), `greedy=True`, and `record` only for the first game. Then:
 
 | Returned value | How it is computed |
 | --- | --- |
@@ -310,7 +312,8 @@ trainer.run()
 
 ## Gotchas
 
-- **The teacher takes the config's `voting_genes`** (since 0.10.0, when the GA's opponents were fixed to take them too). A lesson sets those genes to shape its opponents, so a demonstration recorded on a lesson config would copy that lesson's passive or aggressive voter rather than the hand-tuned one. Nothing records demonstrations on a lesson today, so the student always copies the hand-tuned voter. Planned fix: an `ImitationConfig.teacher_genes` field (`None` = the hand-tuned voter) passed to the teacher in place of the config's genes, so the teacher is a choice of the training settings and not a side effect of the opponents' settings; the note sits at the `create_brain` call in `_demonstration_job`.
+- **The teacher's genes are `teacher_genes`, not the config's `voting_genes`** (since 0.11.0; from 0.10.0 to 0.10.3 the teacher took the config's genes, which a lesson sets to shape its opponents, so a demonstration recorded on a lesson config would have copied the passive or aggressive voter). The default `None` is the hand-tuned voter whatever the config says; `tests/test_validation_seeds.py` checks that a config carrying opponent genes still builds the default teacher, and that a chosen tuple reaches every tribute of every demonstration game. The comparison runner's imitation variant does not set the field, so its behaviour is unchanged.
+- **Rotating validation seeds make the per-epoch survival and win rate noisier.** Each epoch's six games are new ones, so `val_survival` and `val_win_rate` move with the games as well as with the student; the champion is still chosen on validation loss, which does not depend on those games. `rotate_validation=False` restores the fixed seeds.
 
 - **Validation loss picks the champion.** A later epoch with better survival or more wins but a slightly higher validation loss is not the champion. `history[-1].genome` is the latest student.
 - **`validation_fraction=0.0` freezes the champion at epoch 0.** With an empty validation set `_loss_and_accuracy` returns `0.0`, which beats `inf` once and never again.

@@ -121,6 +121,30 @@ The promotion ledger of every cell ([`analyze_promotions.py`](../../experiments/
 
 The behaviour vector (30 replayed games per champion) was taken for the four endgame-bonus cells at 0.995, the kill-2 cell at seed 21, the no-damage cell at seed 19, the no-placement cell at seed 20 and the potential cell at seed 16 (under each cell's `behaviour/`). The cold PPO champions of the 0.995 cells kill 0.24 to 0.63 a game against the imitation teacher's 0.64 to 0.76, attack in 0.5 percent of their decisions with most of the field alive and 1.2 to 3.7 percent in the final few, and when hurt in combat attack rather than flee in 86 to 100 percent of those decisions (32 to 65 decisions each), where the imitation champion flees (attack share 4 to 6 percent of 407 to 533 hurt decisions). Two of the four die to the bow more than to anything else (40 and 51 of about 175 deaths; the seed-20 and seed-21 champions die in fistfights, 69 and 48), where the imitation champion dies in fistfights (62 to 82). The potential champion at seed 16 made no combat decision in 30 games and died of the arena hazard 29 times and of starvation 32, the first-lesson deaths the other learners stopped having.
 
+## Retention
+
+After every promotion each PPO learner replayed five games on every lesson it had passed so far, the one it had just passed included ([`training/retention.py`](../../training/retention.md)), and judged each on the lesson's own metric against the lesson's bar: survival share against 0.93 and 0.95, hunt rate against 0.44 and 0.25, win rate against 0.5 for the beat lessons (the lesson's rate, not the 30-game significance count the window uses). [`analyze_retention.py`](../../experiments/analyze_retention.md) turns the rows into one matrix per learner; the tables, the heatmaps and a `<learner>_values.csv` and `<learner>_forgotten.csv` per learner sit under each cell's `retention/`, and every number here was computed from those CSVs. The table counts, per lesson, the checkpoints at which it was measured and the checkpoints at which it sat below its bar.
+
+| lesson | cold: below bar / measured | warm: below bar / measured | pooled share |
+| --- | --- | --- | --- |
+| survive | 127 / 228 (0.56) | 156 / 270 (0.58) | 0.57 |
+| survive the rules | 96 / 184 (0.52) | 137 / 226 (0.61) | 0.57 |
+| hunt 1 passive | 103 / 140 (0.74) | 109 / 182 (0.60) | 0.66 |
+| hunt 1 aggressive | 28 / 96 (0.29) | 35 / 138 (0.25) | 0.27 |
+| beat 1 | 15 / 55 (0.27) | 18 / 94 (0.19) | 0.22 |
+| beat 3 | 7 / 22 (0.32) | 28 / 55 (0.51) | 0.45 |
+| beat 7 | 8 / 10 (0.80) | 17 / 20 (0.85) | 0.83 |
+| beat 11 | 5 / 5 (1.00) | 5 / 6 (0.83) | 0.91 |
+| beat 23 | 2 / 2 (1.00) | 2 / 2 (1.00) | 1.00 |
+
+**Most checkpoints have a lesson below its bar, cold and warm alike.** The 88 learners made 498 promotions (228 cold, 270 warm); at 343 of them, 0.69, at least one passed lesson was below its bar, and the share is 0.69 for both learners and 0.59 to 0.73 across the eleven settings. Every one of the 88 learners has at least one such checkpoint. Counting only lessons passed earlier than the one just promoted from, 702 of 1,237 cells are below the bar, 0.56 cold and 0.57 warm. The lessons that slip most are the two survival lessons and the first hunting lesson: hunt 1 passive is below 0.44 at two of every three checkpoints after it was passed, and at 63 of its 212 slips the learner hunted in none of the five games. The second hunting lesson and beat 1 hold at about three checkpoints in four; the beat-7 and later rows are near 1.0 but rest on 4 to 30 measurements by the few learners that reached them.
+
+**Half the slips are one game short, and half of the rest come back.** The panel is five games, so a hunting lesson is judged at 0, 0.2, 0.4 or more and a win lesson the same; 498 of the 898 cells below a bar are one game short of it (a hunt-passive or beat lesson at 2 of 5, hunt-aggressive at 1 of 5, survival between 0.80 and 0.92), which a five-game panel cannot tell from a pass. Of the 629 slips that had a later checkpoint to recover at, 345 (0.55) were above the bar again at some later promotion and 284 never were; cold recovers 140 of 265 (0.53) and warm 205 of 364 (0.56). The other 269 slips were at the learner's final promotion, with nothing after them to show.
+
+**What the matrices say.** A learner on the beat lessons still survives and still hunts at about the level it was promoted at, with a five-game panel's noise on top, and the hunting rate of the cold learner in particular sits at the bar rather than above it. The heatmap below is the one learner that passed the criterion, cold PPO on kill 2 at seed 21 ([its table](cells/frontier_kill_k2_s21/retention/retention.md)): hunt 1 passive at 0.4 from iteration 1,505 to 2,393 and 0.8 at the last two checkpoints, survive at 0.53 and 0.65 at two of nine checkpoints, and the beat-3, beat-11 and beat-23 rows below 0.5 at the end, where the learner was promoted by the batch, not the panel. The retention panel does not show a learner that forgot how to survive while it learned to fight; it shows one that was never far above the first bars.
+
+![Retention of cold PPO on kill 2 at seed 21](cells/frontier_kill_k2_s21/retention/ppo_cold.png)
+
 ## Cost
 
 | family | cells | hours | per cell |
@@ -139,5 +163,5 @@ Every cell ran to its cap but one (kill 2 at seed 21, which stopped on the crite
 - **The comparison that matters is against the control, and it does not clear the correction.** The three bold pairs beat the 1-in-24 chance rate; against the imitation champion of the same seed they are at p 0.036 to 0.097 on 300 games each. A fifth seed per setting would settle the no-placement and endgame-bonus cells either way.
 - **The settings were chosen on seed 0 and are tested on seeds 16 to 21.** The experiment-4 numbers they were picked for do not enter these tests, so there is no selection effect in the pooled p-values; there is one in the choice of which eleven cells were run.
 - **Twenty-two tests, and more in the paper.** The Bonferroni line counts this block's pairs only. The paper's correction counts every learner it tests across the experiment.
-- **The retention rows are not analysed here.** Every PPO learner replayed five games per earlier lesson after each promotion (`extra_retention` in its learning rows); the heatmap per checkpoint the brief asks for is the next version's analysis.
+- **The retention panel is five games.** A hunt or win lesson is judged in steps of 0.2, so one game decides whether a cell is below its bar; the Retention section counts the one-game-short cells separately for that reason, and a slip at the final checkpoint has nothing after it to show a recovery.
 - **The five seed-21 cells after kill 3 ran a week later** than the rest, after the runner's 30 GB disk margin refused them with 28.7 GB free. Same commit, same seeds, same settings; the launcher now takes `MIN_FREE_GB`.

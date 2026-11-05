@@ -8,7 +8,38 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+## 0.11.0 - 2026-11-05 (the criterion that luck cannot pass, in code: a margin, alpha spending, rotating validation seeds, the teacher's genes; experiment 5 written up; the dashboard's design pass)
+
 ### Changed
+- The 0.11.0 rules of the win criterion, from the fifth paper's next steps
+  (`docs/results/frontier/paper.md`, section 5). Alpha spending
+  (`CurriculumConfig.spend_alpha`, `ComparisonConfig.spend_alpha`, on;
+  `--no-spend-alpha` restores 0.10.3): the k-th confirmation attempt since a
+  lesson was entered, or since the run started for the criterion, is judged at
+  alpha / (k (k + 1)), so any number of retries together stays under alpha;
+  one learner among 23 needs 8 of 60 on its first batch and 9 on its second.
+  Every confirmation record (`last_confirmation`, `criterion_confirmation`,
+  the learning rows) carries the level under "alpha" and the event line names
+  it. Two assertions in `tests/test_significance.py` that hard-coded a second
+  attempt's count moved from 40 to 42 and from 8 to 9.
+- Rotating validation seeds (`rotate_validation`, on, on `RLConfig` and so
+  `PPOConfig`, `ImitationConfig`, `TrainingConfig`, `NeatTrainerConfig`):
+  every iteration's validation games play a fresh block of seeds through
+  `validation_seeds` in `training/common.py` (`validation_seed + 10,000,000 +
+  iteration x games + i`, a range clear of the retention panel's and the
+  confirmation batches'), because experiment 5's baseline learner passed 53
+  windows on the six fixed seeds while its fresh-seed batches kept failing.
+  `False` restores the fixed seeds. Validation curves are noisier iteration to
+  iteration under this rule, which the window averaging absorbs; a 0.11 curve
+  is not comparable with a 0.10 curve point for point.
+- `experiments/run_comparison.py` builds its parser and its `ComparisonConfig`
+  in `build_parser` and `comparison_config`, so tests run flags through the
+  path `main` uses; `config.json` gains a `criteria` block (the null rate, the
+  margin and the counts per variant) beside the unchanged `win_bars` rates.
+- README "Claims and evidence" says which rows were measured under the rules
+  before 0.10 (six learner copies, point bars, no confirmation batch,
+  experiments 1 to 4) and which under the 0.10 rules (experiment 5 on), so
+  counts across the two groups are not compared.
 - The dashboard's design pass: `ui/theme.py` holds every colour, spacing and
   rounding as design tokens (the dense dark dashboard system the UI/UX design
   database recommends for a data tool, with the project's crimson and gold
@@ -38,6 +69,45 @@ that way: whenever code, docs or defaults change, add a line under
   run resumes at the next cell.
 
 ### Added
+- `CurriculumConfig.margin`, `ComparisonConfig.margin` and `--margin`: the
+  win criterion, and the top win lesson the curriculum judges itself, test
+  their wins against chance plus a margin, so a pass means beating luck by a
+  stated amount; the fifth paper found "beats luck" worth one win in nine. The
+  margin is recorded in `config.json` and named in the report. Default 0,
+  which reproduces every 0.10.3 number.
+- `games_for_power(null_rate, target_rate, alpha, power=0.8)` in
+  `training/common.py`, `ComparisonConfig.target_rate` and `--target-rate`:
+  the smallest confirmation batch at which a learner at the target rate passes
+  with power 0.8; the report states it and a run warns at start-up when
+  `--confirmation-games` is below it. The search stops at 1,000 games (the
+  exact binomial overflows past that), so a target within about 0.02 of the
+  null rate raises a `ValueError` instead.
+- `CurriculumConfig.bars`, `ComparisonConfig.lesson_bars` and the repeatable
+  `--lesson-bar NAME=RATE`: one lesson judged on a plain rate (ceil(rate x
+  games) in the window and the batch, no significance test) for the beat-1
+  ablation the fifth paper asks for; an unknown lesson name stops the run with
+  the known names listed. The runner's own criterion is never overridden.
+- `ImitationConfig.teacher_genes` (`None`, the hand-tuned voter): the teacher's
+  genes for the demonstration games, in place of the config's `voting_genes`,
+  which belong to the opponents; closes the note of 2026-10-02 in
+  `training/imitation.py`.
+- The retention analysis of experiment 5, which the fifth paper had listed as
+  a limitation: `experiments/analyze_retention.py` over all 56 runs, each
+  learner's table, heatmap and CSVs under `docs/results/<page>/cells/<cell>/
+  retention/`, a Retention section on the frontier page and section 3.12 of
+  the paper (343 of the 88 frontier PPO learners' 498 promotions had a passed
+  lesson below its bar, the survival lessons and the first hunting lesson
+  slipping most; 498 of the 898 slips were one game short on the five-game
+  panel; 345 of the 629 slips with a later checkpoint recovered), and one
+  sentence each on the baseline, rewards2 and archetypes pages.
+- `tests/test_criterion.py` and `tests/test_validation_seeds.py`, with their
+  docs pages: the 0.10.3 numbers at margin 0; a margin raising beat 23 and the
+  criterion only; the spending levels summing under alpha; the recorded level;
+  the override and its unknown-name error; `games_for_power` reaching its
+  power; the flags reaching `ComparisonConfig`; a real one-iteration run
+  writing `criteria` and warning; the rotated seed ranges never meeting the
+  retention or confirmation ranges; every trainer rotating or not; the
+  teacher genes reaching `create_brain`.
 - Experiment 5 written up: the fifth paper, `docs/results/frontier/paper.md`,
   and six run pages (`frontier`, `baseline_lessons`, `rewards2`, `batch_size`,
   `legal_mask`, `archetypes`) with every cell's results, statistics, promotion

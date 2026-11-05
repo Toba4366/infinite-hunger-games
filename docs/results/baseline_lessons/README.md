@@ -31,6 +31,7 @@ Chance for one tribute among 24 is 3 of 75 solo wins and 0.207 of the population
 
 ## Gotchas
 
+- **The retention panel was off in this run.** The run's `config.json` has `retention_games` 0 for every learner and no learning row carries `extra_retention`, so the command line above overstates the record; [cells/baseline_s16/retention/retention.md](cells/baseline_s16/retention/retention.md) lists the five variants with no rows.
 - **One seed.** This is the control for a seed-16 comparison; the frontier's imitation control at seeds 19, 20 and 21 won 2, 3 and 5 of 75.
 - **The experiment-4 baseline is not comparable.** It ran six copies per game, point bars with no significance test and no confirmation batch; cold PPO won 18 of 75 there. The rule change is in the [0.10.0 changelog](../../../CHANGELOG.md).
 - **The imitation control is tested for the criterion every window.** It has no curriculum, so the runner asked for its confirmation batch 35 times across the run and it never passed one (its best batch 5 of the 8 wins needed); with the 1-in-24 chance rate that is 0.12 lucky passes expected, and the repeated test is the stated limitation of the design.

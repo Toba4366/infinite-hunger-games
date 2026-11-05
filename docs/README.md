@@ -118,6 +118,7 @@ you want to click before you read.
 | [tests/test_fine_lessons.md](tests/test_fine_lessons.md) | `test_fine_lessons.py` | Masks by name, the hydrate, feed and recover lessons, normalised entropy |
 | [tests/test_topology_plots.md](tests/test_topology_plots.md) | `test_topology_plots.py` | The topology charts |
 | [tests/test_significance.md](tests/test_significance.md) | `test_significance.py` | The significance test behind every win bar, the confirmation batch, the trainers, the comparison and the rebuild |
+| [tests/test_criterion.md](tests/test_criterion.md) | `test_criterion.py` | The 0.11.0 criterion rules: the margin, alpha spending, per-lesson bar overrides, the power calculation and the runner flags |
 | [tests/test_blocks.md](tests/test_blocks.md) | `test_blocks.py` | The block brain, its presets, its diagram and the editor's round trip |
 | [tests/test_theme.md](tests/test_theme.md) | `test_theme.py` | The contrast floor on every background, the series palette, the theme built headless |
 | [tests/test_hygiene.md](tests/test_hygiene.md) | `test_hygiene.py` | Thinned charts, the capped animation, the stall rule, the disk check |
@@ -128,6 +129,7 @@ you want to click before you read.
 | [tests/test_runner_flags.md](tests/test_runner_flags.md) | `test_runner_flags.py` | The runner's setting flags |
 | [tests/test_masks.md](tests/test_masks.md) | `test_masks.py` | Per-lesson input and action masks |
 | [tests/test_combat.md](tests/test_combat.md) | `test_combat.py` | Combat lessons: opponent genes and the kills metric |
+| [tests/test_validation_seeds.md](tests/test_validation_seeds.md) | `test_validation_seeds.py` | Rotating validation seeds in every trainer and the imitation teacher's genes |
 
 ## Results: `output/`
 

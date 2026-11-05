@@ -80,6 +80,7 @@ from hunger_games.training.common import (
     run_confirmation,
     stage_config,
     stage_learners,
+    validation_seeds,
 )
 
 
@@ -108,8 +109,11 @@ class RLConfig:
     # Games played per epoch with the greedy policy on fixed seeds, for validation. Six since 0.10.0: with one
     # learner a game is a rarer win than with six copies, and two games made the win criterion a coin flip.
     validation_games: int = 6
-    # The first validation seed (validation game i uses this + i).
+    # The first validation seed (validation game i uses this + i when the seeds are fixed).
     validation_seed: int = 90000
+    # Whether every epoch plays a fresh block of validation seeds (see `validation_seeds` in training/common.py).
+    # On since 0.11.0: experiment 5's baseline overfitted the fixed seeds, passing windows that fresh seeds failed.
+    rotate_validation: bool = True
     # Gradients larger than this are scaled down (training stability).
     max_grad_norm: float = 5.0
     # CPU cores for collecting episodes.
@@ -930,8 +934,10 @@ class ReinforceTrainer:
         train_return, train_survival, win_rate, kill_rate, hunt_rate, loot_rate, opponent_kill_rate = (
             self._outcome_means(episodes)
         )
-        # Validation on fixed seeds with the greedy policy.
-        val_seeds = [self.rl.validation_seed + i for i in range(self.rl.validation_games)]
+        # Validation with the greedy policy, on this epoch's seeds (fixed, or a fresh block when rotating).
+        val_seeds = validation_seeds(
+            self.rl.validation_seed, self.rl.validation_games, self.epoch, self.rl.rotate_validation
+        )
         # Play.
         validation = self._collect(val_seeds, greedy=True) if self.rl.validation_games > 0 else []
         # Validation outcomes.

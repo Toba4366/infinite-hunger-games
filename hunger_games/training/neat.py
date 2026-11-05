@@ -64,6 +64,7 @@ from hunger_games.training.common import (
     run_confirmation,
     stage_config,
     stage_learners,
+    validation_seeds,
 )
 
 # The episode player.
@@ -98,8 +99,11 @@ class NeatTrainerConfig:
     elite_species_size: int = 5
     # Greedy validation games on fixed seeds for the champion.
     validation_games: int = 6
-    # The first validation seed.
+    # The first validation seed (validation game i uses this + i when the seeds are fixed).
     validation_seed: int = 90000
+    # Whether every generation plays a fresh block of validation seeds (see `validation_seeds` in training/common.py).
+    # On since 0.11.0: experiment 5's baseline overfitted the fixed seeds, passing windows that fresh seeds failed.
+    rotate_validation: bool = True
     # CPU cores.
     workers: int = 1
     # Seed.
@@ -381,22 +385,28 @@ class NeatTrainer:
         return count_confirmations(results, metric, self.config.ticks_per_game)
 
     def validate(self, genome: NeatGenome) -> tuple[float, float]:
-        """Mean return and game-level win rate of a genome on the fixed validation seeds."""
+        """Mean return and game-level win rate of a genome on this generation's validation seeds."""
         # None asked for.
         if self.neat.validation_games <= 0:
             return 0.0, 0.0
         learners = self._learner_ids()
+        # This generation's seeds (fixed, or a fresh block when rotating).
+        seeds = validation_seeds(
+            self.neat.validation_seed, self.neat.validation_games, self.generation, self.neat.rotate_validation
+        )
         jobs = [
             (
                 self.config,
                 self.scenario,
                 LearnerSpec("neat", genome.to_dict()),
                 learners,
-                self.neat.validation_seed + i,
+                # One seed from the block per game.
+                seed,
                 True,
                 False,
             )
-            for i in range(self.neat.validation_games)
+            # One job per seed.
+            for seed in seeds
         ]
         results = self._play(jobs)
         returns = [o["return"] for result in results for o in result["outcomes"].values()]

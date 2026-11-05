@@ -177,6 +177,8 @@ the run page with the raw tables is
 [docs/results/full_methods/README.md](docs/results/full_methods/README.md).
 In brief:
 
+The rows from experiments 1 to 4 were measured under the earlier rules: six learner copies per game, point bars on a five-iteration window, no confirmation batch, and tournaments of six copies. The rows from experiment 5 on were measured under the 0.10 rules: one learner per game, promotions and the criterion tested against luck and confirmed on fresh games, and both the solo and the population tournament. Runs from 0.11.0 on add alpha spending across confirmation attempts and validation seeds that rotate every iteration, so their validation curves are not comparable point for point with earlier ones either. Counts across the groups are not comparable.
+
 | Claim | Evidence |
 | --- | --- |
 | Imitation gives the instincts; policy-gradient fine-tuning then beats the teacher | Warm REINFORCE met the criterion in 62 iterations (175 s) and won the tournament (win rate 0.17, survival 216 ticks) against imitation's 0.16 and 174 ticks |
@@ -382,11 +384,23 @@ chart. All five accept a warm start and the opponent curriculum.
 | --- | --- | --- | --- |
 | Steps | 30 epochs over 12 teacher games (about 40,000 decisions), batch 256 | 20 generations, population 48, 2 games per genome | 30 epochs, 24 games each, 1 learner per game |
 | Update | Adam 1e-3 on cross-entropy against the voting brain's choices (teacher at chaos 0) | elite 10%, tournament of 3, crossover 0.5, mutation rate 0.1, scale 0.1 (use about 0.02 after a warm start) | Adam, learning rate 1e-3 (value 3e-3), entropy bonus 0.01, gradient clip 5 |
-| Validation | held-out 20% of decisions, plus 6 greedy games on fixed seeds | champion versus the default brain on 6 fixed seeds | greedy policy on 6 fixed seeds |
+| Validation | held-out 20% of decisions, plus 6 greedy games on seeds that rotate every epoch (`rotate_validation`, since 0.11.0) | champion versus the default brain on 6 rotating seeds | greedy policy on 6 rotating seeds |
 | Logged per step | train and validation loss and accuracy, validation survival and win rate, seconds, telemetry | best, mean, worst and validation fitness, seconds, telemetry | policy and value loss, entropy, train and validation return, survival, win and kill rate, seconds, telemetry |
 | Warm start | from a champion, optional | population seeded with the champion and close relatives | policy starts from the champion |
 
 NEAT (`NeatTrainerConfig`): population 48, 30 generations, 1 learner per game, target 8 species, add-node 0.03, add-connection 0.08, stagnation 15. PPO (`PPOConfig`): REINFORCE's settings plus clip 0.2, 4 passes per batch, minibatch 256, GAE lambda 0.95. Curriculum (`CurriculumConfig`): opponents 1, 3, 7, 11, 23, promoted only when the learner has won at least half of its last 5 iterations' validation games; there is no timeout unless you set one.
+
+### Criterion and validation defaults (0.11.0)
+
+| Setting | Default | Source | Why |
+| --- | --- | --- | --- |
+| `ComparisonConfig.alpha`, `CurriculumConfig.alpha` | 0.01 | decision (0.10.1) | A window and a 60-game confirmation batch must both hold more wins than luck produces at this level. |
+| `ComparisonConfig.spend_alpha`, `CurriculumConfig.spend_alpha` | `True` | the fifth paper | The k-th confirmation attempt on a lesson, or on the criterion, is judged at alpha / (k (k + 1)), so retries never add up to more than alpha; `--no-spend-alpha` restores 0.10.3. |
+| `ComparisonConfig.margin`, `CurriculumConfig.margin` | 0.0 | the fifth paper | The criterion and the top win lesson test wins against chance plus this margin; 0 is the 0.10.3 rule, a value is the next experiment's decision (`--margin`). |
+| `ComparisonConfig.target_rate` | `None` | the fifth paper | When set, the report states the batch size `games_for_power` needs to detect that rate at power 0.8 and a run warns when `--confirmation-games` is below it. |
+| `ComparisonConfig.lesson_bars`, `CurriculumConfig.bars` | `{}` | the fifth paper | One lesson judged on a plain rate (`--lesson-bar "beat 1=0.6"`) for the beat-1 ablation; empty keeps every significance count. |
+| `rotate_validation` (every trainer config) | `True` | experiment 5's baseline | Validation games play a fresh block of seeds each iteration (`validation_seed + 10,000,000 + iteration x games + i`), because a learner passed 53 windows on six fixed seeds while fresh-seed batches failed; `False` restores the fixed seeds. |
+| `ImitationConfig.teacher_genes` | `None` | decision | The teacher's voting genes for demonstration games, `None` for the hand-tuned voter; the config's `voting_genes` belong to the opponents. |
 
 Why imitation comes first: a fresh network chooses "drink" one time in
 sixteen even while standing in water, so every untrained tribute dies of

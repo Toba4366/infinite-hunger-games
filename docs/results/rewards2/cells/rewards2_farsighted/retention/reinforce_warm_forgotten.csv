@@ -1,0 +1,10 @@
+promoted at iteration,survive,survive the rules,hunt 1 passive,hunt 1 aggressive,beat 1,beat 3,beat 7,beat 11,beat 23
+107,True,,,,,,,,
+117,False,False,,,,,,,
+122,False,False,True,,,,,,
+127,False,False,False,True,,,,,
+141,True,False,False,False,False,,,,
+294,True,True,True,False,False,False,,,
+987,True,True,False,True,False,True,True,,
+1173,True,False,True,True,False,True,True,False,
+2173,True,True,True,True,True,True,True,True,True

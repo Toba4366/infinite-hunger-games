@@ -60,6 +60,7 @@ from hunger_games.training.common import (
     run_confirmation,
     stage_config,
     stage_learners,
+    validation_seeds,
 )
 
 
@@ -95,8 +96,11 @@ class TrainingConfig:
     days_weight: float = 0.01
     # Games played per generation by the champion against the config's brain on fixed seeds (validation).
     validation_games: int = 6
-    # The first validation seed (validation game i uses this + i).
+    # The first validation seed (validation game i uses this + i when the seeds are fixed).
     validation_seed: int = 90000
+    # Whether every generation plays a fresh block of validation seeds (see `validation_seeds` in training/common.py).
+    # On since 0.11.0: experiment 5's baseline overfitted the fixed seeds, passing windows that fresh seeds failed.
+    rotate_validation: bool = True
     # Whether to measure behaviour (slower, but gives the behaviour charts).
     collect_telemetry: bool = True
     # Whether to record one real evaluation game per generation so the dashboard can replay training.
@@ -642,17 +646,31 @@ class GeneticTrainer:
             from hunger_games.training.reinforce import _run_episode_job
 
             learners = self._learner_ids()
+            # This generation's seeds (fixed, or a fresh block when rotating).
+            seeds = validation_seeds(
+                # The first seed of the fixed range.
+                self.training.validation_seed,
+                # How many games to play.
+                self.training.validation_games,
+                # The current generation picks the block.
+                self.generation,
+                # The switch between fixed and rotating.
+                self.training.rotate_validation,
+            )
+            # One job per seed, played by the RL episode runner.
             jobs = [
                 (
                     self.config,
                     self.scenario,
                     LearnerSpec(self._kind(), genome, self.config.neural),
                     learners,
-                    self.training.validation_seed + i,
+                    # One seed from the block per game.
+                    seed,
                     True,
                     False,
                 )
-                for i in range(self.training.validation_games)
+                # One job per seed.
+                for seed in seeds
             ]
             if self.training.workers > 1 and len(jobs) > 1:
                 with ProcessPoolExecutor(max_workers=self.training.workers) as pool:
@@ -662,11 +680,16 @@ class GeneticTrainer:
             returns = [o["return"] for result in results for o in result["outcomes"].values()]
             wins = [int(result.get("learner_won", False)) for result in results]
             return (float(np.mean(returns)) if returns else 0.0), (float(np.mean(wins)) if wins else 0.0)
-        # Jobs.
+        # Jobs, one per seed of this generation's block (fixed, or fresh when rotating).
         learners = self._learner_ids()
         arguments = [
-            (self.config, self.scenario, self.training.brain_name, genome, learners, self.training.validation_seed + i)
-            for i in range(self.training.validation_games)
+            (self.config, self.scenario, self.training.brain_name, genome, learners, seed)
+            for seed in validation_seeds(
+                self.training.validation_seed,
+                self.training.validation_games,
+                self.generation,
+                self.training.rotate_validation,
+            )
         ]
         # Play.
         if self.training.workers > 1 and len(arguments) > 1:

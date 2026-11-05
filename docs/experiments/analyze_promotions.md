@@ -16,6 +16,8 @@ The first run under the new bars (experiment 5's baseline, seed 16) is why this 
 
 **Expected lucky passes.** If a batch of 60 games at chance `c` needs `k` to pass, luck passes it with probability `binomial_tail(60, c, k)`. Summed over the batches a learner actually played, that is the expected number of its confirmations that owe nothing to skill. Against one opponent it is 0.0067 per batch; against the full field 0.0034. Survival batches have no chance rate and contribute nothing.
 
+**The recorded level.** Since 0.11.0 every batch record carries `alpha`, the level the attempt was judged at (`alpha / (k (k + 1))` for the k-th attempt on a lesson under alpha spending; `None` on a survival lesson or under a `--lesson-bar` override), and `needed` is the count at that level. The ledger does not read `alpha` itself: `expected_lucky` uses each batch's recorded `games` and `needed` against the lesson's plain luck rate (`lesson_chance`, never the margin), so a batch judged at a smaller spent level, or against chance plus a margin, has a higher `needed` and contributes a smaller tail. That is the right reading: the column asks how often luck alone would have passed what the run actually asked for.
+
 **Exit.** A lesson whose last row carries a passed batch was earned; one followed by a new stage without a passed batch was forced by the patience; the last lesson of a run is still being trained.
 
 ## Walkthrough
@@ -51,3 +53,4 @@ python experiments/analyze_promotions.py results/<run>          # writes <run>/p
 - **Runs before 0.10.1 have no batches.** Their ledgers show zero attempts and every promotion as patience or merit by the old rule; the script is for runs trained on the significance test.
 - **`skill_at_exit` is a window mean on the fixed validation seeds**, which is what the lesson was judged on; a batch on fresh seeds can read lower, which is the point of the batch.
 - **The expected lucky count is a sum of small probabilities**, not a probability; 0.12 means about one lucky confirmation in eight such runs.
+- **A 0.11.0 run's `needed` varies from batch to batch on one lesson** (alpha spending), and a lesson under a `--lesson-bar` override has a `needed` that is a plain rate and a `p` that is still luck's tail. The ledger's `chance` column is always the lesson's luck rate; the level and the margin a batch was judged at are in the row's `extra_confirmation` (`alpha`) and the run's `config.json` (`criteria`, `comparison.margin`).

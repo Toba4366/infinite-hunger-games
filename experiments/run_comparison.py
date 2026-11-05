@@ -79,6 +79,32 @@ def parse_config_overrides(specs: list[str], base: SimulationConfig) -> dict:
     return overrides
 
 
+def parse_lesson_bars(specs: list[str]) -> dict[str, float]:
+    """Turn `["beat 1=0.6"]` into `{"beat 1": 0.6}`: a plain-rate bar per named lesson (the name may hold spaces)."""
+    # One rate per lesson name.
+    bars: dict[str, float] = {}
+    # Every flag given.
+    for spec in specs:
+        # The name is everything before the last "=", the rate everything after.
+        name, _, raw = spec.rpartition("=")
+        # The rate as a number; anything that is not one becomes -1, which the range check below refuses.
+        try:
+            # A float.
+            rate = float(raw)
+        # Not a number.
+        except ValueError:
+            # Out of range on purpose.
+            rate = -1.0
+        # A name is needed, and the rate must lie between 0 and 1.
+        if not name.strip() or not 0.0 <= rate <= 1.0:
+            # Stop with the usage.
+            raise SystemExit(f"--lesson-bar expects NAME=RATE with a rate from 0 to 1 (got {spec!r})")
+        # Keep it.
+        bars[name.strip()] = rate
+    # Done.
+    return bars
+
+
 def apply_side_config(variants: list[Variant], everyone: dict, cold: dict, warm: dict) -> list[Variant]:
     """Merge simulation overrides into each variant: `everyone` first, then the side's own (imitation gets only `everyone`)."""
     for variant in variants:
@@ -134,11 +160,8 @@ def free_gigabytes(path: str) -> float:
     return shutil.disk_usage(path).free / 1e9
 
 
-def main() -> None:
-    """Parse arguments, compare, save."""
-    # A fatal signal (a crash in a worker, an out-of-memory kill) then prints every thread's traceback instead of
-    # dying silently: experiment 4's evolution block died with a one-line log and no record of why.
-    faulthandler.enable()
+def build_parser() -> argparse.ArgumentParser:
+    """The runner's flags (a function of its own so a test can parse a command line the way `main` does)."""
     parser = argparse.ArgumentParser(description="Compare training methods")
     parser.add_argument(
         "--methods", default="imitation,genetic,neat,reinforce,ppo", help="comma-separated method names"
@@ -164,6 +187,56 @@ def main() -> None:
         type=int,
         default=60,
         help="fresh games a passed window must also win significantly before a promotion or the criterion stands (0: the window alone)",
+    )
+    # The effect-size margin (since 0.11.0): the win criterion and the top win lesson test against chance plus it.
+    parser.add_argument(
+        # The flag.
+        "--margin",
+        # A rate.
+        type=float,
+        # Chance alone, the rule to 0.10.3.
+        default=0.0,
+        # What it does.
+        help="effect-size margin of the win criterion and of the top win lesson: the wins are tested against chance "
+        "plus this rather than chance (0: chance alone, the rule to 0.10.3)",
+    )
+    # The win rate the run means to detect, for the power calculation in the report and the start-up warning.
+    parser.add_argument(
+        # The flag.
+        "--target-rate",
+        # A rate.
+        type=float,
+        # None: no power calculation.
+        default=None,
+        # What it does.
+        help="the win rate the run means to detect: the report states the batch size it needs at --alpha and "
+        "--margin, and the run warns at start-up when --confirmation-games is below it",
+    )
+    # Alpha spending is on by default; this flag turns it off.
+    parser.add_argument(
+        # The flag.
+        "--no-spend-alpha",
+        # Stored as `spend_alpha`, the config's own name.
+        dest="spend_alpha",
+        # Giving the flag sets it False.
+        action="store_false",
+        # What it does.
+        help="judge every confirmation attempt at --alpha (the rule to 0.10.3) instead of spending alpha across the "
+        "attempts on one lesson (the k-th at alpha / (k (k + 1)))",
+    )
+    # A plain-rate bar for one lesson, repeatable.
+    parser.add_argument(
+        # The flag.
+        "--lesson-bar",
+        # Collected into a list.
+        action="append",
+        # None by default.
+        default=[],
+        # Shown in the usage.
+        metavar="NAME=RATE",
+        # What it does.
+        help='judge one lesson on a plain rate with no significance test, e.g. --lesson-bar "beat 1=0.6"; the name '
+        "must be a lesson of the chosen curriculum; repeatable",
     )
     parser.add_argument(
         "--extend-iterations",
@@ -293,7 +366,50 @@ def main() -> None:
     parser.add_argument("--days", type=int, default=SimulationConfig.max_days)
     parser.add_argument("--name", default="comparison")
     parser.add_argument("--results", default="results")
-    args = parser.parse_args()
+    # Done.
+    return parser
+
+
+def comparison_config(args: argparse.Namespace) -> ComparisonConfig:
+    """The comparison's settings from the parsed flags (the part of `main` a test can check flag by flag)."""
+    # Every flag that reaches the comparison, in the config's own field names.
+    return ComparisonConfig(
+        name=args.name,
+        iterations=args.iterations,
+        time_budget=args.time_budget,
+        # A negative --until-win means no criterion.
+        until_win_rate=None if args.until_win < 0 else args.until_win,
+        win_window=args.window,
+        # --alpha 0 means the bars as written.
+        alpha=None if args.alpha <= 0 else args.alpha,
+        confirmation_games=args.confirmation_games,
+        # The 0.11.0 rules: the margin, the target rate, alpha spending and the per-lesson overrides.
+        margin=args.margin,
+        target_rate=args.target_rate,
+        spend_alpha=args.spend_alpha,
+        lesson_bars=parse_lesson_bars(args.lesson_bar),
+        extended_iterations=args.extend_iterations,
+        # Hours to seconds.
+        extended_time_budget=None if args.extend_hours is None else args.extend_hours * 3600,
+        lesson_patience=args.lesson_patience,
+        hunt_learners=args.hunt_learners,
+        stall_windows=args.stall_windows,
+        save_replays_every=args.save_replays_every,
+        population_tournament_learners=args.population_learners,
+        tournament_games=args.games,
+        workers=args.workers,
+        seed=args.seed,
+        results_dir=args.results,
+    )
+
+
+def main() -> None:
+    """Parse arguments, compare, save."""
+    # A fatal signal (a crash in a worker, an out-of-memory kill) then prints every thread's traceback instead of
+    # dying silently: experiment 4's evolution block died with a one-line log and no record of why.
+    faulthandler.enable()
+    # The flags.
+    args = build_parser().parse_args()
     # Base config.
     config = SimulationConfig(width=args.size, height=args.size, max_days=args.days)
     # Variants: methods, crossed with sizes or initializers when asked.
@@ -373,30 +489,7 @@ def main() -> None:
                 "(pass --min-free-gb 0 to run anyway)"
             )
     # Run.
-    comparison = MethodComparison(
-        config,
-        ComparisonConfig(
-            name=args.name,
-            iterations=args.iterations,
-            time_budget=args.time_budget,
-            until_win_rate=None if args.until_win < 0 else args.until_win,
-            win_window=args.window,
-            alpha=None if args.alpha <= 0 else args.alpha,
-            confirmation_games=args.confirmation_games,
-            extended_iterations=args.extend_iterations,
-            extended_time_budget=None if args.extend_hours is None else args.extend_hours * 3600,
-            lesson_patience=args.lesson_patience,
-            hunt_learners=args.hunt_learners,
-            stall_windows=args.stall_windows,
-            save_replays_every=args.save_replays_every,
-            population_tournament_learners=args.population_learners,
-            tournament_games=args.games,
-            workers=args.workers,
-            seed=args.seed,
-            results_dir=args.results,
-        ),
-        variants,
-    )
+    comparison = MethodComparison(config, comparison_config(args), variants)
     folder = comparison.run(on_progress=lambda name, what: print(f"{name}: {what}"))
     print(comparison.table().to_string(index=False))
     print(f"saved to {folder}")

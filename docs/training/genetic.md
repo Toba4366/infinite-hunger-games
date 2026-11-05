@@ -64,7 +64,8 @@ Every knob of the algorithm. A plain dataclass, so `TrainingConfig(generations=5
 | `kills_weight` | `0.05` | Fitness bonus per kill (`"self"` mode) |
 | `days_weight` | `0.01` | Fitness bonus per day survived (`"self"` mode) |
 | `validation_games` | `6` | Games the champion plays per generation against the config's brain on fixed seeds (six since 0.10.0) |
-| `validation_seed` | `90000` | The first validation seed (game `i` uses `validation_seed + i`) |
+| `validation_seed` | `90000` | The first validation seed (game `i` uses `validation_seed + i` when the seeds are fixed) |
+| `rotate_validation` | `True` | Every generation plays a fresh block of validation seeds through `validation_seeds` in [common.md](common.md); on since 0.11.0 because experiment 5's baseline overfitted the fixed seeds, passing windows that fresh seeds failed. `False` restores the fixed seeds of the 0.10 rules |
 | `collect_telemetry` | `True` | Whether `"self"` evaluation games record behaviour (`"voting"` games always do) |
 | `record_showcase` | `True` | Whether to record one real evaluation game per generation so the dashboard can replay training |
 | `opponents` | `"voting"` | Who each genome plays against: `"voting"` (the learner against the video's brain, scored by episode return) or `"self"` (the population plays itself, scored by placement) |
@@ -265,11 +266,11 @@ def validate(self, genome: np.ndarray) -> float:
 def validate_with_wins(self, genome: np.ndarray) -> tuple[float, float]:
 ```
 
-Mean score and win rate of a genome on the fixed validation seeds. Returns `(0.0, 0.0)` if `validation_games <= 0`.
+Mean score and win rate of a genome on this generation's validation seeds, `validation_seeds(validation_seed, validation_games, self.generation, rotate_validation)` ([common.md](common.md)): a fresh block per generation by default, `validation_seed + i` with `rotate_validation=False`. Returns `(0.0, 0.0)` if `validation_games <= 0`.
 
 | Mode | Games | Score | Win rate |
 | --- | --- | --- | --- |
-| `"voting"` | `validation_games` `play_rl_episode` jobs on seeds `validation_seed + i`, greedy, never recorded | Mean episode return over every learner slot, the same number the fitness uses | Game-level: the mean of `learner_won` over the games |
+| `"voting"` | `validation_games` `play_rl_episode` jobs on the generation's seeds, greedy, never recorded | Mean episode return over every learner slot, the same number the fitness uses | Game-level: the mean of `learner_won` over the games |
 | `"self"` | `validation_games` `play_validation_game` jobs on the same seeds | Mean `fitness_of` over every learner row | Per learner row: the fraction of rows with placement 1 |
 
 Note the two modes count wins differently. `"self"` mode has no `learner_won` flag, so it counts first placings per copy, which caps the rate at one over `learners_per_game`.

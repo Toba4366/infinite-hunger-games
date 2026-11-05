@@ -57,7 +57,8 @@ class RLConfig:
 | `entropy_bonus` | `0.01` | Weight `beta` of the entropy term |
 | `value_hidden` | `(32,)` | Hidden layer widths of the value network |
 | `validation_games` | `6` | Games per epoch with the greedy policy on fixed seeds (six since 0.10.0: with one learner a win is rarer, and two games made the win criterion a coin flip) |
-| `validation_seed` | `90000` | First validation seed (game `i` uses `validation_seed + i`) |
+| `validation_seed` | `90000` | First validation seed (game `i` uses `validation_seed + i` when the seeds are fixed) |
+| `rotate_validation` | `True` | Every epoch plays a fresh block of validation seeds through `validation_seeds` in [common.md](common.md); on since 0.11.0 because experiment 5's baseline overfitted the fixed seeds, passing windows that fresh seeds failed. `False` restores the fixed seeds of the 0.10 rules |
 | `max_grad_norm` | `5.0` | Gradients with a larger combined length are scaled down |
 | `workers` | `1` | CPU cores for collecting episodes |
 | `seed` | `None` | The trainer's own seed |
@@ -391,7 +392,7 @@ def step_epoch(self, on_progress: Callable[[int, int], None] | None = None) -> E
 3. Draw `episodes_per_epoch` seeds and `_collect` them with `greedy=False`, recording the first when `record_showcase` is on.
 4. `_update(episodes)`.
 5. Training means from `_outcome_means`: `train_return`, `train_survival`, `win_rate`, `kill_rate`, `hunt_rate`, `loot_rate`.
-6. Validation on seeds `validation_seed + i` with `greedy=True` and the updated policy. Never recorded. `val_return`, `val_survival` and `val_win_rate` come from the first three of `_outcome_means` of those episodes, or zeros when `validation_games` is 0.
+6. Validation on this epoch's seeds from `validation_seeds(validation_seed, validation_games, self.epoch, rotate_validation)` (a fresh block per epoch by default, `validation_seed + i` with `rotate_validation=False`) with `greedy=True` and the updated policy. Never recorded. `val_return`, `val_survival` and `val_win_rate` come from the first three of `_outcome_means` of those episodes, or zeros when `validation_games` is 0.
 7. `key = champion_key(stage, val_win_rate, val_return)` with the curriculum's current stage (0 without one). If there is no best yet or `key` beats `best_key`, store the key, `val_return`, a copy of the policy as `best_genome`, and `self.config.neural` as `best_neural`. So the champion is the strongest policy at the hardest stage reached, not a high scorer from an easy rung, and it always carries the architecture it was actually recorded at.
 8. **Growth on plateau.** `_since_best` counts iterations since the last validation improvement (reset to 0 in step 7 whenever a new best is found). If `grow_patience` is set and `_since_best` has reached it, and `grow_on_promotion > 0`, call `_grow_for_next_lesson(reason="plateau")` and reset `_since_best`.
 9. Merge the training telemetry, build `EpochStats` (with `showcase = episodes[0].get("recording")`), append, increment `epoch`.
@@ -499,7 +500,7 @@ A `LearnerSpec("neat", genome_dict)` or `LearnerSpec("voting", eight_genes)` wor
 | `value_loss` | How wrong the baseline was | Falls over the first epochs, then settles |
 | `entropy` | Spread of the policy's choices (max 2.77) | Slowly down |
 | `train_return` | Mean total reward per learner episode, sampled policy | Up, but noisy |
-| `val_return` | Same on fixed seeds, greedy | Up. Picks the champion |
+| `val_return` | Same on the validation seeds (rotating by default), greedy | Up. Picks the champion |
 | `win_rate`, `val_win_rate` | Fraction of games a learner copy won | Up. With 2 validation games the values are 0, 0.5 or 1 per epoch; the curriculum and the comparison average them over a window |
 | `extra_normalised_entropy` | `entropy / _max_entropy()`, comparable across lessons with different action masks | Slowly down, from near 1 |
 | `extra_hidden_layers` | The policy's current hidden layer widths, as a string | Steps up at each growth event, flat otherwise |

@@ -53,9 +53,11 @@ from hunger_games.training.common import (
     IterationStats,
     LearnerSpec,
     binomial_tail,
+    games_for_power,
     learner_ids,
     luck_chance,
     significant_wins,
+    spent_alpha,
 )
 from hunger_games.training.genetic import GeneticTrainer, TrainingConfig
 from hunger_games.training.imitation import ImitationConfig, ImitationTrainer
@@ -124,6 +126,19 @@ class ComparisonConfig:
     # Fresh games, on new seeds, played when a window passes; the criterion is met only when they pass the same
     # test (8 of 60 for one learner among 23). The lessons use the same batch size. 0 trusts the window alone.
     confirmation_games: int = 60
+    # The effect-size margin of the win criterion (since 0.11.0): the window and the batch are tested against chance
+    # plus this rather than chance, so meeting the criterion means winning more than luck by a stated amount. It
+    # reaches the top win lesson of every curriculum too (`CurriculumConfig.margin`). 0 is the rule to 0.10.3.
+    margin: float = 0.0
+    # The win rate a run means to detect: when set, the report states the batch size `games_for_power` gives for
+    # it at `alpha` and `margin`, and the run warns at start-up when `confirmation_games` is below it.
+    target_rate: float | None = None
+    # Spend `alpha` across a variant's confirmation attempts (`spent_alpha`: the k-th at alpha / (k (k + 1))), on
+    # the criterion and on every lesson. False judges every attempt at alpha, the rule to 0.10.3.
+    spend_alpha: bool = True
+    # Plain-rate bars by lesson name ({"beat 1": 0.6}), passed to every curriculum as `CurriculumConfig.bars`; an
+    # unknown name is refused when the variant is built. The criterion itself is never overridden.
+    lesson_bars: dict[str, float] = field(default_factory=dict)
     # After every variant has had `iterations`, those still short of the criterion keep training for up to this
     # many more iterations (0: never extend). Slow starters get their chance after the quick ones have finished.
     extended_iterations: int = 0
@@ -323,6 +338,15 @@ class MethodComparison:
             curriculum.config.max_iterations_per_stage = self.comparison.lesson_patience
             curriculum.config.alpha = self.comparison.alpha
             curriculum.config.confirmation_games = self.comparison.confirmation_games
+            # The margin, the alpha spending and the per-lesson overrides (since 0.11.0).
+            curriculum.config.margin = self.comparison.margin
+            curriculum.config.spend_alpha = self.comparison.spend_alpha
+            curriculum.config.bars = dict(self.comparison.lesson_bars)
+            # An override naming no lesson of this curriculum would silently change nothing: refuse it at start-up.
+            known = [stage.name for stage in curriculum.stages]
+            unknown = sorted(set(curriculum.config.bars) - set(known))
+            if unknown:
+                raise ValueError(f"--lesson-bar names no lesson of {variant.curriculum!r}: {unknown}; known: {known}")
         # Done.
         return curriculum
 
@@ -337,27 +361,34 @@ class MethodComparison:
         per_iteration = max(1, int(getattr(settings, "validation_games", 1)))
         curriculum = self._make_curriculum(variant, settings)
         final_opponents = curriculum.stages[-1].opponents if curriculum is not None else config.num_players - learners
-        chance = luck_chance(final_opponents, learners)
+        # The null rate: luck plus the margin (0 to 0.10.3), recorded with the numbers so a reader sees both.
+        margin = float(self.comparison.margin)
+        chance = luck_chance(final_opponents, learners) + margin
+        # The window's games.
         games = self.comparison.win_window * per_iteration
-        # The point bar, when no significance level is set.
+        # The point bar, when no significance level is set: no counts, the rate as written.
         if self.comparison.alpha is None:
             rate = self.comparison.until_win_rate if self.comparison.until_win_rate is not None else 0.0
-            return {"chance": chance, "games": games, "needed": None, "confirmation_needed": None, "rate": rate}
-        # The significant counts.
+            return {
+                "chance": chance,
+                "margin": margin,
+                "games": games,
+                "needed": None,
+                "confirmation_needed": None,
+                "rate": rate,
+            }
+        # The significant counts, at the nominal alpha (a batch's own attempt gets its spent share in `_confirmed`).
         needed = significant_wins(games, chance, self.comparison.alpha)
         confirmation_needed = significant_wins(self.comparison.confirmation_games, chance, self.comparison.alpha)
+        # The numbers.
         return {
             "chance": chance,
+            "margin": margin,
             "games": games,
             "needed": needed,
             "confirmation_needed": confirmation_needed,
             "rate": needed / games,
         }
-
-    def _win_bar_for(self, variant: Variant, settings: Any, config: SimulationConfig) -> float:
-        """The window bar as a rate, for the table and config.json."""
-        # From the criterion's numbers.
-        return float(self._criterion_for(variant, settings, config)["rate"])
 
     def _variant_settings(self, variant: Variant) -> Any:
         """The variant's settings object: its own, or the method's defaults."""
@@ -493,14 +524,22 @@ class MethodComparison:
         games = self.comparison.confirmation_games
         seed = 900_000 + len(self.confirmations[variant.name]) * 10_000
         wins = int(trainer.play_confirmation(games, seed))
+        # This attempt's level: the k-th batch on the variant gets the k-th share of alpha (`spent_alpha`).
+        level = spent_alpha(
+            self.comparison.alpha, len(self.confirmations[variant.name]) + 1, self.comparison.spend_alpha
+        )
+        # The count it must reach at that level, against the criterion's null rate (luck plus the margin).
+        needed = significant_wins(games, numbers["chance"], level)
         # Judge it.
         result = {
             "iteration": done,
             "wins": wins,
             "games": games,
-            "needed": numbers["confirmation_needed"],
+            "needed": needed,
             "p": binomial_tail(games, numbers["chance"], wins),
-            "passed": wins >= numbers["confirmation_needed"],
+            # The level used, so the ledger and the report can read it.
+            "alpha": level,
+            "passed": wins >= needed,
         }
         self.confirmations[variant.name].append(result)
         stats.extra["criterion_confirmation"] = result
@@ -621,6 +660,26 @@ class MethodComparison:
         """Train, fight, write."""
         self._stop = False
         self.run_dir = make_run_dir(self.comparison.results_dir, self.comparison.name)
+        # Every variant's criterion in numbers (its null rate with the margin, the counts and the bar).
+        criteria = {
+            v.name: self._criterion_for(
+                v, self._variant_settings(v), set_overrides(self.base_config, v.config_overrides)
+            )
+            for v in self.variants
+        }
+        # The power check: with a target rate, warn when the batch is too small to tell the target from the null.
+        if self.comparison.target_rate is not None and self.comparison.alpha is not None and on_progress is not None:
+            for name, numbers in criteria.items():
+                # The batch size the target needs at this variant's null rate.
+                enough = games_for_power(numbers["chance"], self.comparison.target_rate, self.comparison.alpha)
+                # Say so when the run plays fewer.
+                if self.comparison.confirmation_games < enough:
+                    on_progress(
+                        name,
+                        f"warning: a learner at {self.comparison.target_rate:.0%} needs {enough} confirmation games to "
+                        f"pass with power 0.8 at alpha {self.comparison.alpha:g} and margin {numbers['margin']:g}; "
+                        f"this run plays {self.comparison.confirmation_games}",
+                    )
         (self.run_dir / "config.json").write_text(
             json.dumps(
                 {
@@ -628,12 +687,9 @@ class MethodComparison:
                     "comparison": asdict(self.comparison),
                     "code": code_version(),
                     # The win rate each variant's criterion asks for, so a rebuild judges the rows the same way.
-                    "win_bars": {
-                        v.name: self._win_bar_for(
-                            v, self._variant_settings(v), set_overrides(self.base_config, v.config_overrides)
-                        )
-                        for v in self.variants
-                    },
+                    "win_bars": {name: float(numbers["rate"]) for name, numbers in criteria.items()},
+                    # And the arithmetic behind it: the null rate, the margin and the counts (since 0.11.0).
+                    "criteria": criteria,
                     "variants": [
                         {**asdict(v), "settings": asdict(v.settings) if v.settings is not None else None}
                         for v in self.variants
@@ -924,12 +980,36 @@ class MethodComparison:
                         f"{name}: {numbers['needed']} of {numbers['games']} window games, then "
                         f"{numbers['confirmation_needed']} of {self.comparison.confirmation_games} fresh games ({played})"
                     )
-                lines.append(
-                    f"A win count luck alone would reach with probability at most {self.comparison.alpha:g} was "
-                    f"required, in the window and again in a confirmation batch on fresh seeds. "
-                    + "; ".join(parts)
-                    + "."
-                )
+                # The null rate in words: luck alone, or luck plus the margin.
+                null = f"luck plus a margin of {self.comparison.margin:g}" if self.comparison.margin else "luck alone"
+                # The first sentence: what was required and of whom.
+                text = f"A win count {null} would reach with probability at most {self.comparison.alpha:g} was "
+                # The window and the batch, then each variant's numbers.
+                text += "required, in the window and again in a confirmation batch on fresh seeds. " + "; ".join(parts)
+                # Full stop.
+                text += "."
+                # With a target rate, the batch size each variant's target needs (`games_for_power`).
+                if self.comparison.target_rate is not None:
+                    # The target, the alpha and the margin it is computed at.
+                    target, alpha = self.comparison.target_rate, self.comparison.alpha
+                    # One count per variant, at its own null rate.
+                    sizes = ", ".join(
+                        f"{n} {games_for_power(c['chance'], target, alpha)}" for n, c in self.criteria.items()
+                    )
+                    # The sentence.
+                    text += (
+                        f" A learner at {target:.0%} needs this many games per batch to pass with power 0.8: {sizes}"
+                    )
+                    # Against what the run plays.
+                    text += f"; this run plays {self.comparison.confirmation_games}."
+                # Alpha spending, when on.
+                if self.comparison.spend_alpha:
+                    # The rule.
+                    text += " The k-th confirmation attempt on a variant is judged at alpha / (k (k + 1)), so the count"
+                    # And its effect.
+                    text += " a fresh batch needs rises with every retry and the attempts together stay below alpha."
+                # Done.
+                lines.append(text)
                 lines.append("")
             if self.comparison.extended_iterations > 0:
                 cap = (

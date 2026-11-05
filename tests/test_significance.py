@@ -92,13 +92,23 @@ def test_a_strong_learner_is_promoted_after_the_confirmation_and_the_old_rule_st
     for _ in range(5):
         curriculum.observe(0.0, 1.0)
     assert curriculum.confirm(55, 60) and curriculum.stage == 1
+    # The record of that batch. It was the second attempt on the lesson, so alpha spending (since 0.11.0) judged it
+    # at alpha / 6: 42 of 60 rather than the 40 a single test at alpha asks for.
     assert curriculum.last_confirmation == {
+        # The lesson.
         "stage": "beat 1",
+        # Its metric.
         "metric": "win_rate",
+        # The batch's wins and games.
         "wins": 55,
         "games": 60,
-        "needed": 40,
+        # The count the second attempt needed.
+        "needed": 42,
+        # The p-value against chance.
         "p": binomial_tail(60, 0.5, 55),
+        # The level the second attempt was judged at.
+        "alpha": 0.01 / 6,
+        # It passed.
         "passed": True,
     }
     # No batch: the window alone promotes.
@@ -282,10 +292,11 @@ def test_comparison_requires_significant_window_wins_then_a_confirmed_batch(tmp_
     assert stats.extra["criterion_confirmation"]["passed"] is False and len(comparison.confirmations["r"]) == 1
     assert not comparison._confirmed(variant, _FakeTrainer(60), _stats(12), 12)
     assert len(comparison.confirmations["r"]) == 1
-    # A fresh window later: 8 wins pass.
+    # A fresh window later: the second attempt is judged at alpha / 6 (alpha spending, since 0.11.0), 9 of 60.
     later = _stats(15)
+    # 9 wins pass it.
     assert (
-        comparison._confirmed(variant, _FakeTrainer(8), later, 15) and later.extra["criterion_confirmation"]["passed"]
+        comparison._confirmed(variant, _FakeTrainer(9), later, 15) and later.extra["criterion_confirmation"]["passed"]
     )
     # The rebuild script reads the passed batch from the rows, and never the window alone.
     rows = [{"stage": 4, "val_win_rate": 1.0, "cumulative_seconds": float(i)} for i in range(1, 6)]

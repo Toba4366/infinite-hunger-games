@@ -39,6 +39,7 @@ Chance is 3 of 75 solo wins and 0.207 of the population games.
 
 ## Gotchas
 
+- **The cold learners never recovered a slipped lesson.** In the retention panels (five games per passed lesson after each promotion, under each cell's `retention/`) the four cold learners of the two runs recovered 0 of the 17 lessons that fell below a bar and had a later checkpoint to recover at, while the two warm REINFORCE learners, both of which reached beat 23, recovered 20 of 34; the far-sighted one was below the bar on all nine of its passed lessons at its last promotion, iteration 2,173.
 - **One seed, and a changed design.** The comparison with experiment 3 crosses the lesson fix, the copy count and the bars at once; only the direction of each finding is read.
 - **The imitation control is the same network in both runs** (it does not see the reward), so its 4 of 75 is one measurement reported twice.
 - **The criterion pass is one of eleven attempts.** Luck alone passes a 60-game batch at the 1-in-24 rate with probability 0.0034, so 0.04 passes were expected over the eleven; the pass is real, and the champion it produced is at chance in the tournament, which is the gap the frontier page measures across 88 learners.

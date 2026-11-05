@@ -29,5 +29,6 @@ The tournaments are against the same archetype field, so chance is still 3 of 75
 
 ## Gotchas
 
+- **Both learners stayed below the hunting bars after passing them.** In the retention panels (five games per passed lesson after each promotion, under each cell's `retention/`) the two hunting lessons were below their bars at every one of the 16 checkpoints that measured them, and the beat lessons at 2 of 15, where the frontier's learners held the second hunting lesson at three checkpoints in four.
 - **One seed, one method, and a field no other page uses.** The two cells say that the field's temperament changes what the ladder can teach; they do not say how the coward champion would do among voters, which the next experiment's cross-tournament should.
 - **The presets are the voting brain's instincts re-weighted**, not learned policies, so a "brawler" is as strong as the voting brain plus its willingness to fight. The 0.10.0 measurements of the presets against the voting brain are in the [changelog](../../../CHANGELOG.md), and their rule diagrams under [block_presets](../block_presets/).

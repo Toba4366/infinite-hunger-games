@@ -240,6 +240,38 @@ def significant_wins(games: int, chance: float, alpha: float) -> int:
     return games + 1
 
 
+def spent_alpha(alpha: float, attempt: int, spend: bool = True) -> float:
+    """The significance level of the `attempt`-th confirmation batch on one lesson (1 for the first).
+
+    Alpha spending, since 0.11.0: the k-th attempt is judged at alpha / (k (k + 1)), and 1/2 + 1/6 + 1/12 + ...
+    sums to 1, so however many windows a learner retries from, the chance that luck passes one of its batches stays
+    below alpha. Experiment 5's write-up found the per-batch level alone let a lesson retried for thousands of
+    iterations be passed by luck eventually. Without `spend` every attempt is judged at alpha, the rule to 0.10.3.
+    """
+    # The k-th share of alpha, or all of it.
+    return alpha / (attempt * (attempt + 1)) if spend else alpha
+
+
+def games_for_power(null_rate: float, target_rate: float, alpha: float, power: float = 0.8) -> int:
+    """The smallest batch size at which a learner whose true rate is `target_rate` passes the test with probability
+    at least `power`: the fewest games n such that it wins `significant_wins(n, null_rate, alpha)` of them that often.
+
+    This is the power calculation behind `--target-rate`: a batch too small for the target cannot tell a learner
+    at the target from one at the null rate, however many times it is played.
+    """
+    # A target at or below the null can never beat it with any power worth having.
+    if target_rate <= null_rate:
+        raise ValueError(f"target rate {target_rate:g} must be above the null rate {null_rate:g}")
+    # shortcut: the search stops at 1,000 games, because the exact binomial overflows a float past that; raise the
+    # cap once `binomial_tail` works in log space.
+    for games in range(1, 1_001):
+        # The count the test asks for at this size, and how often the target learner reaches it.
+        if binomial_tail(games, target_rate, significant_wins(games, null_rate, alpha)) >= power:
+            return games
+    # No batch of up to a thousand games does.
+    raise ValueError(f"no batch of up to 1,000 games reaches power {power:g} for a target rate of {target_rate:g}")
+
+
 # The per-game flag an episode result carries for each lesson metric a confirmation batch can be counted on.
 CONFIRMATION_FLAGS = {"win_rate": "learner_won", "hunt_rate": "learner_hunted", "loot_rate": "learner_looted"}
 
@@ -280,7 +312,12 @@ def run_confirmation(curriculum, play, stats, events, seed: int) -> bool:
         text = f"mean survival {result['wins']:.2f} over {games} games (needed {result['needed']:.2f}): {verdict}"
     else:
         what = {"hunt_rate": "with a kill", "loot_rate": "with loot or a heal"}.get(metric, "won")
-        text = f"{result['wins']} of {games} games {what} (needed {result['needed']}, p = {result['p']:.3g}): {verdict}"
+        # The level this attempt was judged at (none under a plain-rate override).
+        level = f", alpha {result['alpha']:.3g}" if result["alpha"] is not None else ""
+        text = (
+            f"{result['wins']} of {games} games {what} (needed {result['needed']}, p = {result['p']:.3g}{level}): "
+            f"{verdict}"
+        )
     events.add("curriculum", f"confirmation on {result['stage']}: {text}")
     # Done.
     return promoted
@@ -377,6 +414,16 @@ class CurriculumConfig:
     # The patience of every lesson: promote anyway after this many iterations in a stage and record the lesson as
     # failed; 0 means never (the learner must earn every promotion). The runner's --lesson-patience sets it.
     max_iterations_per_stage: int = 0
+    # The effect-size margin of the last win lesson the curriculum judges (beat 23 under the lesson curricula): its
+    # window and its batch are tested against chance plus this rather than chance, so the top of the ladder asks
+    # what the win criterion asks. Every other lesson is unchanged; 0 is the rule to 0.10.3.
+    margin: float = 0.0
+    # Spend the significance level across the confirmation attempts on one lesson (`spent_alpha`): the k-th attempt
+    # since the lesson was entered is judged at alpha / (k (k + 1)). False judges every attempt at alpha.
+    spend_alpha: bool = True
+    # Plain-rate bars by lesson name, e.g. {"beat 1": 0.6}: the named lesson needs ceil(rate * games) counted games
+    # in its window and in its batch, with no significance test (the p-value is still recorded for the ledger).
+    bars: dict[str, float] = field(default_factory=dict)
 
     @classmethod
     def lessons(
@@ -640,8 +687,11 @@ class Curriculum:
         self.pending_confirmation = False
         # Whether the patience ran out as that window passed: a failed batch then promotes anyway, as forced.
         self._forced_after_confirmation = False
-        # The most recent confirmation batch: stage, wins, games, the wins needed, the p-value and whether it passed.
+        # The most recent confirmation batch: stage, wins, games, the wins needed, the p-value, the level and whether
+        # it passed.
         self.last_confirmation: dict | None = None
+        # Confirmation batches played since the current lesson was entered (alpha spending counts them).
+        self.attempts = 0
 
     @property
     def stages(self) -> tuple[Stage, ...]:
@@ -712,22 +762,28 @@ class Curriculum:
         # judged on the window's count against that chance; the hunt and loot lessons keep their bar as a floor.
         # A survival lesson is judged on its mean share against the bar, and since 0.10.3 owes the same confirmation
         # batch (its mean over 60 fresh games must reach the bar too), so no lesson is passed on one window.
-        counted = self.config.alpha is not None and self.chance(stage) is not None
+        # A lesson with a plain-rate override (`bars`) is counted too, against its own rate rather than luck.
+        overridden = stage.metric != "survival" and stage.name in self.config.bars
+        # Counted: judged on a count of games; tested: owes a confirmation batch (survival lessons too).
+        counted = overridden or (self.config.alpha is not None and self.chance(stage) is not None)
         tested = counted or (self.config.alpha is not None and stage.metric == "survival")
         if counted:
-            # The window's games, the chance of a game counting by luck, and the count luck would not reach.
+            # The window's games.
             per_iteration = max(1, self.config.games_per_iteration)
             games = self.config.window * per_iteration
-            needed = significant_wins(games, self.chance(stage), self.config.alpha)
-            if stage.metric != "win_rate":
-                needed = max(needed, int(np.ceil(stage.threshold * games - 1e-9)))
+            # The count they must reach: the override's rate, or the count luck would not reach (`needed`).
+            needed = self.needed(stage, games, self.config.alpha)
             # The window's count, read back from its mean rate.
             wins = int(round(float(np.mean(self.recent)) * len(self.recent) * per_iteration))
+            # The bar as a rate, for the record.
             bar = needed / games
+            # Passed when the window is full and the count is reached.
             good_enough = len(self.recent) >= self.config.window and wins >= needed
         else:
-            bar = float(stage.threshold)
-            good_enough = len(self.recent) >= self.config.window and float(np.mean(self.recent)) >= stage.threshold
+            # A mean against a plain bar (the survival lessons; its override by name, when there is one).
+            bar = self.bar(stage)
+            # Passed when the window is full and its mean reaches the bar.
+            good_enough = len(self.recent) >= self.config.window and float(np.mean(self.recent)) >= bar
         # What was judged, for the learning row and the progress line: the metric, its value and its bar.
         self.last_judged = (stage.metric, float(judged), bar)
         # Or stuck long enough (never, when the limit is 0): the lesson's patience ran out.
@@ -750,9 +806,44 @@ class Curriculum:
             self.stage += 1
             self.iterations_in_stage = 0
             self.recent = []
+            self.attempts = 0
             return True
         # Stay.
         return False
+
+    def bar(self, stage: Stage) -> float:
+        """The plain bar of a lesson judged on a mean (survival): its override by name, else its threshold."""
+        # The override wins when there is one.
+        return float(self.config.bars.get(stage.name, stage.threshold))
+
+    def margin(self, stage: Stage) -> float:
+        """The margin a lesson's null rate carries: the config's on the last win lesson the curriculum judges (the
+        final stage is judged by the win criterion, not here), 0 on every other lesson.
+        """
+        # The win lessons with someone to beat, among the stages this curriculum judges.
+        judged = [s for s in self.stages[:-1] if s.metric == "win_rate" and s.opponents > 0]
+        # The margin on the last of them only.
+        return float(self.config.margin) if judged and stage is judged[-1] else 0.0
+
+    def needed(self, stage: Stage, games: int, alpha: float | None) -> int:
+        """The count a counted lesson must reach in `games` games: its plain-rate override, else the count luck
+        (chance plus the margin, on the top win lesson) reaches with probability at most `alpha`, raised to the
+        lesson's floor on the hunt and loot lessons. `alpha` None asks for nothing beyond the floor.
+        """
+        # A plain rate: no significance test.
+        override = self.config.bars.get(stage.name)
+        if override is not None:
+            return int(np.ceil(float(override) * games - 1e-9))
+        # The null rate: luck, plus the margin where it applies.
+        chance = self.chance(stage)
+        null = (0.0 if chance is None else chance) + self.margin(stage)
+        # The count luck would not reach.
+        count = significant_wins(games, null, 1.0 if alpha is None else alpha)
+        # The floor of the hunt and loot lessons.
+        if stage.metric != "win_rate":
+            count = max(count, int(np.ceil(stage.threshold * games - 1e-9)))
+        # Done.
+        return count
 
     def chance(self, stage: Stage | None = None) -> float | None:
         """The share of games a lesson's metric reaches by luck: the stage's own `chance`, else for wins the learner
@@ -779,19 +870,33 @@ class Curriculum:
         """
         # The stage under test.
         stage = self.stage_spec
-        # A survival lesson: the mean share against the bar.
+        # One more attempt on it (alpha spending counts them from the lesson's start).
+        self.attempts += 1
+        # A survival lesson: the mean share against the bar, with no level and no p-value.
         if stage.metric == "survival":
-            needed = float(stage.threshold)
+            # The bar (its override by name, when there is one).
+            needed = self.bar(stage)
+            # Reached or not.
             passed = float(value) >= needed
-            p = None
-        # A counted lesson: the wins luck would not reach, raised to the floor for the hunt and loot lessons.
+            # Nothing to test against.
+            p = level = None
+        # A counted lesson: the wins luck would not reach at this attempt's share of alpha (`spent_alpha`), raised to
+        # the floor for the hunt and loot lessons; or the override's plain rate, which no level applies to.
         else:
+            # The luck rate (0 when the lesson has none).
             chance = self.chance(stage) if self.chance(stage) is not None else 0.0
-            needed = significant_wins(games, chance, self.config.alpha if self.config.alpha is not None else 1.0)
-            if stage.metric != "win_rate":
-                needed = max(needed, int(np.ceil(stage.threshold * games - 1e-9)))
+            # The level: none without a significance level or under an override, else this attempt's share.
+            level = (
+                None
+                if self.config.alpha is None or stage.name in self.config.bars
+                else spent_alpha(self.config.alpha, self.attempts, self.config.spend_alpha)
+            )
+            # The count the batch must reach.
+            needed = self.needed(stage, games, level)
+            # Reached or not.
             passed = int(value) >= needed
-            p = binomial_tail(games, chance, int(value))
+            # The p-value against the null rate the test used (luck plus the margin, where it applies).
+            p = binomial_tail(games, chance + self.margin(stage), int(value))
         # The record, for the event text and the learning row.
         self.last_confirmation = {
             "stage": stage.name,
@@ -800,6 +905,8 @@ class Curriculum:
             "games": int(games),
             "needed": needed,
             "p": p,
+            # The level this attempt was judged at (None on a survival lesson or under an override).
+            "alpha": level,
             "passed": bool(passed),
         }
         # The batch is spent.
@@ -814,6 +921,7 @@ class Curriculum:
             self.stage += 1
             self.iterations_in_stage = 0
             self.recent = []
+            self.attempts = 0
             return True
         # Stay.
         return False
@@ -892,3 +1000,20 @@ def learner_ids(num_players: int, learners: int) -> list[int]:
     count = max(1, min(learners, num_players))
     # Spread.
     return [int(i * num_players / count) for i in range(count)]
+
+
+def validation_seeds(base: int, games: int, iteration: int, rotate: bool) -> list[int]:
+    """The seeds of one iteration's validation games: fixed (`base + i`) or a fresh block per iteration.
+
+    Fixed seeds let a learner overfit them: experiment 5's baseline passed 53 windows on the fixed seeds while
+    fresh-seed confirmation batches kept failing (docs/results/frontier/paper.md, section 5). Rotating gives every
+    iteration its own block of `games` seeds. The block lives at `base + 10_000_000`, away from the retention panel
+    (`base + 1000 + i`) and the confirmation batches (`base + 100_000 + batch * stride`, which reach
+    `base + 2_100_000` at two hundred batches of ten learners), so no validation seed is ever replayed as a
+    retention or confirmation game.
+    """
+    # The fixed seeds of the 0.10 rules: game i always plays seed base + i.
+    if not rotate:
+        return [base + i for i in range(games)]
+    # A separate range, one block of `games` seeds per iteration.
+    return [base + 10_000_000 + iteration * games + i for i in range(games)]

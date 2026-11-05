@@ -27,7 +27,7 @@ The ladder, one learner, six validation games per iteration. Three hundred itera
 
 ### `test_a_strong_learner_is_promoted_after_the_confirmation_and_the_old_rule_still_exists()`
 
-Five winning iterations leave a batch owed and the window spent; a batch of 20 wins fails and the learner stays; after a fresh window a batch of 55 wins promotes, and `last_confirmation` records the stage, 55, 60, 40 needed, the p-value and the pass. With no batch the window alone promotes; with no significance level the point bar of half the games promotes as before 0.10.1; the patience still forces a promotion and records the failed lesson.
+Five winning iterations leave a batch owed and the window spent; a batch of 20 wins fails and the learner stays; after a fresh window a batch of 55 wins promotes, and `last_confirmation` records the stage, 55, 60, 42 needed (the second attempt on the lesson is judged at alpha / 6 under alpha spending, since 0.11.0), the p-value, the level and the pass. With no batch the window alone promotes; with no significance level the point bar of half the games promotes as before 0.10.1; the patience still forces a promotion and records the failed lesson.
 
 ### `test_hunt_and_loot_lessons_are_judged_against_luck_with_their_bar_as_a_floor()`
 
@@ -43,7 +43,7 @@ REINFORCE, the genetic algorithm and NEAT on the ladder with two validation game
 
 ### `test_comparison_requires_significant_window_wins_then_a_confirmed_batch(tmp_path)`
 
-One REINFORCE variant on the ladder: the criterion's numbers are 30 window games, 5 needed, 8 of 60 for the batch, and a window bar of 5 / 30. Four wins in thirty fail the window test and five pass. A batch of 7 wins fails and is recorded; a second attempt in the same window is refused; after a fresh window a batch of 8 passes and lands in the learning row. The rebuild script's `criterion` reads that row and never the window alone. A real one-iteration run writes the bar into `config.json` and the report names both counts. Without a significance level the bar is the stated half and five of thirty do not pass.
+One REINFORCE variant on the ladder: the criterion's numbers are 30 window games, 5 needed, 8 of 60 for the batch, and a window bar of 5 / 30. Four wins in thirty fail the window test and five pass. A batch of 7 wins fails and is recorded; a second attempt in the same window is refused; after a fresh window a batch of 9 passes (the second attempt is judged at alpha / 6 under alpha spending, 9 of 60) and lands in the learning row. The rebuild script's `criterion` reads that row and never the window alone. A real one-iteration run writes the bar into `config.json` and the report names both counts. Without a significance level the bar is the stated half and five of thirty do not pass.
 
 ## Gotchas
 

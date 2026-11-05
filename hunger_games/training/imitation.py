@@ -66,6 +66,7 @@ from hunger_games.training.common import (
     count_confirmations,
     learner_ids,
     memory_mb,
+    validation_seeds,
 )
 
 # Greedy validation games reuse the RL episode player.
@@ -94,8 +95,15 @@ class ImitationConfig:
     # Greedy games the student plays per epoch on fixed seeds (survival, win rate, telemetry, showcase). Six since
     # 0.10.0, the same as the other trainers, so the champion is chosen on more than one game.
     validation_games: int = 6
-    # The first validation seed.
+    # The first validation seed (validation game i uses this + i when the seeds are fixed).
     validation_seed: int = 90000
+    # Whether every epoch plays a fresh block of validation seeds (see `validation_seeds` in training/common.py).
+    # On since 0.11.0: experiment 5's baseline overfitted the fixed seeds, passing windows that fresh seeds failed.
+    rotate_validation: bool = True
+    # The teacher's eight voting genes when the teacher is the voting brain (None = the hand-tuned voter). This is
+    # a training setting, not the opponents' `voting_genes` of the game config, so a demonstration recorded on a
+    # lesson whose opponents are passive or aggressive voters still copies the teacher the user chose.
+    teacher_genes: tuple[float, ...] | None = None
     # Tributes driven by the student in validation games (the rest use the config's brain); one since 0.10.0.
     learners_per_game: int = 1
     # CPU cores for collecting demonstrations and validation games.
@@ -150,27 +158,35 @@ def collect_demonstration_game(
     seed: int,
     teacher_chaos: float = 0.0,
     winners_top: int = 0,
+    teacher_genes: tuple[float, ...] | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Play one game with the teacher brain and return every (perception vector, menu index) pair,
     optionally keeping only the decisions of tributes that placed in the top `winners_top`.
+
+    `teacher_genes` are the voting teacher's genes (None = the hand-tuned voter); they replace the game config's
+    `voting_genes`, which belong to the opponents, so a lesson's passive or aggressive voters never become the teacher.
     """
     # A config copy with this game's seed and the teacher's chaos.
     game_config = SimulationConfig(**{**config.to_dict_raw(), "seed": seed, "chaos": teacher_chaos})
 
-    # Every tribute is the teacher. NOTE (2026-10-02): the teacher takes the config's `voting_genes`, which a
-    # lesson sets to shape its opponents (the hunting lessons' passive and aggressive voters). Imitation never
-    # trains on a lesson today, so the student always copies the hand-tuned voter; but a demonstration recorded on
-    # a lesson config would copy that lesson's opponent instead. Planned fix: an `ImitationConfig.teacher_genes`
-    # field (None = the hand-tuned voter) passed here in place of `game_config.voting_genes`, so the teacher is a
-    # choice of the training settings rather than a side effect of the opponents' settings.
+    # Every tribute is the teacher, built with the training settings' genes rather than the opponents' genes.
     def factory(index: int, rng: np.random.Generator) -> Brain:
+        # The same factory the arena uses, with one argument swapped: the voting genes come from the training
+        # settings (`teacher_genes`), not from `game_config.voting_genes`, which a lesson sets for its opponents.
         return create_brain(
+            # The teacher's kind ("voting", "neural", ...).
             teacher,
+            # The teacher's chaos (the game config copy already carries `teacher_chaos`).
             game_config.chaos,
+            # The game's random generator.
             rng,
+            # The neural architecture, used only for a neural teacher.
             game_config.neural,
+            # The endgame instinct switch.
             game_config.endgame_instinct,
-            game_config.voting_genes,
+            # The voting genes: the training setting, None meaning the hand-tuned voter.
+            teacher_genes,
+            # The block program, used only for a block-brain teacher.
             game_config.block_program,
         )
 
@@ -306,6 +322,8 @@ class ImitationTrainer:
                 seed,
                 self.imitation.teacher_chaos,
                 self.imitation.winners_top,
+                # The teacher's own genes (None = the hand-tuned voter), not the opponents' genes.
+                self.imitation.teacher_genes,
             )
             for seed in seeds
         ]
@@ -462,10 +480,17 @@ class ImitationTrainer:
         return count_confirmations(episodes, metric, self.config.ticks_per_game)
 
     def _validate(self) -> tuple[float, float, dict, Recording | None, list[float]]:
-        """Play the student greedily on the fixed validation seeds."""
+        """Play the student greedily on this epoch's validation seeds (fixed, or a fresh block when rotating)."""
         # None asked for.
         if self.imitation.validation_games <= 0:
             return 0.0, 0.0, {}, None, []
+        # This epoch's seeds, through the shared helper so every trainer rotates the same way.
+        seeds = validation_seeds(
+            self.imitation.validation_seed,
+            self.imitation.validation_games,
+            self.epoch,
+            self.imitation.rotate_validation,
+        )
         # Jobs (the first records the showcase).
         genome = self.policy.genome()
         learners = self._learner_ids()
@@ -475,11 +500,13 @@ class ImitationTrainer:
                 self.scenario,
                 genome,
                 learners,
-                self.imitation.validation_seed + i,
+                # This game's seed from the block computed above.
+                seed,
                 True,
                 i == 0 and self.imitation.record_showcase,
             )
-            for i in range(self.imitation.validation_games)
+            # Game i plays the i-th seed of the block.
+            for i, seed in enumerate(seeds)
         ]
         # Play.
         if self.imitation.workers > 1 and len(jobs) > 1:
