@@ -29,7 +29,11 @@ Helpers: the lesson curriculum with one learner and six validation games per ite
 
 ### `test_margin_zero_reproduces_the_0_10_3_numbers()`
 
-With the defaults the criterion dictionary says 5 of 30, 8 of 60, margin 0 and chance 1 / 24; the curriculum's `needed` for `beat 23` says 5 of 30 and 8 of 60; every lesson's `margin` is 0.
+With the margin set to 0 the criterion dictionary says 5 of 30, 8 of 60, margin 0 and chance 1 / 24; the curriculum's `needed` for `beat 23` says 5 of 30 and 8 of 60; every lesson's `margin` is 0.
+
+### `test_the_default_margin_is_0_03_and_asks_7_of_30_then_10_of_60()`
+
+The 0.11.1 default: both configs carry 0.03, the runner's criterion for one learner among 23 asks 7 of 30 then 10 of 60, the curriculum's `beat 23` asks the same, and `beat 1` keeps its 22 of 30.
 
 ### `test_margin_raises_the_top_win_lesson_and_the_criterion_and_nothing_else()`
 

@@ -417,7 +417,7 @@ class CurriculumConfig:
     # The effect-size margin of the last win lesson the curriculum judges (beat 23 under the lesson curricula): its
     # window and its batch are tested against chance plus this rather than chance, so the top of the ladder asks
     # what the win criterion asks. Every other lesson is unchanged; 0 is the rule to 0.10.3.
-    margin: float = 0.0
+    margin: float = 0.03
     # Spend the significance level across the confirmation attempts on one lesson (`spent_alpha`): the k-th attempt
     # since the lesson was entered is judged at alpha / (k (k + 1)). False judges every attempt at alpha.
     spend_alpha: bool = True

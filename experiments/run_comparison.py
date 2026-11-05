@@ -194,8 +194,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--margin",
         # A rate.
         type=float,
-        # Chance alone, the rule to 0.10.3.
-        default=0.0,
+        # 0.03 above chance since 0.11.1 (the user's decision of 2026-11-05); 0 is the rule to 0.10.3.
+        default=0.03,
         # What it does.
         help="effect-size margin of the win criterion and of the top win lesson: the wins are tested against chance "
         "plus this rather than chance (0: chance alone, the rule to 0.10.3)",

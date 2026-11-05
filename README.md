@@ -124,6 +124,7 @@ bash experiments/run_pareto.sh                                             # the
 bash experiments/run_schedules.sh                                          # survival decayed by the field, the endgame kill bonus, and the Gamemaker pressure factorial
 bash experiments/run_baseline.sh                                           # the default reward cell once, the baseline the sweeps compare against
 bash experiments/run_experiment5.sh                                        # experiment 5: the exp 3 rerun on the fixed lessons, batch size, the frontier cells, the legality mask, archetype opponents
+bash experiments/run_experiment5b.sh                                       # experiment 5b: the beat-1 bar ablation, 64 games per update and the legality pair at four seeds, a fifth seed for two frontier cells, on the 0.11 rules
 bash experiments/run_kill_sweep.sh                                         # kill reward 0 to 3 (the instrumental-violence test at 0)
 bash experiments/run_damage_sweep.sh                                       # the injury penalty -0.5 to -3
 bash experiments/run_placement_sweep.sh                                    # the placement bonus 0.5 to 2
@@ -396,7 +397,7 @@ NEAT (`NeatTrainerConfig`): population 48, 30 generations, 1 learner per game, t
 | --- | --- | --- | --- |
 | `ComparisonConfig.alpha`, `CurriculumConfig.alpha` | 0.01 | decision (0.10.1) | A window and a 60-game confirmation batch must both hold more wins than luck produces at this level. |
 | `ComparisonConfig.spend_alpha`, `CurriculumConfig.spend_alpha` | `True` | the fifth paper | The k-th confirmation attempt on a lesson, or on the criterion, is judged at alpha / (k (k + 1)), so retries never add up to more than alpha; `--no-spend-alpha` restores 0.10.3. |
-| `ComparisonConfig.margin`, `CurriculumConfig.margin` | 0.0 | the fifth paper | The criterion and the top win lesson test wins against chance plus this margin; 0 is the 0.10.3 rule, a value is the next experiment's decision (`--margin`). |
+| `ComparisonConfig.margin`, `CurriculumConfig.margin` | 0.03 | decision, 2026-11-05 | The criterion and the top win lesson test wins against chance plus this margin: the null rate for one learner among 23 is 0.072, so a pass needs 7 of 30 window games then 10 of 60 fresh ones, and a learner whose true rate is 0.20 passes a 60-game batch with power 0.79. 0 restores the 0.10.3 rule (`--margin`). |
 | `ComparisonConfig.target_rate` | `None` | the fifth paper | When set, the report states the batch size `games_for_power` needs to detect that rate at power 0.8 and a run warns when `--confirmation-games` is below it. |
 | `ComparisonConfig.lesson_bars`, `CurriculumConfig.bars` | `{}` | the fifth paper | One lesson judged on a plain rate (`--lesson-bar "beat 1=0.6"`) for the beat-1 ablation; empty keeps every significance count. |
 | `rotate_validation` (every trainer config) | `True` | experiment 5's baseline | Validation games play a fresh block of seeds each iteration (`validation_seed + 10,000,000 + iteration x games + i`), because a learner passed 53 windows on six fixed seeds while fresh-seed batches failed; `False` restores the fixed seeds. |

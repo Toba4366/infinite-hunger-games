@@ -129,7 +129,7 @@ class ComparisonConfig:
     # The effect-size margin of the win criterion (since 0.11.0): the window and the batch are tested against chance
     # plus this rather than chance, so meeting the criterion means winning more than luck by a stated amount. It
     # reaches the top win lesson of every curriculum too (`CurriculumConfig.margin`). 0 is the rule to 0.10.3.
-    margin: float = 0.0
+    margin: float = 0.03
     # The win rate a run means to detect: when set, the report states the batch size `games_for_power` gives for
     # it at `alpha` and `margin`, and the run warns at start-up when `confirmation_games` is below it.
     target_rate: float | None = None

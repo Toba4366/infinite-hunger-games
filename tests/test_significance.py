@@ -276,7 +276,9 @@ def test_comparison_requires_significant_window_wins_then_a_confirmed_batch(tmp_
     # One REINFORCE variant on the ladder: one learner, 6 validation games, window 5 -> 30 games, chance 1 / 24.
     variant = Variant("r", "reinforce", RLConfig(epochs=1, episodes_per_epoch=1, validation_games=6), curriculum=True)
     comparison = MethodComparison(
-        TINY, ComparisonConfig(name="sig", iterations=1, tournament_games=1, results_dir=tmp_path), [variant]
+        TINY,
+        ComparisonConfig(name="sig", iterations=1, tournament_games=1, results_dir=tmp_path, margin=0.0),
+        [variant],
     )
     comparison._build(variant)
     numbers = comparison.criteria["r"]

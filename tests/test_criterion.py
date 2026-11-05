@@ -71,23 +71,39 @@ def _variant() -> Variant:
 def test_margin_zero_reproduces_the_0_10_3_numbers():
     """With no margin the criterion asks 5 of 30 then 8 of 60, and the top win lesson asks the same."""
     # The comparison's criterion for one learner among 23 at alpha 0.01.
-    comparison = MethodComparison(TINY, ComparisonConfig(name="t"), [_variant()])
+    comparison = MethodComparison(TINY, ComparisonConfig(name="t", margin=0.0), [_variant()])
     comparison._build(comparison.variants[0])
     numbers = comparison.criteria["r"]
     assert numbers["needed"] == 5 and numbers["confirmation_needed"] == 8 and numbers["margin"] == 0.0
     assert numbers["chance"] == 1 / 24
     # The curriculum's top win lesson (beat 23, judged by the curriculum; generalise is judged by the criterion).
-    curriculum = _lessons()
+    curriculum = _lessons(margin=0.0)
     assert curriculum.needed(_stage(curriculum, "beat 23"), 30, 0.01) == 5
     assert curriculum.needed(_stage(curriculum, "beat 23"), 60, 0.01) == 8
     # Every lesson carries a margin of 0.
     assert all(curriculum.margin(stage) == 0.0 for stage in curriculum.stages)
 
 
+def test_the_default_margin_is_0_03_and_asks_7_of_30_then_10_of_60():
+    """Since 0.11.1 the criterion's null rate is chance plus 0.03: one learner among 23 needs 7 of 30, then 10 of 60."""
+    # The configs carry the default.
+    assert ComparisonConfig(name="t").margin == 0.03 and CurriculumConfig.lessons().margin == 0.03
+    # The runner's criterion with the defaults.
+    comparison = MethodComparison(TINY, ComparisonConfig(name="t"), [_variant()])
+    comparison._build(comparison.variants[0])
+    numbers = comparison.criteria["r"]
+    assert numbers["margin"] == 0.03 and numbers["needed"] == 7 and numbers["confirmation_needed"] == 10
+    # The curriculum's top win lesson asks the same, and beat 1 keeps its 22 of 30.
+    curriculum = _lessons()
+    assert curriculum.needed(_stage(curriculum, "beat 23"), 30, 0.01) == 7
+    assert curriculum.needed(_stage(curriculum, "beat 23"), 60, 0.01) == 10
+    assert curriculum.needed(_stage(curriculum, "beat 1"), 30, 0.01) == 22
+
+
 def test_margin_raises_the_top_win_lesson_and_the_criterion_and_nothing_else():
     """A margin of 0.1 raises the counts of beat 23 and of the criterion; beat 1 to beat 11 keep theirs."""
     # The curriculum with and without the margin.
-    plain, strict = _lessons(), _lessons(margin=0.1)
+    plain, strict = _lessons(margin=0.0), _lessons(margin=0.1)
     # The top win lesson asks for more in the window and in the batch.
     assert strict.needed(_stage(strict, "beat 23"), 30, 0.01) > plain.needed(_stage(plain, "beat 23"), 30, 0.01)
     assert strict.needed(_stage(strict, "beat 23"), 60, 0.01) > plain.needed(_stage(plain, "beat 23"), 60, 0.01)
@@ -204,7 +220,9 @@ def test_a_bar_override_replaces_the_counts_of_the_named_lesson_only():
         curriculum.observe(0.0, win_rate=18 / 30)
     assert curriculum.confirm(36, 60) and curriculum.stage_spec is beat_3
     # The override reaches the curriculum through the comparison and is refused when it names no lesson.
-    comparison = MethodComparison(TINY, ComparisonConfig(name="t", lesson_bars={"beat 1": 0.6}), [_variant()])
+    comparison = MethodComparison(
+        TINY, ComparisonConfig(name="t", margin=0.0, lesson_bars={"beat 1": 0.6}), [_variant()]
+    )
     comparison._build(comparison.variants[0])
     assert comparison._make_curriculum(comparison.variants[0], None).config.bars == {"beat 1": 0.6}
     # The runner's own criterion keeps its counts.
@@ -234,12 +252,12 @@ def test_games_for_power_reaches_the_power_and_falls_with_the_target():
 
 
 def test_the_flags_parse_and_reach_the_comparison_config():
-    """--margin, --target-rate, --no-spend-alpha and --lesson-bar land on ComparisonConfig; the defaults are 0,
+    """--margin, --target-rate, --no-spend-alpha and --lesson-bar land on ComparisonConfig; the defaults are 0.03,
     None, True and empty.
     """
     # The defaults.
     plain = runner.comparison_config(runner.build_parser().parse_args([]))
-    assert plain.margin == 0.0 and plain.target_rate is None and plain.spend_alpha and plain.lesson_bars == {}
+    assert plain.margin == 0.03 and plain.target_rate is None and plain.spend_alpha and plain.lesson_bars == {}
     # The flags, with a lesson name that holds a space and two overrides.
     args = runner.build_parser().parse_args(
         [

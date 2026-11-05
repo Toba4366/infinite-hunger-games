@@ -8,6 +8,29 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+## 0.11.1 - 2026-11-05 (the default margin is 0.03; experiment 5b's launcher)
+
+### Changed
+- The default effect-size margin is 0.03 (`CurriculumConfig.margin`,
+  `ComparisonConfig.margin`, `--margin`; 0 restores the 0.10.3 rule). The
+  user's decision of 2026-11-05 after the power table: the null rate for one
+  learner among 23 becomes 0.072, so the criterion needs 7 of 30 window games
+  then 10 of 60 fresh ones, a learner whose true rate is 0.20 passes a
+  60-game batch with power 0.79, and a learner that merely drifted from 4.2
+  to 6 percent does not graduate on luck; 0.05 would have needed about 100
+  games for the same power and 0.08 only recognises a 0.30 learner. A
+  curriculum gate certifies "learned something"; the final tournament
+  certifies "clearly strong". `tests/test_criterion.py` checks the default
+  and the tests that state the 0.10.3 numbers now set the margin to 0.
+
+### Added
+- `experiments/run_experiment5b.sh`, experiment 5b on the 0.11 rules: the
+  beat-1 bar ablation (0.55 to 0.80, cold PPO, seed 16), cold PPO at 64 games
+  per update at four seeds, the legality pair at four seeds, and a fifth seed
+  (22) for the no-placement and no-damage frontier cells; nineteen cells
+  behind the `saved` guard, about three days. The follow-ups the fifth paper
+  named before experiment 6.
+
 ## 0.11.0 - 2026-11-05 (the criterion that luck cannot pass, in code: a margin, alpha spending, rotating validation seeds, the teacher's genes; experiment 5 written up; the dashboard's design pass)
 
 ### Changed
