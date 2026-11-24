@@ -1,0 +1,13 @@
+# Behaviour of every champion
+
+Each champion replayed 30 tournament games (seeds from 50000), six copies per game.
+A share is of the decisions made in that state; 'unmeasured' means the policy never reached the state.
+
+| variant   |   games |   decisions |   win_rate |   draw_rate |   mean_survival |   kill_rate |   attack_share_most_alive |   attack_share_final_few |   flee_share_most_alive |   flee_share_final_few |   attack_vs_flee_hurt |   attack_vs_flee_healthy |   combat_decisions_hurt |   combat_decisions_healthy |   proximity_most_alive |   proximity_final_few |   first_attack_decisions |   attacked_share |   mean_placement |   mean_thirst_at_drink |   need_death_share | deaths_by_cause                                                                                                                                        |
+|:----------|--------:|------------:|-----------:|------------:|----------------:|------------:|--------------------------:|-------------------------:|------------------------:|-----------------------:|----------------------:|-------------------------:|------------------------:|---------------------------:|-----------------------:|----------------------:|-------------------------:|-----------------:|-----------------:|-----------------------:|-------------------:|:-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ppo       |      30 |       38209 |      0.300 |       0.011 |         211.528 |       0.322 |                     0.001 |                    0.010 |                   0.059 |                  0.102 |                 0.193 |                    0.028 |                      57 |                       2983 |                  5.318 |                 5.102 |                  191.395 |            0.211 |           12.761 |                  0.381 |              0.450 | {"arena hazard": 6, "bow": 35, "dehydration": 33, "fists": 9, "knife": 7, "rock": 2, "spear": 10, "starvation": 43, "sword": 21, "untreated wound": 3} |
+
+Columns: attack_share_* is the share of all decisions that attack with most of the field alive and in
+the final few (early avoidance, late convergence); attack_vs_flee_* is attack as a share of attack-or-flee
+decisions when hurt (health under 40%) and healthy (over 60%); proximity_* is the mean distance to the
+nearest visible tribute; draw_rate is the share of copies alive at the cutoff without winning.

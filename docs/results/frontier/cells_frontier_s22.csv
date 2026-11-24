@@ -1,0 +1,7 @@
+run,variant,crit,forced,wins,surv,kills,pop_win,pop_surv,val,iters,train_h,wall_h,code,folder
+frontier_no_damage_s22,imitation,,,3,187,0.72,0.187,188,0.0,3150,10.9,18.0,ea579f6,frontier_no_damage_s22_20261109_062314
+frontier_no_damage_s22,ppo_cold,,hunt 1 passive beat 1,1,163,0.03,0.053,169,0.17,3150,3.2,18.0,ea579f6,frontier_no_damage_s22_20261109_062314
+frontier_no_damage_s22,ppo_warm,,beat 1 beat 3,2,195,0.15,0.053,163,0.17,3150,3.8,18.0,ea579f6,frontier_no_damage_s22_20261109_062314
+frontier_no_placement_s22,imitation,,,3,187,0.72,0.187,188,0.0,3150,2.3,10.1,ea579f6,frontier_no_placement_s22_20261108_201748
+frontier_no_placement_s22,ppo_cold,,hunt 1 passive,6,216,0.21,0.107,144,0.5,3150,4.2,10.1,ea579f6,frontier_no_placement_s22_20261108_201748
+frontier_no_placement_s22,ppo_warm,,beat 3,5,213,0.21,0.107,147,0.0,3150,3.6,10.1,ea579f6,frontier_no_placement_s22_20261108_201748

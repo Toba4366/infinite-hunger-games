@@ -1,0 +1,6 @@
+run,variant,crit,forced,wins,surv,kills,pop_win,pop_surv,val,iters,train_h,wall_h,code,folder,rate
+bar_beat1_0.55,ppo,,hunt 1 passive beat 3,7,262,0.55,0.2,138,0.0,3150,3.4,3.4,ea579f6,bar_beat1_0.55_20261105_134659,0.55
+bar_beat1_0.60,ppo,,hunt 1 passive,3,170,0.25,0.04,141,0.0,3150,9.0,9.0,ea579f6,bar_beat1_0.60_20261105_171321,0.6
+bar_beat1_0.67,ppo,,hunt 1 passive beat 1,3,208,0.16,0.093,160,0.17,3150,3.1,3.1,ea579f6,bar_beat1_0.67_20261106_021545,0.67
+bar_beat1_0.73,ppo,,hunt 1 passive beat 1,3,208,0.16,0.093,160,0.17,3150,3.1,3.1,ea579f6,bar_beat1_0.73_20261106_052308,0.73
+bar_beat1_0.80,ppo,,hunt 1 passive beat 1,3,208,0.16,0.093,160,0.17,3150,6.0,6.1,ea579f6,bar_beat1_0.80_20261106_083058,0.8

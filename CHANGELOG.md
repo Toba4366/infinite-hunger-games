@@ -8,6 +8,18 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+### Added
+- Experiment 5b written up: `docs/results/bar_ablation` and
+  `docs/results/batch64`, a four-seed section on `docs/results/legal_mask`, a
+  fifth-seed section on `docs/results/frontier`, section 6 of the fifth paper,
+  index and tag rows, three README claim rows. Findings: the beat-1 bar above
+  0.60 never opened (three byte-identical runs) and below it leaked luck;
+  cold PPO at 64 games per update won 37 of 300 at four seeds with two
+  criterion passes and six-copy teams at 0.25, the project's best cold
+  result; the legality mask's 11-against-2 became 26 against 16 of 300
+  (p 0.149); warm PPO without the placement bonus held at a fifth seed and
+  cold PPO without the injury penalty dropped out.
+
 ## 0.11.1 - 2026-11-05 (the default margin is 0.03; experiment 5b's launcher)
 
 ### Changed

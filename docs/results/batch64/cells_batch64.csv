@@ -1,0 +1,5 @@
+run,variant,crit,forced,wins,surv,kills,pop_win,pop_surv,val,iters,train_h,wall_h,code,folder,seed
+batch64_s16,ppo,,beat 7,11,257,0.32,0.28,192,0.17,3150,12.8,12.8,ea579f6,batch64_s16_20261106_143422,16
+batch64_s19,ppo,,beat 1 beat 7,9,270,0.24,0.2,191,0.17,3150,6.1,6.1,ea579f6,batch64_s19_20261107_032040,19
+batch64_s20,ppo,1808,beat 3,5,294,0.29,0.24,188,0.33,1808,3.0,3.0,ea579f6,batch64_s20_20261107_092533,20
+batch64_s21,ppo,2836,beat 23,12,280,0.25,0.28,208,0.17,2836,5.9,5.9,ea579f6,batch64_s21_20261107_122812,21

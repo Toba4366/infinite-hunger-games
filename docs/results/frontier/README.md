@@ -145,6 +145,17 @@ After every promotion each PPO learner replayed five games on every lesson it ha
 
 ![Retention of cold PPO on kill 2 at seed 21](cells/frontier_kill_k2_s21/retention/ppo_cold.png)
 
+## A fifth seed for two settings (experiment 5b, block 3)
+
+The two settings that beat chance for one learner after the correction were run at seed 22 on the 0.11 rules (git tag `exp5b-margin`, commit `ea579f6`; block 3 of `experiments/run_experiment5b.sh`; 10.1 and 18.0 hours, 2026-11-08 20:17 to 11-10 00:21; cells under [cells/](cells/), table [cells_frontier_s22.csv](cells_frontier_s22.csv)). The imitation control won 3 of 75 at seed 22.
+
+| setting | cold PPO: wins, survival, kills, forced | warm PPO: wins, survival, kills, forced | five seeds pooled, 375 games: cold | warm |
+| --- | --- | --- | --- | --- |
+| no placement bonus | 6, 216, 0.21, hunt-p | 5, 213, 0.21, b3 | 19 (0.051, p 0.22) | **33** (0.088, interval 0.063 to 0.121, p 0.00006) |
+| no injury penalty | 1, 163, 0.03, hunt-p b1 | 2, 195, 0.15, b1 b3 | 26 (0.069, interval 0.048 to 0.100, p 0.009) | 20 (0.053, p 0.16) |
+
+Warm PPO without the placement bonus stays under the Bonferroni line at five seeds; cold PPO without the injury penalty does not (p 0.009 against the line of 0.0023), so of the frontier's three survivors one has been repeated and held and one has been repeated and dropped out. The fifth seed ran under the 0.11 rules (alpha spending, rotating validation seeds, the margin on the top lesson), so its ladders are not pooled with the four-seed ladders above; the tournament counts are.
+
 ## Cost
 
 | family | cells | hours | per cell |

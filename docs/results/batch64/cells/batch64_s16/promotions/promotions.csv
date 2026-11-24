@@ -1,0 +1,10 @@
+variant,lesson,entered,iterations,first_candidate,attempts,confirmed,expected_lucky,exit,skill_at_exit,bar,chance
+ppo,survive,0,114,47,12,1,0.0,merit,0.973,0.93,
+ppo,survive the rules,114,10,118,2,1,0.0,merit,0.981,0.95,
+ppo,hunt 1 passive,124,646,713,8,1,0.0,merit,0.478,0.467,0.03
+ppo,hunt 1 aggressive,770,5,774,1,1,0.0,merit,0.684,0.267,0.03
+ppo,beat 1,775,499,791,19,1,0.006,merit,0.767,0.733,0.5
+ppo,beat 3,1274,47,1304,2,1,0.005,merit,0.467,0.467,0.25
+ppo,beat 7,1321,1000,1350,52,0,0.005,patience,0.133,0.3,0.125
+ppo,beat 11,2321,41,2343,3,1,0.005,merit,0.267,0.267,0.083
+ppo,beat 23,2362,788,2460,17,0,0.0,still there,0.2,0.233,0.042
