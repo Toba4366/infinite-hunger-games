@@ -22,9 +22,6 @@ import json
 # The sibling script with the champion loader.
 import sys
 
-# Parallel play.
-from concurrent.futures import ProcessPoolExecutor
-
 # Paths.
 from pathlib import Path
 
@@ -42,7 +39,7 @@ from render_champions import load_spec  # noqa: E402
 # Settings, the curriculum (to know the final stage of each variant), the line counter and learner slots.
 from hunger_games.config import SimulationConfig  # noqa: E402
 from hunger_games.research.comparison import count_lines, summarise_tournament  # noqa: E402
-from hunger_games.training.common import Curriculum, CurriculumConfig, learner_ids  # noqa: E402
+from hunger_games.training.common import Curriculum, CurriculumConfig, learner_ids, run_jobs  # noqa: E402
 from hunger_games.training.reinforce import _run_episode_job  # noqa: E402
 
 # The comparison's first tournament seed.
@@ -117,11 +114,8 @@ def play_tournament(spec, config: SimulationConfig, games: int, learners: int, w
     # The same jobs the comparison builds.
     ids = learner_ids(config.num_players, learners)
     jobs = [(config, None, spec, ids, TOURNAMENT_SEED + i, True, False) for i in range(games)]
-    if workers > 1 and games > 1:
-        with ProcessPoolExecutor(max_workers=workers) as pool:
-            results = list(pool.map(_run_episode_job, jobs))
-    else:
-        results = [_run_episode_job(job) for job in jobs]
+    # Played through the persistent worker pool when asked, sequentially otherwise.
+    results = run_jobs(_run_episode_job, jobs, workers)
     # The comparison's own summary, so the rebuilt numbers are the same numbers.
     return summarise_tournament(results)
 

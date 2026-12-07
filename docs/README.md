@@ -88,6 +88,8 @@ you want to click before you read.
 | [experiments/analyze_promotions.md](experiments/analyze_promotions.md) | `experiments/analyze_promotions.py` | The promotion ledger: windows, confirmations, lucky passes and the skill at exit per lesson |
 | [experiments/analyze_retention.md](experiments/analyze_retention.md) | `experiments/analyze_retention.py` | The retention matrix of a finished run: one row per promotion, one column per lesson, forgotten cells outlined |
 | [experiments/pick_discount.md](experiments/pick_discount.md) | `experiments/pick_discount.py` | Which discount the horizon sweep favoured, so `run_growth.sh` can run the reward sweeps on it unattended |
+| [experiments/capture_golden.md](experiments/capture_golden.md) | `experiments/capture_golden.py` | The golden baseline: fingerprints of 117 seeded games and three PPO runs that every later change must reproduce bit for bit |
+| [experiments/profile_training.md](experiments/profile_training.md) | `experiments/profile_training.py` | The benchmark instrument: seconds per PPO iteration by phase, games and environment steps per second, memory and CPU per cell of games x workers, cold and warm, with a cProfile breakdown |
 
 ## Tests: `tests/`
 
@@ -95,6 +97,7 @@ you want to click before you read.
 | --- | --- | --- |
 | [tests/test_noise.md](tests/test_noise.md) | `test_noise.py` | Noise range, repeatability, smoothness |
 | [tests/test_arena.md](tests/test_arena.md) | `test_arena.py` | Thresholds, shapes, podiums, distance maps, layouts |
+| [tests/test_arena_equivalence.md](tests/test_arena_equivalence.md) | `test_arena_equivalence.py` | The 0.12.0 speedups return the 0.11 values: distance fields, lookups, supply scan, urgency, three stored seeded games |
 | [tests/test_brains.md](tests/test_brains.md) | `test_brains.py` | Perception vector, brain interface, genomes |
 | [tests/test_initializers.md](tests/test_initializers.md) | `test_initializers.py` | Initializers, activations, multi-layer network |
 | [tests/test_game.md](tests/test_game.md) | `test_game.py` | Full games, seeding, podium spreading |
@@ -130,6 +133,11 @@ you want to click before you read.
 | [tests/test_masks.md](tests/test_masks.md) | `test_masks.py` | Per-lesson input and action masks |
 | [tests/test_combat.md](tests/test_combat.md) | `test_combat.py` | Combat lessons: opponent genes and the kills metric |
 | [tests/test_validation_seeds.md](tests/test_validation_seeds.md) | `test_validation_seeds.py` | Rotating validation seeds in every trainer and the imitation teacher's genes |
+| [tests/test_analyze_promotions.md](tests/test_analyze_promotions.md) | `test_analyze_promotions.py` | The promotion ledger: candidate windows, confirmations, expected lucky passes, every column exact |
+| [tests/test_golden.md](tests/test_golden.md) | `test_golden.py` | The golden baseline replayed: a subset every run, the full matrix with `HG_GOLDEN_FULL=1` |
+| [tests/test_worker_pool.md](tests/test_worker_pool.md) | `test_worker_pool.py` | The persistent worker pool: order, identical results per worker count, one retry, no stale policy |
+| [tests/test_ppo_options.md](tests/test_ppo_options.md) | `test_ppo_options.py` | PPO target-KL early stopping and the learning-rate schedules; stored genome hashes prove the defaults unchanged |
+| [tests/test_profile_training.md](tests/test_profile_training.md) | `test_profile_training.py` | The benchmark instrument's `--quick` run: its files, columns and time |
 
 ## Results: `output/`
 

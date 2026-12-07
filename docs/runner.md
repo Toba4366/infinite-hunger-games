@@ -1,7 +1,7 @@
 # `runner.py`
 
 **Source:** [hunger_games/runner.py](../hunger_games/runner.py)
-**Depends on:** [config.py](config.md) (`SimulationConfig`), [game.py](game.md) (`Game`), [records.py](records.md) (`GameResult`), `research/telemetry.py` (`BehaviorTelemetry`), [scenario.py](scenario.md) (`Scenario`), `pandas`, and the standard library (`json`, `concurrent.futures.ProcessPoolExecutor`, `pathlib.Path`).
+**Depends on:** [config.py](config.md) (`SimulationConfig`), [game.py](game.md) (`Game`), [records.py](records.md) (`GameResult`), `research/telemetry.py` (`BehaviorTelemetry`), [scenario.py](scenario.md) (`Scenario`), `pandas`, [training/common.py](training/common.md) (`run_jobs`, imported inside `run()` because the training package imports this module), and the standard library (`json`, `pathlib.Path`).
 **Used by:** [init.md](init.md) (re-exports `Runner`), [main.md](main.md) (the `simulate` command), `research/experiments.py` (one `Runner` per swept value, reading `telemetry_summary`).
 
 ## Purpose
@@ -10,7 +10,7 @@ This is the "infinite" part. Chapter 3 wanted hundreds of games to find reliable
 
 ## Concepts you need
 
-**Process pools.** `ProcessPoolExecutor(max_workers=n)` starts `n` Python processes. `pool.map(func, a, b, c, d)` calls `func(a[i], b[i], c[i], d[i])` in the workers and yields results in order. Everything sent to or from a worker must pickle, which is why `run_single_game` is a top-level function and results are plain dataclasses and dictionaries.
+**Process pools.** With `workers > 1` the games are played in `n` separate Python processes through `run_jobs` in [training/common.md](training/common.md), the persistent worker pool every trainer shares since 0.12.0 (one pool per worker count, started on first use and kept until the interpreter exits, instead of a fresh pool per call). It calls `_run_game_job(job)` in the workers and returns results in job order. Everything sent to or from a worker must pickle, which is why `run_single_game` and `_run_game_job` are top-level functions and results are plain dataclasses and dictionaries.
 
 **pandas from lists of dictionaries.** `pd.DataFrame([{"a": 1}, {"a": 2}])` builds a table with one column per key. `to_csv(index=False)` writes it without the row numbers.
 
@@ -62,7 +62,7 @@ def __init__(
 def run(self, show_progress: bool = True) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]
 ```
 
-1. With `workers > 1`, a `ProcessPoolExecutor` maps `run_single_game` over `[config] * n`, `range(n)`, `[collect_telemetry] * n`, `[scenario] * n`. Results arrive in game-id order. Otherwise the games run in a plain loop.
+1. Builds one job tuple `(config, game_id, collect_telemetry, scenario)` per game and plays them all through `run_jobs(_run_game_job, jobs, workers, ...)`: in the persistent worker pool when `workers > 1`, in a plain loop otherwise. Results arrive in game-id order, and `_progress` is called as each game finishes.
 2. After each game `_progress` prints the counter. A newline finishes the line if progress was shown.
 3. Four tables are built: `eliminations` from `elimination_rows()`, `players` from `player_rows()`, `games` with the columns `game_id`, `seed`, `days`, `ticks`, `winner_id`, `winner_name`, `interventions`, and `gifts` from `result.gifts`.
 4. If `collect_telemetry`, `self.telemetry_summary = BehaviorTelemetry.merge([...])` over every result that has a telemetry dictionary.

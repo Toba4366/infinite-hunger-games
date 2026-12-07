@@ -11,7 +11,6 @@ Species that stop improving for too long are removed. This follows the
 original NEAT paper and the Monopoly video's use of it.
 """
 
-# Parallel evaluation.
 # JSON for saving.
 import json
 
@@ -20,7 +19,6 @@ import time
 
 # Type hints.
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
 
 # Settings and stats.
 from dataclasses import dataclass, field
@@ -62,6 +60,7 @@ from hunger_games.training.common import (
     learner_ids,
     memory_mb,
     run_confirmation,
+    run_jobs,
     stage_config,
     stage_learners,
     validation_seeds,
@@ -292,12 +291,8 @@ class NeatTrainer:
 
     def _play(self, jobs: list[tuple]) -> list[dict]:
         """Run episode jobs, in parallel if asked."""
-        # Parallel.
-        if self.neat.workers > 1 and len(jobs) > 1:
-            with ProcessPoolExecutor(max_workers=self.neat.workers) as pool:
-                return list(pool.map(_neat_job, jobs))
-        # Sequential.
-        return [_neat_job(job) for job in jobs]
+        # Through the persistent worker pool (sequential when one worker).
+        return run_jobs(_neat_job, jobs, self.neat.workers)
 
     def _round_seeds(self, rounds: int) -> list[int]:
         """The seeds of one generation's rounds, drawn once so every genome plays the same games."""

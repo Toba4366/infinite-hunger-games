@@ -1,7 +1,7 @@
 # `genetic.py`
 
 **Source:** [hunger_games/training/genetic.py](../../hunger_games/training/genetic.py)
-**Depends on:** `json`, `time`, `collections.abc.Callable`, `concurrent.futures.ProcessPoolExecutor`, `dataclasses`, `pathlib` (standard library); `numpy`; [brain/__init__.py](../brain/init.md) (`Brain`, `create_brain`); [hunger_games/config.py](../config.md) (`NeuralConfig`, `SimulationConfig`); [hunger_games/game.py](../game.md) (`Game`); [hunger_games/recorder.py](../recorder.md) (`Recorder`, `Recording`); [hunger_games/research/telemetry.py](../research/telemetry.md) (`ACTION_NAMES`, `BehaviorTelemetry`); [hunger_games/scenario.py](../scenario.md) (`Scenario`); [training/common.py](common.md) (`Curriculum`, `EventLog`, `IterationStats`, `LearnerSpec`, `champion_key`, `episode_config`, `learner_ids`, `stage_config`, `stage_learners`); [training/reinforce.py](reinforce.md) (`_run_episode_job`, imported inside `evaluate_against_voting` and `validate_with_wins` to avoid an import cycle); [training/retention.py](retention.md) (`retention_panel`, imported inside `_record_iteration` when `retention_games > 0`)
+**Depends on:** `json`, `time`, `collections.abc.Callable`, `dataclasses`, `pathlib` (standard library); `numpy`; [brain/__init__.py](../brain/init.md) (`Brain`, `create_brain`); [hunger_games/config.py](../config.md) (`NeuralConfig`, `SimulationConfig`); [hunger_games/game.py](../game.md) (`Game`); [hunger_games/recorder.py](../recorder.md) (`Recorder`, `Recording`); [hunger_games/research/telemetry.py](../research/telemetry.md) (`ACTION_NAMES`, `BehaviorTelemetry`); [hunger_games/scenario.py](../scenario.md) (`Scenario`); [training/common.py](common.md) (`Curriculum`, `EventLog`, `IterationStats`, `LearnerSpec`, `champion_key`, `count_confirmations`, `episode_config`, `learner_ids`, `memory_mb`, `run_confirmation`, `run_jobs`, `stage_config`, `stage_learners`); [training/reinforce.py](reinforce.md) (`_run_episode_job`, imported inside `evaluate_against_voting` and `validate_with_wins` to avoid an import cycle); [training/retention.py](retention.md) (`retention_panel`, imported inside `_record_iteration` when `retention_games > 0`)
 **Used by:** [training/__init__.py](init.md) (re-exports `GenerationStats`, `GeneticTrainer`, `TrainingConfig`); [training/runs.py](runs.md) (`save_run` reads `settings`, `config`, `history`, `history_rows()`, `learning_history`, `events`, `champion`, `save_champion`); [research/comparison.py](../research/comparison.md) (the `"genetic"` method); [hunger_games/ui/session.py](../ui/session.md) (`GeneticTrainer` with `initial_genome` and `curriculum`, `TrainingConfig`, `previous_champion`, `load_champion`, `save_champion`, `learning_history`, `events`); [hunger_games/ui/app.py](../ui/app.md) (`TrainingConfig`, including the `opponents` combo); [experiments/run_ga.py](../experiments/run_ga.md); `tests/test_methods.py`; `tests/test_recorder_training.py`; `tests/test_research.py`; `tests/test_ui_session.py`; `tests/test_feed.py`; `tests/test_imitation.py` (the warm start)
 
 ## Purpose
@@ -35,7 +35,7 @@ Either way the trainer also does what every trainer in this package does: valida
 
 **Recordings.** A `Recorder` wraps a `Game` and copies the state after every tick. Only one game per generation is recorded, and it is left out of `to_row()`. See [../recorder.md](../recorder.md).
 
-**Process pools.** With `workers > 1`, games run in separate Python processes via `ProcessPoolExecutor`. On macOS (and Windows) new processes start with `spawn`, which re-imports your main script. That is why the job functions here are top-level functions and why scripts need a `__main__` guard (see Gotchas).
+**Process pools.** With `workers > 1`, games run in separate Python processes. Every batch here (the self-play evaluation, the voting-mode evaluation, both validation paths and the confirmation batch) is played through `run_jobs` in [common.md](common.md), one persistent `ProcessPoolExecutor` per worker count kept for the whole run since 0.12.0 instead of a fresh pool per batch. On macOS (and Windows) new processes start with `spawn`, which re-imports your main script. That is why the job functions here are top-level functions and why scripts need a `__main__` guard (see Gotchas).
 
 ## Walkthrough
 
@@ -142,7 +142,7 @@ def _run_job(args: tuple) -> tuple[list[tuple[int, int, float]], dict | None, Re
 def _run_validation_job(args: tuple) -> list[tuple[int, int, float]]:
 ```
 
-Tuple-unpacking wrappers for `ProcessPoolExecutor.map`. `"voting"` mode uses `_run_episode_job` from [reinforce.md](reinforce.md) instead.
+Tuple-unpacking wrappers for the worker pool (`run_jobs`). `"voting"` mode uses `_run_episode_job` from [reinforce.md](reinforce.md) instead. In `evaluate`, `run_jobs` reports progress as each game lands and the results are folded into the fitness totals by `absorb` in job order.
 
 ### `GeneticTrainer`
 

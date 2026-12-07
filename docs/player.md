@@ -20,9 +20,19 @@ A `Player` is a tribute's body. Chapter 4 splits a tribute into a body ("their a
 
 **Chebyshev distance.** `max(abs(dx), abs(dy))`: king moves. Reach, vision and fights all use it.
 
-**numpy windows.** `_scan_resources` slices the supply grid instead of looping over cells. `np.nonzero` gives the coordinates of every non-empty cell in the slice.
+**numpy windows.** `_scan_resources` slices the supply grid instead of looping over cells. `np.nonzero` gives the coordinates of every non-empty cell in the slice. Only a handful of cells are ever listed, and on arrays that small each numpy call costs more than a Python loop over the few values, so the distances are compared in plain Python.
+
+**Lookup lists instead of enum calls.** `ResourceKind(2)` builds an enum member by searching the enum; `KIND_BY_CODE[2]` is the same member by list index. The perception is built 59,000 times in a 24-player game, so these microseconds add up.
 
 ## Walkthrough
+
+### `KIND_BY_CODE`
+
+```python
+KIND_BY_CODE = [ResourceKind(code) for code in range(len(ResourceKind))]
+```
+
+The supply kind for each grid code, `NONE`, `FOOD`, `WEAPON`, `MEDICINE`, in code order. `_scan_resources` reads it instead of calling the enum.
 
 ### `FightOutcome`
 
@@ -150,7 +160,7 @@ Gathers everything into a `Perception`. Step by step:
 4. `_scan_resources` finds the nearest visible supply.
 5. Every other living player within `vision_radius` becomes a `NearbyPlayer`. The list is sorted nearest first.
 6. `field` is unpacked into `field_known`, `field_strength`, `strongest_remaining`, `my_rank`. If `None`, the defaults `(False, 0.0, 0.0, 0.5)` are used. `Game.step` passes `Game.field_knowledge(player, alive)` here.
-7. The `Perception` is built. `training_score` is divided by 12 to land in 0..1. `safe_direction` is always the direction to the centre.
+7. The `Perception` is built. `training_score` is divided by 12 to land in 0..1. `arena.direction_to_center(x, y)` is computed once and used for both `center_direction` and `safe_direction`, which are always the same step.
 
 The test suite calls it with only the six required arguments, which is fine for a perception that ignores the game makers and the field.
 
@@ -160,7 +170,9 @@ The test suite calls it with only the six required arguments, which is fine for 
 def _scan_resources(self, arena: Arena, vision_radius: int) -> tuple[tuple[int, int], float, ResourceKind]
 ```
 
-Slices `arena.resources.kind[y0:y1, x0:x1]` around me, clipped to the grid. `np.nonzero` lists every non-empty cell. If none, returns `((0, 0), inf, ResourceKind.NONE)`. Otherwise computes the king-move distance to each, takes the `argmin`, and returns a one-step direction (via `sign`), the distance and the kind.
+Slices `arena.resources.kind[y0:y1, x0:x1]` around me, clipped to the grid. `np.nonzero` lists every non-empty cell, row by row. If none, returns `((0, 0), inf, ResourceKind.NONE)`. Otherwise it walks the listed cells in that order with plain Python, computing each king-move distance and keeping the first strictly closest one, and returns a one-step direction (via `sign`), the distance as a float and the kind from `KIND_BY_CODE`.
+
+Until 0.12.0 the distances went through four numpy calls and `np.argmin`. The loop keeps the earliest of equal distances, which is what `argmin` returned, so the supply chosen is the same in every case; `tests/test_arena_equivalence.py::test_scan_resources_matches_reference` checks 1,200 scans against the old code.
 
 ### `Player.decide`
 

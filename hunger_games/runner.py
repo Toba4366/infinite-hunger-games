@@ -6,10 +6,8 @@ three CSV files: one row per elimination, one row per player-game, and one
 row per game.
 """
 
-# Parallel execution across CPU cores.
 # JSON for the telemetry file.
 import json
-from concurrent.futures import ProcessPoolExecutor
 
 # Filesystem paths.
 from pathlib import Path
@@ -31,6 +29,12 @@ from hunger_games.research.telemetry import BehaviorTelemetry
 
 # Custom setups.
 from hunger_games.scenario import Scenario
+
+
+def _run_game_job(args: tuple) -> GameResult:
+    """Unpack one (config, game_id, collect_telemetry, scenario) job for the worker pool."""
+    # Forward.
+    return run_single_game(*args)
 
 
 def run_single_game(
@@ -80,32 +84,16 @@ class Runner:
 
     def run(self, show_progress: bool = True) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         """Play every game and return (eliminations, players, games) tables; gifts are saved to CSV too."""
-        # Collect results here.
-        results: list[GameResult] = []
-        # Multi-core path.
-        if self.workers > 1:
-            # A pool of worker processes.
-            with ProcessPoolExecutor(max_workers=self.workers) as pool:
-                # Hand each game id to a worker, keeping results in order.
-                for result in pool.map(
-                    run_single_game,
-                    [self.config] * self.num_games,
-                    range(self.num_games),
-                    [self.collect_telemetry] * self.num_games,
-                    [self.scenario] * self.num_games,
-                ):
-                    # Store the finished game.
-                    results.append(result)
-                    # Show progress.
-                    self._progress(len(results), show_progress)
-        # Single-core path.
-        else:
-            # Play the games one after another.
-            for game_id in range(self.num_games):
-                # Store the finished game.
-                results.append(run_single_game(self.config, game_id, self.collect_telemetry, self.scenario))
-                # Show progress.
-                self._progress(len(results), show_progress)
+        # The persistent worker pool the trainers share (imported here: the training package imports this module).
+        from hunger_games.training.common import run_jobs  # noqa: PLC0415 - avoid an import cycle
+
+        # One job per game id.
+        jobs = [(self.config, game_id, self.collect_telemetry, self.scenario) for game_id in range(self.num_games)]
+        # Play them through the persistent worker pool (one after another when `workers` is one), in game order,
+        # showing progress as each finishes.
+        results: list[GameResult] = run_jobs(
+            _run_game_job, jobs, self.workers, lambda done, total: self._progress(done, show_progress)
+        )
         # Finish the progress line.
         if show_progress:
             print()

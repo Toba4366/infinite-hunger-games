@@ -36,6 +36,10 @@ class PPOConfig(RLConfig):
     minibatch_size: int = 256
     # GAE lambda: 1 is the full return, 0 the one-step error.
     gae_lambda: float = 0.95
+    # Stop the passes early once the policy has moved this far from the one that collected the batch, measured as
+    # the mean of (ratio - 1 - log ratio) over the whole batch after each pass: the "k3" estimator of Schulman's
+    # note "Approximating KL Divergence" (2020), unbiased and never negative. None (the default) never stops early.
+    target_kl: float | None = None
 
 
 class PPOTrainer(ReinforceTrainer):
@@ -63,6 +67,8 @@ class PPOTrainer(ReinforceTrainer):
 
     def _update(self, episodes: list[dict]) -> tuple[float, float, float]:
         """Several clipped policy passes and value passes over the collected experience."""
+        # The record of this update for learning.json: the last KL estimate, the passes completed, an early stop.
+        self.update_extras = {"kl": float("nan"), "update_epochs": 0, "early_stopped": False}
         # Gather trajectories.
         xs, acts, advs, targets, masks = [], [], [], [], []
         for episode in episodes:
@@ -152,5 +158,25 @@ class PPOTrainer(ReinforceTrainer):
                 policy_losses.append(float(-surrogate.mean() - self.rl.entropy_bonus * entropy.mean()))
                 value_losses.append(float(np.mean((v - target) ** 2)))
                 entropies.append(float(entropy.mean()))
+            # One more pass done.
+            self.update_extras["update_epochs"] += 1
+            # Target KL (off by default): how far the policy has drifted from the one that collected the batch,
+            # over the whole batch; past the target, the remaining passes would only overfit it, so stop.
+            if self.rl.target_kl is not None:
+                self.update_extras["kl"] = self._batch_kl(states, actions, allowed_rows, old_log_probs)
+                if self.update_extras["kl"] > self.rl.target_kl:
+                    self.update_extras["early_stopped"] = True
+                    break
         # Means over the passes.
         return float(np.mean(policy_losses)), float(np.mean(value_losses)), float(np.mean(entropies))
+
+    def _batch_kl(
+        self, states: np.ndarray, actions: np.ndarray, allowed_rows: np.ndarray, old_log_probs: np.ndarray
+    ) -> float:
+        """KL(old || new) over the batch by the k3 estimator: mean of (ratio - 1 - log ratio), ratio = new / old."""
+        # The current policy's log-probability of each action taken, masked exactly as the passes mask them.
+        logits = np.where(allowed_rows, self.policy.forward(states), -1e9)
+        new_log_probs = np.log(softmax(logits)[np.arange(len(states)), actions] + 1e-12)
+        # log ratio, then the estimator; it is 0 when nothing moved and grows with the drift, never negative.
+        log_ratio = new_log_probs - old_log_probs
+        return float(np.mean(np.exp(log_ratio) - 1.0 - log_ratio))

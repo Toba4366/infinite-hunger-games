@@ -8,7 +8,6 @@ Nothing here knows what a genome means: it works for the voting brain's
 eight genes and for a neural network's thousands of weights alike.
 """
 
-# Parallel evaluation across CPU cores.
 # JSON for saving champions.
 import json
 
@@ -17,7 +16,6 @@ import time
 
 # Type hints.
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
 
 # Dataclasses for settings and per-generation stats.
 from dataclasses import asdict, dataclass, field
@@ -58,6 +56,7 @@ from hunger_games.training.common import (
     learner_ids,
     memory_mb,
     run_confirmation,
+    run_jobs,
     stage_config,
     stage_learners,
     validation_seeds,
@@ -451,22 +450,11 @@ class GeneticTrainer:
                 )
                 # Count the game.
                 counts[genome_index] += 1
-            # Report progress.
-            if on_progress is not None:
-                on_progress(job_index + 1, len(jobs))
 
-        # Multi-core path.
-        if self.training.workers > 1:
-            # A pool of workers.
-            with ProcessPoolExecutor(max_workers=self.training.workers) as pool:
-                # Results come back in job order.
-                for job_index, outcome in enumerate(pool.map(_run_job, arguments)):
-                    absorb(job_index, outcome)
-        # Single-core path.
-        else:
-            # One at a time.
-            for job_index, args in enumerate(arguments):
-                absorb(job_index, _run_job(args))
+        # Play through the persistent worker pool (sequential when one worker); it reports progress as each game
+        # lands, and the results come back in job order.
+        for job_index, outcome in enumerate(run_jobs(_run_job, arguments, self.training.workers, on_progress)):
+            absorb(job_index, outcome)
         # Mean fitness per genome.
         self.fitness = totals / np.maximum(counts, 1)
         # Done.
@@ -581,12 +569,8 @@ class GeneticTrainer:
                     )
                 )
                 owners.append(index)
-        # Play.
-        if self.training.workers > 1 and len(jobs) > 1:
-            with ProcessPoolExecutor(max_workers=self.training.workers) as pool:
-                results = list(pool.map(_run_episode_job, jobs))
-        else:
-            results = [_run_episode_job(job) for job in jobs]
+        # Play, through the persistent worker pool.
+        results = run_jobs(_run_episode_job, jobs, self.training.workers)
         # Scores.
         totals = np.zeros(len(self.population))
         counts = np.zeros(len(self.population))
@@ -624,11 +608,8 @@ class GeneticTrainer:
         jobs = [
             (self.config, self.scenario, self.champion_spec(), learners, seed + i, True, False) for i in range(games)
         ]
-        if self.training.workers > 1 and len(jobs) > 1:
-            with ProcessPoolExecutor(max_workers=self.training.workers) as pool:
-                results = list(pool.map(_run_episode_job, jobs))
-        else:
-            results = [_run_episode_job(job) for job in jobs]
+        # Played through the persistent worker pool.
+        results = run_jobs(_run_episode_job, jobs, self.training.workers)
         return count_confirmations(results, metric, self.config.ticks_per_game)
 
     def validate(self, genome: np.ndarray) -> float:
@@ -672,11 +653,8 @@ class GeneticTrainer:
                 # One job per seed.
                 for seed in seeds
             ]
-            if self.training.workers > 1 and len(jobs) > 1:
-                with ProcessPoolExecutor(max_workers=self.training.workers) as pool:
-                    results = list(pool.map(_run_episode_job, jobs))
-            else:
-                results = [_run_episode_job(job) for job in jobs]
+            # Played through the persistent worker pool.
+            results = run_jobs(_run_episode_job, jobs, self.training.workers)
             returns = [o["return"] for result in results for o in result["outcomes"].values()]
             wins = [int(result.get("learner_won", False)) for result in results]
             return (float(np.mean(returns)) if returns else 0.0), (float(np.mean(wins)) if wins else 0.0)
@@ -691,12 +669,8 @@ class GeneticTrainer:
                 self.training.rotate_validation,
             )
         ]
-        # Play.
-        if self.training.workers > 1 and len(arguments) > 1:
-            with ProcessPoolExecutor(max_workers=self.training.workers) as pool:
-                outcomes = list(pool.map(_run_validation_job, arguments))
-        else:
-            outcomes = [_run_validation_job(args) for args in arguments]
+        # Play, through the persistent worker pool.
+        outcomes = run_jobs(_run_validation_job, arguments, self.training.workers)
         # Score.
         scores = [
             fitness_of(p, k, d, self.config.num_players, self.training.kills_weight, self.training.days_weight)

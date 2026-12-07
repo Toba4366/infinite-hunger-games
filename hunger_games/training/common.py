@@ -11,9 +11,19 @@ for CPU and memory, and the description of a learner brain that worker
 processes can rebuild.
 """
 
+# Shutting the worker pools down when the interpreter exits.
+import atexit
+
 # Settings and stats.
 # Timestamps for events.
 import time
+
+# The type of a progress callback.
+from collections.abc import Callable
+
+# The worker pool class and the error a dead worker raises.
+from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, field
 
 # Exact binomial coefficients for the significance test.
@@ -1017,3 +1027,87 @@ def validation_seeds(base: int, games: int, iteration: int, rotate: bool) -> lis
         return [base + i for i in range(games)]
     # A separate range, one block of `games` seeds per iteration.
     return [base + 10_000_000 + iteration * games + i for i in range(games)]
+
+
+# ------------------------------------------------------------------ the persistent worker pool
+
+# Every open pool, keyed by its worker count. Starting six workers costs about 1.9 s when each has to import the
+# package (spawn, the macOS default), and until 0.12.0 every batch of games started a fresh pool, twice per
+# training iteration. Now a pool is made on first use and kept for the life of the process.
+_POOLS: dict[int, ProcessPoolExecutor] = {}
+
+
+def _pool(workers: int) -> ProcessPoolExecutor:
+    """The pool with `workers` processes, made on first use."""
+    # Already open.
+    pool = _POOLS.get(workers)
+    # Make it.
+    if pool is None:
+        pool = _POOLS[workers] = ProcessPoolExecutor(max_workers=workers)
+    # Done.
+    return pool
+
+
+def _discard(workers: int) -> None:
+    """Forget the pool with `workers` processes, so the next call makes a fresh one."""
+    # Take it out of the table.
+    pool = _POOLS.pop(workers, None)
+    # Let its processes go.
+    if pool is not None:
+        pool.shutdown(wait=True)
+
+
+def shutdown_pools() -> None:
+    """Shut every pool down and forget it; harmless when none is open, and the next `run_jobs` starts afresh."""
+    # Each count's pool.
+    for workers in list(_POOLS):
+        _discard(workers)
+
+
+# Shut the pools down at exit (a worker process importing this module registers the same no-op: no pools there).
+atexit.register(shutdown_pools)
+
+
+def run_jobs(
+    function: Callable[[Any], Any], jobs: list, workers: int, on_progress: Callable[[int, int], None] | None = None
+) -> list:
+    """Call `function` on every job and return the results in job order, through the persistent pool when asked.
+
+    A plain loop when `workers` is one (or there is one job); otherwise `workers` processes share the batch and the
+    results come back in job order, exactly as `ProcessPoolExecutor.map` returns them. `on_progress(done, total)`
+    is called as each result arrives. Every job must be a self-contained tuple (its config, genome, masks and
+    seed), because a worker lives across batches and holds no state of its own, so results never depend on which
+    worker ran a job or on how many there were.
+
+    Failure rules: when a worker dies (`BrokenProcessPool`) the pool is discarded and the whole batch is retried
+    once on a fresh pool, so nothing is duplicated or dropped (results leave this function only when a whole batch
+    succeeds); a second death raises `BrokenProcessPool` naming the batch size. An ordinary exception raised by a
+    job propagates unchanged the first time, with no retry.
+    """
+    # Everything in a list, so it can be counted and replayed.
+    jobs = list(jobs)
+    # Sequential: one worker, or nothing to share.
+    if workers <= 1 or len(jobs) <= 1:
+        results = []
+        for index, job in enumerate(jobs):
+            results.append(function(job))
+            if on_progress is not None:
+                on_progress(index + 1, len(jobs))
+        return results
+    # Parallel: at most two attempts, never a loop on failure.
+    for attempt in range(2):
+        try:
+            results = []
+            for index, result in enumerate(_pool(workers).map(function, jobs)):
+                results.append(result)
+                if on_progress is not None:
+                    on_progress(index + 1, len(jobs))
+            return results
+        except BrokenProcessPool:
+            # A worker died: the pool is unusable from here on, so replace it.
+            _discard(workers)
+            # The second death is the caller's problem.
+            if attempt == 1:
+                raise BrokenProcessPool(f"a worker died twice running a batch of {len(jobs)} jobs") from None
+    # Unreachable: the loop above returns or raises.
+    raise AssertionError("run_jobs left its retry loop")

@@ -10,9 +10,6 @@ matrix (one row per promotion, one column per lesson); a lesson whose judged val
 been forgotten. `experiments/analyze_retention.py` draws the matrix from a finished run.
 """
 
-# Parallel replay.
-from concurrent.futures import ProcessPoolExecutor
-
 # Arrays for the means.
 import numpy as np
 
@@ -22,8 +19,8 @@ from hunger_games.config import SimulationConfig
 # Custom setups.
 from hunger_games.scenario import Scenario
 
-# Lessons, learner specs, slots and the stage config builder.
-from hunger_games.training.common import LearnerSpec, Stage, learner_ids, stage_config
+# Lessons, learner specs, slots, the stage config builder and the worker pool.
+from hunger_games.training.common import LearnerSpec, Stage, learner_ids, run_jobs, stage_config
 
 
 def retention_panel(
@@ -59,12 +56,8 @@ def retention_panel(
         ids = learner_ids(config.num_players, learners)
         # The jobs: fixed seeds, no recording, sampled play unless `greedy` (see the docstring).
         jobs = [(config, scenario, spec, ids, seed + i, greedy, False) for i in range(games)]
-        # Play, in parallel when asked.
-        if workers > 1 and len(jobs) > 1:
-            with ProcessPoolExecutor(max_workers=workers) as pool:
-                results = list(pool.map(_run_episode_job, jobs))
-        else:
-            results = [_run_episode_job(job) for job in jobs]
+        # Play, through the persistent worker pool when asked.
+        results = run_jobs(_run_episode_job, jobs, workers)
         # Every learner copy's outcome.
         outcomes = [o for r in results for o in r["outcomes"].values()]
         # The three measures every lesson is judged on somewhere.

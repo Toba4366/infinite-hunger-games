@@ -22,9 +22,6 @@ import json
 # The experiments folder is not a package; the champion loaders live in render_champions.py next to this file.
 import sys
 
-# Parallel replay.
-from concurrent.futures import ProcessPoolExecutor
-
 # Paths.
 from pathlib import Path
 
@@ -58,8 +55,8 @@ from hunger_games.research.telemetry import (  # noqa: E402
     BehaviorTelemetry,
 )
 
-# Learner slots and the episode job.
-from hunger_games.training.common import LearnerSpec, learner_ids  # noqa: E402
+# Learner slots, the worker pool and the episode job.
+from hunger_games.training.common import LearnerSpec, learner_ids, run_jobs  # noqa: E402
 from hunger_games.training.reinforce import _run_episode_job  # noqa: E402
 
 # Column of "attack" and "flee" in the telemetry's action tables.
@@ -86,12 +83,8 @@ def play(spec: LearnerSpec, config: SimulationConfig, games: int, seed: int, wor
     learners = learner_ids(config.num_players, 6)
     # One job per game: config, no scenario, the spec, the slots, the seed, greedy, no recording.
     jobs = [(config, None, spec, learners, seed + i, True, False) for i in range(games)]
-    # Parallel when asked.
-    if workers > 1 and games > 1:
-        with ProcessPoolExecutor(max_workers=workers) as pool:
-            return list(pool.map(_run_episode_job, jobs))
-    # Sequential.
-    return [_run_episode_job(job) for job in jobs]
+    # Through the persistent worker pool when asked, sequential otherwise.
+    return run_jobs(_run_episode_job, jobs, workers)
 
 
 def share(counts: np.ndarray) -> np.ndarray:

@@ -14,7 +14,6 @@ survival time, win and kill rates, wall-clock time, and the behaviour
 telemetry from research/telemetry.py.
 """
 
-# Parallel episode collection.
 # JSON for saving policies and histories.
 import json
 
@@ -23,7 +22,6 @@ import time
 
 # Type hints.
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
 
 # Settings and stats.
 from dataclasses import asdict, dataclass, field, replace
@@ -78,10 +76,14 @@ from hunger_games.training.common import (
     learner_ids,
     memory_mb,
     run_confirmation,
+    run_jobs,
     stage_config,
     stage_learners,
     validation_seeds,
 )
+
+# The learning-rate schedules `RLConfig.lr_schedule` accepts.
+LR_SCHEDULES = ("constant", "linear", "cosine", "lesson")
 
 
 @dataclass
@@ -131,6 +133,45 @@ class RLConfig:
     # After every promotion, replay this many greedy games on each lesson already passed and keep the win rate,
     # survival share and kills per copy in the record's extras (a retention matrix, see training/retention.py). 0: never.
     retention_games: int = 0
+    # How the policy step size changes over the run (0.12.0, off by default): "constant" keeps `learning_rate` for
+    # every epoch; "linear" and "cosine" fall from `learning_rate` to `lr_min` over `lr_horizon` epochs; "lesson"
+    # decays by exp(-lr_lesson_decay * t) with t the epochs since the last curriculum promotion. See
+    # `scheduled_learning_rate` below for the formulas. The value optimiser is scaled by the same factor.
+    lr_schedule: str = "constant"
+    # The floor the linear and cosine schedules fall to.
+    lr_min: float = 0.0
+    # The schedule's horizon in epochs; None means `epochs`. Progress along it is min(1, epoch / horizon).
+    lr_horizon: int | None = None
+    # The lesson schedule's decay per epoch since the last promotion (0 keeps the rate flat).
+    lr_lesson_decay: float = 0.0
+
+    def __post_init__(self) -> None:
+        """Reject a schedule name the trainer does not know, at construction rather than at the first epoch."""
+        # The four names `scheduled_learning_rate` understands.
+        if self.lr_schedule not in LR_SCHEDULES:
+            raise ValueError(f"lr_schedule must be one of {LR_SCHEDULES}, not {self.lr_schedule!r}")
+
+
+def scheduled_learning_rate(rl: RLConfig, epoch: int, promotion_epoch: int = 0) -> float:
+    """The policy step size for `epoch` under `rl.lr_schedule`.
+
+    A pure function of (epoch, the epoch of the last promotion, the config), so there is no scheduler state to save:
+    the project has no mid-run resume, and a future one would only need to store `promotion_epoch`.
+    """
+    # Constant: the configured rate, untouched.
+    if rl.lr_schedule == "constant":
+        return rl.learning_rate
+    # Lesson: the rate decays with the epochs since the last promotion (the whole run, without a curriculum).
+    if rl.lr_schedule == "lesson":
+        return rl.learning_rate * float(np.exp(-rl.lr_lesson_decay * (epoch - promotion_epoch)))
+    # Linear and cosine: how far along the horizon we are, from 0 to 1.
+    horizon = rl.lr_horizon if rl.lr_horizon is not None else rl.epochs
+    progress = min(1.0, epoch / max(1, horizon))
+    # Linear: a straight line from the rate down to the floor.
+    if rl.lr_schedule == "linear":
+        return rl.lr_min + (rl.learning_rate - rl.lr_min) * (1.0 - progress)
+    # Cosine: the same journey along half a cosine wave, slow at both ends.
+    return rl.lr_min + 0.5 * (rl.learning_rate - rl.lr_min) * (1.0 + float(np.cos(np.pi * progress)))
 
 
 @dataclass
@@ -512,6 +553,10 @@ class ReinforceTrainer:
         self.best_key: tuple[int, float, float] | None = None
         # The architecture the champion genome belongs to (the policy may have grown since it was recorded).
         self.best_neural: NeuralConfig = config.neural
+        # The epoch the curriculum last promoted at (0 until it does): the clock the "lesson" schedule counts from.
+        self._promotion_epoch = 0
+        # What the last `_update` wants in the epoch's record (PPO's KL and early-stop fields; empty for REINFORCE).
+        self.update_extras: dict = {}
 
     # ------------------------------------------------------------ episodes
 
@@ -635,6 +680,8 @@ class ReinforceTrainer:
             )
             self._measure_retention(stats)
             self._grow_for_next_lesson()
+            # Restart the lesson clock: `epoch` already counts the next epoch, so its t is 0.
+            self._promotion_epoch = self.epoch
         # Done.
         return stats
 
@@ -738,23 +785,8 @@ class ReinforceTrainer:
             )
             for index, seed in enumerate(seeds)
         ]
-        # Results.
-        results = []
-        # Parallel.
-        if self.rl.workers > 1 and len(jobs) > 1:
-            with ProcessPoolExecutor(max_workers=self.rl.workers) as pool:
-                for index, result in enumerate(pool.map(_run_episode_job, jobs)):
-                    results.append(result)
-                    if on_progress is not None:
-                        on_progress(index + 1, len(jobs))
-        # Sequential.
-        else:
-            for index, job in enumerate(jobs):
-                results.append(_run_episode_job(job))
-                if on_progress is not None:
-                    on_progress(index + 1, len(jobs))
-        # Done.
-        return results
+        # Play them through the persistent worker pool (sequential when one worker), reporting each as it lands.
+        return run_jobs(_run_episode_job, jobs, self.rl.workers, on_progress)
 
     # -------------------------------------------------------------- update
 
@@ -924,6 +956,15 @@ class ReinforceTrainer:
         started = time.time()
         # Size the roster for the curriculum stage.
         self._apply_curriculum()
+        # This epoch's step size under the schedule. "constant" never touches the optimisers, so a run without a
+        # schedule is numerically the run it was before schedules existed.
+        learning_rate = scheduled_learning_rate(self.rl, self.epoch, self._promotion_epoch)
+        if self.rl.lr_schedule != "constant":
+            self.policy_optimizer.learning_rate = learning_rate
+            # The value optimiser follows by the same factor relative to its own rate.
+            self.value_optimizer.learning_rate = self.rl.value_learning_rate * (
+                learning_rate / self.rl.learning_rate if self.rl.learning_rate else 0.0
+            )
         # Training seeds.
         seeds = [int(self.rng.integers(2**31 - 1)) for _ in range(self.rl.episodes_per_epoch)]
         # Collect, recording the first game for the training feed.
@@ -1001,6 +1042,10 @@ class ReinforceTrainer:
                 "morph_kl": self._take_morph_kl(),
                 # Entropy as a share of the uniform choice over the allowed menu, comparable across lessons.
                 "normalised_entropy": entropy / self._max_entropy(),
+                # The policy step size this epoch used (the schedule's output; `learning_rate` itself when constant).
+                "learning_rate": learning_rate,
+                # Whatever the update wants recorded (PPO: the KL estimate, passes completed, early stop).
+                **self.update_extras,
             },
             telemetry,
             stats.showcase,

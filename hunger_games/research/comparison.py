@@ -56,6 +56,7 @@ from hunger_games.training.common import (
     games_for_power,
     learner_ids,
     luck_chance,
+    run_jobs,
     significant_wins,
     spent_alpha,
 )
@@ -631,13 +632,8 @@ class MethodComparison:
         config = SimulationConfig(**{**self.base_config.to_dict_raw(), "seed": self.comparison.seed})
         ids = learner_ids(config.num_players, learners)
         jobs = [(config, None, spec, ids, 50000 + i, True, False) for i in range(self.comparison.tournament_games)]
-        if self.comparison.workers > 1:
-            from concurrent.futures import ProcessPoolExecutor
-
-            with ProcessPoolExecutor(max_workers=self.comparison.workers) as pool:
-                results = list(pool.map(_run_episode_job, jobs))
-        else:
-            results = [_run_episode_job(job) for job in jobs]
+        # Played through the persistent worker pool.
+        results = run_jobs(_run_episode_job, jobs, self.comparison.workers)
         return summarise_tournament(results)
 
     def run_tournament(self, on_progress: Callable[[str, int, int], None] | None = None) -> None:

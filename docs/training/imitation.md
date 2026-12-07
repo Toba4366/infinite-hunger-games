@@ -1,7 +1,7 @@
 # `imitation.py`
 
 **Source:** [hunger_games/training/imitation.py](../../hunger_games/training/imitation.py)
-**Depends on:** `json`, `time`, `collections.abc.Callable`, `concurrent.futures.ProcessPoolExecutor`, `dataclasses` (`asdict`, `dataclass`, `field`), `pathlib` (standard library); `numpy`; [brain/__init__.py](../brain/init.md) (`Brain`, `create_brain`); [brain/mlp.py](../brain/mlp.md) (`Adam`); [brain/neural.py](../brain/neural.md) (`MENU_SIZE`, `NeuralBrain`, `softmax`); [hunger_games/config.py](../config.md) (`SimulationConfig`); [hunger_games/game.py](../game.md) (`Game`); [hunger_games/recorder.py](../recorder.md) (`Recording`); [hunger_games/scenario.py](../scenario.md) (`Scenario`); [training/common.py](common.md) (`Curriculum`, `EventLog`, `IterationStats`, `LearnerSpec`, `learner_ids`); [training/reinforce.py](reinforce.md) (`play_rl_episode`); [hunger_games/research/telemetry.py](../research/telemetry.md) (`BehaviorTelemetry`, imported inside `_validate`)
+**Depends on:** `json`, `time`, `collections.abc.Callable`, `dataclasses` (`asdict`, `dataclass`, `field`), `pathlib` (standard library); `numpy`; [brain/__init__.py](../brain/init.md) (`Brain`, `create_brain`); [brain/mlp.py](../brain/mlp.md) (`Adam`); [brain/neural.py](../brain/neural.md) (`MENU_SIZE`, `NeuralBrain`, `softmax`); [hunger_games/config.py](../config.md) (`SimulationConfig`); [hunger_games/game.py](../game.md) (`Game`); [hunger_games/recorder.py](../recorder.md) (`Recording`); [hunger_games/scenario.py](../scenario.md) (`Scenario`); [training/common.py](common.md) (`Curriculum`, `EventLog`, `IterationStats`, `LearnerSpec`, `count_confirmations`, `learner_ids`, `memory_mb`, `run_jobs`); [training/reinforce.py](reinforce.md) (`play_rl_episode`); [hunger_games/research/telemetry.py](../research/telemetry.md) (`BehaviorTelemetry`, imported inside `_validate`)
 **Used by:** [training/__init__.py](init.md) (re-exports `ImitationConfig`, `ImitationStats`, `ImitationTrainer`); [training/runs.py](runs.md) (`save_run`); [research/comparison.py](../research/comparison.md) (the `"imitation"` method, usually as the warm start for the others); [hunger_games/ui/session.py](../ui/session.md) (`Session.start_training` builds an `ImitationTrainer` for the `"imitation"` method, the dashboard's default); [hunger_games/ui/app.py](../ui/app.md) (`ImitationConfig` backs the Train tab's imitation group); `tests/test_methods.py`; `tests/test_imitation.py`
 
 ## Purpose
@@ -118,7 +118,7 @@ def _demo_job(args: tuple) -> tuple[np.ndarray, np.ndarray]:
 def _validation_job(args: tuple) -> dict:
 ```
 
-Tuple-unpacking wrappers for `ProcessPoolExecutor.map`. `_demo_job` forwards to `collect_demonstration_game`; `_validation_job` to `play_rl_episode`.
+Tuple-unpacking wrappers for the worker pool. `_demo_job` forwards to `collect_demonstration_game`; `_validation_job` to `play_rl_episode`. Since 0.12.0 all three batches (demonstrations, validation games, the confirmation batch) are played through `run_jobs` in [common.md](common.md), the persistent pool shared by every trainer, in sequence when `workers` is 1.
 
 ### `ImitationTrainer`
 

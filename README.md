@@ -134,6 +134,8 @@ python experiments/run_comparison.py --methods ppo --initializers xavier_uniform
 python experiments/run_ga.py --brain neural --population 48 --generations 20 --workers 4
 python experiments/run_rl.py --epochs 30 --episodes 4 --learners 6 --workers 4
 python experiments/run_sweep.py --parameter chaos --values 0,0.25,0.5,0.75,1 --games 50 --workers 4
+python experiments/profile_training.py --out results/profile         # the benchmark: seconds per PPO iteration by phase per cell of games x workers; --quick for a smoke run, --breakdown for a cProfile split
+python experiments/capture_golden.py --check tests/golden/baseline.json --date YYYY-MM-DD  # replay the golden baseline and print every differing field; --out recaptures it
 ```
 
 The comparison trains every variant until it meets the win criterion at the
@@ -178,7 +180,7 @@ the run page with the raw tables is
 [docs/results/full_methods/README.md](docs/results/full_methods/README.md).
 In brief:
 
-The rows from experiments 1 to 4 were measured under the earlier rules: six learner copies per game, point bars on a five-iteration window, no confirmation batch, and tournaments of six copies. The rows from experiment 5 on were measured under the 0.10 rules: one learner per game, promotions and the criterion tested against luck and confirmed on fresh games, and both the solo and the population tournament. Runs from 0.11.0 on add alpha spending across confirmation attempts and validation seeds that rotate every iteration, so their validation curves are not comparable point for point with earlier ones either. Counts across the groups are not comparable.
+The rows from experiments 1 to 4 were measured under the earlier rules: six learner copies per game, point bars on a five-iteration window, no confirmation batch, and tournaments of six copies. The rows from experiment 5 on were measured under the 0.10 rules: one learner per game, promotions and the criterion tested against luck and confirmed on fresh games, and both the solo and the population tournament. Runs from 0.11.0 on add alpha spending across confirmation attempts and validation seeds that rotate every iteration, so their validation curves are not comparable point for point with earlier ones either. Counts across the groups are not comparable. 0.12.0 changed no outcome: `tests/golden/baseline.json`, 117 seeded games and three PPO runs captured on the 0.11.1 code, replays bit for bit on 0.12.0 (`tests/test_golden.py`), so runs from 0.12.0 on are comparable with the 0.11 runs game for game.
 
 | Claim | Evidence |
 | --- | --- |
@@ -394,6 +396,16 @@ chart. All five accept a warm start and the opponent curriculum.
 
 NEAT (`NeatTrainerConfig`): population 48, 30 generations, 1 learner per game, target 8 species, add-node 0.03, add-connection 0.08, stagnation 15. PPO (`PPOConfig`): REINFORCE's settings plus clip 0.2, 4 passes per batch, minibatch 256, GAE lambda 0.95. Curriculum (`CurriculumConfig`): opponents 1, 3, 7, 11, 23, promoted only when the learner has won at least half of its last 5 iterations' validation games; there is no timeout unless you set one.
 
+Since 0.12.0 the REINFORCE family has five more settings, all off by default, so a run with the defaults does the same arithmetic as 0.11.1 (three genome fingerprints in `tests/test_ppo_options.py` check it):
+
+| Setting | Default | What it changes |
+| --- | --- | --- |
+| `RLConfig.lr_schedule` | `constant` | Policy step-size schedule: `constant`, `linear`, `cosine`, or `lesson` (restarts at each curriculum promotion); the value optimiser follows by the same factor. Logged per epoch as `extra_learning_rate`. |
+| `RLConfig.lr_min` | `0.0` | Floor of the linear and cosine schedules. |
+| `RLConfig.lr_horizon` | `None` | Horizon of linear and cosine in epochs; `None` means `epochs`. |
+| `RLConfig.lr_lesson_decay` | `0.0` | Decay per epoch since the last promotion under the lesson schedule. |
+| `PPOConfig.target_kl` | `None` | Stop the update passes once the k3 KL estimate over the batch exceeds this; logs `extra_kl`, `extra_update_epochs`, `extra_early_stopped`. |
+
 ### Criterion and validation defaults (0.11.0)
 
 | Setting | Default | Source | Why |
@@ -474,3 +486,14 @@ After any change: `ruff format . && ruff check .`, `python -m pytest tests`,
 update the matching page under `docs/` (read the whole source file first),
 update this README if a command or default changed, and add a line to
 `CHANGELOG.md` under Unreleased.
+
+Since 0.12.0 two more checks guard the simulation's outcomes and its speed:
+
+| Command | What it checks |
+| --- | --- |
+| `python -m pytest tests/test_golden.py -q` | Replays 24 seeded games and one PPO epoch against `tests/golden/baseline.json`; every fingerprint must match (about 40 s; part of the normal suite). |
+| `HG_GOLDEN_FULL=1 python -m pytest tests/test_golden.py -q` | The full golden gate: 117 games, PPO on one and four workers and two epochs (1 to 2.5 minutes); run before a release. |
+| `python experiments/capture_golden.py --out tests/golden/baseline.json --date YYYY-MM-DD` | Recapture the baseline, only when a change is meant to alter outcomes; name the moved fields in the changelog. |
+| `python experiments/profile_training.py --out results/profile` | The benchmark: seconds per PPO iteration by phase, games and environment steps per second, peak RSS per cell of games x workers, cold and warm, medians with min-max; `--breakdown` for a cProfile split, `--quick` for a smoke run. |
+
+Speed claims are measured with `experiments/profile_training.py` run alone on the machine, three reps per cell, and reported as warm medians with their min-max range; [docs/experiments/profile_training.md](docs/experiments/profile_training.md) has the method and [CHANGELOG.md](CHANGELOG.md) the 0.12.0 table.

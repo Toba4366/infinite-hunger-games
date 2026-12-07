@@ -248,7 +248,7 @@ Every champion plays the same seeded games as the learner against voting opponen
 - The game config is `base_config` with `seed = comparison.seed`. No variant overrides apply: everyone fights on the same arena settings. A champion still plays with its own architecture, because its `LearnerSpec` carries its `NeuralConfig` (or its NEAT genome).
 - `ids = learner_ids(config.num_players, learners)`: with 24 players and one learner, slot 0; with 6 learners, slots 0, 4, 8, 12, 16, 20.
 - One job per game: `(config, None, spec, learners, 50000 + i, True, False)`. That is no scenario, seed `50000 + i`, greedy play (chaos 0, argmax), no recording. The seeds are the same for every champion.
-- Runs the jobs through `_run_episode_job`, with a `ProcessPoolExecutor` when `workers > 1`.
+- Runs the jobs through `_run_episode_job` via `run_jobs` in [training/common.md](../training/common.md), the persistent worker pool, when `workers > 1`, else in sequence.
 - Stores, per variant:
 
 | Key | Value | Averaged over |

@@ -1,7 +1,7 @@
 # `neat.py`
 
 **Source:** [hunger_games/training/neat.py](../../hunger_games/training/neat.py)
-**Depends on:** `json`, `time`, `collections.abc.Callable`, `concurrent.futures.ProcessPoolExecutor`, `dataclasses`, `pathlib` (standard library); `numpy`; [brain/neat.py](../brain/neat.md) (`InnovationTracker`, `NeatConfig`, `NeatGenome`, and `NeatBrain` inside `champion_brain`); [brain/neural.py](../brain/neural.md) (`MENU_SIZE`); [hunger_games/config.py](../config.md) (`SimulationConfig`); [hunger_games/perception.py](../perception.md) (`VECTOR_SIZE`); [hunger_games/recorder.py](../recorder.md) (`Recording`); [research/telemetry.py](../research/telemetry.md) (`BehaviorTelemetry`); [hunger_games/scenario.py](../scenario.md) (`Scenario`); [training/common.py](common.md) (`Curriculum`, `EventLog`, `IterationStats`, `LearnerSpec`, `champion_key`, `episode_config`, `learner_ids`, `stage_config`, `stage_learners`); [training/reinforce.py](reinforce.md) (`play_rl_episode`); [training/retention.py](retention.md) (`retention_panel`, imported inside `step` when `retention_games > 0`)
+**Depends on:** `json`, `time`, `collections.abc.Callable`, `dataclasses`, `pathlib` (standard library); `numpy`; [brain/neat.py](../brain/neat.md) (`InnovationTracker`, `NeatConfig`, `NeatGenome`, and `NeatBrain` inside `champion_brain`); [brain/neural.py](../brain/neural.md) (`MENU_SIZE`); [hunger_games/config.py](../config.md) (`SimulationConfig`); [hunger_games/perception.py](../perception.md) (`VECTOR_SIZE`); [hunger_games/recorder.py](../recorder.md) (`Recording`); [research/telemetry.py](../research/telemetry.md) (`BehaviorTelemetry`); [hunger_games/scenario.py](../scenario.md) (`Scenario`); [training/common.py](common.md) (`Curriculum`, `EventLog`, `IterationStats`, `LearnerSpec`, `champion_key`, `count_confirmations`, `episode_config`, `learner_ids`, `run_jobs`, `stage_config`, `stage_learners`, and the rest of its shared pieces); [training/reinforce.py](reinforce.md) (`play_rl_episode`); [training/retention.py](retention.md) (`retention_panel`, imported inside `step` when `retention_games > 0`)
 **Used by:** [training/__init__.py](init.md) (re-exports `NeatTrainer`, `NeatTrainerConfig`); [training/runs.py](runs.md) (`save_run` reads `settings`, `config`, `history`, `history_rows()`, `learning_history`, `events`, `champion`, `save_champion`); [research/comparison.py](../research/comparison.md) (the `"neat"` method); [ui/session.py](../ui/session.md) (`Session.start_training` builds a `NeatTrainer` for the `"neat"` method; NEAT champions are given to tributes as dictionaries); [ui/app.py](../ui/app.md) (`NeatTrainerConfig` backs the NEAT controls); `tests/test_methods.py`
 
 ## Purpose
@@ -179,7 +179,7 @@ Cascade-NEAT's step at a promotion. Copies `self.best`, calls `seed.add_cascade_
 def _play(self, jobs: list[tuple]) -> list[dict]:
 ```
 
-Runs episode jobs through a `ProcessPoolExecutor` when `workers > 1` and there is more than one job, else in sequence. Results come back in job order.
+Runs episode jobs through `run_jobs` in [common.md](common.md), the persistent worker pool, when `workers > 1` and there is more than one job, else in sequence. Results come back in job order.
 
 #### `evaluate(on_progress=None)`
 

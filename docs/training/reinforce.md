@@ -1,7 +1,7 @@
 # `reinforce.py`
 
 **Source:** [hunger_games/training/reinforce.py](../../hunger_games/training/reinforce.py)
-**Depends on:** `json`, `time`, `collections.abc.Callable`, `concurrent.futures.ProcessPoolExecutor`, `dataclasses`, `pathlib` (standard library); `numpy`; [brain/__init__.py](../brain/init.md) (`Brain`, `create_brain`); [brain/grow.py](../brain/grow.md) (`widen`, `widen_adam`); [brain/mlp.py](../brain/mlp.md) (`MLP`, `Adam`); [brain/neural.py](../brain/neural.md) (`MASK_NEUTRAL`, `MENU_SIZE`, `NeuralBrain`, `softmax`); [hunger_games/config.py](../config.md) (`NeuralConfig`, `SimulationConfig`, and through it `RewardConfig`); [hunger_games/game.py](../game.md) (`Game`); [hunger_games/perception.py](../perception.md) (`VECTOR_SIZE`); [hunger_games/player.py](../player.md) (`Player`); [hunger_games/recorder.py](../recorder.md) (`Recorder`, `Recording`); [hunger_games/research/telemetry.py](../research/telemetry.md) (`ACTION_NAMES`, `BehaviorTelemetry`); [hunger_games/scenario.py](../scenario.md) (`Scenario`); [training/common.py](common.md) (`Curriculum`, `EventLog`, `IterationStats`, `LearnerSpec`, `build_learner`, `champion_key`, `episode_config`, `learner_ids`, `stage_config`, `stage_learners`); [training/retention.py](retention.md) (`retention_panel`, imported inside `_measure_retention` so this module does not import the module that in turn imports it)
+**Depends on:** `json`, `time`, `collections.abc.Callable`, `dataclasses`, `pathlib` (standard library); `numpy`; [brain/__init__.py](../brain/init.md) (`Brain`, `create_brain`); [brain/grow.py](../brain/grow.md) (`widen`, `widen_adam`); [brain/mlp.py](../brain/mlp.md) (`MLP`, `Adam`); [brain/neural.py](../brain/neural.md) (`MASK_NEUTRAL`, `MENU_SIZE`, `NeuralBrain`, `softmax`); [hunger_games/config.py](../config.md) (`NeuralConfig`, `SimulationConfig`, and through it `RewardConfig`); [hunger_games/game.py](../game.md) (`Game`); [hunger_games/perception.py](../perception.md) (`VECTOR_SIZE`); [hunger_games/player.py](../player.md) (`Player`); [hunger_games/recorder.py](../recorder.md) (`Recorder`, `Recording`); [hunger_games/research/telemetry.py](../research/telemetry.md) (`ACTION_NAMES`, `BehaviorTelemetry`); [hunger_games/scenario.py](../scenario.md) (`Scenario`); [training/common.py](common.md) (`Curriculum`, `EventLog`, `IterationStats`, `LearnerSpec`, `build_learner`, `champion_key`, `count_confirmations`, `episode_config`, `learner_ids`, `memory_mb`, `run_confirmation`, `run_jobs`, `stage_config`, `stage_learners`); [training/retention.py](retention.md) (`retention_panel`, imported inside `_measure_retention` so this module does not import the module that in turn imports it)
 **Used by:** [training/__init__.py](init.md) (re-exports `EpochStats`, `ReinforceTrainer`, `RLConfig`); [training/ppo.py](ppo.md) (`PPOTrainer` subclasses `ReinforceTrainer`, `PPOConfig` subclasses `RLConfig`); [training/imitation.py](imitation.md) (`play_rl_episode` plays the student's greedy validation games); [training/neat.py](neat.md) (`play_rl_episode` scores every genome); [training/genetic.py](genetic.md) (`_run_episode_job` in `"voting"` mode); [training/retention.py](retention.md) (`_run_episode_job`, imported inside `retention_panel`); [research/comparison.py](../research/comparison.md) (`_run_episode_job` for the tournament, and the `"reinforce"` method); [training/runs.py](runs.md) (`save_run`); [hunger_games/ui/session.py](../ui/session.md) (`ReinforceTrainer` with `initial_genome` and `curriculum`); [hunger_games/ui/app.py](../ui/app.md) (`RLConfig`); [experiments/run_rl.py](../experiments/run_rl.md); `tests/test_methods.py`; `tests/test_research.py`; `tests/test_feed.py`; `tests/test_imitation.py`
 
 ## Purpose
@@ -66,8 +66,33 @@ class RLConfig:
 | `grow_on_promotion` | `0` | Units added to every hidden layer of the policy each time the curriculum promotes it (Net2WiderNet, see [../brain/grow.md](../brain/grow.md)): the network keeps computing the same function and gains capacity for the harder lesson. `0` means never |
 | `grow_patience` | `0` | Widen by `grow_on_promotion` units when validation has not improved for this many iterations. `0` means never. This is the growing-network brief's other trigger: capacity is added when learning has stalled, not only when the lesson changes |
 | `retention_games` | `0` | After every promotion, replay this many games with the sampled policy, as the promotion was judged, on each lesson already passed and keep the win rate, survival share and kills per copy in the record's extras (see [retention.md](retention.md)). `0` means never |
+| `lr_schedule` | `"constant"` | Since 0.12.0. How the policy step size changes over the run: `constant`, `linear`, `cosine` or `lesson` (see `scheduled_learning_rate` below). Any other name raises `ValueError` from `__post_init__` at construction. `constant` never touches the optimisers, so a run without a schedule is the run it was before 0.12.0, bit for bit |
+| `lr_min` | `0.0` | The floor the `linear` and `cosine` schedules fall to |
+| `lr_horizon` | `None` | The horizon of `linear` and `cosine` in epochs; `None` means `epochs`. Progress along it is `min(1, epoch / horizon)`, so past the horizon the rate sits on the floor |
+| `lr_lesson_decay` | `0.0` | The `lesson` schedule's decay per epoch since the last curriculum promotion |
 
-The reward weights and the discount live in `SimulationConfig.reward` (a `RewardConfig`, see [../config.md](../config.md)) because the reward is a property of the game, not of the learner. `PPOConfig` in [ppo.md](ppo.md) extends this dataclass.
+The reward weights and the discount live in `SimulationConfig.reward` (a `RewardConfig`, see [../config.md](../config.md)) because the reward is a property of the game, not of the learner. `PPOConfig` in [ppo.md](ppo.md) extends this dataclass, `__post_init__` included.
+
+`LR_SCHEDULES`, the module constant `("constant", "linear", "cosine", "lesson")`, is the list `__post_init__` checks against.
+
+### `scheduled_learning_rate(rl, epoch, promotion_epoch=0)`
+
+```python
+def scheduled_learning_rate(rl: RLConfig, epoch: int, promotion_epoch: int = 0) -> float:
+```
+
+The policy step size for `epoch` under `rl.lr_schedule`. A learning-rate schedule lowers the step size as training goes on: large steps early, when the policy is far from good and any direction helps, small steps late, when the policy is close and a large step would knock it off. The four schedules, with `lr = learning_rate`, `progress = min(1, epoch / horizon)` and `horizon = lr_horizon` or `epochs`:
+
+| Schedule | Rate at `epoch` |
+| --- | --- |
+| `constant` | `lr` |
+| `linear` | `lr_min + (lr - lr_min) * (1 - progress)` |
+| `cosine` | `lr_min + 0.5 * (lr - lr_min) * (1 + cos(pi * progress))` |
+| `lesson` | `lr * exp(-lr_lesson_decay * t)`, with `t = epoch - promotion_epoch` |
+
+`linear` and `cosine` meet at the midpoint; cosine is flatter at both ends, so it spends longer near the top rate and longer near the floor. `lesson` is the curriculum's schedule: the rate restarts at `lr` whenever the learner is promoted (the trainer sets `promotion_epoch` to the epoch after the promotion, so that epoch has `t = 0`) and decays within a lesson, on the reasoning that a new lesson is a new problem that wants large steps again. Without a curriculum `promotion_epoch` stays 0 and `t` is the epoch itself.
+
+The function is pure: the rate depends only on `(epoch, promotion_epoch, config)`, so there is no scheduler object and no state to checkpoint. The project has no mid-run resume; a future one would have to store `promotion_epoch` alongside `epoch` to reproduce the `lesson` schedule, and nothing else.
 
 ### `EpochStats`
 
@@ -189,7 +214,7 @@ Plays one game with the learner driving `learner_ids` and returns their experien
 def _run_episode_job(args: tuple) -> dict:
 ```
 
-Unpacks a tuple for `ProcessPoolExecutor.map` and calls `play_rl_episode`. The genetic trainer and the method comparison import this directly.
+Unpacks a tuple for the worker pool and calls `play_rl_episode`. The genetic trainer and the method comparison import this directly. `_collect` plays every rollout and validation batch through `run_jobs` in [common.md](common.md), the persistent pool kept for the whole run since 0.12.0 (sequential when `workers` is 1), passing the caller's `on_progress` through.
 
 ### `ReinforceTrainer`
 
@@ -205,7 +230,7 @@ Since 0.10.1 a curriculum passed in is told the trainer's `learners_per_game` an
 def __init__(self, config: SimulationConfig, rl: RLConfig, scenario: Scenario | None = None, initial_genome: np.ndarray | None = None, curriculum: Curriculum | None = None) -> None:
 ```
 
-Stores `config`, `rl`, `scenario` and `curriculum`; makes `events = EventLog()`, an empty `learning_history` and `best_mean_score = -inf`. Seeds `self.rng` from `rl.seed`. The policy is `NeuralBrain(chaos=1.0, config=config.neural, rng=self.rng).network`, an `MLP` of shape `[50, *hidden_layers, 16]`. If `initial_genome` is given it is loaded with `set_genome`. The value network is `MLP([VECTOR_SIZE, *rl.value_hidden, 1], config.neural.activation, "xavier_uniform", rng=self.rng)` and always starts fresh. Each gets its own `Adam`. Also `history`, `epoch = 0`, `_stop`, `_started`, `best_genome = None`, `best_val_return = -inf`, `best_key = None` (the champion's `(stage, validation win rate, validation return)` key), and `best_neural = config.neural`: the architecture the champion genome belongs to, which changes when `_grow_for_next_lesson` widens the policy after `best_genome` was already recorded at the old width.
+Stores `config`, `rl`, `scenario` and `curriculum`; makes `events = EventLog()`, an empty `learning_history` and `best_mean_score = -inf`. Seeds `self.rng` from `rl.seed`. The policy is `NeuralBrain(chaos=1.0, config=config.neural, rng=self.rng).network`, an `MLP` of shape `[50, *hidden_layers, 16]`. If `initial_genome` is given it is loaded with `set_genome`. The value network is `MLP([VECTOR_SIZE, *rl.value_hidden, 1], config.neural.activation, "xavier_uniform", rng=self.rng)` and always starts fresh. Each gets its own `Adam`. Also `history`, `epoch = 0`, `_stop`, `_started`, `best_genome = None`, `best_val_return = -inf`, `best_key = None` (the champion's `(stage, validation win rate, validation return)` key), and `best_neural = config.neural`: the architecture the champion genome belongs to, which changes when `_grow_for_next_lesson` widens the policy after `best_genome` was already recorded at the old width. Since 0.12.0 also `_promotion_epoch = 0`, the clock the `lesson` schedule counts from, and `update_extras = {}`, the dictionary an `_update` may fill with fields for the epoch's record (PPO's `kl`, `update_epochs` and `early_stopped`; REINFORCE leaves it empty).
 
 #### `settings` (property)
 
@@ -268,7 +293,7 @@ def _record_iteration(
 
 Appends a unified `IterationStats` with `iteration = len(learning_history)`, the scores and their mean and max, `win_rate` and `val_win_rate` as given, `cumulative_seconds` as the previous record's plus `seconds`, the curriculum's `stage` and `opponents` (or `num_players - 1`), `learner = learner_spec().genome`, and the rest as given. Logs a `"rollout"` event (`iteration I: mean score M, length L ticks, win rate W`) and a `"record"` event when the mean beats `best_mean_score`.
 
-Then the curriculum. `judged_win` is `val_win_rate` when `rl.validation_games > 0`, else the training `win_rate`. It calls `curriculum.observe(mean_score, judged_win, survival, kills, hunts, loots)`, where `survival` is the training games' mean ticks over `config.ticks_per_game` (the share of the game the copies stayed alive, which the survival lessons are judged on), and on promotion logs a `"curriculum"` event with the lesson's description, appending `" (patience ran out)"` when `curriculum.last_promotion_forced` is true (see [common.md](common.md)). A promotion also calls `self._measure_retention(stats)` and `self._grow_for_next_lesson()`. With the default `CurriculumConfig` that means the policy climbs a stage when it has won at least half of its greedy validation games over the last five epochs. Returns the stats. `PPOTrainer` inherits this method unchanged.
+Then the curriculum. `judged_win` is `val_win_rate` when `rl.validation_games > 0`, else the training `win_rate`. It calls `curriculum.observe(mean_score, judged_win, survival, kills, hunts, loots)`, where `survival` is the training games' mean ticks over `config.ticks_per_game` (the share of the game the copies stayed alive, which the survival lessons are judged on), and on promotion logs a `"curriculum"` event with the lesson's description, appending `" (patience ran out)"` when `curriculum.last_promotion_forced` is true (see [common.md](common.md)). A promotion also calls `self._measure_retention(stats)` and `self._grow_for_next_lesson()`, and sets `self._promotion_epoch = self.epoch`: `step_epoch` has already incremented `epoch` by then, so the next epoch is the first of the new lesson and the `lesson` schedule's `t` is 0 there. With the default `CurriculumConfig` that means the policy climbs a stage when it has won at least half of its greedy validation games over the last five epochs. Returns the stats. `PPOTrainer` inherits this method unchanged.
 
 #### `_measure_retention(stats)`
 
@@ -389,6 +414,7 @@ def step_epoch(self, on_progress: Callable[[int, int], None] | None = None) -> E
 
 1. Start the clocks.
 2. `_apply_curriculum()`.
+   Then the step size: `learning_rate = scheduled_learning_rate(self.rl, self.epoch, self._promotion_epoch)`. When `lr_schedule` is not `"constant"`, `policy_optimizer.learning_rate` is set to it and `value_optimizer.learning_rate` to `value_learning_rate * (learning_rate / rl.learning_rate)`, the same factor. With `"constant"` neither optimiser is touched at all, which is what keeps a default run bit-identical to 0.11.
 3. Draw `episodes_per_epoch` seeds and `_collect` them with `greedy=False`, recording the first when `record_showcase` is on.
 4. `_update(episodes)`.
 5. Training means from `_outcome_means`: `train_return`, `train_survival`, `win_rate`, `kill_rate`, `hunt_rate`, `loot_rate`.
@@ -396,7 +422,7 @@ def step_epoch(self, on_progress: Callable[[int, int], None] | None = None) -> E
 7. `key = champion_key(stage, val_win_rate, val_return)` with the curriculum's current stage (0 without one). If there is no best yet or `key` beats `best_key`, store the key, `val_return`, a copy of the policy as `best_genome`, and `self.config.neural` as `best_neural`. So the champion is the strongest policy at the hardest stage reached, not a high scorer from an easy rung, and it always carries the architecture it was actually recorded at.
 8. **Growth on plateau.** `_since_best` counts iterations since the last validation improvement (reset to 0 in step 7 whenever a new best is found). If `grow_patience` is set and `_since_best` has reached it, and `grow_on_promotion > 0`, call `_grow_for_next_lesson(reason="plateau")` and reset `_since_best`.
 9. Merge the training telemetry, build `EpochStats` (with `showcase = episodes[0].get("recording")`), append, increment `epoch`.
-10. `_record_iteration(scores, entropy, train_survival, win_rate, val_return, seconds, extra, telemetry, showcase, val_win_rate, kill_rate, hunt_rate, loot_rate)` with `scores` = every learner's return in every training episode, and `extra` holding `policy_loss`, `value_loss`, `hidden_layers` (the policy's current hidden widths, as a string, so a grown network shows its growth in `learning.json`), `morph_kl` (from `_take_morph_kl()`) and `normalised_entropy` (`entropy / _max_entropy()`).
+10. `_record_iteration(scores, entropy, train_survival, win_rate, val_return, seconds, extra, telemetry, showcase, val_win_rate, kill_rate, hunt_rate, loot_rate)` with `scores` = every learner's return in every training episode, and `extra` holding `policy_loss`, `value_loss`, `hidden_layers` (the policy's current hidden widths, as a string, so a grown network shows its growth in `learning.json`), `morph_kl` (from `_take_morph_kl()`), `normalised_entropy` (`entropy / _max_entropy()`), `learning_rate` (the step size this epoch used) and every key of `self.update_extras` (PPO's `kl`, `update_epochs`, `early_stopped`; nothing for REINFORCE).
 
 The showcase is the game played by the policy *before* this epoch's update; `genome` is the policy *after* it.
 
@@ -505,6 +531,7 @@ A `LearnerSpec("neat", genome_dict)` or `LearnerSpec("voting", eight_genes)` wor
 | `extra_normalised_entropy` | `entropy / _max_entropy()`, comparable across lessons with different action masks | Slowly down, from near 1 |
 | `extra_hidden_layers` | The policy's current hidden layer widths, as a string | Steps up at each growth event, flat otherwise |
 | `extra_morph_kl` | `KL(before||after)` of the most recent growth event, `NaN` when there was none this epoch | Near zero right after a growth event (the morph should preserve behaviour) |
+| `extra_learning_rate` | The policy step size the epoch used | Flat at `learning_rate` by default; the schedule's curve otherwise, restarting at every promotion under `lesson` |
 
 **Grow the network as the curriculum climbs.**
 
@@ -519,6 +546,18 @@ print(trainer.events.tail(5))
 ```
 
 Every promotion widens each hidden layer by 8 units (Net2WiderNet: the network keeps computing what it already learned, just with room to grow) and replays 10 sampled games on every lesson passed so far, logging what has slipped below its bar. `grow_patience=200` also widens the network if validation return has not improved for 200 epochs, even without a promotion, so a plateau on a hard lesson can be met with more capacity rather than more epochs alone.
+
+**Lower the step size over the run, or restart it per lesson.**
+
+```python
+cosine = RLConfig(epochs=2000, seed=0, lr_schedule="cosine", lr_min=1e-4)
+per_lesson = RLConfig(epochs=2000, seed=0, lr_schedule="lesson", lr_lesson_decay=0.005)
+trainer = ReinforceTrainer(config, per_lesson, curriculum=Curriculum(CurriculumConfig.lessons()))
+trainer.run()
+print([round(s.extra["learning_rate"], 6) for s in trainer.learning_history[:5]])
+```
+
+`cosine` falls from `1e-3` to `1e-4` over the 2000 epochs; `lesson` halves roughly every 139 epochs (`ln 2 / 0.005`) and jumps back to `1e-3` at each promotion. The update is a small share of an iteration: the update is 0.3 percent of a sixteen-game one-worker iteration under cProfile, measured with `experiments/profile_training.py --breakdown` on the author's Apple M1 laptop for the 0.12.0 release (0.5 percent on the 0.11.1 code; the warm update phase is 0.06 to 0.5 s of iterations that take 1.6 to 30 s) ([../experiments/profile_training.md](../experiments/profile_training.md)), so neither costs or saves wall-clock time; they are levers for how well the policy learns per game, which experiment 6 measures.
 
 **Shape the reward.** `SimulationConfig(reward=RewardConfig(kill=3.0, death=-1.0))` breeds fighters; `RewardConfig(survive_tick=0.05, kill=0.0)` breeds hiders (see the zombie video's lesson in [ppo.md](ppo.md)).
 
@@ -543,4 +582,7 @@ Every promotion widens each hidden layer by 8 units (Net2WiderNet: the network k
 - **`grow_on_promotion` and `grow_patience` change `config.neural.hidden_layers` in place**, on `self.config` and `self._stage_base`. A worker process rebuilds the learner from whatever `LearnerSpec.neural` it was handed, so a growth event between collecting a batch and updating on it is not possible within one epoch, but a saved `champion.json` from before a growth event has a different `hidden_layers` than one saved after.
 - `_grow_for_next_lesson` widens **every** hidden layer by the same amount; there is no per-layer control.
 - `learner_hunted` counts a copy killing another copy, so a hunting lesson can in principle be passed by copies fighting each other rather than fighting a voting opponent; `opponent_kills` is the narrower count for anyone who wants to distinguish the two.
+- **A schedule changes the optimiser's `learning_rate` attribute in place** at the start of every epoch. Nothing else reads it, but a caller who set `trainer.policy_optimizer.learning_rate` by hand will see it overwritten unless `lr_schedule` is `"constant"`.
+- `lr_horizon` is in epochs of this trainer, not iterations of a comparison. `run_comparison.py` runs every method for its own iteration count, so a `linear` schedule with the default horizon reaches `lr_min` exactly at the last epoch of that run and no sooner.
+- Under the `lesson` schedule a promotion forced by the patience cap restarts the clock like an earned one; the schedule reads `_promotion_epoch`, not how the promotion came about.
 - The contextual potentials (`potential_hazard`, `potential_water_when_thirsty`, `potential_grass_when_hungry`) are only computed in `on_tick` when at least one of the three weights is non-zero, so leaving all three at their `0.0` default skips that branch entirely rather than adding a term that happens to be zero.

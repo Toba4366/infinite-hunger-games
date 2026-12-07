@@ -27,6 +27,9 @@ from hunger_games.perception import NearbyPlayer, Perception
 # Supply kinds.
 from hunger_games.resources import ResourceKind, weapon_reach
 
+# The supply kind for each grid code, so a lookup is a list index instead of an enum call.
+KIND_BY_CODE = [ResourceKind(code) for code in range(len(ResourceKind))]
+
 
 @dataclass
 class FightOutcome:
@@ -202,6 +205,8 @@ class Player:
         nearby.sort(key=lambda entry: entry.distance)
         # What the sky and the cannon have told me about the field (unknown if not given).
         field_known, field_strength, strongest, my_rank = field if field is not None else (False, 0.0, 0.0, 0.5)
+        # The step toward the centre serves both as `center_direction` and as the way to safety.
+        center_direction = arena.direction_to_center(x, y)
         # Bundle it all up.
         return Perception(
             thirst=self.thirst,
@@ -221,7 +226,7 @@ class Player:
             water_distance=water_distance,
             grass_direction=grass_direction,
             grass_distance=grass_distance,
-            center_direction=arena.direction_to_center(x, y),
+            center_direction=center_direction,
             center_distance=arena.normalized_distance_from_center(x, y),
             resource_here_kind=here_kind,
             resource_here_quantity=here_quantity,
@@ -233,7 +238,7 @@ class Player:
             in_danger_zone=lethal_here,
             hazard_distance=hazard_distance,
             hazard_closing=hazard_closing,
-            safe_direction=arena.direction_to_center(x, y),
+            safe_direction=center_direction,
             day_fraction=day_fraction,
             alive_fraction=alive_fraction,
             field_known=field_known,
@@ -260,18 +265,21 @@ class Player:
         # Nothing in sight.
         if len(xs) == 0:
             return (0, 0), float("inf"), ResourceKind.NONE
-        # Offsets of each supply from me.
-        dxs = xs + x0 - self.x
-        # Same for rows.
-        dys = ys + y0 - self.y
-        # King-move distance to each.
-        distances = np.maximum(np.abs(dxs), np.abs(dys))
-        # The closest one.
-        index = int(np.argmin(distances))
-        # A single step toward it.
-        direction = (sign(int(dxs[index])), sign(int(dys[index])))
-        # Report the direction, distance and kind.
-        return direction, float(distances[index]), ResourceKind(int(window[ys[index], xs[index]]))
+        # Only a handful of cells are ever in sight, so a plain loop beats four numpy calls on tiny arrays.
+        best_x = best_y = best_dx = best_dy = 0
+        # The smallest king-move distance found so far (none yet).
+        best_distance = None
+        # Walk the supplies in the order np.nonzero listed them (row by row), keeping the first closest one.
+        for wx, wy in zip(xs.tolist(), ys.tolist(), strict=True):
+            # Offsets of this supply from me.
+            dx, dy = wx + x0 - self.x, wy + y0 - self.y
+            # King-move distance.
+            distance = max(abs(dx), abs(dy))
+            # Strictly closer than the best so far wins, so ties keep the earliest, like np.argmin.
+            if best_distance is None or distance < best_distance:
+                best_x, best_y, best_dx, best_dy, best_distance = wx, wy, dx, dy, distance
+        # Report a single step toward it, the distance and the kind.
+        return (sign(best_dx), sign(best_dy)), float(best_distance), KIND_BY_CODE[int(window[best_y, best_x])]
 
     def decide(self, perception: Perception, rng: np.random.Generator) -> Action:
         """Ask the brain what to do."""

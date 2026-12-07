@@ -70,13 +70,15 @@ class Ballot:
             return Action(ActionType.REST)
         # The candidate actions in a fixed order.
         actions = list(self.votes.keys())
-        # Their vote totals as an array.
-        counts = np.array([self.votes[action] for action in actions], dtype=float)
+        # Their vote totals, in the same order.
+        totals = [self.votes[action] for action in actions]
+        # No chaos: the favourite wins outright (the first of equal totals, exactly as np.argmax would pick).
+        if chaos <= 0.0:
+            return actions[max(range(len(totals)), key=totals.__getitem__)]
+        # The totals as an array for the probability maths.
+        counts = np.array(totals, dtype=float)
         # The index of the top-voted action.
         best = int(np.argmax(counts))
-        # No chaos: the favourite wins outright.
-        if chaos <= 0.0:
-            return actions[best]
         # Chance of each action if we drew in proportion to votes.
         proportional = counts / counts.sum()
         # Chance of each action if we always picked the favourite.
@@ -111,6 +113,8 @@ class VotingBrain(Brain):
         self.endgame = endgame
         # Start from the hand-tuned defaults (copy so each brain owns its genes).
         self.genes = DEFAULT_GENES.copy()
+        # A name-to-value dictionary of the same genes, so `gene()` is one dictionary read per vote.
+        self._gene_by_name = dict(zip(GENE_NAMES, self.genes.tolist(), strict=True))
         # If a genome was supplied (e.g. by a genetic algorithm), load it.
         if genome is not None:
             self.set_genome(genome)
@@ -131,11 +135,13 @@ class VotingBrain(Brain):
             raise ValueError(f"VotingBrain genome must have {len(DEFAULT_GENES)} values")
         # Store our own copy.
         self.genes = genes.copy()
+        # Refresh the by-name dictionary (`tolist()` gives the same Python floats `float()` would).
+        self._gene_by_name = dict(zip(GENE_NAMES, self.genes.tolist(), strict=True))
 
     def gene(self, gene_name: str) -> float:
         """Read one gene by name."""
-        # Find the gene's position in the vector and return its value.
-        return float(self.genes[GENE_NAMES.index(gene_name)])
+        # One dictionary read; `genes` only changes through `set_genome`, which keeps the dictionary current.
+        return self._gene_by_name[gene_name]
 
     # ----------------------------------------------------------- helpers
 
@@ -145,8 +151,8 @@ class VotingBrain(Brain):
         A full bar (1.0) gives zero votes; an empty bar (0.0) gives ten.
         `urgency_power` above 1 keeps votes low until the need becomes serious.
         """
-        # Clamp the score into range in case of rounding errors.
-        score = float(np.clip(score, 0.0, 1.0))
+        # Clamp the score into range in case of rounding errors (plain min/max: np.clip costs microseconds on a scalar).
+        score = float(min(1.0, max(0.0, score)))
         # Invert (low score = high urgency), sharpen, and scale to ten votes.
         votes = ((1.0 - score) ** self.gene("urgency_power")) * 10.0
         # A nearly empty bar is an emergency: it must out-vote fear and greed (chapter 4's "insist on drinking").

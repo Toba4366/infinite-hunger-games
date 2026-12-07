@@ -15,7 +15,6 @@ greedy validation game so survival, win rate, behaviour telemetry and a
 showcase recording are available exactly as for the other trainers.
 """
 
-# Parallel demonstration collection.
 # JSON for saving.
 import json
 
@@ -24,7 +23,6 @@ import time
 
 # Type hints.
 from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
 
 # Settings and stats.
 from dataclasses import asdict, dataclass, field
@@ -66,6 +64,7 @@ from hunger_games.training.common import (
     count_confirmations,
     learner_ids,
     memory_mb,
+    run_jobs,
     validation_seeds,
 )
 
@@ -327,20 +326,8 @@ class ImitationTrainer:
             )
             for seed in seeds
         ]
-        # Results.
-        results = []
-        # Parallel or sequential.
-        if self.imitation.workers > 1 and len(jobs) > 1:
-            with ProcessPoolExecutor(max_workers=self.imitation.workers) as pool:
-                for index, result in enumerate(pool.map(_demo_job, jobs)):
-                    results.append(result)
-                    if on_progress is not None:
-                        on_progress(index + 1, len(jobs))
-        else:
-            for index, job in enumerate(jobs):
-                results.append(_demo_job(job))
-                if on_progress is not None:
-                    on_progress(index + 1, len(jobs))
+        # Play them through the persistent worker pool (sequential when one worker), reporting each as it lands.
+        results = run_jobs(_demo_job, jobs, self.imitation.workers, on_progress)
         # Stack.
         x = np.concatenate([r[0] for r in results])
         y = np.concatenate([r[1] for r in results])
@@ -472,11 +459,8 @@ class ImitationTrainer:
         genome = self.policy.genome()
         learners = self._learner_ids()
         jobs = [(self.config, self.scenario, genome, learners, seed + i, True, False) for i in range(games)]
-        if self.imitation.workers > 1 and len(jobs) > 1:
-            with ProcessPoolExecutor(max_workers=self.imitation.workers) as pool:
-                episodes = list(pool.map(_validation_job, jobs))
-        else:
-            episodes = [_validation_job(job) for job in jobs]
+        # Played through the persistent worker pool.
+        episodes = run_jobs(_validation_job, jobs, self.imitation.workers)
         return count_confirmations(episodes, metric, self.config.ticks_per_game)
 
     def _validate(self) -> tuple[float, float, dict, Recording | None, list[float]]:
@@ -508,12 +492,8 @@ class ImitationTrainer:
             # Game i plays the i-th seed of the block.
             for i, seed in enumerate(seeds)
         ]
-        # Play.
-        if self.imitation.workers > 1 and len(jobs) > 1:
-            with ProcessPoolExecutor(max_workers=self.imitation.workers) as pool:
-                episodes = list(pool.map(_validation_job, jobs))
-        else:
-            episodes = [_validation_job(job) for job in jobs]
+        # Play, through the persistent worker pool.
+        episodes = run_jobs(_validation_job, jobs, self.imitation.workers)
         # Outcomes.
         outcomes = [o for episode in episodes for o in episode["outcomes"].values()]
         survival = float(np.mean([o["survival"] for o in outcomes])) if outcomes else 0.0

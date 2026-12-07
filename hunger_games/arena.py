@@ -6,10 +6,8 @@ navigate. It also knows its own shape, so the 74th-games open field and the
 75th-games round arena are both just settings.
 """
 
-# A double-ended queue for the breadth-first search that builds distance maps.
 # Trigonometry for placing podiums around a circle.
 import math
-from collections import deque
 
 # numpy for the grids.
 import numpy as np
@@ -30,6 +28,13 @@ from hunger_games.terrain import HUNT_DIFFICULTY, MOVE_SUCCESS, TerrainType, cla
 NEIGHBOUR_STEPS = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
 # The four orthogonal neighbours, used by the distance-map search.
 CROSS_STEPS = [(0, -1), (-1, 0), (1, 0), (0, 1)]
+# The step back toward the source for each CROSS_STEPS index, plus (0, 0) at index 4 for "never reached".
+REVERSE_STEPS = np.array([(-dx, -dy) for dx, dy in CROSS_STEPS] + [(0, 0)], dtype=np.int8)
+# The terrain type for each int8 code, so a lookup is a list index instead of an enum call.
+TYPE_BY_CODE = [TerrainType(code) for code in range(len(TerrainType))]
+# The hunting difficulty and the step-success chance by terrain code (the same numbers as the enum-keyed tables).
+HUNT_BY_CODE = [HUNT_DIFFICULTY[kind] for kind in TYPE_BY_CODE]
+MOVE_BY_CODE = [MOVE_SUCCESS[kind] for kind in TYPE_BY_CODE]
 
 
 def sign(value: float) -> int:
@@ -95,6 +100,29 @@ class Arena:
                 self._carve_circle()
         # Start with an empty supply grid; a layout fills it in later.
         self.resources = ResourceGrid(self.width, self.height)
+        # Build the lookup grids and the navigation maps from the finished terrain.
+        self.set_terrain(self.terrain)
+
+    def set_terrain(self, terrain: np.ndarray) -> None:
+        """Adopt a terrain grid and rebuild every cache that depends on it.
+
+        This is the one way to change terrain after construction: the boolean
+        lookup grids, the plain-list copies the hot lookups read, and the
+        water and grass distance fields are all rebuilt here.
+        """
+        # The int8 terrain code grid (a copy, so the caller's array stays theirs).
+        self.terrain = np.array(terrain, dtype=np.int8)
+        # Boolean grids: anywhere a tribute can stand, where the water is, and dry land inside the arena.
+        self.walkable = self.terrain != int(TerrainType.VOID)
+        self.water = self.terrain == int(TerrainType.WATER)
+        self.land = self.walkable & ~self.water
+        # Plain nested lists of the same grids: indexing a list of lists is several times faster than a numpy
+        # scalar read, and it hands back real Python bools and floats.
+        self._code_rows = self.terrain.tolist()
+        self._walkable_rows = self.walkable.tolist()
+        self._water_rows = self.water.tolist()
+        self._land_rows = self.land.tolist()
+        self._height_rows = self.heights.tolist()
         # Pre-compute how far every cell is from water and which way to walk.
         self.water_distance, self.water_direction = self._distance_field(TerrainType.WATER)
         # Same for grass, the best hunting ground.
@@ -138,43 +166,48 @@ class Arena:
         # Check both axes against the grid size.
         return 0 <= x < self.width and 0 <= y < self.height
 
+    def terrain_code_at(self, x: int, y: int) -> int:
+        """The int8 terrain code of a cell (0, VOID, if off the grid)."""
+        # Off-grid counts as void.
+        if not (0 <= x < self.width and 0 <= y < self.height):
+            return 0
+        # Read the list copy of the grid (note: grids are indexed [row][column] = [y][x]).
+        return self._code_rows[y][x]
+
     def terrain_at(self, x: int, y: int) -> TerrainType:
         """The terrain type of a cell (VOID if off the grid)."""
-        # Off-grid counts as void.
-        if not self.in_bounds(x, y):
-            return TerrainType.VOID
-        # Read the grid (note: numpy grids are indexed [row, column] = [y, x]).
-        return TerrainType(int(self.terrain[y, x]))
+        # Turn the code into the enum member by list index, not by calling the enum.
+        return TYPE_BY_CODE[self.terrain_code_at(x, y)]
 
     def is_walkable(self, x: int, y: int) -> bool:
         """Can a player stand here? (Everything but VOID.)"""
-        # Any real terrain, including water, can be walked on.
-        return self.terrain_at(x, y) is not TerrainType.VOID
+        # Off-grid is void, so not walkable; otherwise read the pre-computed grid.
+        return 0 <= x < self.width and 0 <= y < self.height and self._walkable_rows[y][x]
 
     def is_water(self, x: int, y: int) -> bool:
         """Is this cell water?"""
-        # Simple comparison against the water type.
-        return self.terrain_at(x, y) is TerrainType.WATER
+        # Off-grid is void, so not water; otherwise read the pre-computed grid.
+        return 0 <= x < self.width and 0 <= y < self.height and self._water_rows[y][x]
 
     def is_land(self, x: int, y: int) -> bool:
         """Is this cell dry land inside the arena?"""
-        # Walkable and not water.
-        return self.is_walkable(x, y) and not self.is_water(x, y)
+        # Walkable and not water, from the pre-computed grid.
+        return 0 <= x < self.width and 0 <= y < self.height and self._land_rows[y][x]
 
     def height_at(self, x: int, y: int) -> float:
         """The 0-to-1 height of a cell."""
-        # Read the height map.
-        return float(self.heights[y, x])
+        # Read the list copy of the height map (already Python floats).
+        return self._height_rows[y][x]
 
     def hunt_difficulty_at(self, x: int, y: int) -> float:
         """How hard it is to find food in this cell."""
-        # Look the terrain's difficulty up in the table.
-        return HUNT_DIFFICULTY[self.terrain_at(x, y)]
+        # Look the terrain code's difficulty up in the table.
+        return HUNT_BY_CODE[self.terrain_code_at(x, y)]
 
     def move_success_at(self, x: int, y: int) -> float:
         """The chance that a step into this cell succeeds."""
-        # Look the terrain's speed up in the table.
-        return MOVE_SUCCESS[self.terrain_at(x, y)]
+        # Look the terrain code's speed up in the table.
+        return MOVE_BY_CODE[self.terrain_code_at(x, y)]
 
     def distance_from_center(self, x: int, y: int) -> float:
         """Straight-line distance from the centre, in cells."""
@@ -196,16 +229,18 @@ class Arena:
         # The best step found so far (none yet).
         best_step = (0, 0)
         # The height to beat: the height where we stand.
-        lowest = self.height_at(x, y)
+        lowest = self._height_rows[y][x]
+        # Local names for the grids and the bounds, so the loop does not look them up eight times.
+        walkable_rows, height_rows, width, height = self._walkable_rows, self._height_rows, self.width, self.height
         # Try each of the eight neighbours.
         for dx, dy in NEIGHBOUR_STEPS:
             # The neighbour's coordinates.
             nx, ny = x + dx, y + dy
-            # Skip neighbours we cannot stand on.
-            if not self.is_walkable(nx, ny):
+            # Skip neighbours off the grid or that we cannot stand on.
+            if not (0 <= nx < width and 0 <= ny < height and walkable_rows[ny][nx]):
                 continue
             # The neighbour's height.
-            candidate = self.height_at(nx, ny)
+            candidate = height_rows[ny][nx]
             # If it is lower than anything seen so far, remember it.
             if candidate < lowest:
                 # New lowest height.
@@ -345,40 +380,59 @@ class Arena:
 
         Returns two grids: the number of steps from each cell to the nearest
         target cell, and the (dx, dy) step that leads there.
+
+        The search is done one whole layer at a time with numpy: every cell at
+        distance d is a "frontier", and all four neighbours of every frontier
+        cell are offered at once. A plain cell-by-cell BFS gives each cell the
+        direction of the first neighbour that reached it, in queue order; to
+        reproduce that exactly, each candidate carries a key made of its
+        parent's position in the frontier and the step index, and the lowest
+        key claims the cell. The new frontier is kept in key order, which is
+        the order the plain BFS would have queued it, so the next layer's ties
+        break the same way too.
         """
-        # Start every cell at "infinitely far".
-        distance = np.full((self.height, self.width), np.inf, dtype=float)
-        # Start every cell with no direction.
-        direction = np.zeros((self.height, self.width, 2), dtype=np.int8)
-        # Find all the target cells (the "sources" of the search).
-        source_ys, source_xs = np.nonzero(self.terrain == int(target))
-        # A queue of cells still to expand.
-        queue = deque()
-        # Seed the queue with every source cell at distance zero.
-        for sx, sy in zip(source_xs.tolist(), source_ys.tolist(), strict=False):
-            # Sources are zero steps from themselves.
-            distance[sy, sx] = 0.0
-            # Put them in the queue.
-            queue.append((sx, sy))
-        # Keep expanding until nothing is left.
-        while queue:
-            # Take the oldest cell out of the queue.
-            x, y = queue.popleft()
-            # Look at its four neighbours.
-            for dx, dy in CROSS_STEPS:
-                # The neighbour's coordinates.
-                nx, ny = x + dx, y + dy
-                # Skip cells nobody can stand on.
-                if not self.is_walkable(nx, ny):
-                    continue
-                # Skip cells we already reached (BFS reaches each cell first by the shortest path).
-                if distance[ny, nx] != np.inf:
-                    continue
-                # The neighbour is one step further than the current cell.
-                distance[ny, nx] = distance[y, x] + 1.0
-                # To get from the neighbour back toward the source, reverse the step.
-                direction[ny, nx] = (-dx, -dy)
-                # Queue the neighbour so its own neighbours get expanded.
-                queue.append((nx, ny))
+        # Pad the grid with one ring of void so a neighbour index can never fall off the edge.
+        padded_width = self.width + 2
+        # Flat walkable mask over the padded grid (the padding ring is False).
+        walkable = np.pad(self.walkable, 1).ravel()
+        # Flat index offsets of the four CROSS_STEPS neighbours, in the same order as the plain BFS.
+        offsets = np.array([dy * padded_width + dx for dx, dy in CROSS_STEPS], dtype=np.int64)
+        # The step index of the four offsets, 0 to 3, matching CROSS_STEPS.
+        step_indices = np.arange(4, dtype=np.int64)
+        # Every cell starts unreached (-1 steps) with the "never reached" direction code 4.
+        steps = np.full(walkable.shape, -1, dtype=np.int64)
+        code = np.full(walkable.shape, 4, dtype=np.uint8)
+        # The first frontier is every target cell, in row-major order like the plain BFS's seeding loop.
+        frontier = np.flatnonzero(np.pad(self.terrain == int(target), 1))
+        # Sources are zero steps from themselves.
+        steps[frontier] = 0
+        # Expand layer by layer until a layer reaches nothing new.
+        level = 0
+        while frontier.size:
+            # This layer sits one step further out.
+            level += 1
+            # Every frontier cell offers its four neighbours: candidate index = parent index + offset.
+            candidates = (frontier[None, :] + offsets[:, None]).ravel()
+            # The claim key: parent's queue position times four, plus the step index (lower wins, as in the plain BFS).
+            keys = (np.arange(frontier.size, dtype=np.int64)[None, :] * 4 + step_indices[:, None]).ravel()
+            # Keep only walkable cells nobody has reached yet.
+            usable = walkable[candidates] & (steps[candidates] < 0)
+            candidates, keys = candidates[usable], keys[usable]
+            # Sort the candidates by key, so the first mention of a cell is its rightful claimant.
+            order = np.argsort(keys, kind="stable")
+            candidates, keys = candidates[order], keys[order]
+            # Mark the first mention of each distinct cell (np.unique returns the index of the first occurrence).
+            first = np.zeros(candidates.size, dtype=bool)
+            first[np.unique(candidates, return_index=True)[1]] = True
+            # The new frontier, in claim order, is the plain BFS's queue order for this layer.
+            frontier = candidates[first]
+            # Record the distance and the step index that reached each new cell.
+            steps[frontier] = level
+            code[frontier] = keys[first] % 4
+        # Unpad the step counts; unreached cells (-1) become infinitely far.
+        distance = steps.reshape(self.height + 2, padded_width)[1:-1, 1:-1].astype(float)
+        distance[distance < 0] = np.inf
+        # Turn each cell's step index into the reverse step back toward the source ((0, 0) where never reached).
+        direction = REVERSE_STEPS[code.reshape(self.height + 2, padded_width)[1:-1, 1:-1]]
         # Return both maps.
         return distance, direction

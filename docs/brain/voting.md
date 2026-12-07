@@ -62,9 +62,9 @@ Adds `votes` to the action's total. Zero or negative votes are ignored, so an in
 #### `winner(self, rng: np.random.Generator, chaos: float) -> Action`
 
 1. An empty ballot returns `Action(REST)`.
-2. List the candidate actions and their totals as an array; `best` is the argmax.
-3. `chaos <= 0`: return `actions[best]`.
-4. Otherwise `proportional = counts / counts.sum()`, `certain` is a one-hot on `best`, and `probabilities = (1 - chaos) * certain + chaos * proportional`. Draw one index with `rng.choice`.
+2. List the candidate actions and their totals, in dictionary order.
+3. `chaos <= 0`: return the action with the largest total, the first one if several tie (`max(range(n), key=totals.__getitem__)` picks the same index `np.argmax` did, without building an array).
+4. Otherwise turn the totals into an array, `best` is the argmax, `proportional = counts / counts.sum()`, `certain` is a one-hot on `best`, and `probabilities = (1 - chaos) * certain + chaos * proportional`. Draw one index with `rng.choice(len(actions), p=probabilities)`. This call and its inputs are untouched by the 0.12.0 speedups: changing how `probabilities` is built, even to equal values, risks a last-bit difference that would change the draw.
 
 With totals `{A: 6, B: 3, C: 1}` and chaos 0.4: `proportional = [0.6, 0.3, 0.1]`, `certain = [1, 0, 0]`, blend `= [0.84, 0.12, 0.04]`.
 
@@ -93,11 +93,11 @@ Converts to float, checks the shape is `(8,)` (else `ValueError("VotingBrain gen
 
 #### `gene(self, gene_name: str) -> float`
 
-`float(self.genes[GENE_NAMES.index(gene_name)])`. Every instinct reads its weights through this.
+One dictionary read: `self._gene_by_name[gene_name]`. Every instinct reads its weights through this, about ten times per decision, so since 0.12.0 the dictionary is built once from `self.genes.tolist()` in `__init__` and again in `set_genome`, instead of searching `GENE_NAMES` and indexing the array on every call. `tolist()` gives exactly the Python floats `float(self.genes[i])` gave.
 
 #### `urgency(self, score: float) -> float`
 
-Clamp `score` to 0..1, then `votes = ((1 - score) ** urgency_power) * 10`. If `score < CRITICAL_LEVEL`, add `CRITICAL_BONUS`. With the default power of 2:
+Clamp `score` to 0..1 with `float(min(1.0, max(0.0, score)))` (plain arithmetic; `np.clip` on a single float cost about four microseconds and returned the same value), then `votes = ((1 - score) ** urgency_power) * 10`. If `score < CRITICAL_LEVEL`, add `CRITICAL_BONUS`. With the default power of 2:
 
 | Bar | Votes |
 | --- | --- |
@@ -263,7 +263,7 @@ Ballot.cast = original
 - `_vote_hunger` can cast for both `HUNT` and a move in the same tick (hunt here, walk to grass). They compete on the ballot.
 - `Ballot.cast` ignores non-positive votes. A gene set to a negative value silences that instinct rather than reversing it.
 - `chaos` here is a linear blend, not a temperature. Chaos 1.0 is "proportional to votes", which is still far from uniform when one action has 50 votes.
-- Genes are read by name through `GENE_NAMES.index`, which is a list search on every call. Fine at this scale, but do not add hundreds of genes.
+- Genes are read by name from `_gene_by_name`, a dictionary rebuilt by `__init__` and `set_genome`. Writing `brain.genes[5] = 1.0` directly changes the array but not the dictionary, so the instincts keep voting with the old value. Go through `set_genome`.
 - `random_step` draws from the game's `rng`, so a decision that wanders consumes randomness and changes every later draw in a seeded game. Adding or removing an instinct that wanders changes replays.
 - `PANIC_DISTANCE`, `CRITICAL_LEVEL` and `CRITICAL_BONUS` are class constants, not genes. The genetic algorithm cannot evolve them.
-- `set_genome` and `genome` copy; `self.genes` itself is a plain array, so `brain.genes[5] = 1.0` works and is not copied.
+- `set_genome` and `genome` copy; `self.genes` itself is a plain array. Tests read it directly (`brain.genes[GENE_NAMES.index("aggression")]`), which is fine; writing it directly is not, for the reason above.

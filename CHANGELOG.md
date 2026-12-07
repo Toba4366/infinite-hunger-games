@@ -8,7 +8,98 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+## 0.12.0 - 2026-12-06 (faster training: one worker pool, an exact faster arena, PPO levers off by default, the golden baseline and the profiler)
+
+A speed release. Every seeded game and every PPO update produces the same
+bytes as 0.11.1; the golden baseline below is the proof, and it is why runs
+made from 0.12.0 on can be laid beside the archived experiment 5 and 5b
+runs game for game. Four pieces of work landed together, each reviewed on
+its own and then validated once more on the merged tree.
+
 ### Added
+- The golden baseline: `experiments/capture_golden.py` and
+  `tests/golden/baseline.json`. 117 seeded games across eleven
+  configurations (the default field, the combat curriculum's survive, hunt 1
+  passive, beat 1, beat 7 and beat 23 lessons, the masked survive lesson, a
+  60 by 60 arena, the round arena, chaos 0, a block-brain coward field),
+  each with the field alone, a seeded random policy and two champions copied
+  from experiment 5's `batch64_s21` and `legal_on_s19` runs, fingerprinted by
+  SHA-256: the terrain, the water and grass distance and direction fields,
+  every tribute's perception every tick, the learner's states, actions,
+  rewards and action masks, and in clear the eliminations, winner, ticks and
+  placings. Three PPO runs are fingerprinted too (one epoch on one worker,
+  the same on four workers, two epochs): every collected episode, the
+  epoch's numbers and the policy after the update. `--check` recaptures and
+  prints every differing field. The file is 293 KB (cap 2 MB); two
+  independent captures of the same code agree on every field. Recapture
+  note: the lane worktrees had branched from 15a25df and the first capture
+  recorded that commit; the shipped file was captured on c640ef0, the 0.11.1
+  tree 0.12.0 is built on, at integration, and its header says so.
+- `tests/test_golden.py`: replays a 24-game subset and one PPO epoch on one
+  and two workers on every test run (about 40 s) and asserts every
+  fingerprint equal, naming the field, the game's configuration, learner and
+  seed and both values on a mismatch. `HG_GOLDEN_FULL=1` runs the full
+  matrix and the four-worker and two-epoch PPO records (62 to 145 s
+  depending on load), the release gate every optimisation must pass. The
+  research guide gains an "Experiment compatibility" section
+  (`docs/research/README.md`) saying what the goldens do and do not
+  guarantee.
+- `tests/test_arena_equivalence.py` and `tests/golden_arena/reference.json`
+  (98 KB, captured from the untouched code): the original `_distance_field`,
+  `terrain_at`, `downhill_direction`, `_scan_resources` and `urgency` kept as
+  reference implementations; the new distance fields compared with them on
+  40 stored grids (sizes 20 to 160, void 0 to 0.6, no-target and all-void
+  cases) and 200 fresh random grids, direction ties included; every lookup
+  checked on every cell and off-grid; a painted cell through `set_terrain`
+  seen by every lookup; and for seeds 16, 19 and 42 the per-tick hash of
+  every tribute's perception for 200 ticks, every action, every elimination
+  and the winner compared with the stored values. Running the file as a
+  script regenerates the JSON, only for an intended change to the simulation.
+- `tests/test_worker_pool.py` (8 tests, about 10 s): results keep job order
+  when later jobs finish first, with progress 1..n in both paths; a real
+  `play_rl_episode` batch is bit-identical for 1, 2 and 4 workers; one pool
+  object is reused across calls and a second worker count gets its own; 200
+  batches keep one pool and the same two worker processes; a job that calls
+  `os._exit(1)` runs exactly twice and then raises `BrokenProcessPool` with
+  no partial results; a `ValueError` in a job propagates on the first call;
+  a policy change between batches changes the second batch's actions;
+  `shutdown_pools()` twice is harmless and a later call recreates a pool.
+- PPO target-KL early stopping: `PPOConfig.target_kl` (default `None`, off).
+  After each update pass the drift from the policy that collected the batch
+  is estimated over the whole batch with the k3 estimator of Schulman's
+  "Approximating KL Divergence" (mean of ratio - 1 - log ratio) and the
+  remaining passes are skipped once it exceeds the target. Every PPO epoch
+  logs `extra_kl`, `extra_update_epochs` and `extra_early_stopped` in
+  `learning.json`. A learning-efficiency lever for experiment 6, not a
+  speed-up: the profiler charges the update 0.3 percent of a sixteen-game
+  iteration.
+- Learning-rate schedules on `RLConfig` (PPO inherits): `lr_schedule`
+  (`constant` | `linear` | `cosine` | `lesson`, validated at construction),
+  `lr_min`, `lr_horizon` (None means `epochs`) and `lr_lesson_decay` (the
+  lesson schedule restarts at every curriculum promotion).
+  `scheduled_learning_rate` is a pure function of (epoch, promotion epoch,
+  config), so there is no scheduler state to checkpoint; the rate used is
+  logged as `extra_learning_rate`, and the value optimiser scales by the
+  same factor. All off by default.
+- `tests/test_ppo_options.py` (7 tests): a 0.5 step size on a 1e-6 target
+  stops after one pass and logs the three fields; a target of 10 runs all
+  four passes; the three schedule formulas at several epochs, the horizon
+  default and clamp, a promotion resetting the lesson clock, both optimisers
+  halved at the midpoint of a linear run, a misspelt name raising
+  `ValueError`; and three SHA-256 genome fingerprints taken on the untouched
+  code (PPO `_update` on a fixed batch, one REINFORCE epoch, one PPO epoch)
+  that must reproduce, which pins the defaults to 0.11.1 behaviour.
+- `experiments/profile_training.py`, the benchmark instrument: per cell of
+  games x workers, per rep and iteration, the rollout, validation, update and
+  total seconds, games and environment steps per second (counted exactly as
+  ticks x alive tributes through a `Game.step` wrapper that reaches the
+  worker processes), the parent's peak RSS, CPU utilisation, pool start-up
+  time and the machine; `profile.csv` and `profile.md` with medians and
+  min-max, cold and warm apart; `--breakdown` for an in-process cProfile
+  split; `--quick` for a smoke run. It runs on the pre-release code too,
+  which is how the table below was made. `tests/test_profile_training.py`
+  runs `--quick` as a subprocess and checks both files, the 21 columns and
+  the 60 s bound.
 - Experiment 5b written up: `docs/results/bar_ablation` and
   `docs/results/batch64`, a four-seed section on `docs/results/legal_mask`, a
   fifth-seed section on `docs/results/frontier`, section 6 of the fifth paper,
@@ -19,6 +110,172 @@ that way: whenever code, docs or defaults change, add a line under
   result; the legality mask's 11-against-2 became 26 against 16 of 300
   (p 0.149); warm PPO without the placement bonus held at a fifth seed and
   cold PPO without the injury penalty dropped out.
+
+### Changed
+- Every batch of games (the trainers' rollouts, validation and confirmation
+  games, the runner, the retention panel, the comparison's tournament and
+  the two replay scripts, 14 call sites) is played through one persistent
+  worker pool per process, `run_jobs` in `hunger_games/training/common.py`,
+  instead of a fresh `ProcessPoolExecutor` per call. Before, a fresh
+  six-worker pool cost 0.7 to 1.4 s on macOS because every worker re-imports
+  the package, and a training iteration paid it twice (rollout and
+  validation); a call on the persistent pool costs about 4 ms. One pool per
+  worker count, created on first use, kept until exit (`atexit`) or
+  `shutdown_pools()`, which a long script can call to release the workers
+  early. Results stay in job order and progress callbacks fire per result as
+  before; the sequential path for one worker, or one job, is unchanged. A
+  worker's memory does not grow: over 800 batches a worker's RSS went from
+  113 MB to 109 MB and the parent settled at 53 MB.
+- Failure rules of `run_jobs`: a dead worker (`BrokenProcessPool`) discards
+  the pool and retries the whole batch exactly once on a fresh pool, so
+  nothing is duplicated or dropped; a second death raises
+  `BrokenProcessPool` naming the batch size; an ordinary exception inside a
+  job propagates unchanged with no retry. No timeouts, no retry loops. The
+  genetic trainer's `absorb` stays out of the progress callback so a retry
+  can never double-count fitness.
+- `hunger_games/runner.py` gets a top-level `_run_game_job` so the runner's
+  games go through the same pool; it imports `run_jobs` inside `run()`
+  because a top-level import closes the package's import cycle.
+- `Arena` builds boolean `walkable`, `water` and `land` grids and plain-list
+  copies once in the new `set_terrain`, the single place terrain may change
+  after construction; `is_walkable`, `is_water`, `is_land`, `terrain_at`,
+  `height_at`, `hunt_difficulty_at`, `move_success_at` and
+  `downhill_direction` read them instead of constructing a `TerrainType` per
+  call. A cProfile of 12 games had put a fifth of a game in
+  `Arena.__init__`, almost all of it 2.0 million enum-building `is_walkable`
+  calls from the two distance-field searches. The public API is unchanged:
+  `terrain_at` still returns the enum member, off-grid is still `VOID`.
+  `set_terrain` does not recompute heights (it never did).
+- `Arena._distance_field` is a numpy layered breadth-first search over a
+  padded flat array that carries each candidate's parent-position-and-step
+  key, so direction ties resolve exactly as the original deque search did.
+  At the default size 120 the field takes 1.6 ms instead of 31.7 ms (medians
+  of 7; 1.85 to 0.23 ms at size 30, 60.7 to 2.66 ms at size 160); the table
+  is in `docs/arena.md`.
+- `Player._scan_resources` compares the handful of visible supplies in plain
+  Python (first strict minimum, as `np.argmin` returned); `perceive` computes
+  the centre direction once. `VotingBrain.gene` reads a dictionary rebuilt by
+  `__init__` and `set_genome` (`set_genome` is the supported way to change
+  genes; writing `brain.genes[i]` directly is not seen); `urgency` clamps
+  with `min`/`max` instead of `np.clip`; `Ballot.winner` builds no array on
+  the chaos-0 path. The chaos path's `rng.choice` call and its inputs are
+  untouched. No simulation value changed anywhere; `tests/test_golden.py`
+  and `tests/test_arena_equivalence.py` check that.
+- `ReinforceTrainer` keeps `_promotion_epoch` and `update_extras`;
+  `step_epoch` merges the latter into the iteration record, so every PPO and
+  REINFORCE `learning.json` row carries `extra_learning_rate`, and PPO rows
+  `extra_kl` (NaN when `target_kl` is off, as `morph_kl` already does),
+  `extra_update_epochs` and `extra_early_stopped`. With the defaults no
+  optimiser is reassigned and no extra arithmetic runs.
+- Version 0.12.0 in `pyproject.toml`.
+
+### Fixed
+- Integration: a `# noqa: N801` added by the PPO lane to
+  `tests/test_ppo_options.py` was removed by renaming the nested fake class
+  to `FakeStage` (the project's rule: fix the code, do not silence the rule);
+  the comment on the profiler's pool start-up timer, written before
+  `run_jobs` existed, now describes the call it makes.
+- `docs/training/ppo.md`, `docs/training/reinforce.md` and
+  `docs/experiments/profile_training.md` stated the update's share of an
+  iteration as "about 3 percent" or "0.1 percent" from a one-rep run; they
+  now quote the release benchmark's breakdown (0.3 percent) and say where it
+  was measured.
+
+### Measured
+The two trees, 0.11.1 (c640ef0) and this release, were profiled with
+`experiments/profile_training.py` one after the other, never together, on
+the author's Apple M1 laptop (8 cores, 16 GB, macOS 14, Python 3.11.4,
+numpy 1.26.4), `MPLBACKEND=Agg`. One cell is games per epoch x worker
+processes, PPO with seed 16 on the default arena and 6 greedy validation
+games per iteration; each cell ran 3 fresh trainers x 3 iterations, the
+first iteration cold and the other two warm, so a table entry is the median
+over 6 warm iterations with its min-max in brackets. Two complete passes
+were made; pass 2 is tabulated because its two trees saw the same
+background load (a macOS photo-analysis daemon at half a core to one core),
+and pass 1 agrees with it within 5 percent in 30 of 32 cells per tree.
+Seconds per training iteration, warm:
+
+| Games | Workers | 0.11.1 | 0.12.0 | Speedup |
+| --- | --- | --- | --- | --- |
+| 16 | 1 | 7.77 [7.63-8.17] | 5.00 [4.72-5.62] | 1.55x |
+| 16 | 6 | 5.16 [4.89-5.73] | 1.65 [1.45-2.01] | 3.13x |
+| 64 | 1 | 25.9 [25.2-26.3] | 15.9 [15.3-16.5] | 1.63x |
+| 64 | 6 | 9.26 [9.05-9.88] | 4.41 [4.34-4.68] | 2.10x |
+| 128 | 1 | 48.2 [47.3-49.8] | 29.8 [29.5-30.4] | 1.62x |
+| 128 | 6 | 15.2 [14.6-21.3] | 8.05 [7.80-8.25] | 1.89x |
+
+Across the full 16-cell grid the speedup is 1.55 to 1.63x at one worker and
+1.89 to 3.13x at six. Fitting total = a + b x games to the warm medians
+(R^2 at least 0.997 everywhere) separates the two effects: the fixed cost
+per iteration, where the two pool spawns lived, fell from 2.19 to 1.51 s at
+one worker, 2.87 to 0.81 s at two, 3.05 to 0.63 s at four and 3.65 to 0.66
+s at six (the pool work); the cost per game fell from 0.361 to 0.222 s at
+one worker (39 percent less) and from 0.0897 to 0.0577 s at six (36 percent
+less; the arena, perception and voting work). The cProfile breakdown of one
+16-game one-worker iteration: arena construction 22.8 percent of the
+profiled time before and 2.2 percent after (16.7x less time), perception
+29.1 to 34.4 percent (1.37x faster in seconds), opponent decisions 29.5 to
+43.3 percent (1.10x), the rest of the simulation 11.5 to 16.9 percent
+(1.10x), learner inference and the update under 1 percent in both;
+profiled total 19.8 to 12.3 s. The parent's peak RSS is 180 to 265 MB
+against 185 to 247 MB before (ratio 0.95 to 1.21, higher with more workers
+because the pools stay open). Not explained: in one of eleven invocations
+of the 0.12.0 tree, the first 16 games x 6 workers cell did not finish in
+11.8 minutes, with the workers idle after 8 minutes and the parent busy
+inside `numpy.random.Generator.choice`; the same cell and the same grid
+prefix then ran clean, and none of the ten later invocations stalled. The
+benchmark's own advice is to run long profiles under a stall watchdog until
+it is understood. Not measured: training quality (the goldens cover the
+games and the PPO update) and anything but PPO on the default arena.
+
+Independent validation of the merged tree, 2026-12-06: the full golden gate
+(4 passed, 61.7 s) and `capture_golden.py --check` (0 differing fields in
+117 games and 3 PPO records); 16 batches of 8 `play_rl_episode` jobs across
+1, 2, 4 and 6 workers, pool reuse, `shutdown_pools()` and a second genome,
+0 differences from the one-worker reference; the new distance fields
+against the reference on 315 grids (1x1 to 45x45, strips, sealed islands),
+0 differences; every config class's fields and defaults dumped on both
+trees, the only diff the five new fields; experiment 5's analysis scripts
+re-run on a copy of a finished run folder with identical output shapes; the
+163 `results.csv` files untouched. Full suite 225 passed, 1 skipped (the
+full golden gate), 143 s.
+
+### Accepted findings
+Reviewers accepted these without a code change, with the reason recorded
+here. Worker pool: the pool table has no lock, so the dashboard's training
+and sweep threads starting at the same instant before any pool exists could
+create two pools and leak one (a wasted process, never a wrong result; a
+four-line lock is the follow-up); the `atexit` shutdown waits for a job in
+flight, so after a Ctrl-C the process exits when the current game ends, 9
+to 11 s in the reviewer's scripts, as the old `with` blocks already did; the
+genetic trainer's progress counter can read N of N a few microseconds
+before the fitness totals are final (no consumer reads trainer state in the
+callback). Arena and brains: `brain.genes[i] = v` is not seen by the
+instincts (no writer exists; documented); `set_terrain` leaves heights
+alone (pre-existing semantics); off-grid `terrain_code_at` returns the
+literal 0, which is `TerrainType.VOID`; the `min`/`max` clamp and the
+chaos-0 argmax differ from numpy only on NaN input, unreachable with finite
+bars; the test's reference BFS inlines `is_walkable`, and the reviewer's own
+capture on the untouched tree matched the stored JSON. Goldens: `--check`
+on its own does not report a game or PPO record missing from one side (the
+pytest gate asserts the exact row set first); the header's smoke list and
+the two-epoch change are not asserted; the masked survive stage is the
+coarse curriculum's because the fine curriculum has no survive stage.
+Profiler and PPO options: `write_report` raises `IndexError` on `--reps 0`;
+`games_per_s` counts validation games; `pool_init_s` is outside `total_s`;
+`cpu_util` reads only the parent once the pool persists (so it is not
+comparable between the two trees, and the benchmark does not use it).
+Validation added, all low: `experiments/tournament_from_champions.py`
+writes a `results.csv` whose columns differ from a live comparison's
+(pre-existing since 0.10.x, not a 0.12.0 change); the goldens do not cover
+genetic, NEAT, imitation or self-play training, five combat lessons, the
+fine curriculum or six workers (the worker-pool tests and the validator's
+own 6-worker batches cover the pool; the trainers rest on the jobs being
+pure functions of their tuples and on the suite); after an ordinary
+exception in a job on the parallel path the remaining submitted jobs keep
+running and the next batch queues behind them (latency only); `extra_kl`
+is written as the non-standard JSON token `NaN`, which the project's own
+readers accept, as `morph_kl` already relies on.
 
 ## 0.11.1 - 2026-11-05 (the default margin is 0.03; experiment 5b's launcher)
 
