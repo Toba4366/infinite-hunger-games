@@ -205,6 +205,7 @@ learners produced four under the new.
 - Limitations: p 0.0011 sits at, not under, the experiment-wide line of 0.00104; the control was measured under 0.10 rules; no
   16-game cell at the same seeds under 0.11; games pooled as independent.
 - Bears on: RQ-048, RQ-013, RQ-006, H-068, H-022.
+  - Annotation (2026-12-08, exploratory run-level reanalysis, proposal pending the owner): a run-level reanalysis (analyses/RETRO_RUN_LEVEL_TESTS.md, TD-036) keeps "best cold setting" (9.25 against 3.25 mean wins over the frontier's 44 cold runs, Mann-Whitney p 0.005) but the published p 0.0011 against the control "at the experiment-wide line" is a game-level figure: at the run level the paired t gives p 0.019 and the exact sign-flip cannot go below 0.125 with four pairs; against the 0.072 null the run-level t gives p 0.089. Proposed regrade text in that page's section 5; the grade stays preliminary.
 
 ### F-019 Alpha spending blocked certification by retrying
 - Type: measurement. Grade: supported.
@@ -493,6 +494,7 @@ learners produced four under the new.
 - Scope: seeds 16, 19, 20, 21; 0.10.3 rules; solo tournament.
 - Limitations: games pooled across seeds as independent; settings chosen on seed 0; within-setting spread as large as between.
 - Bears on: RQ-045, RQ-013, RQ-034, H-064, H-065.
+  - Annotation (2026-12-08, exploratory run-level reanalysis, proposal pending the owner): at the run level the "after Bonferroni" clause does not hold (run-level t p times 22 = 0.23, 0.82 and 1.0; the permutation floor is 0.125), the direction stands (all twelve champions above chance; uncorrected p 0.010, 0.037, 0.067) and "none beats the imitation control" stands and is stronger (analyses/RETRO_RUN_LEVEL_TESTS.md, proposal).
 
 ### F-048 The fourth paper's standout does not replicate at four seeds
 - Type: measurement. Grade: supported.
@@ -600,6 +602,7 @@ learners produced four under the new.
 - Limitations: non-significance on 300 games per arm is not evidence of no effect; ledgers show more windows at the bar with the
   mask (124 to 160 against 54 to 97) and no more batches.
 - Bears on: RQ-043, H-062.
+  - Annotation (2026-12-08, exploratory run-level reanalysis, proposal pending the owner): the legality blocks are the one place with real between-run overdispersion (phi 4.66 and 4.05); on against off at the run level: paired t p 0.56, sign-flip 0.75; the clause "mask-on p 0.0004 against chance" becomes p 0.035 to 0.13 once the overdispersion is allowed for (analyses/RETRO_RUN_LEVEL_TESTS.md, proposal). The finding's wording "not confirmed" stands.
 
 ### F-061 Evolution as configured cannot learn the combat lessons, and NEAT's growth rules do not change that; speciation collapsed to one species in every NEAT run
 - Type: measurement. Grade: preliminary (four runs, one training seed).
@@ -635,6 +638,7 @@ learners produced four under the new.
   - Annotation (2026-12-07, exploratory, pending review of the owner where stated): the chance line the code plays
     is 0.25, not the documented 0.207, so the batch64 teams' 0.25 is exactly chance rather than "at or above the
     line"; an erratum is pending the owner's decision. See TD-071 and designs/EXP7_DESIGN.md section 2.1.
+  - Annotation (2026-12-08, exploratory run-level reanalysis, proposal pending the owner): the chance line the code plays is 0.25, not 0.207 (designs/ERRATUM_POPULATION_CHANCE.md, TD-071): the batch64 teams sit exactly at the line (75 of 300), the published p 0.04 goes, and at the run level the teams against the imitation teams give paired t p 0.12 and Welch p 0.036; the 64-game teams are 12.4 of 75 above the frontier's 44 cold teams (Welch p 0.001, exploratory). The grade waits for the owner's erratum decision.
 
 ### F-064 A field of cowards let cold PPO meet the criterion; a field of brawlers never let it hunt
 - Type: measurement. Grade: preliminary.
