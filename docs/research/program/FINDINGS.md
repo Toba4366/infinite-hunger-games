@@ -1,0 +1,726 @@
+# Findings
+
+Every meaningful claim the program has made, as F-ids grouped by research domain (RESEARCH_CHARTER.md). Each entry
+gives the statement; its type (measurement, inference, explanation, speculation, proposal); its evidence grade
+(confirmed: replicated across runs or experiments or a design fact; supported: one experiment with adequate
+statistics at two or more training seeds, or two agreeing cells at different training seeds; preliminary: one
+training run per cell, or several cells that share one training seed, however small the p-value, because the
+charter's unit is the run; contradicted: a later experiment reversed the direction; a same-direction result that is
+not significant leaves the earlier entry preliminary, not contradicted; unsupported: stated without the evidence to
+bear it); the experiment, run folders, analysis files and tag; the
+numbers with intervals where the source gives them; scope; limitations; and the questions (RESEARCH_QUESTIONS.yaml)
+and hypotheses (HYPOTHESES.yaml) it bears on. Negative findings are kept. Where a later experiment changed what an
+earlier number means, the earlier entry says so under "Reinterpretation". Paths are relative to the repository root;
+run folders under `results/` are git-ignored and read-only.
+
+**The two rule regimes.** Experiments 1 to 4 ran six learner copies per game with point bars on a five-iteration
+window of two games, no confirmation batch, and a six-copy tournament; experiments 5 and 5b ran one learner per game
+with significance-tested windows, a 60-game confirmation batch and a solo tournament (README.md line 183;
+CHANGELOG.md lines 426-530). Counts across the regimes are not comparable. The fifth paper's reinterpretation
+(docs/results/frontier/paper.md section 4.1): 219 variants produced 100 criterion passes under the old rules, 118
+learners produced four under the new.
+
+## A. Comparative learning algorithms
+
+### F-001 Warm REINFORCE beats cold REINFORCE in the 75-game tournament
+- Type: measurement. Grade: preliminary (two cells, one training seed).
+- Experiment 1 (`results/full_methods_20260903_025758`, tag exp1-methods) and experiment 2
+  (`results/lessons_methods_20260903_201917`, tag exp2-lessons); `docs/results/full_methods/analysis/pair_tests.csv`,
+  `docs/results/lessons_methods/analysis/pair_tests.csv`.
+- Numbers: 13 against 0 of 75 (Fisher p = 0.0001); 22 against 7 (p = 0.003).
+- Scope: seed 0, six copies, the 0.7 and 0.8 rules, the opponent ladder then the lessons.
+- Limitations: two cells at the same training seed and the same 75 tournament seeds, not a replication of training-run
+  variance; the two sides ran on different trainer settings in experiment 2 (`docs/results/lessons_methods/paper.md` 2.3).
+  Regraded preliminary on the critic's review: the rubric now requires different training seeds for 'supported'.
+- Bears on: RQ-002, H-003.
+
+### F-002 Warm REINFORCE is the strongest champion of experiments 1 and 2 but is not shown to beat its imitation teacher
+- Type: measurement. Grade: preliminary.
+- Experiments 1 and 2; `docs/results/full_methods/analysis/stats.md`, `docs/results/lessons_methods/analysis/stats.md`.
+- Numbers: 13 against imitation's 12 (p = 1.00); 22 against 12 (p = 0.078); 22 of 75 is 0.293 (Wilson 0.202 to 0.404),
+  an interval that contains the 0.25 equal-strength line.
+- Scope: as F-001.
+- Limitations: one seed; the README claims row 1 ("fine-tuning then beats the teacher") overstates it.
+- Bears on: RQ-012, RQ-013, H-021.
+
+### F-003 No cold start met the win criterion on the opponent ladder within 1,150 iterations; cold REINFORCE stayed near uniform
+- Type: measurement. Grade: preliminary (one training seed).
+- Experiment 1; `docs/results/full_methods/results.csv` (reached_criterion False for genetic_cold, reinforce_cold, ppo_cold,
+  neat), `docs/results/sensitivity/results.csv`, `docs/results/full_methods/analysis/trends.csv`.
+- Numbers: entropy 2.69 to 2.41; cold PPO alone reached 7 opponents (iterations 304, 322); the 14-variant sweep produced no
+  criterion pass in 150 iterations.
+- Scope: seed 0, default settings (lr 1e-3, entropy 0.01, 4 episodes) for the main run.
+- Limitations: one seed per variant; paper 1 section 4.3 attributes part of the failure to settings tuned for warm starts.
+- Bears on: RQ-001, RQ-006, H-001.
+
+### F-004 Cold PPO ends stronger than warm PPO
+- Type: measurement. Grade: preliminary (two cells, one training seed).
+- Experiment 1 and the completion run (`results/lessons_ppo_20260906_100937`, tag exp2-lessons-completion);
+  `docs/results/full_methods/analysis/pair_tests.csv`, `docs/results/lessons_ppo/analysis/stats.md`.
+- Numbers: 5 against 2 of 75 (p = 0.44); 12 against 2 (p = 0.009); cold PPO met the criterion at 1,761, warm PPO ran 16,150
+  iterations without it.
+- Scope: seed 0; lessons_ppo ran cold settings (16 episodes, entropy 0.001) against default warm settings.
+- Limitations: the significant cell is confounded with settings; the champion rule changed between experiments.
+- Bears on: RQ-002, RQ-011, H-005.
+
+### F-005 Imitation is the smallest implementation by lines of code
+- Type: measurement. Grade: supported.
+- Experiment 1; `docs/results/full_methods/results.csv` lines_of_code (verified).
+- Numbers: imitation 525, REINFORCE 753, GA 759, PPO 894, NEAT 981; on the completion code 774, 783, 915, 1,003
+  (`docs/results/lessons_methods/results.csv`, verified), while paper 2 section 3.6 says the counts are unchanged.
+- Scope: the 0.7 and 0.8 code.
+- Limitations: a measurement, not a controlled comparison.
+- Bears on: RQ-003, H-006.
+
+### F-006 From a cold start PPO learns faster than REINFORCE at every setting tried
+- Type: measurement. Grade: supported.
+- Sensitivity sweep, experiment 2, batch block of experiment 5; `docs/results/sensitivity/analysis/trends.csv`,
+  `docs/results/lessons_ppo/README.md`, `docs/results/batch_size/README.md`.
+- Numbers: PPO survival slopes 16.4 to 50.2 ticks per 100 iterations (16.4 at lr 1e-2, 35.9 at lr 3e-3; 42.9 to 50.2 at the
+  default and the two helpful settings) against REINFORCE's 19.7 to 37.8; cold PPO reached the
+  full field at 912 against cold REINFORCE's 3,798; cold REINFORCE 0 of 75 at every batch size (verified table).
+- Scope: cold starts, seed 0 (seed 16 in experiment 5).
+- Limitations: settings differ between the two cold learners in experiment 2 (REINFORCE lr 3e-3); one seed per cell.
+- Bears on: RQ-001, H-002.
+
+### F-007 Warm beats cold for the genetic algorithm
+- Type: measurement. Grade: unsupported.
+- Experiments 1 and 2; `docs/results/full_methods/analysis/pair_tests.csv`, `docs/results/lessons_methods/analysis/pair_tests.csv`.
+- Numbers: 2 against 0 of 75 (p = 0.50); 0 against 0 (p = 1.0). README claims row 3 cites 0.03 against 0.00 without the p-value.
+- Scope: GA, seed 0.
+- Limitations: not significant in either experiment.
+- Bears on: RQ-002, H-004.
+
+### F-008 Policy-gradient fine-tuning beats the imitation teacher
+- Type: inference. Grade: unsupported.
+- README claims table row 1; `docs/results/full_methods/analysis/stats.md`; `docs/results/frontier/paper.md` section 4.
+- Numbers: 13 against 12 (p = 1.00); 22 against 12 (p = 0.078); in experiment 5 no learner beat the imitation control after
+  correction (p_vs_imitation 0.036 to 0.097, `docs/results/frontier/pooled_tests.csv`, verified).
+- Scope: all experiments.
+- Limitations: the imitation copy is itself below the teacher (0.16 against the 0.25 line).
+- Bears on: RQ-012, H-021.
+
+### F-009 Release 0.12.0 changes no simulation or PPO outcome and speeds a 16-game, 6-worker iteration 3.13x
+- Type: measurement. Grade: confirmed.
+- `tests/golden/baseline.json`, `tests/test_golden.py`, `experiments/profile_training.py`; CHANGELOG.md 0.12.0 Measured
+  (line 201: 5.16 [4.89-5.73] to 1.65 [1.45-2.01] s); the release report in the session scratchpad (sections 06 to 08).
+- Numbers: 117 games and 3 PPO records replayed with 0 differing fields, two independent captures agree; 64-game 6-worker
+  iteration 2.10x.
+- Scope: exactness on the covered trainers; speed on one Apple M1 under background load.
+- Limitations: goldens omit genetic, NEAT, imitation, self-play, five combat lessons, the fine curriculum and six-worker
+  pools; one unexplained stall in `numpy` `Generator.choice` (one of eleven invocations; CHANGELOG.md lines 222-226 report ten later
+  invocations clean, and the 0.12.0 release report in the session scratchpad adds twelve more under traceback dumps, 22 in all).
+- Bears on: RQ-056, RQ-019, H-079.
+
+### F-010 Cold REINFORCE learned nothing at any batch size
+- Type: measurement. Grade: preliminary.
+- Experiment 5 batch block (five `results/batch_e*` folders, tag exp5-honest-bars-resume); `docs/results/batch_size/README.md`
+  Results table (verified).
+- Numbers: forced through both survival lessons at every size and hunt 1 passive at 4, 8, 16; 0 of 75 in every cell.
+- Scope: seed 16, three hours per variant, 0.10.3 rules.
+- Limitations: one seed; no REINFORCE learning-rate sweep accompanied it.
+- Bears on: RQ-048, H-069.
+
+## B. Reinforcement-learning optimisation
+
+### F-011 PPO's default update un-sharpens a warm-started policy: entropy rises throughout fine-tuning
+- Type: measurement. Grade: confirmed.
+- Every warm PPO run of experiments 1 to 4; `docs/results/full_methods/analysis/stats.md`, `docs/results/sizes/analysis/stats.md`,
+  `docs/results/initializers/analysis/stats.md`, `docs/results/lessons_ppo/analysis/stats.md`, `docs/results/growth_fixed/README.md`,
+  `entropy_by_method.png` in each folder.
+- Numbers: 0.45 to 1.82 (slope +0.06 per 100, p = 2e-288); 0.45 to about 1.2 (sizes); 0.45 to 1.17 and 0.68 to 1.44
+  (initializers); 0.48 to 1.85 by iteration 9,457 (lessons_ppo); 0.48 to 1.73 (experiment 3); 0.48 to 1.99 (growth_fixed); the
+  criterion met once in 43 experiment-4 sweep cells (kill 2, iteration 775, then 1 of 75).
+- Scope: warm PPO from the imitation champion on default settings (lr 1e-3, entropy 0.01, 4 update epochs, clip 0.2).
+- Limitations: all cells seed 0 and the same warm start; the mechanism (several passes per batch at a cold-start learning
+  rate) is inference; no warm-PPO settings sweep tested the remedy.
+- Bears on: RQ-011, H-018, H-019.
+
+### F-012 A bigger batch (episodes per epoch) is the strongest lever for a cold start
+- Type: measurement. Grade: supported (the direction replicated across regimes; the magnitude, and 'strongest' against
+  entropy and learning rate, rest on single-seed comparisons).
+- Sensitivity sweep (`results/sensitivity_20260903_153031`, tag exp1-sweep), batch block and batch64 of experiments 5 and 5b;
+  `docs/results/sensitivity/README.md`, `docs/results/batch_size/README.md`, `docs/results/batch64/README.md`.
+- Numbers: 16 episodes took cold PPO to 7 opponents by iteration 72 (default 322) and 4 of 75; at equal wall clock the ladder
+  is monotone in batch (0, 2, 1, 6, 8 of 75); batch64 at four seeds 37 of 300.
+- Scope: cold PPO; the direction, not the numbers, replicates across rule regimes.
+- Limitations: the only direct batch comparisons are single-seed (seed 0 at equal iterations; seed 16 at equal wall clock);
+  batch64 at four seeds has no 16-game comparator at the same seeds and rules (TECHNICAL_DEBT.yaml TD-039); wall clock and
+  samples are entangled in experiment 5; entropy differs between the batch block (0.02) and batch64 (0.001).
+- Bears on: RQ-006, RQ-048, H-011, H-068.
+
+### F-013 A smaller entropy bonus (0.001) helps cold PPO sharpen; lr 1e-2 sharpens both methods into poor policies; lr 3e-3 helps cold REINFORCE
+- Type: measurement. Grade: preliminary.
+- Sensitivity sweep; `docs/results/sensitivity/README.md` table, `docs/results/sensitivity/analysis/trends.csv`.
+- Numbers: PPO entropy 1.63 at 150 against 2.09 default, score 0.23; lr 1e-2 entropy 1.45 and 1.86, survival 129 and 144
+  ticks; REINFORCE lr 3e-3 survival 156 against 132, training wins 0.31 against 0.12.
+- Scope: seed 0, 150 iterations, one setting changed at a time.
+- Numbers, the only post-0.10 test of the entropy lever: in the batch block's accidental six-variant cell at 4 games
+  (`docs/results/batch_size/README.md` 'The six-variant first cell') cold PPO with entropy 0.001 reached beat 7 and won 4 of 75
+  against 0 at 0.02; the retention panel bought nothing (one seed, 16, under six-variant shared load).
+- Limitations: no tournament wins for the sweep variants; the combination was adopted for experiment 2 untested; three default
+  duplicates in the sweep.
+- Bears on: RQ-006, H-012, H-013.
+
+### F-014 PPO has the most stable score of the reward methods
+- Type: inference. Grade: unsupported.
+- `docs/results/full_methods/README.md` claim 5, by reference to `entropy_by_method.png` and `score_by_time.png`.
+- Numbers: none; no dispersion statistic exists in the folder.
+- Bears on: RQ-011, H-020.
+
+### F-015 Longer warm PPO fine-tuning may make the champion worse
+- Type: speculation. Grade: preliminary.
+- `docs/results/sizes/results.csv`, `docs/results/initializers/results.csv` (ppo_64x32 and ppo_xavier_uniform, the same
+  trajectory stopped at 80 iterations: 13 of 75) against `docs/results/full_methods/results.csv` (ppo_warm at 1,150: 2 of 75).
+- Limitations: neither paper draws the comparison; confounded by the champion rule (validation score regardless of stage);
+  settled only by re-ranking champions by stage from the saved histories.
+- Bears on: RQ-011.
+
+### F-016 Cold REINFORCE cannot use a long discount horizon
+- Type: measurement. Grade: supported.
+- Experiment 4 horizon sweep (sixteen `results/horizon_g*_s*`, tag exp4-growth); `docs/results/horizon/pooled.csv` (verified),
+  `docs/results/horizon/cells.csv`.
+- Numbers: 25 of 150 at 0.98 (interval 0.116 to 0.234); 7 at 0.9979 (p = 0.001); 9 at 0.999 (p = 0.006); criterion met in one
+  of ten cells at 0.99 and above; need deaths up to 0.80.
+- Scope: cold REINFORCE, lr 3e-3, 16 episodes, seeds 0 and 1.
+- Limitations: 0.98 and 0.995 indistinguishable (p = 0.88); no correction over eight discounts; `pooled.csv` rounds 0.9975
+  and 0.9979 to the same key.
+- Bears on: RQ-033, H-048.
+
+### F-017 At equal wall clock the ladder of cold PPO is monotone in the batch size, and 64 games per update met the criterion in 812 updates and 1.47 hours
+- Type: measurement. Grade: preliminary.
+- Experiment 5 batch block; `docs/results/batch_size/README.md` (verified table).
+- Numbers: 4, 8, 16, 32, 64 games reached beat 1, beat 3, beat 3, beat 11, the criterion; tournament 0, 2, 1, 6, 8 of 75.
+- Scope: seed 16, three hours per variant, entropy 0.02, retention panel off, 0.10.3 rules.
+- Limitations: one seed; batch_e4 ran under six-variant load (a lower bound); the 64 cell's pass was one in three runner batches.
+- Bears on: RQ-048, RQ-006, H-068.
+
+### F-018 Cold PPO at 64 games per update is the best cold setting of experiments 5 and 5b at four seeds
+- Type: measurement. Grade: supported.
+- Experiment 5b (`results/batch64_s16_20261106_143422`, `batch64_s19_20261107_032040`, `batch64_s20_20261107_092533`,
+  `batch64_s21_20261107_122812`, tag exp5b-margin); `docs/results/batch64/cells_batch64.csv` (verified), `docs/results/batch64/README.md`.
+- Numbers: 11, 9, 5, 12 of 75; 37 of 300 (0.123, interval 0.091 to 0.165); p 5e-9 against chance; p 0.001 against the 0.072
+  null; p 0.0011 by Fisher against the imitation control's 14 of 300; criterion at seeds 20 (1,808) and 21 (2,836).
+- Scope: 0.11.1 rules, combat lessons, discount 0.995, entropy 0.001.
+- Limitations: p 0.0011 sits at, not under, the experiment-wide line of 0.00104; the control was measured under 0.10 rules; no
+  16-game cell at the same seeds under 0.11; games pooled as independent.
+- Bears on: RQ-048, RQ-013, RQ-006, H-068, H-022.
+
+### F-019 Alpha spending blocked certification by retrying
+- Type: measurement. Grade: supported.
+- Experiment 5b batch64; `docs/results/batch64/README.md` 'What the alpha spending did at the top'; `tests/test_criterion.py`.
+- Numbers: seeds 16 and 19 made 17 and 20 beat-23 attempts against a bar rising from 11 to 15 of 60; 16 of 37 batches would
+  have passed a fixed 8 of 60 and none passed the rising bar.
+- Limitations: descriptive bookkeeping; whether those learners were above 0.072 is unknown (tournaments 11 and 9 of 75).
+- Bears on: RQ-052, H-074.
+
+## C. Curriculum learning and scaffolding
+
+### F-020 A curriculum of lessons let a cold policy-gradient learner graduate from random weights under the 0.7 and 0.8 rules
+- Type: measurement. Grade: preliminary.
+- Experiment 2 (`results/lessons_methods_20260903_201917`, `results/lessons_ppo_20260906_100937`);
+  `docs/results/lessons_methods/paper.md` 3.2 and 3.10, `docs/results/lessons_ppo/results.csv` (verified, cold PPO 0.16).
+- Numbers: cold REINFORCE promotions at 121, 183, 858, 1,148, 3,461, 3,628, 3,798 and 7 of 75 (against experiment 1's 0,
+  p = 0.014); cold PPO promotions at 17, 50, 146, 213, 450, 499, 912, criterion at 1,761 (2.6 hours), 12 of 75 (against
+  imitation's 12, p = 1.0; against warm PPO's 2, p = 0.009).
+- Scope: seed 0, six copies, cold settings from the sweep, a 5-of-10 window criterion with no confirmation.
+- Limitations: one run per learner; audit 1 computed P(at least 5 of 10) = 0.038 per window at a 0.207 rate (its own
+  calculation), checked about 850 times on generalise.
+- Reinterpretation: under the 0.10 rules the same default cell at seed 16 met nothing and every learner was at chance
+  (`docs/results/baseline_lessons/README.md`); "graduate" is a criterion-dependent claim.
+- Bears on: RQ-007, H-014.
+
+### F-021 The lesson curriculum does not shorten the warm start's path, and the last lesson plus the criterion is the bottleneck for cold learners
+- Type: measurement. Grade: supported.
+- Experiment 2; `docs/results/lessons_methods/paper.md` 3.2 and 4.2; `docs/results/lessons_ppo/README.md`.
+- Numbers: warm REINFORCE graduated at 45 (lessons) against 32 (ladder, criterion 62); cold REINFORCE spent 3,497 of 7,296
+  iterations on generalise with validation 0 in five iterations of six; warm PPO spent 9,406 on beat 23 and 6,693 on generalise.
+- Limitations: descriptive; the three causes (rule variants, coarse validation, hiding reward) are not apportioned.
+- Bears on: RQ-008, RQ-017, H-015, H-027.
+
+### F-022 The point-bar criterion of releases 0.7 to 0.9 can be met by luck
+- Type: inference, later measurement. Grade: confirmed.
+- `docs/results/full_methods/paper.md` 4.5 item 2 (imitation_he_uniform met it at epoch 28 then won 1 of 75);
+  `docs/results/lessons_ppo/README.md` (cold PPO's pass window 0, 0.5, 0, 1, 1); `docs/results/growth_fixed/paper.md` 4.3
+  ("a policy near a 0.35 win chance meets it by luck within a few thousand iterations"; warm PPO kill 2 passed at 775 then won
+  1 of 75); CHANGELOG.md line 491 (a chance learner meets the 0.10.0 criterion on 13 percent of windows).
+- Reinterpretation: every "criterion met at N" of experiments 1 to 4 is a stopping time under a luck-passable rule.
+- Bears on: RQ-014, H-023.
+
+### F-023 The 0.8.0 hunting lessons could not be passed by hunting
+- Type: explanation (arithmetic) plus measurement. Grade: confirmed.
+- Experiment 3 (`results/rewards_farsighted_20260907_055546`, `results/rewards_shaped_20260907_213943`, tag exp3-rewards);
+  `docs/results/rewards_farsighted/paper.md` 3.2; CHANGELOG.md lines 790-794.
+- Numbers: six copies sharing one victim score at most 0.17 kills per copy against a bar of 0.5; six of eight reinforcement
+  learners spent 18,000 of 24,000 extension iterations on hunt 1 passive; the two warm starts passed in 5 and 25 iterations
+  by copies killing each other; cold REINFORCE's best five-iteration mean 0.49.
+- Bears on: RQ-028, H-039.
+
+### F-024 With the hunting lessons judged on a hunt rate on a 60x60 arena, every reinforcement learner reaches the field, and the patience bounds a lesson's cost to 1,000 iterations
+- Type: measurement. Grade: preliminary (one training seed, six copies).
+- Experiment 4 (`results/growth_fixed_20260909_161006`, tag exp4-growth); `docs/results/growth_fixed/README.md`,
+  `docs/results/growth_fixed/paper.md` 3.2, `docs/results/horizon/cells.csv`.
+- Numbers: cold PPO all nine promotions earned, criterion 1,429; cold REINFORCE 2,680 with two forced; 91 patience firings
+  over 219 variants; maximum lesson budget 1,000 against 3,104 before; cold PPO passed both hunting lessons in all 16 horizon cells.
+- Scope: six copies.
+- Reinterpretation: under one learner per game cold PPO was forced through hunt 1 passive in 32 of 44 frontier cells
+  (`docs/results/frontier/README.md`), so "every learner reaches the field" is a six-copy statement.
+- Bears on: RQ-029, H-040, H-041.
+
+### F-025 Cold REINFORCE won 17 of 75 on the corrected lessons without attacking once in 47,869 replayed decisions
+- Type: measurement. Grade: preliminary.
+- Experiment 4 growth_fixed; `docs/results/growth_fixed/README.md` tournament and behaviour tables.
+- Numbers: 17 of 75 (0.227, interval 0.147 to 0.333); against its experiment-2 champion's 7, p = 0.043.
+- Limitations: one seed; two forced promotions; a six-copy capture rate; under 0.10 rules cold REINFORCE never left beat 1.
+- Bears on: RQ-016, RQ-029.
+
+### F-026 Per-lesson interface masks did not change what cold PPO became
+- Type: measurement. Grade: preliminary.
+- Experiment 4 (`results/growth_masked_20260921_181812`); `docs/results/growth_masked/README.md`.
+- Numbers: criterion 938 against 1,429 unmasked on the same seed; same 8 of 75; kills 0.09 against 0.03; the saving came on
+  unmasked lessons (481 iterations on beat 23 against 42).
+- Limitations: one pair; PPO's time to criterion varies 381 to 2,704 across seeds.
+- Bears on: RQ-031, H-044.
+
+### F-027 Luck accounts for 8.0 of the 362 confirmation batches passed in experiment 5 (2.2 per hundred), above the paper's pre-stated threshold of one per hundred
+- Type: measurement. Grade: supported.
+- Experiment 5 frontier (44 `results/frontier_*` folders); `docs/results/frontier/README.md` line 112 (verified);
+  `cells/*/promotions/promotions.csv`; `experiments/analyze_promotions.py`.
+- Numbers: 9,502 passed windows, 362 passed batches, 8.0 lucky batches expected, 5.7 of them on beat 1; 288 survival and
+  hunting batches with 0 expected; experiment-wide 459 batches, 9.5 expected.
+- Limitations: expected-lucky sums batch tails assuming independent attempts and does not count the window stage. The paper's
+  hypothesis H2 asked for under one lucky pass per hundred (`docs/results/frontier/paper.md` 3.3) and the measurement is 2.2,
+  so H2 as stated is not supported; the paper calls it supported, which TD-047 flags. Luck is small, concentrated on beat 1,
+  and zero on the survival and hunting lessons, which is the finding; 'earned, not lucky' as a blanket statement is not.
+- Bears on: RQ-046, H-066.
+
+### F-028 The ladder's wall is beat 1 for the cold learner and beat 3 for the warm one
+- Type: measurement. Grade: supported.
+- Experiment 5 frontier; `docs/results/frontier/README.md` ladder table.
+- Numbers: cold PPO forced on hunt 1 passive 32 of 44 and beat 1 22 of 44 (mean judged value at exit 0.62 against bar 0.73);
+  warm PPO forced on beat 3 22 of 44 (0.26 against 0.47). Thirteen cold learners were forced through the very first survival
+  lesson, ten of them at seeds 20 and 21 (`docs/results/frontier/README.md` line 114; `docs/results/frontier/paper.md` 3.3): a
+  seed effect on the earliest lesson under the voting-brain bars, which bears on experiment 6's sample size (RQ-054).
+- Limitations: descriptive; no mechanism analysed.
+- Bears on: RQ-046, RQ-055, RQ-054, H-078.
+
+### F-029 A criterion pass under the 0.10 rules certifies beating luck, worth about one win in nine
+- Type: measurement. Grade: supported.
+- Experiment 5; `docs/results/frontier/paper.md` 3.4; `docs/results/rewards2/README.md`, `docs/results/batch_size/README.md`,
+  `docs/results/frontier/cells/frontier_kill_k2_s21/promotions/promotions.md`, `docs/results/archetypes/README.md`.
+- Numbers: under the 0.10 rules (null one in 24, 8 of 60 to confirm) four of 118 learners passed (at 2,022, 812, 2,578, 2,762)
+  and won 6, 8, 10, 12 of 75; under the 0.11 rules (null 0.072 plus the 0.03 margin, 7 of 30 then 10 of 60) the two batch64
+  passes won 5 and 12. The two sets of passes were judged against different nulls and are listed, not pooled.
+- Limitations: four passes; the coward-field pass is against a different field.
+- Bears on: RQ-047, H-067.
+
+### F-030 At beat 1 the patience is the gate, not the bar
+- Type: measurement. Grade: preliminary.
+- Experiment 5b bar ablation (five `results/bar_beat1_*`, tag exp5b-margin); `docs/results/bar_ablation/cells_bar_ablation.csv`
+  (verified: identical rows for 0.67, 0.73, 0.80).
+- Numbers: bars 0.67, 0.73, 0.80 produced one byte-identical run three times (best batch 32 of 60; patience at 2,560; 3 of 75);
+  0.55 passed on the 7th batch (1.8 lucky expected), 7 of 75, 0.55 kills; 0.60 on the 20th (1.6 lucky), 3 of 75.
+- Limitations: one seed; the 0.55 result is p 0.037 uncorrected; low bars admit luck by construction.
+- Bears on: RQ-051, H-072.
+
+### F-031 Most promotion checkpoints have a passed lesson below its bar, half of them one game short; learners stayed at the level of the first bars rather than forgetting
+- Type: measurement, with the reading as inference. Grade: supported.
+- Experiment 5 frontier; `docs/results/frontier/paper.md` 3.12; `docs/results/frontier/cells/*/retention/*_forgotten.csv`
+  (audit 3 recomputed 343 of 498 checkpoints and 898 of 1,735 cells and matched the page).
+- Numbers: 343 of 498 (0.69, same for cold and warm); survival lessons 0.57, hunt 1 passive 0.66, beat 1 0.22; 498 of 898 slips one
+  game short; 345 of 629 recovered.
+- Limitations: five-game panels resolve in steps of 0.2; 269 slips at the final promotion have no recovery check; the baseline
+  run's panel was off.
+- Also recorded: in the rewards2 block the four cold learners recovered 0 of 17 slipped lessons while the two warm REINFORCE
+  learners recovered 20 of 34 (`docs/results/rewards2/README.md` Gotchas); recovery is not the same for cold and warm starts.
+- Bears on: RQ-040, H-058.
+
+### F-032 The 0.9.0 retention panel measured trends, not pass or fail
+- Type: measurement. Grade: supported.
+- Experiment 4; `docs/results/growth_fixed/README.md` Retention; `docs/results/growth_fixed/paper.md` 4.2; CHANGELOG.md lines 543-546.
+- Numbers: five greedy games read below the bar at the very promotion that passed a lesson (cold PPO survive 0.24 against 0.6 at
+  iteration 16); it did catch warm PPO losing every lesson at once and the warm GA's 0.78 to 0.17.
+- Bears on: RQ-040, H-059.
+
+### F-033 64x32 graduated fastest and won most for a warm REINFORCE start on the lessons
+- Type: measurement. Grade: preliminary.
+- Experiment 2 (`results/lessons_sizes_20260907_033126`); `docs/results/lessons_sizes/results.csv` (verified: 0.24, 0.293, 0.147),
+  `docs/results/lessons_sizes/analysis/stats.md`.
+- Numbers: 22 against 11 at 128x64 (p = 0.048); against 18 at 16 nodes (p = 0.58); criterion at 52, 301 and 102 iterations.
+- Limitations: one seed; p = 0.048 among three uncorrected tests.
+- Bears on: RQ-004, H-008.
+
+### F-034 Under the pre-0.10 rules 219 variants produced 100 criterion passes; under the 0.10 rules 118 learners produced four, so the earlier passes measured luck and six-copy crowding
+- Type: inference. Grade: supported.
+- `docs/results/frontier/paper.md` 4.1 (line 139, verified); README.md line 183.
+- Limitations: the 219 is paper 4 section 3.2 (`docs/results/growth_fixed/paper.md` line 84: 219 REINFORCE and PPO variants,
+  119 ran to their cap without the criterion, so 100 met it); no script reproduces the count (TD-049); budgets also differ.
+- Bears on: RQ-014, RQ-007, H-023, H-025.
+
+### F-035 Rotating validation seeds was credited without an ablation
+- Type: proposal (a default justified by a count). Grade: unsupported.
+- CHANGELOG.md lines 322-323 ("the baseline learner passed 53 windows on the six fixed seeds");
+  `docs/results/baseline_lessons/README.md` (95, 84, 15 and 14 windows for its learners).
+- Limitations: the 53 is untraceable; no rotate-on against rotate-off pair exists; the window-at-the-bar pattern persists under
+  rotation in the legal_mask ledgers.
+- Bears on: RQ-053, H-076.
+
+### F-076 A cold PPO that never left the first hunting lesson matched the graduated cold PPO in the tournament
+- Type: measurement. Grade: preliminary.
+- Experiment 3 far-sighted block (`results/rewards_farsighted_20260907_055546`, tag exp3-rewards);
+  `docs/results/rewards_farsighted/paper.md` 3.2 (table: rules 18, hunt passive 47, then 3,104 iterations there), 3.4
+  (tournament table), 3.5 (pair tests), 4.1.
+- Numbers: 10 of 75 (0.133, interval 0.074 to 0.228) against the graduated cold PPO of paper 2 at 12 of 75 (p = 0.82); 0.05
+  kills per copy, 237 ticks.
+- Scope: seed 0, six copies, the 0.8 rules and point bars, the far-sighted reward (0.995, win 10).
+- Limitations: one learner; the paper says its tournament games "were their first sight of the full field" and that the
+  comparison says nothing about the reward; the tournament's inability to separate it from a graduate is the finding.
+- Reading: a learner that never trained against more than one passive opponent was indistinguishable at 75 games from one that
+  climbed the whole ladder, so what the ladder adds to tournament strength is not shown by experiments 2 and 3; this bears on
+  the reading that a criterion pass is worth 6 to 12 of 75 (F-029).
+- Bears on: RQ-047, RQ-020, RQ-014, RQ-007, H-067.
+
+## D. Reward shaping and credit assignment
+
+### F-036 The dense approach term teaches survival, not fighting
+- Type: measurement. Grade: preliminary.
+- Experiment 3 (`results/rewards_shaped_20260907_213943`); `docs/results/rewards_shaped/README.md`,
+  `docs/results/rewards_farsighted/paper.md` 3.3 to 3.6.
+- Numbers: survival on the hunting lesson up 18 to 41 points for every learner; need deaths down (cold REINFORCE 122 to 42 of
+  180); warm PPO 15 of 75 against 2 (p = 0.001) attacking in none of 40,680 decisions.
+- Scope: discount 0.995, win 10, approach 0.5, six copies, 0.8.0 lessons, seed 0.
+- Reinterpretation: the rerun on corrected lessons at seed 16 under 0.10 rules gave warm PPO 0 of 75 under the term
+  (`docs/results/rewards2/README.md`, verified); the page declines to call it a replication failure because copy count and bars
+  changed too.
+- Bears on: RQ-026, H-037.
+
+### F-037 A longer horizon with a bigger win bonus (0.995, win 10) did not make a fighter, as far as one learner can show
+- Type: measurement. Grade: unsupported (as a reward effect).
+- Experiment 3; `docs/results/rewards_farsighted/paper.md` 3.4 to 3.6, 4.1; README claims row.
+- Numbers: warm REINFORCE 12 of 75, 0.28 kills, attacking in 1 percent of 9,057 combat decisions, against 22 on the default
+  reward (p = 0.08).
+- Limitations: cold starts untestable; confounded with the changed curriculum.
+- Bears on: RQ-025, H-036.
+
+### F-038 Cold PPO wants a horizon of a few hundred ticks: a hump in wins over the discount, by surviving longer, not by fighting
+- Type: measurement. Grade: supported.
+- Experiment 4 horizon; `docs/results/horizon/pooled.csv` (verified), `docs/results/horizon/README.md`.
+- Numbers: 14 of 150 at 0.98 (0.093), 37 at 0.995 (0.247, interval 0.185 to 0.321), 40 at 0.9975 (0.267, 0.202 to 0.343), 23 at
+  0.999 (0.153); 40 against 14, p = 0.0001; survival 267 to 324 ticks; kills under 0.08.
+- Scope: cold PPO, lambda 0.95, six copies, 4,000-iteration cap, win bonus 5, seeds 0 and 1.
+- Limitations: no correction over eight discounts; peak location unresolved at two seeds.
+- Reinterpretation: at four seeds under the endgame schedule 0.995 beats 0.9975 (F-050).
+- Bears on: RQ-032, H-045, H-047.
+
+### F-039 PPO's hump depends on the short advantage horizon
+- Type: measurement. Grade: supported.
+- Experiment 4 lambda crossings (eight `results/horizon_g*_lam*_s*`); `docs/results/horizon/lambda_cells.csv`.
+- Numbers: lambda 0.98 and 0.99 at 0.995 cut wins from 37 to 16 (p = 0.002) and 2 (p = 3e-10); at 0.999 lambda 0.99 cut 23 to 9
+  (p = 0.014); no lambda-0.99 cell met the criterion; one reversed cell (0.999, lambda 0.98: 35 against 23, p = 0.11).
+- Limitations: two seeds; one cell ran 37.3 hours under CPU contention.
+- Bears on: RQ-032, H-046.
+
+### F-040 An endgame kill bonus with survival decaying by the alive fraction made a cold learner fight and win 29 of 75
+- Type: measurement. Grade: contradicted.
+- Experiment 4 (`results/schedule_decay2_kill2_s0_20260918_230731` and siblings); `docs/results/rewards_schedules/README.md`;
+  `docs/results/frontier/README.md`.
+- Numbers: cold PPO kills 0.04 to 0.12, 0.28, 0.36 at decays 0, 1, 2; late attack share 2.4 percent; 29 of 75 at decay 2 (p = 0.078
+  alone; pooled 63 against 42 of 225, p = 0.026). At four seeds under 0.10 rules: 0, 4, 1, 0 of 75 at 0.9975 and 10, 5, 2, 4 at 0.995.
+- Limitations: the direction (more kills) is consistent with experiment 5's champions fighting late; the win claim did not survive.
+- Bears on: RQ-034, H-049.
+
+### F-041 Violence does not emerge from the win objective alone; a kill reward buys hunting at the cost of survival and no more wins
+- Type: measurement. Grade: preliminary.
+- Experiment 4 (six `results/kill_k*_s0`); `docs/results/rewards_kill/README.md`; `docs/results/frontier/README.md` (kill 2 at four seeds).
+- Numbers: kill 0: 0.04 kills, never attacked in 30 replays; kill 2 and 3: 0.18 and 0.26 kills, survival 252 and 245 against 311,
+  wins 14 and 15 against 18 (pooled 29 against 28 of 150, p = 1.0); warm REINFORCE collapsed at 0.25 and 3 (4 wins each); kill 2 at
+  four seeds 4, 7, 1, 10 of 75.
+- Limitations: one seed in experiment 4; copy-on-copy kills included.
+- Bears on: RQ-037, H-054, H-055.
+
+### F-042 The placement bonus keeps a warm REINFORCE start winning; cold PPO did not miss it but drew more
+- Type: measurement. Grade: preliminary.
+- Experiment 4 (`results/ablation_no_placement_s0_20260915_124332`, three `results/placement_p*_s0`);
+  `docs/results/rewards_ablations/README.md`, `docs/results/rewards_placement/README.md`.
+- Numbers: 5 of 75 without against 21 (p = 0.001); cold PPO 22 against 18, draws 19 against 13 percent of copies; draw rate 19,
+  20, 17, 13 percent at bonuses 0, 0.5, 1, 2.
+- Limitations: one seed; experiment 5 found warm PPO without placement above chance at four seeds (28 of 300), a different learner.
+- Bears on: RQ-034, RQ-039, H-050, H-057.
+
+### F-043 The survival tick and the need-gain heuristic are what cold PPO learns from first
+- Type: measurement. Grade: preliminary.
+- Experiment 4 ablations; `docs/results/rewards_ablations/README.md`.
+- Numbers: 7 wins without the tick (p = 0.027); 8 without need gain (p = 0.051, three quarters of copies dead of need).
+- Bears on: RQ-034, H-051.
+
+### F-044 The injury penalty moved nothing between -0.5 and -3; the step from 0 to -0.5 is the one that matters
+- Type: measurement. Grade: preliminary.
+- Experiment 4 (four `results/damage_d*_s0`, `results/ablation_no_damage_s0_20260915_172401`); `docs/results/rewards_damage/README.md`.
+- Numbers: cold PPO kills 0.04, 0.05, 0.04, 0.04; 0 to -0.5 took cold PPO from 0.14 to 0.04 and hurt warm REINFORCE's attack
+  share from 10.8 to 1.4 to 2.5 percent.
+- Limitations: cold PPO made 2 to 14 hurt combat decisions in 30 games.
+- Also recorded: removing the death penalty had the same effect as removing the damage penalty, cold PPO at 0.13 kills per
+  copy against 0.04 with 20 wins against 18 and survival 260 against 311 ticks (`docs/results/rewards_ablations/README.md`
+  table and bullets); the two penalties are what a cold learner reads as 'stay away'.
+- Bears on: RQ-038, H-056.
+
+### F-045 A bigger win bonus helps cold PPO and hurts warm REINFORCE; nowhere on the grid does evasion become aggression
+- Type: measurement. Grade: preliminary.
+- Experiment 4 (twelve `results/pareto_s*_w*_s0`); `docs/results/rewards_pareto/README.md`.
+- Numbers: cold PPO 52, 75 (p = 0.028), 71 (p = 0.068) of 300 at win 5, 10, 20; warm REINFORCE 79, 53 (p = 0.014), 32 (p = 0.000001);
+  survival tick pooled 52, 46, 57, 43 of 225; best fighting cell 0.14 kills per copy.
+- Limitations: pooled across cells of one seed.
+- Bears on: RQ-035, H-052.
+
+### F-046 Health-potential shaping is robustly bad under the 0.10 rules
+- Type: measurement. Grade: supported.
+- Experiment 5 frontier (`results/frontier_potential_s*`); `docs/results/frontier/README.md`; experiment 4 `docs/results/rewards_ablations/README.md`.
+- Numbers: 0 of 600 solo games; survive and survive the rules forced at every seed; 29 hazard and 32 starvation deaths in 30 games
+  at seed 16. In experiment 4 warm REINFORCE won 26 of 75 under it (p = 0.48 against 21) and cold PPO was forced on.
+- Limitations: the frontier cell also sets need_gain 0 (`experiments/run_experiment5.sh` block 3).
+- Bears on: RQ-042, RQ-045, H-061.
+
+### F-047 Three of 22 setting-and-learner pairs beat chance after Bonferroni correction and none beats the imitation control
+- Type: measurement. Grade: supported.
+- Experiment 5 frontier; `docs/results/frontier/pooled_tests.csv` rows 1-3 (verified).
+- Numbers: warm PPO no placement 28 of 300 (p_chance 7e-5), warm PPO endgame bonus at 0.995 27 (1.7e-4), cold PPO no injury
+  penalty 25 (9.1e-4); Bonferroni line 0.0023; p_vs_imitation 0.036, 0.051, 0.097; the control 14 of 300 in every setting.
+- Scope: seeds 16, 19, 20, 21; 0.10.3 rules; solo tournament.
+- Limitations: games pooled across seeds as independent; settings chosen on seed 0; within-setting spread as large as between.
+- Bears on: RQ-045, RQ-013, RQ-034, H-064, H-065.
+
+### F-048 The fourth paper's standout does not replicate at four seeds
+- Type: measurement. Grade: supported.
+- Experiment 5 frontier (`frontier_decay2_kill2_g0.9975_s*`, `frontier_decay2_kill2_g0.995_s*`); `docs/results/frontier/README.md`.
+- Numbers: 0, 4, 1, 0 of 75 at 0.9975; 10, 5, 2, 4 at 0.995; pooled cold at 0.9975 5 of 300.
+- Limitations: budget (3,000 against 1,000) and rules changed with the seeds.
+- Bears on: RQ-045, RQ-034, H-049, H-064.
+
+### F-049 One frontier survivor held at a fifth seed and one dropped out
+- Type: measurement. Grade: supported.
+- Experiment 5b (`results/frontier_no_placement_s22`, `results/frontier_no_damage_s22_20261109_062314`);
+  `docs/results/frontier/cells_frontier_s22.csv`, `docs/results/frontier/paper.md` section 6 (verified).
+- Numbers: warm PPO without placement 33 of 375 (p 6e-5, under the correction); cold PPO without the injury penalty 26 of 375 (p 0.009).
+- Limitations: pools tournament counts across the 0.10 and 0.11 rule sets; no control comparison at five seeds.
+- Bears on: RQ-045, RQ-034, RQ-038.
+
+### F-050 For cold PPO the discount hump is at 0.995, not 0.9975
+- Type: measurement. Grade: supported.
+- Experiment 5 frontier; `docs/results/frontier/README.md` pooled section.
+- Numbers: 21 against 5 of 300, Fisher p 0.002; 0.98 at chance for both learners.
+- Limitations: three discounts, one reward schedule (endgame bonus).
+- Bears on: RQ-032, RQ-045, H-047.
+
+### F-051 Cold learners that graduate under the default reward are hiders; the imitation copy and warm REINFORCE fight like the teacher
+- Type: measurement. Grade: confirmed.
+- Experiments 2 to 4; `docs/results/lessons_methods/results.csv`, `docs/results/lessons_ppo/results.csv`,
+  `docs/results/growth_fixed/README.md`, `gifs/index.md` in each folder.
+- Numbers: cold REINFORCE 0.03 kills per copy (256 ticks), cold PPO 0.06 (293 ticks), imitation 0.64 (174), warm REINFORCE 0.64
+  (251); experiments 3 to 5 measured cold PPO at 0.03 to 0.08 repeatedly.
+- Scope: default reward, six copies.
+- Reinterpretation: under one learner per game the frontier's cold PPO champions attack when hurt (F-052).
+- Bears on: RQ-016, H-026.
+
+### F-052 The cold PPO champions among voters under the 0.10 rules are one kind: attack when hurt, kill 0.24 to 0.63 a game
+- Type: measurement. Grade: preliminary.
+- Experiment 5; `docs/results/frontier/README.md` 'How the champions play'; `behaviour/behaviour.md` under 15 cells.
+- Numbers: attack in 86 to 100 percent of hurt decisions; the fourth paper's hider does not appear.
+- Limitations: post hoc selection of 8 of 44 frontier cells; 32 to 67 hurt decisions per champion. `docs/results/frontier/README.md`
+  'How the champions play' gives 32 to 65 over the four 0.995 endgame-bonus champions and `docs/results/frontier/paper.md` 3.9
+  gives 32 to 67 over all eight sampled champions; the ranges cover different sets, not a disagreement in the counts.
+- Bears on: RQ-016, RQ-055.
+
+### F-053 Under the far-sighted reward on corrected lessons warm REINFORCE's six copies won 0.28 of population games; the shaped-reward winner of experiment 3 did not repeat
+- Type: measurement. Grade: preliminary.
+- Experiment 5 rewards2; `docs/results/rewards2/README.md` Results table (verified).
+- Numbers: warm REINFORCE far-sighted 7 of 75 solo, 0.280 population (p 0.08); shaped warm REINFORCE criterion at 2,022, 6 of 75;
+  warm PPO shaped 0 of 75; cold learners never reached the field; imitation 4 of 75.
+- Limitations: one seed; the comparison crosses the lesson fix, the copy count and the bars.
+- Bears on: RQ-025, RQ-026, H-036, H-037.
+
+## E. Neural architecture and complexity
+
+### F-054 Imitation needs a network of at least 64x32 to copy the teacher
+- Type: measurement. Grade: contradicted.
+- Experiment 1 sizes and experiment 2 lessons_sizes; `docs/results/sizes/results.csv`, `docs/results/lessons_sizes/results.csv`.
+- Numbers: at 80 epochs imitation_16 reached 0.72 accuracy and 0 of 75 (64x32: 0.84 and 12, p = 0.0003); given 842 epochs the
+  16-node copy met the criterion and won 8 of 75 (against 12, p = 0.47).
+- Limitations: the statement holds only at an 80-epoch budget; the README row 'Imitation needs width' is unqualified.
+- Bears on: RQ-004, H-007.
+
+### F-055 PPO fine-tuning does best on the smallest network
+- Type: measurement. Grade: preliminary.
+- Experiment 1 sizes; `docs/results/sizes/analysis/stats.md`.
+- Numbers: ppo_16 18, ppo_64x32 13, ppo_128x64 10 of 75 (18 against 13, p = 0.42); reversed in ordering under warm REINFORCE on
+  the lessons (18, 22, 11).
+- Limitations: not significant; the README row's 'best of any champion' (0.24) was superseded by 0.293.
+- Bears on: RQ-004, H-008.
+
+### F-056 All-zero initial weights never learn; Xavier uniform is the default over He uniform
+- Type: measurement (zeros, deterministic) and preliminary comparison. Grade: supported.
+- Experiment 1 initializers (`results/initializers_20260903_143756`); `docs/results/initializers/results.csv`, `analysis/stats.md`.
+- Numbers: zeros accuracy 0.11, entropy 2.77 to 2.52, 0 of 75 for imitation and PPO; He uniform imitation 1 against Xavier's 12
+  (p = 0.002), PPO 4 against 13 (p = 0.06).
+- Limitations: the Xavier-against-He half is one seed and confounded by He's early stop at epoch 28.
+- Bears on: RQ-005, H-009, H-010.
+
+### F-057 Net2Wider growth preserves the policy
+- Type: measurement. Grade: supported.
+- Experiment 4 (`results/growth_grow_20260910_051600`, `topology/growth_events.md`, `retention/retention.md`); `docs/results/growth_grow/README.md`.
+- Numbers: 24 widenings (14 REINFORCE, 10 PPO) with policy KL between 7.5e-08 and 8.5e-07 on 512 recent states; survive replays
+  rose across widenings (0.15 to 0.71, 0.20 to 0.79).
+- Limitations: a mechanical property measured 24 times; "no lesson lost" rests on one seed of five-game replays; deepening never exercised.
+- Bears on: RQ-030, H-042.
+
+### F-058 Growing from 16 units did not beat starting at (64, 32)
+- Type: measurement. Grade: preliminary.
+- Experiment 4 growth_grow against growth_fixed; `docs/results/growth_grow/README.md`.
+- Numbers: grown PPO 12 of 75 against fixed 8 (p = 0.47); grown REINFORCE 7 against 17 (p = 0.043).
+- Limitations: one seed each side; the page says a second seed could reverse either.
+- Bears on: RQ-030, H-043.
+
+### F-059 The legality mask took cold PPO up the whole ladder on one seed
+- Type: measurement. Grade: preliminary, not replicated at four seeds.
+- Experiment 5 (`results/legal_on_*`, `legal_off_*`); `docs/results/legal_mask/README.md`; README claims row.
+- Numbers: 11 against 2 of 75 (p 0.017); mask-on reached generalise and failed three runner batches 5, 7, 6 of 60.
+- Limitations: the four-seed repeat (F-060) kept the direction (26 against 16 of 300) without significance (p 0.149), which by
+  this file's rubric is absence of evidence, not a reversal (audit 3 graded it contradicted and itself noted that "qualified"
+  has a case; the critic's review settled it); the ladder claim was not reproduced at seed 16 under 0.11 either.
+- Bears on: RQ-043, H-062.
+
+### F-060 The legality mask's one-seed gap was not confirmed at four seeds (same direction, not significant)
+- Type: measurement. Grade: supported.
+- Experiment 5b (eight `results/legal_on_s*`, `legal_off_s*`); `docs/results/legal_mask/cells_legal_mask_seeds.csv` (verified).
+- Numbers: on 10, 12, 2, 2; off 0, 5, 9, 2; 26 against 16 of 300, Fisher p 0.149; mask-on p 0.0004 against chance, mask-off p 0.19.
+- Limitations: non-significance on 300 games per arm is not evidence of no effect; ledgers show more windows at the bar with the
+  mask (124 to 160 against 54 to 97) and no more batches.
+- Bears on: RQ-043, H-062.
+
+### F-061 Evolution as configured cannot learn the combat lessons, and NEAT's growth rules do not change that; speciation collapsed to one species in every NEAT run
+- Type: measurement. Grade: preliminary (four runs, one training seed).
+- Experiment 4 (`results/growth_neat_plain_20260928_050759`, `growth_neat_interface_20260923_211155`, `growth_neat_cascade_20260924_130459`,
+  `growth_evolution_plain_20260921_201156`); `docs/results/growth_neat/README.md`, `docs/results/growth_evolution/README.md`.
+- Numbers: one earned promotion in 24,450 NEAT generations; population survival peaked at 0.17, 0.17, 0.20 against 0.6; 0 of 75
+  everywhere; compatibility threshold at its floor 0.5 above every genome distance.
+- Limitations: the three NEAT runs share a defect fixed in 0.10.0 (CHANGELOG.md lines 569-574) and were not rerun; the paper says
+  the question is not testable from these runs.
+- Bears on: RQ-024, RQ-009, H-034.
+
+## F. Multi-agent learning and populations
+
+### F-062 No champion of experiments 1 and 2 is shown to be stronger per copy than an equal voting tribute
+- Type: inference from intervals. Grade: supported.
+- `docs/results/full_methods/paper.md` 4.2; `docs/results/full_methods/analysis/tournament_ci.csv`, `docs/results/lessons_methods/analysis/tournament_ci.csv`.
+- Numbers: six copies among 24 equal tributes would win 0.25; experiment 1's best 0.24 (ppo_16) and the main run's 0.173
+  (Wilson 0.104 to 0.274); experiment 2's best 0.293 (0.202 to 0.404).
+- Limitations: a reading against a theoretical line, not a reported test.
+- Bears on: RQ-013, H-022.
+
+### F-063 Six copies of no solo champion beat the voting brain, with the batch64 teams at the line
+- Type: measurement. Grade: preliminary (for the batch64 exception).
+- Experiment 5 and 5b; `docs/results/frontier/paper.md` 3.10; `docs/results/batch64/cells_batch64.csv` (pop_win 0.28, 0.20, 0.24, 0.28).
+- Numbers: every experiment-5 team under the 6-in-29 line (0.207) except warm REINFORCE far-sighted 0.28 (p 0.08) and cold PPO
+  32 games 0.213; batch64 teams 75 of 300, 0.25, p 0.04 uncorrected.
+- Limitations: one uncorrected p; the crowding explanation is speculation.
+- Bears on: RQ-059, RQ-015, H-082.
+
+### F-064 A field of cowards let cold PPO meet the criterion; a field of brawlers never let it hunt
+- Type: measurement. Grade: preliminary.
+- Experiment 5 (`results/archetype_brawler_*`, `results/archetype_coward_20261028_193555`); `docs/results/archetypes/README.md`.
+- Numbers: vs cowards criterion at 2,762, 12 of 75, 0.35 kills; vs brawlers hunt value 0.00 against bar 0.47, 0 of 75, 155 ticks.
+- Limitations: one seed; tournaments against the archetype field only.
+- Bears on: RQ-049, H-070.
+
+### F-065 A six-copy win rate is a population capture rate and six-copy kills include copies killing copies
+- Type: explanation. Grade: supported (a design fact).
+- `docs/results/growth_fixed/paper.md` 4.5; `docs/results/growth_fixed/README.md` Gotchas; CHANGELOG.md 0.10.0 lines 531-545, 583-585.
+- Reinterpretation: every tournament number of experiments 1 to 4 is a six-copy figure; no experiment-4 table was recomputed with
+  opponent-only kills.
+- Bears on: RQ-015, H-025.
+
+## G. Generalisation, robustness and reproducibility
+
+### F-066 Seeded training is reproducible across runs and code versions
+- Type: measurement. Grade: confirmed.
+- Every experiment; `docs/results/*/results.csv` (imitation 0.16 in six runs, verified), `docs/results/growth_fixed/paper.md` 3.1
+  (seven default cells reproduced 21, 18 and 12 wins to the game; `horizon_g0.98_s0` reproduced growth_fixed to the digit),
+  `docs/results/bar_ablation/cells_bar_ablation.csv` (three byte-identical cells).
+- Limitations: not tested across machines or worker counts; reproducibility of a seed says nothing about variance between seeds.
+- Bears on: RQ-019, H-029.
+
+### F-067 A faster Gamemaker kills every tribute including the imitation control
+- Type: measurement. Grade: preliminary (one training seed).
+- Experiment 4 (four `results/gamemaker_q*_d*_s0`); `docs/results/rewards_schedules/README.md` block 2.
+- Numbers: quiet 0.5 with 3 days: imitation 0 of 75 against 12 (p = 0.0003); survival 135 against 174 ticks; a three-day circle
+  made survive-the-rules unpassable within patience for both warm learners.
+- Limitations: tournaments under changed rules compare only within the block; learner effects one seed.
+- Bears on: RQ-036, H-053.
+
+### F-068 Under the 0.10 rules nothing in the default cell met the criterion and every learner was at chance
+- Type: measurement. Grade: preliminary.
+- Experiment 5 baseline (`results/baseline_s16_20261002_211230`); `docs/results/baseline_lessons/README.md`.
+- Numbers: 0 to 5 of 75; imitation's 35 runner batches all failed (best 5 of 60); cold REINFORCE forced through every lesson it entered.
+- Limitations: one seed; the retention panel was off (config retention_games 0) despite the stated command.
+- Bears on: RQ-007, H-014.
+
+### F-069 The pooled frontier tests treat 300 games from four champions as independent trials
+- Type: explanation (a methods fact). Grade: supported.
+- `docs/results/frontier/pooled_tests.csv`, `docs/results/frontier/README.md` (within-setting spread 4, 7, 1, 10); RESEARCH_CHARTER.md Standards.
+- Limitations: no seed-level or random-effects analysis exists in scope.
+- Bears on: RQ-054, H-077.
+
+## H. Emergent behaviour
+
+### F-070 The 64-game champions play differently from the frontier's
+- Type: measurement. Grade: preliminary.
+- Experiment 5b batch64; `docs/results/batch64/README.md` 'How they play'.
+- Numbers: seeds 16 and 21 flee when hurt (attack 36 and 19 percent of 58 and 57 hurt decisions) and make 1,844 and 2,983 healthy
+  combat decisions against 147 to 683 for seven frontier champions; seed 20 is the frontier's kind.
+- Limitations: 30 replayed games each; no cross-tournament.
+- Bears on: RQ-050, H-071.
+
+## J. Evolutionary dynamics
+
+### F-071 The evolutionary methods as configured do not learn to survive or win within any budget tried
+- Type: measurement. Grade: confirmed.
+- Experiments 1 to 4; `docs/results/full_methods/results.csv`, `docs/results/lessons_methods/results.csv` and `analysis/trends.csv`,
+  `docs/results/rewards_evolution/README.md`, `docs/results/growth_neat/README.md`, `docs/results/growth_evolution/README.md`.
+- Numbers: never left one opponent in experiment 1 (warm GA stalled at 7 opponents from generation 34; 0, 0, 2 of 75); survival
+  share 0.39 (GA, 3,990 generations) and 0.20 (NEAT, 4,375) against 0.6 in experiment 2; 0.22 and 0.17 in experiment 3; one
+  promotion in 24,450 NEAT generations and cold GA 0.13 to 0.18 in 8,150 in experiment 4; 0 of 75 each.
+- Scope: population 48, six-copy episode-return fitness, seed 0.
+- Limitations: a negative result about this configuration; NEAT's speciation defect means part may be a defect; the GA's trend
+  (+3.5 ticks per 100 generations) was real but too slow.
+- Bears on: RQ-001, RQ-009, RQ-027, H-001, H-016.
+
+### F-072 A survival fitness, a 16-node network and three rounds per generation do not rescue evolution
+- Type: measurement. Grade: confirmed (as part of F-071).
+- Experiment 3 (`results/rewards_evolution_20260908_164246`); `docs/results/rewards_evolution/README.md`.
+- Numbers: GA survival share 0.13 to 0.22, NEAT 0.14 to 0.17 with 99 hidden nodes and one species, in 3,150 generations; 82 of 180
+  deaths each from dehydration.
+- Limitations: the lever comparison is one seed and not controlled against experiment 2.
+- Bears on: RQ-027, H-038.
+
+### F-073 A warm-started genetic algorithm lost the imitation champion's survive skill within a thousand generations
+- Type: measurement. Grade: preliminary.
+- Experiment 4 (`results/growth_evolution_plain_20260921_201156/retention/`); `docs/results/growth_evolution/README.md`.
+- Numbers: survival 0.76 to 0.81 at the start; retention of the survive skill 0.78 at generation 4, 0.67 at 9, 0.17 at 1,009; 0 of 75.
+- Limitations: one run; retention rows written before the crash; the attribution (43 of 48 genomes take a large step) is argued.
+- Bears on: RQ-023, RQ-041, H-033.
+
+## K. Infrastructure findings kept for the record
+
+### F-074 The lesson run's failure was a harness defect (a showcase recording kept per iteration), and the fix holds
+- Type: measurement. Grade: confirmed.
+- `results/lessons_log.txt` line 18360; `docs/results/lessons_methods/paper.md` 2.8, 4.3; `docs/results/lessons_ppo/README.md` Cost;
+  CHANGELOG.md 0.8.0 Fixed; `tests/test_comparison.py`.
+- Numbers: 7.8 MB per recording, 7 MB per iteration of growth, 18,000 iterations, kernel kill at 08:42 on 2026-09-06; after the fix
+  the 17.3-hour completion run stayed between 0.15 and 1.6 GB and lessons_sizes under 1 GB.
+- Bears on: RQ-018, H-028.
+
+### F-075 Time-based measures of extended variants are unreliable in experiments 1 and 2
+- Type: measurement. Grade: supported.
+- `docs/results/full_methods/README.md` Limitations; `docs/results/lessons_methods/paper.md` 3.6 and 4.3; `docs/results/horizon/README.md` Cost.
+- Numbers: experiment 1's cumulative_seconds included the wait for other variants; experiment 2 ran 3 to 5 s per iteration healthy
+  against 12 to 23 s thrashing, once 449 s; the paper estimates a factor of two to three unmeasured; one lambda cell ran 37.3 hours at 33 s per iteration.
+- Bears on: RQ-021, RQ-018, H-031.

@@ -1,5 +1,7 @@
 # Proving a brain is learning, and choosing how to train it
 
+**The research program's standing state** (since 2026-12-07) lives in [program/](program/RESEARCH_CHARTER.md): the charter, [status](program/RESEARCH_STATUS.md), [roadmap](program/RESEARCH_ROADMAP.md), the registries of questions, hypotheses, experiments, findings and debt, the literature review and the handoff for whoever resumes it.
+
 A guide for a researcher who wants to show two things with charts. First, that a trained tribute is not just winning more but doing the sensible things: drinking when thirsty, fleeing when hurt, avoiding crowds early and seeking them late. Second, which of the five training methods makes the most sense for this game, and which is the easiest to build. Every chart is one PNG from [plots.md](plots.md), fed by counts from [telemetry.md](telemetry.md) and by the shared `IterationStats` every trainer fills, collected while the trainers in [../training/](../training/init.md) play their games. Sweeps over settings come from [experiments.md](experiments.md); the method comparison and its tournament from [comparison.md](comparison.md).
 
 The pages in this folder:

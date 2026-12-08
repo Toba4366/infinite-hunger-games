@@ -8,6 +8,7 @@ you want to click before you read.
 - [tutorial/README.md](tutorial/README.md): the illustrated walkthrough, from first launch to a trained brain.
 - [ui/README.md](ui/README.md): using the game makers' dashboard.
 - [research/README.md](research/README.md): the research toolkit and which chart answers which question.
+- [research/program/RESEARCH_CHARTER.md](research/program/RESEARCH_CHARTER.md): the research program's standing state since 2026-12-07: the charter, [status](research/program/RESEARCH_STATUS.md), [roadmap](research/program/RESEARCH_ROADMAP.md), [handoff](research/program/AGENT_HANDOFF.md), [history](research/program/RESEARCH_HISTORY.md), [findings](research/program/FINDINGS.md), [open questions](research/program/OPEN_QUESTIONS.md), [decisions](research/program/RESEARCH_DECISIONS.md), [literature](research/program/LITERATURE_REVIEW.md), [technical debt](research/program/TECHNICAL_DEBT.md), [compute budget](research/program/COMPUTE_BUDGET.md), the question, hypothesis and experiment registries (YAML) and the [experiment-6 design](research/program/designs/EXP6_DESIGN.md).
 - [output.md](output.md): the result files.
 - [results/README.md](results/README.md): the runs behind the README's claims, with their reports, numbers and charts.
 - [../CHANGELOG.md](../CHANGELOG.md): what changed and why, release by release.

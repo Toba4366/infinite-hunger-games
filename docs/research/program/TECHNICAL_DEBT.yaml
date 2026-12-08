@@ -1,0 +1,855 @@
+# Technical debt registry of the Infinite Hunger Games program, merged from the auditors' reports (2026-12-07).
+# category: correctness | scientific validity | reproducibility | performance | reliability | architectural | testing | documentation | dependency | operational
+# severity and likelihood: high | medium | low. status: open | resolved (the release that resolved it is named). owner and target are unassigned.
+# age is days from `introduced` to 2026-12-07. Paths are relative to the repository root.
+debt:
+- id: TD-001
+  description: "The program folder docs/research/program/ was referenced by the charter but held only RESEARCH_CHARTER.md at the start of 2026-12-07; the registries, FINDINGS.md, COMPUTE_BUDGET.md and LITERATURE_REVIEW.md were written by the audit agents during the day and the folder is still untracked and unindexed in docs/README.md."
+  introduced: 2026-12-07
+  files: [docs/research/program/]
+  category: documentation
+  severity: high
+  likelihood: high
+  consequences: {scientific: "no persistent record of questions or findings", computational: none, maintainability: "a new lead cannot resume from the repository"}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Add an index row in docs/README.md; apply the critic's findings; commit the folder."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "the audit that produced the registries ran today"
+- id: TD-002
+  description: "Every result of experiments 1 to 4 is one training run (seed 0) per cell; the charter's unit is the run, so no claim from those experiments has a between-run variance estimate and Wilson intervals describe tournament games only."
+  introduced: 2026-09-03
+  files: [docs/results/full_methods/paper.md, docs/results/lessons_methods/paper.md, docs/results/rewards_farsighted/paper.md, docs/results/growth_fixed/paper.md]
+  category: scientific validity
+  severity: high
+  likelihood: high
+  consequences: {scientific: "every pre-experiment-5 claim is preliminary; the frontier showed one-seed results mostly do not replicate", computational: "replication costs days per cell", maintainability: none}
+  effort: high
+  dependencies: [TD-036]
+  proposed_resolution: "Treat experiments 1 to 4 as exploratory in every page and claim row; replicate only the findings the roadmap depends on, at seeds."
+  alternatives: [accept as exploratory and move on]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 95
+  reason_deferred: "compute"
+- id: TD-003
+  description: "Experiment-tag commits postdate their launches and change the code under test (exp1-methods b28469f edits research/comparison.py three minutes after full_methods started; exp2-lessons ba0a958 edits training/common.py four minutes after lessons_methods started), and no experiment-1 or -2 config.json carries code_version, so the tag attributions rest on timestamps."
+  introduced: 2026-09-03
+  files: [docs/results/README.md, hunger_games/research/comparison.py, hunger_games/training/common.py]
+  category: reproducibility
+  severity: high
+  likelihood: medium
+  consequences: {scientific: "the exact criterion code and survival bars of experiments 1 and 2 cannot be proven from artefacts", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "State the uncertainty on the two pages and in the tag table; code_version has been stamped since 0.8.0."
+  alternatives: [rerun experiment 1 on the tagged tree to check identity]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 95
+  reason_deferred: "not noticed until the audit"
+- id: TD-004
+  description: "README claims rows for experiments 1 and 2 are stale or unqualified; row 1 says fine-tuning 'beats the teacher' (p 1.00 and 0.078); row 3 says warm beats cold for the GA (p 0.50); the sizes row calls 0.24 'the best of any champion' though 0.293 followed; the preamble's 'earlier rules' caveat is not carried into the rows."
+  introduced: 2026-09-03
+  files: [README.md]
+  category: documentation
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "a reader takes unsupported claims as findings", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Rewrite the three rows with their p-values and the grade from FINDINGS.md (F-002, F-007, F-055)."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 95
+  reason_deferred: "none recorded"
+- id: TD-005
+  description: "Paper 2 section 3.6 says lines of code are unchanged from paper 1 while its own results.csv records 774, 915, 783, 1003."
+  introduced: 2026-09-06
+  files: [docs/results/lessons_methods/paper.md, docs/results/lessons_methods/results.csv]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: none, maintainability: "the paper and its data disagree"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Correct the sentence to the CSV's counts."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 92
+  reason_deferred: "none recorded"
+- id: TD-006
+  description: "Paper 2's section numbering jumps from 3.7 to 3.10."
+  introduced: 2026-09-07
+  files: [docs/results/lessons_methods/paper.md]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: none, maintainability: "cross-references to 3.8 and 3.9 fail"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Renumber or add a note that 3.8 and 3.9 were never written."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 91
+  reason_deferred: "none recorded"
+- id: TD-007
+  description: "docs/results/README.md's tag table says the completion run started 2026-09-06 09:48; the lessons_ppo page, the folder stamp (100937) and the tag commit (10:09:36) say 10:09."
+  introduced: 2026-09-06
+  files: [docs/results/README.md]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: none, maintainability: "two start times for one run"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Change the table to 10:09."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 92
+  reason_deferred: "none recorded"
+- id: TD-008
+  description: "The lessons_methods run's config.json does not record the lesson definitions or the survival bars (0.6, 0.3) it ran with; they are traceable only through the page, the paper and CHANGELOG 0.8.0, and the bars changed in 0.10.2 and 0.10.3."
+  introduced: 2026-09-03
+  files: [docs/results/lessons_methods/config.json]
+  category: reproducibility
+  severity: medium
+  likelihood: medium
+  consequences: {scientific: "the experiment-2 ladder cannot be regenerated from its config alone", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Add the stage definitions to the page as a table; later configs record the lesson on every row (0.10.0)."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 95
+  reason_deferred: "superseded by 0.10.0 for new runs"
+- id: TD-009
+  description: "The aborted run folder results/lessons_sizes_20260906_084404 (the second block of run_lessons.sh on the unfixed code) has no page or REBUILT note; the lessons_sizes page mentions it only as 'stopped when its own memory began to grow'."
+  introduced: 2026-09-06
+  files: [docs/results/lessons_sizes/README.md]
+  category: documentation
+  severity: low
+  likelihood: low
+  consequences: {scientific: none, computational: "a stray folder", maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "One paragraph on the lessons_sizes page naming the folder and what it holds."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 92
+  reason_deferred: "none recorded"
+- id: TD-010
+  description: "Time-based charts and per-iteration seconds of extended variants are unreliable in experiments 1 and 2 (cumulative_seconds included waits for other variants; swap thrash 12 to 23 s against 3 to 5 s healthy); iteration counts under the 14-hour caps are lower bounds by an unmeasured factor."
+  introduced: 2026-09-03
+  files: [docs/results/full_methods/README.md, docs/results/lessons_methods/paper.md]
+  category: scientific validity
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "wall-clock comparisons across those runs are void", computational: none, maintainability: none}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Compute a healthy-machine iteration rate per variant from summary.json.gz (RQ-021) or drop time charts from those pages."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 95
+  reason_deferred: "acknowledged on the pages"
+- id: TD-011
+  description: "Champions of experiment 1 (all three runs) and the sensitivity sweep were chosen by validation score regardless of curriculum stage, so cold and warm PPO may have sent easy-rung policies to the tournament; never re-ranked from the saved histories."
+  introduced: 2026-09-03
+  files: [docs/results/full_methods/paper.md, docs/results/sizes/README.md, docs/results/initializers/README.md, docs/results/sensitivity/README.md]
+  category: scientific validity
+  severity: medium
+  likelihood: medium
+  consequences: {scientific: "the experiment-1 PPO tournament rows and F-015 are confounded", computational: none, maintainability: none}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Re-rank the saved champions by stage and rerun the 75-game tournament from champions."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 95
+  reason_deferred: "stage-aware champions arrived at exp1-sweep for later runs"
+- id: TD-012
+  description: "The sensitivity sweep ran three default duplicates (6 of 14 variants are copies of two runs), and its full-field tournament cannot rank cold variants that never reached the field."
+  introduced: 2026-09-03
+  files: [experiments/run_sensitivity.sh, docs/results/sensitivity/README.md]
+  category: scientific validity
+  severity: low
+  likelihood: high
+  consequences: {scientific: "the sweep ranks by training-rung statistics only", computational: "about an hour wasted", maintainability: none}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "A stage-matched outcome (RQ-020); skip duplicates in future sweeps as run_baseline.sh does."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 95
+  reason_deferred: "none recorded"
+- id: TD-013
+  description: "learning_curve_plots draws an animated score curve with one frame per iteration; at 16,150 iterations warm PPO's save took about 50 minutes and a 39 MB GIF. The lessons_ppo page says a frame cap 'is queued'; whether it shipped was not checked by the audit."
+  introduced: 2026-09-07
+  files: [hunger_games/research/ (learning curve plots), docs/results/lessons_ppo/README.md]
+  category: performance
+  severity: low
+  likelihood: medium
+  consequences: {scientific: none, computational: "up to an hour per long run", maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Verified on the critic's review: hunger_games/research/plots.py line 71 thin(limit=2000) thins every chart and line 850 curve_gif(max_frames=200) caps the GIF; CHANGELOG.md line 624 records the chart thinning in 0.10.0."
+  alternatives: []
+  owner: unassigned
+  status: resolved (0.10.0)
+  target: unassigned
+  age: 91
+  reason_deferred: "none; closed 2026-12-07"
+- id: TD-014
+  description: "Every criterion pass and promotion of experiments 1 to 4 was judged by a point bar on a five-iteration window of two games, checked every iteration with no confirmation, which luck passes (0.038 per window at a 0.207 rate by audit 1's calculation; 13 percent of windows for a chance learner by CHANGELOG 0.10.1). The pages report those passes as graduation."
+  introduced: 2026-09-03
+  files: [docs/results/full_methods/paper.md, docs/results/lessons_methods/paper.md, docs/results/rewards_farsighted/paper.md, docs/results/growth_fixed/paper.md, README.md]
+  category: scientific validity
+  severity: high
+  likelihood: high
+  consequences: {scientific: "100 of the pre-0.10 criterion passes are not distinguishable from luck (frontier paper 4.1)", computational: none, maintainability: none}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Compute per-pass luck probabilities from the saved rows and add a 'luck-passable' marker to every pre-0.10 criterion row; the rules changed in 0.10.1."
+  alternatives: [leave the README preamble as the only caveat]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 95
+  reason_deferred: "fixed forward in 0.10.1, not backward"
+- id: TD-015
+  description: "docs/experiments/scripts.md is titled for run_full.sh and run_sensitivity.sh and docs/README.md lists three scripts, while the page also documents run_lessons.sh and run_lessons_completion.sh; the one-page-per-source rule is loose for launchers, and run_experiment5.sh and run_experiment5b.sh have no page."
+  introduced: 2026-09-06
+  files: [docs/experiments/scripts.md, docs/README.md]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: none, maintainability: "launcher behaviour is documented unevenly"}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "One page per launcher, or one 'launchers' page listing all of them with their blocks."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 92
+  reason_deferred: "none recorded"
+- id: TD-016
+  description: "Papers 1 to 4 cite the transcript PDFs and the three research briefs that sit in the repository root as git-ignored files; a reader of the public repository cannot follow references [2] to [4] of paper 1, [B], [N] and [C] of papers 3 and 4, nor the 'reviewer's note' and 'analyst's note' papers 5 and the bar_ablation page cite, which no auditor found as files."
+  introduced: 2026-09-05
+  files: [docs/results/full_methods/paper.md, docs/results/lessons_methods/paper.md, docs/results/rewards_farsighted/paper.md, docs/results/growth_fixed/paper.md, docs/results/frontier/paper.md, docs/results/bar_ablation/README.md]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: "paraphrases of the briefs cannot be checked", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Say in each reference that the document is private and summarise its relevant claim in the paper; the owner decides whether any brief may be versioned."
+  alternatives: [a public references.md with abstracts]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 93
+  reason_deferred: "the transcripts are someone else's work (git-workflow rule)"
+- id: TD-017
+  description: "results/lessons_log.txt ends with a multiprocessing resource_tracker warning about five leaked semaphore objects at shutdown."
+  introduced: 2026-09-06
+  files: [results/lessons_log.txt, hunger_games/research/comparison.py]
+  category: reliability
+  severity: low
+  likelihood: medium
+  consequences: {scientific: none, computational: "leaked resources after a kill", maintainability: none}
+  effort: low
+  dependencies: [TD-045]
+  proposed_resolution: "Part of the 0.12.1 worker lifecycle lane."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 92
+  reason_deferred: "harmless on exit"
+- id: TD-018
+  description: "docs/results/horizon/pooled.csv rounds the discount to three decimals, so 0.9975 and 0.9979 both appear as 0.998 and 0.9715 as 0.972; a reader joining on the discount column gets two rows per key (verified)."
+  introduced: 2026-09-21
+  files: [docs/results/horizon/pooled.csv]
+  category: correctness
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "anyone re-deriving the hump from pooled.csv merges two cells", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Regenerate the CSV with four decimals from cells.csv; the pages' numbers are unaffected."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 77
+  reason_deferred: "not noticed until the audit"
+- id: TD-019
+  description: "experiments/run_horizon.sh is a second, divergent implementation of the discount sweep the paper did not run (includes imitation and warm starts, applies --warm-set ppo.gae_lambda, defaults BUDGET to 1,000 where run_growth.sh block 5 ran 4,000)."
+  introduced: 2026-09-09
+  files: [experiments/run_horizon.sh, experiments/run_growth.sh]
+  category: architectural
+  severity: medium
+  likelihood: medium
+  consequences: {scientific: "two sources of truth for one block", computational: none, maintainability: "a rerun from the wrong launcher reproduces nothing"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Delete run_horizon.sh or mark it as not the launcher of record; the 0.12.1 manifests replace both."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 89
+  reason_deferred: "none recorded"
+- id: TD-020
+  description: "The run_growth.sh comment says the growing interface starts at '100 starting connections against 816'; the actual start is 264 (21 inputs by 12 actions plus 12 bias links), as the growth_neat page corrects."
+  introduced: 2026-09-09
+  files: [experiments/run_growth.sh]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: none, maintainability: "a wrong number in a launcher comment"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Fix the comment."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 89
+  reason_deferred: "none recorded"
+- id: TD-021
+  description: "The committed run_growth.sh (after cc39c3d) is an idealised version of what ran; the original shared settings refused twelve runs in one second each, which the follow-up launcher then ran."
+  introduced: 2026-09-21
+  files: [experiments/run_growth.sh, experiments/run_growth_followup.sh]
+  category: reproducibility
+  severity: low
+  likelihood: medium
+  consequences: {scientific: "the launcher text does not match the run history", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Keep the explanatory comment block; the paper's section 2.6 records what happened."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 77
+  reason_deferred: "documented in the paper"
+- id: TD-022
+  description: "Seven reward-sweep default cells were run as identical repeats (about a day of compute), later gated behind RUN_BASELINE=1 and run_baseline.sh, but the six sweep scripts still each carry the skip logic and the shared BASE line."
+  introduced: 2026-09-15
+  files: [experiments/run_ablations.sh, experiments/run_pareto.sh, experiments/run_schedules.sh, experiments/run_kill_sweep.sh, experiments/run_damage_sweep.sh, experiments/run_placement_sweep.sh]
+  category: architectural
+  severity: low
+  likelihood: medium
+  consequences: {scientific: none, computational: "a day wasted once", maintainability: "six copies of one block"}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Replace the six scripts with manifests under the 0.12.1 orchestrator."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 83
+  reason_deferred: "superseded by the orchestrator plan"
+- id: TD-023
+  description: "The hunt rate the hunting lessons were passed on was not written to the learning rows in 0.9.0; the greedy retention replays were the only record. Added in 0.10.0 but experiment-4 rows cannot be backfilled."
+  introduced: 2026-09-09
+  files: [docs/results/growth_fixed/README.md, docs/results/horizon/README.md]
+  category: scientific validity
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "experiment-4 hunting promotions cannot be audited for luck", computational: none, maintainability: none}
+  effort: none
+  dependencies: []
+  proposed_resolution: "None possible for the old rows; state it on the pages (done). CHANGELOG.md 0.10.0 Added puts hunt_rate on every learning row for new runs."
+  alternatives: []
+  owner: unassigned
+  status: resolved (0.10.0 for new runs)
+  target: unassigned
+  age: 89
+  reason_deferred: "not backfillable"
+- id: TD-024
+  description: "The event log was capped at 500 lines in 0.9.0, so every long experiment-4 run lost its early growth events; growth_events.md was rebuilt from learning rows. Uncapped in 0.10.0."
+  introduced: 2026-09-09
+  files: [docs/results/growth_grow/README.md]
+  category: scientific validity
+  severity: low
+  likelihood: high
+  consequences: {scientific: "growth events of experiment 4 are reconstructed, not logged", computational: none, maintainability: none}
+  effort: none
+  dependencies: []
+  proposed_resolution: "None for the old runs."
+  alternatives: []
+  owner: unassigned
+  status: resolved (0.10.0 for new runs)
+  target: unassigned
+  age: 89
+  reason_deferred: "not backfillable"
+- id: TD-025
+  description: "Every experiment-3 and -4 kill count includes copies killing copies and every win rate is a six-copy capture rate; opponent-only kills exist in episode records but no table was recomputed with them."
+  introduced: 2026-09-07
+  files: [docs/results/growth_fixed/paper.md, docs/results/rewards_farsighted/paper.md, the twelve experiment-4 pages]
+  category: scientific validity
+  severity: high
+  likelihood: high
+  consequences: {scientific: "fighting claims of experiments 3 and 4 overstate opponent kills", computational: "a recompute pass over 60 run folders", maintainability: none}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Recompute kills per copy against opponents only from the saved episode records and add a column to the pages."
+  alternatives: [leave the Limitations sections as the caveat]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 91
+  reason_deferred: "the 0.10.0 design change made it moot for new runs"
+- id: TD-026
+  description: "NEAT's compatibility threshold stepped down to a floor of 0.5, above every distance an 816-connection population has, so all three experiment-4 NEAT runs and (unmeasured) the experiment-2 and -3 runs evolved as one species. Fixed in 0.10.0; the runs that carry the negative result were never repeated."
+  introduced: 2026-09-02
+  files: [hunger_games/training/ (NEAT), docs/results/growth_neat/README.md]
+  category: scientific validity
+  severity: high
+  likelihood: high
+  consequences: {scientific: "the project's NEAT negative result is a result about NEAT without speciation", computational: "a rerun is about 17 hours per variant", maintainability: none}
+  effort: high
+  dependencies: []
+  proposed_resolution: "A bounded pilot of plain NEAT with working speciation on the survive lesson (RQ-024) before any further NEAT claim."
+  alternatives: [retire NEAT from the comparison with the caveat stated]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 96
+  reason_deferred: "compute and priority"
+- id: TD-027
+  description: "The 0.9.0 retention panel's measure (five greedy games) did not match the promotion measure (sixteen sampled games), so panels read below the bar at the promotion that passed a lesson; changed to sampled in 0.10.0. Experiment-4 retention matrices must be read as trends."
+  introduced: 2026-09-09
+  files: [docs/results/growth_fixed/README.md, docs/results/growth_grow/README.md, docs/results/growth_evolution/README.md]
+  category: scientific validity
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "experiment-4 forgetting statements are qualitative", computational: none, maintainability: none}
+  effort: none
+  dependencies: []
+  proposed_resolution: "Stated on the pages; no backfill possible."
+  alternatives: []
+  owner: unassigned
+  status: resolved (0.10.0 for new runs)
+  target: unassigned
+  age: 89
+  reason_deferred: "not backfillable"
+- id: TD-028
+  description: "The evolution block crashed from a full disk (under 400 MB, swap full) at NEAT generation 3,459 and left no generated report or charts; results.csv and summary.json were rebuilt from champions. 0.10.0 added a 30 GB runner check, which then refused nine experiment-5 cells at 28.7 GB free while the launcher printed EXPERIMENT5 DONE (fixed in 0.11.0 with MIN_FREE_GB and a saved guard)."
+  introduced: 2026-09-23
+  files: [docs/results/growth_evolution/REBUILT.md, hunger_games/research/experiments.py, experiments/run_experiment5.sh, results/experiment5_log.txt]
+  category: reliability
+  severity: medium
+  likelihood: medium
+  consequences: {scientific: "one tournament rebuilt; a week of experiment-5 delay", computational: "lost runs", maintainability: none}
+  effort: medium
+  dependencies: [TD-045]
+  proposed_resolution: "0.12.1 completion markers and incomplete-output detection; a launcher must not print DONE when a cell was refused."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 75
+  reason_deferred: "partly fixed in 0.10.0 and 0.11.0"
+- id: TD-029
+  description: "The sleep guard (caffeinate -w) was bound to a block's process instead of the script's shell in experiment 3, costing 5.6 hours of Mac sleeps; the fix is a comment in run_growth.sh rather than part of the launcher."
+  introduced: 2026-09-07
+  files: [experiments/run_rewards.sh, experiments/run_growth.sh]
+  category: reliability
+  severity: low
+  likelihood: low
+  consequences: {scientific: none, computational: "hours lost to sleep", maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "The orchestrator owns the sleep guard."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 91
+  reason_deferred: "comment-level fix"
+- id: TD-030
+  description: "pick_discount.py chose the reward-sweep discount by a mean over both cold methods and both seeds (0.203 against 0.200), a near-tie that pointed to a discount suiting PPO (and later shown worse than 0.995 at four seeds) and not REINFORCE; the script has no tie tolerance or per-method output."
+  introduced: 2026-09-15
+  files: [experiments/pick_discount.py, docs/results/horizon/README.md]
+  category: scientific validity
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "43 reward-sweep cells ran at a discount every cold REINFORCE row could not use", computational: "a week of sweeps on a disputed setting", maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Report per-method optima and a tie band; choose per method or defer to the owner when within the band."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 83
+  reason_deferred: "the sweeps are done"
+- id: TD-031
+  description: "One lambda cell (0.995, lambda 0.98, seed 0) ran 37.3 hours at 33 s per iteration under CPU contention; its cost figure sits in lambda_cells.csv beside representative ones with no flag."
+  introduced: 2026-09-25
+  files: [docs/results/horizon/lambda_cells.csv, docs/results/horizon/README.md]
+  category: correctness
+  severity: low
+  likelihood: high
+  consequences: {scientific: "cost tables mislead", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Add a contended flag column."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 73
+  reason_deferred: "none recorded"
+- id: TD-032
+  description: "Paper 4's abstract says the warm GA earned 'the three lessons its imitation start already knew' while README.md's claims row says 'only the two survival lessons'; the run page shows three (survive, rules, hunt 1 aggressive)."
+  introduced: 2026-09-28
+  files: [docs/results/growth_fixed/paper.md, README.md, docs/results/growth_evolution/README.md]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: none, maintainability: "two counts for one fact"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Correct the README row to three."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 70
+  reason_deferred: "none recorded"
+- id: TD-033
+  description: "brain/grow.py deepen() is ReLU-only while the project's activation is tanh, so deepening has never been exercised in an experiment."
+  introduced: 2026-09-09
+  files: [hunger_games/brain/grow.py, docs/results/growth_grow/README.md]
+  category: correctness
+  severity: low
+  likelihood: medium
+  consequences: {scientific: "the growth programme tested width only", computational: none, maintainability: "dead code path"}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Implement a function-preserving tanh deepening or remove deepen()."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 89
+  reason_deferred: "growth deprioritised after experiment 4"
+- id: TD-034
+  description: "The legality mask and the fine curriculum's loot-and-recovery lesson were built in 0.9.0 and not run in experiment 4; the loot lesson has no run page; goldens do not cover the fine curriculum."
+  introduced: 2026-09-09
+  files: [docs/results/growth_fixed/paper.md, hunger_games/training/common.py]
+  category: testing
+  severity: low
+  likelihood: medium
+  consequences: {scientific: "an untested feature in the curriculum set", computational: none, maintainability: none}
+  effort: medium
+  dependencies: [TD-046]
+  proposed_resolution: "Golden coverage in 0.12.1; a pilot if the roadmap wants the lesson (RQ-044)."
+  alternatives: [remove the fine curriculum]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 89
+  reason_deferred: "no question needed it yet"
+- id: TD-035
+  description: "No multiple-comparison correction is stated for the Fisher tests across eight discounts, six lambda cells or the 43 reward-sweep cells of experiment 4, nor for the ten pairwise tests per run in experiments 1 and 2 (the lessons_sizes p 0.048 is reported in bold and in the README table)."
+  introduced: 2026-09-03
+  files: [docs/results/horizon/README.md, docs/results/growth_fixed/paper.md, docs/results/lessons_sizes/README.md, README.md]
+  category: scientific validity
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "several reported differences are at or below a corrected threshold", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Add the correction to each page's statistics paragraph; experiment 5 did (Bonferroni over 22 pairs)."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 95
+  reason_deferred: "none recorded"
+- id: TD-036
+  description: "Pooled frontier and batch64 tests treat 300 games from four champions as independent binomial trials; the charter's standard (the run is the unit, dependence modelled) is not met by any analysis in the project."
+  introduced: 2026-10-29
+  files: [docs/results/frontier/pooled_tests.csv, docs/results/batch64/README.md, docs/results/legal_mask/README.md]
+  category: scientific validity
+  severity: high
+  likelihood: high
+  consequences: {scientific: "every experiment-5 and 5b p-value is anti-conservative", computational: "analysis only", maintainability: none}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Reanalyse with the seed as unit (exact tests on per-seed rates or a beta-binomial) and add the result beside the pooled numbers (RQ-054)."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 39
+  reason_deferred: "the charter standard postdates the papers"
+- id: TD-037
+  description: "The 0.11.0 justification for rotating validation seeds cites 'the baseline learner passed 53 windows on the six fixed seeds'; the baseline page reports 95, 84, 15 and 14 windows, so the 53 is untraceable, and no rotate-on/off ablation was run."
+  introduced: 2026-11-05
+  files: [CHANGELOG.md (0.11.0 Changed), docs/results/baseline_lessons/README.md]
+  category: scientific validity
+  severity: medium
+  likelihood: medium
+  consequences: {scientific: "a default credited without evidence", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Trace or correct the 53; run the paired ablation within the pilot budget (RQ-053)."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 32
+  reason_deferred: "none recorded"
+- id: TD-038
+  description: "The baseline cell's retention panel was off (retention_games 0 in config.json) although the launcher's command line and the page's Command line state it was on; the frontier page's sentence on the baseline's retention rests on no rows."
+  introduced: 2026-10-02
+  files: [docs/results/baseline_lessons/README.md, docs/results/baseline_lessons/cells/baseline_s16/config.json, docs/results/frontier/README.md]
+  category: correctness
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "one retention statement unsupported", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Remove or flag the sentence; explain the flag mismatch on the page."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 66
+  reason_deferred: "noted in Gotchas only"
+- id: TD-039
+  description: "The 64-games-per-update comparison with the frontier's 16-game cells crosses the 0.10/0.11 rule change and uses a control measured under 0.10; no 16-game default-reward cold PPO cell exists at seeds 19 to 21 under 0.11."
+  introduced: 2026-11-23
+  files: [docs/results/batch64/README.md]
+  category: scientific validity
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "'best cold setting' is a cross-regime comparison", computational: "three cells of about 3 hours to close", maintainability: none}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Run 16-game cold PPO at seeds 19 to 21 under 0.11.1 (part of experiment 6E's design)."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 14
+  reason_deferred: "budget"
+- id: TD-040
+  description: "run_experiment5.sh's header still says 'on 0.10.1' and lists block 0 as 'baseline_s0', while the launcher saves baseline_s$SEED with SEED 16 and ran on 0.10.3."
+  introduced: 2026-10-02
+  files: [experiments/run_experiment5.sh]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: none, maintainability: "a stale header"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Fix the header."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 66
+  reason_deferred: "none recorded"
+- id: TD-041
+  description: "The tag exp5-honest-bars-finish (c860e18) is not named in paper 5 or the frontier page or the tag table, which attribute the last nine cells to 'd416034 with the uncommitted disk-margin fix'; the exact launcher text those cells ran is not pinned by a commit."
+  introduced: 2026-10-29
+  files: [docs/results/frontier/README.md, docs/results/legal_mask/README.md, docs/results/README.md]
+  category: reproducibility
+  severity: medium
+  likelihood: medium
+  consequences: {scientific: "nine cells' launcher is unpinned", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Add the tag to the tag table and state that the launcher diff was the saved() guard and MIN_FREE_GB."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 39
+  reason_deferred: "none recorded"
+- id: TD-042
+  description: "Three byte-identical bar-ablation cells (0.67, 0.73, 0.80) cost 12 hours for one measurement."
+  introduced: 2026-11-05
+  files: [experiments/run_experiment5b.sh, docs/results/bar_ablation/README.md]
+  category: operational
+  severity: low
+  likelihood: medium
+  consequences: {scientific: none, computational: "12 hours wasted", maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Future ablations stop at the first bar the learner cannot reach (an early-exit rule in the manifest)."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 32
+  reason_deferred: "none recorded"
+- id: TD-043
+  description: "The batch_e4 cell ran six variants under shared load because the launcher passed cold settings as a sweep flag, so the 4-game point of the batch curve is a lower bound and not comparable with the other cells."
+  introduced: 2026-10-04
+  files: [docs/results/batch_size/README.md]
+  category: scientific validity
+  severity: low
+  likelihood: high
+  consequences: {scientific: "one point of a five-point curve is confounded", computational: "18 hours", maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Rerun batch_e4 alone if the curve matters; otherwise keep the flag on the page."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 64
+  reason_deferred: "the launcher fault was fixed (d416034)"
+- id: TD-044
+  description: "The potential-shaping frontier cell also sets need_gain to 0, so the 0 of 600 cannot be attributed to the potential terms alone."
+  introduced: 2026-10-02
+  files: [experiments/run_experiment5.sh]
+  category: scientific validity
+  severity: low
+  likelihood: high
+  consequences: {scientific: "F-046 is a result about potentials without the heuristic", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "State the confound on the frontier page; a two-seed check with need_gain kept if the question returns."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 66
+  reason_deferred: "low priority"
+- id: TD-045
+  description: "0.12.0 open engineering items: no lock on pool creation (two threads can leak a pool); SIGTERM leaves pool workers orphaned (14 after a killed benchmark); extra_kl written as non-standard JSON NaN; tournament_from_champions.py writes a different results.csv column set from a live comparison; one unexplained stall in numpy Generator.choice."
+  introduced: 2026-12-06
+  files: [hunger_games/research/comparison.py, hunger_games/training/, experiments/tournament_from_champions.py]
+  category: reliability
+  severity: medium
+  likelihood: medium
+  consequences: {scientific: "a stalled cell silently delays a campaign", computational: "orphaned workers hold cores", maintainability: "two column sets"}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "The 0.12.1 reliability lanes (RESEARCH_ROADMAP.md)."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 1
+  reason_deferred: "scheduled for 0.12.1"
+- id: TD-046
+  description: "Goldens cover PPO on the default arena and a subset of lessons only; genetic, NEAT, imitation, self-play, five combat lessons, the fine curriculum and six-worker pools are not fingerprinted."
+  introduced: 2026-12-06
+  files: [tests/golden/baseline.json, tests/test_golden.py]
+  category: testing
+  severity: medium
+  likelihood: medium
+  consequences: {scientific: "a behaviour change in the uncovered trainers would pass the gate", computational: none, maintainability: none}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "The 0.12.1 golden-expansion lane."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 1
+  reason_deferred: "scheduled for 0.12.1"
+- id: TD-047
+  description: "The frontier page's pooled paragraph has a sentence-break error ('...p 0.015), The cell experiment 4 named...'); the paper's H2 threshold (under one lucky per hundred) was missed at 2.2 and still reported as supported."
+  introduced: 2026-10-29
+  files: [docs/results/frontier/README.md, docs/results/frontier/paper.md]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: "a hypothesis reported as supported against its own threshold", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Fix the sentence; restate H2's outcome as 'luck small but above the stated threshold'."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 39
+  reason_deferred: "none recorded"
+- id: TD-048
+  description: "The release report in the session scratchpad says '0.12.0 not pushed, awaiting your review' and lists four unpushed tags, while git shows main level with origin/main; the report is stale on the publication state and lives outside the repository."
+  introduced: 2026-12-07
+  files: [scratchpad release_0_12_0_report.html]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: none, maintainability: "the release record is not in the repository"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Note the push in RESEARCH_DECISIONS.md (done) and keep release reports under docs/ in future."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "none recorded"
+- id: TD-049
+  description: "The fifth paper's '219 variants, 100 criterion passes' count (section 4.1) is traceable to paper 4 section 3.2 (docs/results/growth_fixed/paper.md line 84: 219 REINFORCE and PPO variants, 119 to their cap without the criterion), but no script reproduces it."
+  introduced: 2026-10-29
+  files: [docs/results/frontier/paper.md, docs/results/growth_fixed/paper.md]
+  category: documentation
+  severity: low
+  likelihood: medium
+  consequences: {scientific: "the headline reinterpretation rests on a paper's prose count, not a reproducible table", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "A script that counts variants and criterion passes over docs/results/*/results.csv and cells_*.csv, and its output on the page."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 39
+  reason_deferred: "none recorded"
+- id: TD-050
+  description: "docs/results/block_presets/ holds seven figures and no README, and the two results/chaos_* sweep folders from 2026-09-02 have no page; neither is in the results index."
+  introduced: 2026-10-01
+  files: [docs/results/block_presets/, results/chaos_20260902_051613, results/chaos_20260902_234909]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: "the presets' measurements and the chaos sweeps are not citable", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "A README for block_presets (the 0.10.0 preset measurements) and a note on run_sweep.md about the chaos folders."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 67
+  reason_deferred: "not noticed until the audit"

@@ -1,0 +1,1746 @@
+# Research question registry of the Infinite Hunger Games program, de-duplicated across the five auditors' reports.
+# Ids are stable (RQ-001 ...). Hypotheses are in HYPOTHESES.yaml, findings in FINDINGS.md, runs in EXPERIMENT_REGISTRY.yaml.
+# status: proposed | designed | approved | running | analyzed | awaiting_confirmation | supported | not_supported | mixed | inconclusive | blocked | deferred
+# audit_category (ten): answered | preliminary | inconclusive | proposed_untested | claim_without_evidence | implicit | new_opportunity | inadequately_analysed | needs_infrastructure | out_of_scope
+# literature: pointers to LITERATURE_REVIEW.md by topic; that file was written by the literature reviewer in parallel with this registry, so the pointers name topics, not section numbers. No citation is invented here.
+# Paths are relative to the repository root. "one seed" means one training run per cell at seed 0 unless stated.
+questions:
+- id: RQ-001
+  question: Which training method reaches a winning policy, and how fast; do the gradient methods beat the evolutionary ones?
+  motivation: The project's founding question, from the source video and the first paper (docs/results/full_methods/paper.md section 1.3).
+  significance: Decides which methods the rest of the program invests in.
+  theoretical_background: Imitation copies a teacher by supervised learning; REINFORCE and PPO follow a sampled policy gradient, PPO with a clipped surrogate and several passes per batch; the GA and NEAT search weight (and for NEAT, topology) space by selection on episode fitness with no gradient. With 5,872 weights and a sparse, delayed reward, gradient methods have a per-sample signal evolution lacks, so the expectation was gradients first, evolution slowest.
+  literature: LITERATURE_REVIEW.md, comparative learning algorithms (pending)
+  related_experiments: [EXP-1.1, EXP-2.1, EXP-2.3, EXP-3.3, EXP-4.6, EXP-4.7]
+  hypotheses: [H-001, H-002]
+  alternative_hypotheses: [Evolution fails because of the six-copy fitness and collapsed speciation rather than the method; PPO's lead over REINFORCE is a settings artefact (different learning rates by side in experiment 2)]
+  existing_evidence: [docs/results/full_methods/results.csv (only imitation and reinforce_warm met the criterion), docs/results/lessons_methods/paper.md 3.2, docs/results/lessons_ppo/results.csv, docs/results/rewards_evolution/README.md, docs/results/growth_neat/README.md]
+  evidence_gaps: [Every method has one training run per cell at seed 0; iteration counts of extended variants are thrash-inflated lower bounds]
+  proposed_designs: [Five seeds per method on the 0.11 rules at a fixed sample budget, time-to-lesson as a censored outcome]
+  independent_variables: [method]
+  dependent_variables: [criterion iteration, lesson reached, tournament wins of 75]
+  controls_and_confounders: [trainer settings differ by method and side; curriculum changed between experiments; champion rule changed at exp1-sweep]
+  statistics: Fisher exact on tournament counts; survival analysis of time-to-rung with censoring not yet used
+  engineering_prerequisites: [none for a rerun; the orchestrator of 0.12.1 for a seeded matrix]
+  compute: about 11 hours per eight-variant run on the M1 at the 0.7 budgets; a five-seed matrix is a multi-day run
+  depends_on: []
+  priority: 2
+  status: supported
+  artefacts: [results/full_methods_20260903_025758, results/lessons_methods_20260903_201917, results/lessons_ppo_20260906_100937]
+  findings: [F-003, F-006, F-071]
+  limitations: [one seed; two rule regimes; cold REINFORCE learned nothing under 0.10 rules at any batch]
+  uncertainties: [between-seed variance of time-to-criterion is unmeasured]
+  follow_ups: [RQ-054, RQ-057]
+  domain: A
+  audit_category: answered
+
+- id: RQ-002
+  question: Is a warm start from the imitation champion better than a cold start, in speed and in final strength, per method?
+  motivation: Imitation gives instincts cheaply; the question is whether fine-tuning keeps or wastes them (first paper hypothesis 2).
+  significance: Sets the default training recipe.
+  theoretical_background: A pretrained policy starts near a good basin and a policy gradient should refine it, unless the update is too large for the sharp initial policy (the PPO case) or selection destroys it (the GA case).
+  literature: LITERATURE_REVIEW.md, pretraining and fine-tuning (pending)
+  related_experiments: [EXP-1.1, EXP-2.1, EXP-2.3, EXP-3.1, EXP-4.1]
+  hypotheses: [H-003, H-004, H-005]
+  alternative_hypotheses: [The warm-cold difference is a settings difference (experiment 2 ran the two sides on different trainer settings)]
+  existing_evidence: [docs/results/full_methods/analysis/stats.md (REINFORCE 13 against 0, p 0.0001), docs/results/lessons_methods/analysis/stats.md (22 against 7, p 0.003), docs/results/lessons_ppo/analysis/stats.md (PPO cold 12 against warm 2, p 0.009), docs/results/full_methods/analysis/pair_tests.csv (GA 2 against 0, p 0.50)]
+  evidence_gaps: [one seed per pair; settings confounded with side in experiment 2; no warm-PPO settings sweep]
+  proposed_designs: [Paired warm and cold cells on identical settings at five seeds for REINFORCE and PPO under the 0.11 rules]
+  independent_variables: [start (warm, cold), method]
+  dependent_variables: [criterion iteration, tournament wins]
+  controls_and_confounders: [trainer settings per side; the champion rule]
+  statistics: Fisher exact per pair; no correction across pairs
+  engineering_prerequisites: []
+  compute: two cells per method per seed, 3 to 13 hours each at experiment-5 budgets
+  depends_on: [RQ-011]
+  priority: 2
+  status: awaiting_confirmation
+  artefacts: [docs/results/full_methods/analysis/pair_tests.csv, docs/results/lessons_methods/analysis/pair_tests.csv]
+  findings: [F-001, F-004, F-007]
+  limitations: [the README row 'Warm beats cold for REINFORCE and the GA' states the GA half without its p-value (0.50)]
+  uncertainties: [whether the PPO reversal is the update size or the settings]
+  follow_ups: [RQ-011]
+  domain: A
+  audit_category: preliminary
+
+- id: RQ-003
+  question: Which method is simplest to implement, measured by lines of code?
+  motivation: The source video's third question (first paper section 1.3).
+  significance: Low; a descriptive measurement.
+  theoretical_background: Lines of code is a proxy for implementation burden, not for conceptual difficulty; NEAT carries speciation and innovation bookkeeping, imitation only a supervised loop.
+  literature: none needed
+  related_experiments: [EXP-1.1, EXP-2.1]
+  hypotheses: [H-006]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/full_methods/results.csv lines_of_code (525, 753, 759, 894, 981), docs/results/lessons_methods/results.csv (774, 783, 915, 1003 on the later code)]
+  evidence_gaps: [paper 2 section 3.6 says the counts are unchanged while its CSV disagrees]
+  proposed_designs: []
+  independent_variables: [method]
+  dependent_variables: [lines of code]
+  controls_and_confounders: [code version]
+  statistics: none
+  engineering_prerequisites: []
+  compute: none
+  depends_on: []
+  priority: 4
+  status: supported
+  artefacts: [docs/results/full_methods/results.csv]
+  findings: [F-005]
+  limitations: [a measurement, not a controlled comparison]
+  uncertainties: []
+  follow_ups: [TD-005 in TECHNICAL_DEBT.yaml]
+  domain: A
+  audit_category: answered
+
+- id: RQ-004
+  question: Does the network's size change the answer; how wide must it be to copy the teacher, and which size fine-tunes best?
+  motivation: First paper hypothesis 4; the dashboard exposes hidden-layer controls.
+  significance: Sets NeuralConfig.hidden (64, 32), a recorded default.
+  theoretical_background: A wider network has more capacity to represent the teacher's decision boundary; a smaller one has fewer parameters for a noisy gradient to move, so the hypothesis was that width helps the copy and hurts the fine-tune.
+  literature: LITERATURE_REVIEW.md, architecture and capacity (pending)
+  related_experiments: [EXP-1.2, EXP-2.4]
+  hypotheses: [H-007, H-008]
+  alternative_hypotheses: [The 80-epoch budget, not the width, decided the first result (16 nodes met the criterion at epoch 842 later)]
+  existing_evidence: [docs/results/sizes/results.csv, docs/results/sizes/analysis/stats.md, docs/results/lessons_sizes/results.csv (16 nodes 0.24, 64x32 0.293, 128x64 0.147 for warm REINFORCE), docs/results/lessons_sizes/analysis/stats.md]
+  evidence_gaps: [the two experiments differ in method, curriculum and imitation budget; one seed; p 0.048 among three uncorrected tests]
+  proposed_designs: [Three sizes by five seeds, imitation budget fixed, one method, under the 0.11 rules]
+  independent_variables: [hidden layer shape]
+  dependent_variables: [imitation accuracy, criterion epoch, tournament wins]
+  controls_and_confounders: [imitation budget, method, curriculum]
+  statistics: Fisher exact pairwise, uncorrected
+  engineering_prerequisites: []
+  compute: six variants, 0.7 to 1.8 hours per run at the earlier budgets
+  depends_on: []
+  priority: 3
+  status: awaiting_confirmation
+  artefacts: [results/sizes_20260903_135744, results/lessons_sizes_20260907_033126]
+  findings: [F-054, F-055, F-033]
+  limitations: [the README row 'Imitation needs width' is unqualified; 'the best of any champion' (0.24) was superseded by 0.293]
+  uncertainties: [whether width matters at all once the imitation budget is long enough]
+  follow_ups: [RQ-030]
+  domain: E
+  audit_category: preliminary
+
+- id: RQ-005
+  question: Does the weight initialiser matter (Xavier uniform against He uniform against zeros)?
+  motivation: First paper supplementary block; a beginner's question the project wanted answered by measurement.
+  significance: Sets the initialiser default.
+  theoretical_background: Identical starting weights give identical hidden units with identical gradients, so a zero-initialised network can never break symmetry; Xavier and He scale the variance for tanh and ReLU respectively, and the project's activation is tanh.
+  literature: LITERATURE_REVIEW.md, initialisation (pending)
+  related_experiments: [EXP-1.3]
+  hypotheses: [H-009, H-010]
+  alternative_hypotheses: [He's worse fine-tune is the early criterion stop at epoch 28 with a less faithful copy, not the initialiser]
+  existing_evidence: [docs/results/initializers/results.csv (zeros accuracy 0.11, 0 of 75), docs/results/initializers/analysis/stats.md (imitation Xavier 12 against He 1, p 0.002; PPO 13 against 4, p 0.06)]
+  evidence_gaps: [one seed for Xavier against He]
+  proposed_designs: [Xavier against He at five seeds with the imitation budget fixed, not stopped at the criterion]
+  independent_variables: [initialiser]
+  dependent_variables: [imitation accuracy, entropy, tournament wins]
+  controls_and_confounders: [the criterion stop]
+  statistics: Fisher exact
+  engineering_prerequisites: []
+  compute: 30 minutes per six-variant run at the 80-iteration budget
+  depends_on: []
+  priority: 4
+  status: supported
+  artefacts: [results/initializers_20260903_143756]
+  findings: [F-056]
+  limitations: [zeros is deterministic by construction and answered; the Xavier-against-He half is preliminary]
+  uncertainties: []
+  follow_ups: [RQ-014 (imitation accuracy gate)]
+  domain: E
+  audit_category: preliminary
+
+- id: RQ-006
+  question: Which trainer settings does a cold start need (learning rate, entropy bonus, episodes per epoch), and should the combination be tested together before being adopted?
+  motivation: Cold starts failed in experiment 1 on settings tuned for warm starts (first paper section 4.3).
+  significance: Every cold cell since experiment 2 ran on the adopted combination (16 episodes, entropy 0.001, lr 3e-3); experiment 5 made the batch size its own block.
+  theoretical_background: Larger batches reduce gradient variance for a near-uniform policy; a smaller entropy bonus lets the policy sharpen; the learning rate trades speed for stability. The combination's interaction was never measured.
+  literature: LITERATURE_REVIEW.md, RL optimisation (pending)
+  related_experiments: [EXP-1.4, EXP-5.2, EXP-5b.1]
+  hypotheses: [H-011, H-012, H-013]
+  alternative_hypotheses: [The batch effect is wall-clock efficiency of the pool rather than optimisation (experiment 5 held wall clock fixed, so the two are entangled)]
+  existing_evidence: [docs/results/sensitivity/README.md (14 variants, one seed, 150 iterations), docs/results/batch_size/README.md (ladder monotone in batch at equal wall clock; 'The six-variant first cell': at 4 games PPO with entropy 0.001 reached beat 7 and won 4 of 75 against 0 at 0.02 while the retention panel bought nothing; one seed under shared load), docs/results/batch64/README.md (37 of 300 at four seeds)]
+  evidence_gaps: [only the batch lever is replicated; entropy and learning rate remain single-seed screening; the combination was never run as a controlled cell]
+  proposed_designs: [A factorial of entropy bonus and learning rate at 64 games per update, five seeds, samples and wall clock both reported (experiment 6 stages 6B and 6E cover part of this)]
+  independent_variables: [learning rate, entropy bonus, episodes per epoch]
+  dependent_variables: [lesson reached, criterion iteration, tournament wins, entropy, survival]
+  controls_and_confounders: [wall-clock against sample budget; batch_e4 ran under six-variant load]
+  statistics: trend slopes with p-values (trends.csv); Fisher exact on tournaments
+  engineering_prerequisites: [0.12.1 orchestrator for the matrix]
+  compute: three hours per variant in the batch block; a factorial at five seeds is days
+  depends_on: []
+  priority: 1
+  status: supported
+  artefacts: [results/sensitivity_20260903_153031, five results/batch_e*_* folders, four results/batch64_s* folders]
+  findings: [F-012, F-013, F-017, F-018, F-003]
+  limitations: [the sensitivity tournament cannot rank cold variants that never reached the field; three default duplicates in the sweep]
+  uncertainties: [whether 64 beats 16 at the same seeds and rules (no 16-game cell at seeds 19 to 21 under 0.11)]
+  follow_ups: [RQ-048, RQ-057]
+  domain: B
+  audit_category: answered
+
+- id: RQ-007
+  question: Does a curriculum of lessons (survive, rules, beat 1 to 23, generalise) let a cold start learn the game?
+  motivation: The cold starts of experiment 1 never left one opponent; the second paper asked whether teaching survival first helps.
+  significance: The curriculum became the project's default training path and a research subject in its own right (charter domain C).
+  theoretical_background: Curriculum learning orders tasks from easy to hard so that the gradient signal is informative at every stage; here the lessons change the reward's reachable states (survive first) before adding opponents.
+  literature: LITERATURE_REVIEW.md, curriculum learning (pending)
+  related_experiments: [EXP-2.1, EXP-2.3, EXP-4.1, EXP-5.0]
+  hypotheses: [H-014]
+  alternative_hypotheses: [The graduation was the point-bar criterion passing by luck (P at least 5 of 10 at a 0.207 rate is 0.038 per window, checked every iteration)]
+  existing_evidence: [docs/results/lessons_methods/paper.md 3.2 (cold REINFORCE seven lessons, 7 of 75), docs/results/lessons_ppo/results.csv (cold PPO criterion 1,761, 12 of 75), docs/results/growth_fixed/README.md (cold PPO criterion 1,429), docs/results/baseline_lessons/README.md (under 0.10 rules nothing met the criterion at seed 16)]
+  evidence_gaps: [one seed per regime; the 0.7 to 0.9 passes are luck-passable; the 0.10 result is one seed]
+  proposed_designs: [Cold PPO at 64 games per update on the full lessons at five seeds under 0.11 rules against a no-curriculum (straight to the field) control at the same sample budget]
+  independent_variables: [curriculum (lessons, ladder, none)]
+  dependent_variables: [lessons earned against forced, criterion pass, tournament wins]
+  controls_and_confounders: [cold settings adopted with the curriculum; rule regime]
+  statistics: ledger of attempts and expected lucky passes per lesson (analyze_promotions.py); Fisher exact on tournaments
+  engineering_prerequisites: []
+  compute: 3 to 15 hours per cell
+  depends_on: [RQ-014, RQ-048]
+  priority: 1
+  status: inconclusive
+  artefacts: [results/lessons_methods_20260903_201917, results/lessons_ppo_20260906_100937, results/baseline_s16_20261002_211230]
+  findings: [F-020, F-034, F-068, F-076]
+  limitations: [graduate is a criterion-dependent claim; the README rows for experiments 1 to 4 carry the 'earlier rules' caveat only in the preamble]
+  uncertainties: [whether any cold learner graduates under honest bars at the default reward and 16 games per update]
+  follow_ups: [RQ-046, RQ-051, RQ-055]
+  domain: C
+  audit_category: preliminary
+
+- id: RQ-008
+  question: Does the warm start's advantage survive a curriculum that teaches survival first, and does the gap narrow?
+  motivation: Second paper hypothesis 2.
+  significance: If the lessons add nothing a warm start needs, the curriculum's value is for cold starts only.
+  theoretical_background: A warm policy already survives, so survival lessons should pass in the minimum window and the gap should stay.
+  literature: LITERATURE_REVIEW.md, curriculum learning (pending)
+  related_experiments: [EXP-2.1, EXP-2.3]
+  hypotheses: [H-015]
+  alternative_hypotheses: [Settings differ by side, so the gap is partly settings]
+  existing_evidence: [docs/results/lessons_methods/paper.md 4.1 hypothesis 2 (warm REINFORCE 45 iterations against cold 3,798; 22 against 7 of 75, p 0.003), docs/results/lessons_ppo/README.md (PPO reversed, cold 12 against warm 2)]
+  evidence_gaps: [one seed; settings by side]
+  proposed_designs: [as RQ-002]
+  independent_variables: [start, curriculum]
+  dependent_variables: [iterations to graduate, tournament wins]
+  controls_and_confounders: [settings per side]
+  statistics: Fisher exact
+  engineering_prerequisites: []
+  compute: as RQ-002
+  depends_on: [RQ-002]
+  priority: 3
+  status: awaiting_confirmation
+  artefacts: [results/lessons_methods_20260903_201917]
+  findings: [F-021]
+  limitations: [descriptive iteration counts]
+  uncertainties: []
+  follow_ups: []
+  domain: C
+  audit_category: preliminary
+
+- id: RQ-009
+  question: Does the lesson curriculum help evolution (GA, NEAT)?
+  motivation: Second paper hypothesis 3.
+  significance: Negative result that shaped the growing-network programme of experiment 4.
+  theoretical_background: Selection on a six-copy episode return in a 5,872-weight space has a weak signal; a curriculum changes the fitness landscape but not the search's sample efficiency.
+  literature: LITERATURE_REVIEW.md, neuroevolution (pending)
+  related_experiments: [EXP-2.1, EXP-3.3, EXP-4.6, EXP-4.7]
+  hypotheses: [H-016]
+  alternative_hypotheses: [Collapsed speciation (one species in every NEAT run before 0.10.0) and the six-copy fitness, not the search space, caused the failure]
+  existing_evidence: [docs/results/lessons_methods/paper.md 4.1 hypothesis 3 (GA survival share 0.39, NEAT 0.20 against 0.6), docs/results/rewards_evolution/README.md, docs/results/growth_neat/README.md, docs/results/growth_evolution/README.md]
+  evidence_gaps: [one seed per configuration; no rerun after the speciation fix]
+  proposed_designs: [NEAT with the 0.10.0 speciation and one genome per game on common seeds, survive lesson only, three seeds, as a pilot]
+  independent_variables: [method, fitness, curriculum]
+  dependent_variables: [survival share, promotions]
+  controls_and_confounders: [speciation defect; six-copy fitness]
+  statistics: trend slopes
+  engineering_prerequisites: [none; common_seeds exists since 0.10.0]
+  compute: 8,150 generations ran about 17 hours per NEAT variant
+  depends_on: [RQ-024]
+  priority: 3
+  status: not_supported
+  artefacts: [results/lessons_methods_20260903_201917, results/rewards_evolution_20260908_164246]
+  findings: [F-071, F-061]
+  limitations: [a negative result about this configuration]
+  uncertainties: [how much of NEAT's failure is the defect]
+  follow_ups: [RQ-024, RQ-041]
+  domain: J
+  audit_category: answered
+
+- id: RQ-010
+  question: Is a champion trained through the lessons stronger in the tournament than one trained through the opponent ladder?
+  motivation: Second paper hypothesis 4.
+  significance: Whether the curriculum changes the end point or only the path.
+  theoretical_background: Two training paths to the same criterion could reach different policies; 75 games separate 0.17 from 0.29 only at large effect sizes.
+  literature: LITERATURE_REVIEW.md, curriculum learning (pending)
+  related_experiments: [EXP-1.1, EXP-2.1]
+  hypotheses: [H-017]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/lessons_methods/paper.md 3.5 (warm REINFORCE 22 lessons against 13 ladder, p 0.12; cold 7 against 0, p 0.014; imitation 12 against 12)]
+  evidence_gaps: [two champions on one seed each; 75 games underpowered]
+  proposed_designs: [Deferred until the cross-tournament infrastructure of RQ-050 exists]
+  independent_variables: [training path]
+  dependent_variables: [tournament wins]
+  controls_and_confounders: [same 75 seeds, different code versions]
+  statistics: Fisher exact
+  engineering_prerequisites: [cross-tournament tooling]
+  compute: tournaments only, minutes
+  depends_on: [RQ-050]
+  priority: 4
+  status: inconclusive
+  artefacts: [docs/results/lessons_methods/analysis/pair_tests.csv]
+  findings: []
+  limitations: [no replication]
+  uncertainties: []
+  follow_ups: []
+  domain: C
+  audit_category: inconclusive
+
+- id: RQ-011
+  question: Why does PPO un-sharpen a warm-started policy in every experiment, would a smaller learning rate or entropy bonus fix it, and does longer fine-tuning make the champion worse?
+  motivation: Measured in every warm PPO run from experiment 1 on; the remedy is stated in paper 1's abstract and the README and never tested.
+  significance: Warm PPO is the one method-start pair that fails consistently; fixing it would test whether PPO can refine a good policy.
+  theoretical_background: PPO takes several passes per batch; at a cold-start learning rate on a sharp policy the clipped surrogate still moves the logits far enough each iteration that entropy rises; a smaller step or target-KL stop should hold the policy (the 0.12.0 target_kl option exists for this).
+  literature: LITERATURE_REVIEW.md, PPO and trust regions (pending)
+  related_experiments: [EXP-1.1, EXP-1.2, EXP-1.3, EXP-2.1, EXP-2.3, EXP-3.1, EXP-4.1, EXP-4.4]
+  hypotheses: [H-018, H-019, H-020]
+  alternative_hypotheses: [The entropy bonus 0.01 alone drives the rise; the champion rule (validation score regardless of stage) explains the 80-iteration against 1,150-iteration difference (13 against 2 of 75)]
+  existing_evidence: [docs/results/full_methods/analysis/stats.md (entropy 0.45 to 1.82, slope p 2e-288), docs/results/lessons_ppo/analysis/stats.md (0.48 to 1.85 by 9,457), docs/results/growth_fixed/README.md (0.48 to 1.99), docs/results/sizes/results.csv and docs/results/full_methods/results.csv (same trajectory, 13 against 2 of 75 at 80 against 1,150 iterations), docs/results/full_methods/README.md claim 5 (stability, charts only)]
+  evidence_gaps: [no warm-PPO sweep of learning rate, entropy bonus or target-KL; all cells seed 0 for the warm start]
+  proposed_designs: [Warm PPO at learning rates 1e-4, 3e-4, 1e-3 crossed with entropy 0.001 and 0.01 and target_kl on, three seeds, entropy and tournament as outcomes; re-rank the saved experiment-1 champions by stage]
+  independent_variables: [learning rate, entropy bonus, target_kl, fine-tuning length]
+  dependent_variables: [entropy over iterations, validation score, tournament wins]
+  controls_and_confounders: [champion rule; imitation champion identical across runs]
+  statistics: slope tests on entropy; Fisher on tournaments
+  engineering_prerequisites: [target_kl shipped in 0.12.0, off by default]
+  compute: short runs (150 iterations) suffice to see the entropy slope; about an hour per cell
+  depends_on: []
+  priority: 2
+  status: proposed
+  artefacts: [entropy_by_method.png in every run folder, docs/results/full_methods/analysis/trends.csv]
+  findings: [F-011, F-014, F-015, F-004]
+  limitations: [the mechanism is inference]
+  uncertainties: [whether a fixed warm PPO would then beat warm REINFORCE]
+  follow_ups: [RQ-057]
+  domain: B
+  audit_category: proposed_untested
+
+- id: RQ-012
+  question: Does policy-gradient fine-tuning produce a tribute that beats its imitation teacher?
+  motivation: README claims row 1 says it does ('fine-tuning then beats the teacher').
+  significance: The project's headline claim about the warm recipe.
+  theoretical_background: Fine-tuning can exceed the teacher only if the reward and the gradient find behaviour the teacher lacks; the imitation copy is itself below the teacher (0.16 against the 0.25 equal-strength line), so beating the copy is not beating the teacher.
+  literature: LITERATURE_REVIEW.md, imitation then RL (pending)
+  related_experiments: [EXP-1.1, EXP-2.1, EXP-5.3]
+  hypotheses: [H-021]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/full_methods/analysis/stats.md (13 against 12, p 1.00), docs/results/lessons_methods/analysis/stats.md (22 against 12, p 0.078), docs/results/frontier/paper.md section 4 (no learner beat the imitation control after correction)]
+  evidence_gaps: [no significant difference in either experiment; the control sits at chance under the 0.10 rules]
+  proposed_designs: [as RQ-013 and RQ-058]
+  independent_variables: [fine-tuning method]
+  dependent_variables: [tournament wins against the imitation control]
+  controls_and_confounders: [the imitation copy is not the teacher]
+  statistics: Fisher exact; Wilson intervals
+  engineering_prerequisites: []
+  compute: none new
+  depends_on: [RQ-013]
+  priority: 2
+  status: not_supported
+  artefacts: [docs/results/full_methods/analysis/stats.md, docs/results/lessons_methods/analysis/stats.md]
+  findings: [F-008, F-002]
+  limitations: [the README row overstates the evidence (debt TD-004)]
+  uncertainties: []
+  follow_ups: [RQ-058]
+  domain: A
+  audit_category: claim_without_evidence
+
+- id: RQ-013
+  question: Is any learner, per copy or solo, at least as strong as an equal voting tribute, and does any beat the imitation control by a corrected margin?
+  motivation: The project's measure of success; the 0.25 line for six copies among 24 (experiments 1 to 4) and the 1-in-24 chance line with the imitation control (experiment 5 on).
+  significance: Decides whether any training recipe has produced competence rather than luck-beating.
+  theoretical_background: Six equal tributes among 24 win a quarter of games; one equal tribute wins one in 24. A learner above the line is better than the voting brain per copy; the imitation control measures what copying the voting brain is worth (14 of 300, the chance rate).
+  literature: LITERATURE_REVIEW.md, evaluation against baselines (pending)
+  related_experiments: [EXP-1.1, EXP-2.1, EXP-5.3, EXP-5b.1]
+  hypotheses: [H-022]
+  alternative_hypotheses: [The imitation control at chance means the comparison has no power on 300 games; a stronger control or more games is needed]
+  existing_evidence: [docs/results/full_methods/paper.md 4.2 (best 0.17 below 0.25), docs/results/lessons_methods/analysis/tournament_ci.csv (0.293, interval 0.202 to 0.404 contains 0.25), docs/results/frontier/pooled_tests.csv (p_vs_imitation 0.036 to 0.097), docs/results/batch64/README.md (p 0.0011 against the control at the correction line)]
+  evidence_gaps: [no test against the 0.25 line was reported in experiments 1 to 2; the control is a single champion's 75 games reported in every setting]
+  proposed_designs: [An effect-size criterion (target_rate) with games_for_power sizing the control comparison; a stronger control (RQ-058)]
+  independent_variables: [learner]
+  dependent_variables: [solo win rate against chance and against the control]
+  controls_and_confounders: [two rule regimes; pooled games across seeds]
+  statistics: binomial against chance with Bonferroni over 22 pairs; Fisher against the control; the charter asks for the run as unit
+  engineering_prerequisites: [games_for_power exists (0.11.0)]
+  compute: tournaments are cheap; the sample needed against a chance-level control is large
+  depends_on: [RQ-054, RQ-058]
+  priority: 1
+  status: inconclusive
+  artefacts: [docs/results/frontier/pooled_tests.csv, docs/results/batch64/cells_batch64.csv]
+  findings: [F-047, F-062, F-018, F-002]
+  limitations: [p 0.0011 sits at, not under, the experiment-wide line]
+  uncertainties: [whether any recipe is above the control]
+  follow_ups: [RQ-058]
+  domain: G
+  audit_category: inconclusive
+
+- id: RQ-014
+  question: How coarse is the promotion and win criterion, can it be met by luck, and should imitation be judged on accuracy as well as wins?
+  motivation: Both early papers list the two-game window as a limitation; 0.10.1 quantified it (13 percent of windows for a chance learner) and replaced it.
+  significance: Every criterion pass of experiments 1 to 4 is a pass under a luck-passable rule; the fifth paper reinterprets them.
+  theoretical_background: Two greedy games per iteration give rates 0, 0.5, 1; five in a row at 0.5 is a 5-of-10 binomial that a 0.207-rate learner passes with probability 0.038 per window (audit 1's calculation, not a project file), checked every iteration for thousands of iterations. A significance test plus a fresh confirmation batch bounds the luck rate.
+  literature: LITERATURE_REVIEW.md, sequential testing (pending)
+  related_experiments: [EXP-1.3, EXP-2.3, EXP-4.4, EXP-5.3]
+  hypotheses: [H-023, H-024]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/full_methods/paper.md 4.5 item 2, docs/results/lessons_ppo/README.md (cold PPO's pass window 0, 0.5, 0, 1, 1), docs/results/growth_fixed/paper.md 4.3, CHANGELOG.md line 491, docs/results/frontier/paper.md 4.1 (219 variants, 100 passes against 4 of 118)]
+  evidence_gaps: [the luck rate of the old rules was never computed per pass; no run changed validation_games or added an accuracy gate for imitation]
+  proposed_designs: [Recompute per-pass luck probabilities for every pre-0.10 criterion pass from the saved learning rows; add an accuracy gate option for imitation and test on the initializers cells]
+  independent_variables: [criterion rule]
+  dependent_variables: [expected lucky passes, criterion iteration]
+  controls_and_confounders: []
+  statistics: binomial tails; alpha spending
+  engineering_prerequisites: [analyze_promotions.py exists for 0.10+ rows; old rows lack the lesson name]
+  compute: analysis only
+  depends_on: []
+  priority: 2
+  status: supported
+  artefacts: [CHANGELOG.md 0.10.1, tests/test_significance.py]
+  findings: [F-022, F-034, F-076]
+  limitations: [the 219/100 count has no table or script behind it]
+  uncertainties: []
+  follow_ups: [RQ-046, RQ-052]
+  domain: C
+  audit_category: answered
+
+- id: RQ-015
+  question: What does training six identical copies among the opponents do to the objective and the sample count, and is a six-copy win rate a measure of one tribute's skill?
+  motivation: Raised by the root brief 'How good is one tribute controlled by this policy' (2026-09-10, git-ignored) and the fourth paper's limitations; never articulated in papers 1 to 3.
+  significance: 0.10.0 moved to one learner per game; every earlier win rate is a population capture rate and every kill count includes copies killing copies.
+  theoretical_background: Six copies of one policy in a game produce correlated trajectories (96 from 16 games are not 96 independent samples), change the game (a 29-tribute field on beat 23) and let a game count as won when any copy survives.
+  literature: LITERATURE_REVIEW.md, multi-agent evaluation (pending)
+  related_experiments: [EXP-2.1, EXP-4.1, EXP-5.3]
+  hypotheses: [H-025]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/lessons_methods/paper.md 2.2, docs/results/growth_fixed/paper.md 4.5, CHANGELOG.md 0.10.0 lines 514-545 (one learner per game, tournament_opponent_kills), docs/results/frontier/paper.md 3.10 (teams under the population line)]
+  evidence_gaps: [no measurement of within-game correlation or of six-copy against solo strength for the same champion; no experiment-4 table recomputed with opponent-only kills]
+  proposed_designs: [Effective sample count from per-trajectory gradients on a saved champion; the same champion in solo and six-copy tournaments on the same seeds (partly done for experiment 5 champions); the copy-count brief's design (root brief 'How good is one tribute', lines 253-268 and 348-360): K of 1, 3 or 6 learners per game at a fixed field of 24 with equal learner transitions and at least five seeds; six copies in one arena against six independent arenas at equal transitions; one learner per arena against 23 voters, 18 voters plus 5 frozen checkpoints, or 18 plus 5 league policies; every champion on the same single-tribute benchmark with the six-copy tournament reported separately; per K the within-game return correlation and ESS, copy encounters, copy kills and opponent kills]
+  independent_variables: [copy count]
+  dependent_variables: [win rate, kills, effective sample size]
+  controls_and_confounders: [field size changes with copies]
+  statistics: intra-game correlation
+  engineering_prerequisites: [per-trajectory gradient logging]
+  compute: analysis plus tournaments
+  depends_on: []
+  priority: 2
+  status: deferred
+  artefacts: [docs/results/frontier/cells_frontier.csv (solo and population win rates per cell)]
+  findings: [F-065, F-063]
+  limitations: [the design changed before the measurement was taken]
+  uncertainties: []
+  follow_ups: [RQ-059, roadmap experiment 7]
+  domain: F
+  audit_category: implicit
+
+- id: RQ-016
+  question: Why do the cold learners hide rather than fight, and is hiding the optimum of the default reward?
+  motivation: Cold graduates of experiment 2 survived 256 to 293 ticks with 0.03 to 0.06 kills per copy; the second paper computed that survival to the cutoff is worth about 5.8 against a win bonus of 5.
+  significance: Became experiments 3 and 4 (the reward programme).
+  theoretical_background: With survive_tick 0.01 over a long game and discount 0.98, the discounted survival stream rivals the terminal win bonus, so a risk-free hider is near-optimal; shaping and horizon changes test whether the optimum moves.
+  literature: LITERATURE_REVIEW.md, reward shaping (pending)
+  related_experiments: [EXP-2.1, EXP-3.1, EXP-4.1, EXP-4.3, EXP-4.4, EXP-5.3]
+  hypotheses: [H-026]
+  alternative_hypotheses: [Hiding is a six-copy artefact (copies crowd and avoid); under one learner per game the frontier's cold champions attack when hurt in 86 to 100 percent of hurt decisions]
+  existing_evidence: [docs/results/lessons_methods/paper.md 2.4 and 3.4, docs/results/growth_fixed/README.md (cold REINFORCE 17 of 75 without attacking once), docs/results/frontier/README.md 'How the champions play']
+  evidence_gaps: [the arithmetic is an argument; no counterfactual at the same seed]
+  proposed_designs: [Covered by RQ-034, RQ-035, RQ-037]
+  independent_variables: [reward terms]
+  dependent_variables: [kills per copy, attack share, survival]
+  controls_and_confounders: [copy count]
+  statistics: behaviour vector (analyze_behaviour.py)
+  engineering_prerequisites: []
+  compute: none new
+  depends_on: []
+  priority: 3
+  status: analyzed
+  artefacts: [behaviour/behaviour.csv in experiment 3 to 5 run folders]
+  findings: [F-051, F-052, F-025]
+  limitations: [behavioural description; causal attribution tested only in later experiments]
+  uncertainties: []
+  follow_ups: [RQ-034, RQ-055]
+  domain: D
+  audit_category: answered
+
+- id: RQ-017
+  question: Which of the five generalise variants (cornucopia, ring, round arena, circle off, sponsors off) defeats a learner that beat 23 on the ring?
+  motivation: The generalise lesson was the bottleneck of experiment 2 (cold REINFORCE 3,497 iterations there).
+  significance: Says whether the last lesson tests generalisation or an unlearnable variant.
+  theoretical_background: Validation games use the stage's base rules while training episodes rotate variants, so a per-variant breakdown exists only in the training rows.
+  literature: LITERATURE_REVIEW.md, generalisation (pending)
+  related_experiments: [EXP-2.1, EXP-2.3]
+  hypotheses: [H-027]
+  alternative_hypotheses: [Coarse validation and the hiding reward, not the variants, caused the stall (the paper names three causes without apportioning)]
+  existing_evidence: [docs/results/lessons_methods/paper.md 4.2, docs/results/lessons_ppo/README.md (warm PPO 6,693 iterations on generalise)]
+  evidence_gaps: [no per-rule-set success rate computed; the data exist in summary.json.gz]
+  proposed_designs: [Analysis of the saved learning rows by variant; then a per-variant validation panel]
+  independent_variables: [rule variant]
+  dependent_variables: [episode win rate by variant]
+  controls_and_confounders: []
+  statistics: per-variant rates with intervals
+  engineering_prerequisites: [a reader for the 0.7-era summary.json.gz rows]
+  compute: analysis only
+  depends_on: []
+  priority: 3
+  status: inconclusive
+  artefacts: [results/lessons_methods_20260903_201917/summary.json.gz, results/lessons_ppo_20260906_100937]
+  findings: [F-021]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: G
+  audit_category: inadequately_analysed
+
+- id: RQ-018
+  question: What killed the lesson run, and does the fix hold?
+  motivation: The 60-hour experiment-2 run was killed by the kernel before its tournament.
+  significance: Reliability of multi-day runs; the completion run and tournament_from_champions.py exist because of it.
+  theoretical_background: A harness defect, not a research question; kept because the charter asks that failures be preserved.
+  literature: none
+  related_experiments: [EXP-2.1, EXP-2.3, EXP-2.4]
+  hypotheses: [H-028]
+  alternative_hypotheses: []
+  existing_evidence: [results/lessons_log.txt line 18360, docs/results/lessons_methods/paper.md 2.8, docs/results/lessons_ppo/README.md Cost (0.15 to 1.6 GB over 17.3 hours), CHANGELOG.md 0.8.0 Fixed]
+  evidence_gaps: [the extension budget lost to thrash is estimated (two to three times), not measured]
+  proposed_designs: []
+  independent_variables: []
+  dependent_variables: [process memory]
+  controls_and_confounders: []
+  statistics: none
+  engineering_prerequisites: []
+  compute: none
+  depends_on: []
+  priority: 4
+  status: supported
+  artefacts: [results/lessons_log.txt]
+  findings: [F-074, F-075]
+  limitations: []
+  uncertainties: []
+  follow_ups: [RQ-021]
+  domain: K
+  audit_category: answered
+
+- id: RQ-019
+  question: Does the same seed reproduce the same trainer, across runs and across code versions?
+  motivation: Needed before any cross-run comparison.
+  significance: Reproducibility is the basis of the golden baseline and of every 'identical champion' statement.
+  theoretical_background: Seeded numpy generators and a deterministic simulator give bit-identical runs on one machine and worker count; cross-machine BLAS differences could break PPO's float fingerprints.
+  literature: none
+  related_experiments: [EXP-1, EXP-2, EXP-4.4, EXP-5b.0]
+  hypotheses: [H-029]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/*/results.csv (imitation champion 0.16 in six runs), docs/results/growth_fixed/paper.md 3.1 (seven default cells identical), docs/results/bar_ablation/cells_bar_ablation.csv (three byte-identical cells), tests/golden/baseline.json]
+  evidence_gaps: [not tested across machines or worker counts]
+  proposed_designs: []
+  independent_variables: [code version, machine]
+  dependent_variables: [identity of outputs]
+  controls_and_confounders: []
+  statistics: none
+  engineering_prerequisites: []
+  compute: none
+  depends_on: []
+  priority: 4
+  status: supported
+  artefacts: [tests/golden/baseline.json, tests/test_golden.py]
+  findings: [F-066, F-009]
+  limitations: [reproducibility of a seed says nothing about variance between seeds]
+  uncertainties: []
+  follow_ups: []
+  domain: G
+  audit_category: answered
+
+- id: RQ-020
+  question: How should cold variants that never reach the full field be ranked, when a full-field tournament cannot distinguish them?
+  motivation: The sensitivity sweep's limitation (docs/results/sensitivity/README.md).
+  significance: Any cold-start screening needs a stage-matched outcome.
+  theoretical_background: Time-to-rung is a right-censored outcome; the promotion ledger (0.11.0) records attempts and forced exits per lesson, which is most of the needed data.
+  literature: LITERATURE_REVIEW.md, censored outcomes (pending)
+  related_experiments: [EXP-1.4, EXP-5.2]
+  hypotheses: [H-030]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/sensitivity/README.md Limitations, docs/results/batch_size/README.md lesson-time table]
+  evidence_gaps: [no survival-analysis treatment of time-to-rung exists]
+  proposed_designs: [Kaplan-Meier or log-rank on time-to-lesson across seeds, censored at the cap]
+  independent_variables: []
+  dependent_variables: [time to each rung]
+  controls_and_confounders: []
+  statistics: survival analysis
+  engineering_prerequisites: [an analysis script over promotions.csv]
+  compute: analysis only
+  depends_on: []
+  priority: 2
+  status: proposed
+  artefacts: [cells/*/promotions/promotions.csv under docs/results/frontier]
+  findings: [F-076]
+  limitations: []
+  uncertainties: []
+  follow_ups: [RQ-054]
+  domain: B
+  audit_category: needs_infrastructure
+
+- id: RQ-021
+  question: What do the criterion-time and seconds-per-iteration numbers of extended variants mean, given swap thrash and shared cores?
+  motivation: Experiments 1 and 2 ran through swapping; one lambda cell ran at 33 s per iteration under contention.
+  significance: Wall-clock comparisons across runs are unreliable; the charter asks the budget basis to be stated.
+  theoretical_background: Per-iteration time series exist and could give a healthy-machine rate per variant.
+  literature: none
+  related_experiments: [EXP-1.1, EXP-2.1, EXP-4.8, EXP-5.2]
+  hypotheses: [H-031]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/full_methods/README.md Limitations, docs/results/lessons_methods/paper.md 3.6 and 4.3, docs/results/horizon/lambda_cells.csv]
+  evidence_gaps: [no corrected iteration rate computed]
+  proposed_designs: [Compute median healthy iteration time per variant from summary.json.gz; flag contended cells in cost tables]
+  independent_variables: []
+  dependent_variables: [seconds per iteration]
+  controls_and_confounders: [machine load]
+  statistics: medians
+  engineering_prerequisites: [experiments/profile_training.py exists (0.12.0)]
+  compute: analysis only
+  depends_on: []
+  priority: 4
+  status: inconclusive
+  artefacts: [summary.json.gz in experiment 1 and 2 folders]
+  findings: [F-075]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: K
+  audit_category: inadequately_analysed
+
+- id: RQ-022
+  question: Which parameter sweeps of the simulator itself (chaos, water threshold, Gamemaker) inform the training environment?
+  motivation: experiments/run_sweep.py exists; two chaos sweeps from 2026-09-02 sit under results/ without a page.
+  significance: The environment's own sensitivity is unmeasured in any published claim.
+  theoretical_background: Difficulty and variance of the arena set the floor for every learner.
+  literature: none
+  related_experiments: [EXP-0]
+  hypotheses: [H-032]
+  alternative_hypotheses: []
+  existing_evidence: [experiments/run_sweep.py docstring, docs/experiments/run_sweep.md, results/chaos_20260902_051613, results/chaos_20260902_234909 (not opened)]
+  evidence_gaps: [no page; the two folders were not read by any auditor]
+  proposed_designs: [Read the two chaos folders; write a page if they hold a result]
+  independent_variables: [SimulationConfig field]
+  dependent_variables: [game length, deaths by cause]
+  controls_and_confounders: []
+  statistics: means with intervals over 50 games
+  engineering_prerequisites: []
+  compute: minutes per value
+  depends_on: []
+  priority: 4
+  status: deferred
+  artefacts: [results/chaos_*]
+  findings: []
+  limitations: []
+  uncertainties: []
+  follow_ups: [roadmap v0.19.x generalisation]
+  domain: G
+  audit_category: inadequately_analysed
+
+- id: RQ-023
+  question: Does the warm genetic algorithm keep the teacher's instincts under selection, on the ladder, the lessons and the corrected combat lessons?
+  motivation: Warm GA stalled early in experiments 1 and 2; experiment 4 measured retention of the survive skill falling 0.78 to 0.17.
+  significance: The clearest forgetting measurement in the project; motivates frozen structure or smaller mutation steps.
+  theoretical_background: Mutation with a large random step on 43 of 48 genomes and a fitness that does not reward the champion's survival skill selects it away.
+  literature: LITERATURE_REVIEW.md, neuroevolution (pending)
+  related_experiments: [EXP-1.1, EXP-2.1, EXP-4.6]
+  hypotheses: [H-033]
+  alternative_hypotheses: [The small arena of hunt 1 passive (six hunters attacking each other) rather than mutation caused the drop]
+  existing_evidence: [docs/results/full_methods/README.md claim 4, docs/results/lessons_methods/paper.md 4.1, docs/results/growth_evolution/README.md retention]
+  evidence_gaps: [one run per experiment; no retention measurement in experiments 1 or 2]
+  proposed_designs: [Warm GA with mutation sigma halved and one genome per game on common seeds, three seeds, retention panel on]
+  independent_variables: [mutation step, fitness design]
+  dependent_variables: [survive replay rate over generations]
+  controls_and_confounders: []
+  statistics: trend
+  engineering_prerequisites: []
+  compute: 1,000 generations ran about two hours
+  depends_on: []
+  priority: 3
+  status: supported
+  artefacts: [results/growth_evolution_plain_20260921_201156/retention/]
+  findings: [F-073]
+  limitations: [tournament rebuilt after a crash]
+  uncertainties: []
+  follow_ups: [RQ-041]
+  domain: J
+  audit_category: preliminary
+
+- id: RQ-024
+  question: Does NEAT's complexification help, and do a growing interface or cascade nodes let it learn where plain NEAT cannot; what did the speciation defect do?
+  motivation: NEAT grew 105 hidden nodes and 674 connections in experiment 2 while its survival share stayed at 0.20; the growing-network brief proposed interface growth and Cascade-NEAT.
+  significance: Whether constructive neuroevolution has any purchase in this environment.
+  theoretical_background: NEAT protects innovation by speciation; with the compatibility threshold stuck at a floor above every genome distance, the population is one species and innovation is not protected, so the experiment-4 runs test NEAT without its central mechanism.
+  literature: LITERATURE_REVIEW.md, NEAT and cascade correlation (pending)
+  related_experiments: [EXP-2.1, EXP-4.7]
+  hypotheses: [H-034, H-035]
+  alternative_hypotheses: [The six-copy fitness is the limit regardless of speciation]
+  existing_evidence: [docs/results/lessons_methods/paper.md 3.2, docs/results/growth_neat/README.md (one promotion in 24,450 generations; one species in every run), CHANGELOG.md lines 569-574 (fix)]
+  evidence_gaps: [no rerun after the fix]
+  proposed_designs: [Plain NEAT with the fixed speciation and common seeds on the survive lesson, two seeds, 2,000 generations, as a pilot before any growth-rule comparison]
+  independent_variables: [speciation, growth rule]
+  dependent_variables: [species count, survival share, promotions]
+  controls_and_confounders: []
+  statistics: trend
+  engineering_prerequisites: []
+  compute: about 4 hours per 2,000 generations
+  depends_on: []
+  priority: 3
+  status: blocked
+  artefacts: [results/growth_neat_plain_20260928_050759, growth_neat_interface_20260923_211155, growth_neat_cascade_20260924_130459]
+  findings: [F-061]
+  limitations: [the paper itself says the question is not testable from these runs]
+  uncertainties: []
+  follow_ups: [RQ-009]
+  domain: E
+  audit_category: inadequately_analysed
+
+- id: RQ-025
+  question: Does a longer discount horizon with a larger win bonus (0.995, win 10) turn the hiding cold learner into a fighter?
+  motivation: The reward brief's first lever (docs/results/rewards_farsighted/paper.md 1.2).
+  significance: First test of the reward programme.
+  theoretical_background: A longer horizon makes the terminal win bonus visible from early ticks; doubling it should tilt the optimum from survival toward winning.
+  literature: LITERATURE_REVIEW.md, discounting (pending)
+  related_experiments: [EXP-3.1, EXP-5.1]
+  hypotheses: [H-036]
+  alternative_hypotheses: [The changed curriculum, not the reward, explains the fewer wins]
+  existing_evidence: [docs/results/rewards_farsighted/paper.md 3.4 to 3.6 (warm REINFORCE 12 of 75, 0.28 kills, 1 percent attack share; against 22 on the default, p 0.08), docs/results/rewards2/README.md (rerun at seed 16 under 0.10 rules; cold learners did not reach the field; warm REINFORCE 7 of 75)]
+  evidence_gaps: [cold starts untestable in both runs; one seed each]
+  proposed_designs: [Fold into RQ-032 and RQ-035 (horizon and win bonus separately at seeds)]
+  independent_variables: [discount, win bonus]
+  dependent_variables: [kills per copy, attack share, wins]
+  controls_and_confounders: [curriculum version, rule regime]
+  statistics: Fisher exact; behaviour vector
+  engineering_prerequisites: []
+  compute: 15.7 hours for the block
+  depends_on: []
+  priority: 3
+  status: inconclusive
+  artefacts: [results/rewards_farsighted_20260907_055546, results/rewards2_farsighted_*]
+  findings: [F-037, F-053]
+  limitations: []
+  uncertainties: []
+  follow_ups: [RQ-032, RQ-035]
+  domain: D
+  audit_category: inconclusive
+
+- id: RQ-026
+  question: Does dense shaping toward water and grass (approach 0.5) help or hurt, everything else equal?
+  motivation: The reward brief's second lever; RewardConfig.approach is 0 by default (a recorded decision).
+  significance: Whether a dense survival heuristic is worth its policy bias.
+  theoretical_background: Dense shaping speeds early learning by rewarding progress toward needs, at the risk of teaching the shaped behaviour (survival) rather than the objective (winning).
+  literature: LITERATURE_REVIEW.md, reward shaping (pending)
+  related_experiments: [EXP-3.2, EXP-5.1]
+  hypotheses: [H-037]
+  alternative_hypotheses: [The one-seed result was seed noise; the rerun changed copy count and bars as well as lessons so it is not a clean replication failure]
+  existing_evidence: [docs/results/rewards_shaped/README.md (survival up 18 to 41 points; warm PPO 15 against 2, p 0.001; no attacks in 40,680 decisions), docs/results/rewards2/README.md (warm PPO 0 of 75 under the term; warm REINFORCE met the criterion at 2,022, 6 of 75)]
+  evidence_gaps: [one seed per regime]
+  proposed_designs: [Approach 0 against 0.5 at five seeds for cold PPO at 64 games under 0.11 rules (roadmap v0.16.x)]
+  independent_variables: [approach weight]
+  dependent_variables: [survival share, need deaths, wins, attack share]
+  controls_and_confounders: [lesson version, copy count]
+  statistics: Fisher exact
+  engineering_prerequisites: []
+  compute: about 19 hours per five-variant block at experiment-3 budgets
+  depends_on: [RQ-048]
+  priority: 3
+  status: inconclusive
+  artefacts: [results/rewards_shaped_20260907_213943, results/rewards2_shaped_*]
+  findings: [F-036, F-053]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: D
+  audit_category: preliminary
+
+- id: RQ-027
+  question: Can the evolutionary methods learn the survive lesson given a fitness that is the lesson's own metric, a smaller network and less noisy fitness?
+  motivation: Third paper question 3, after the lessons failure of experiment 2.
+  significance: Negative; closes the simple remedies for evolution.
+  theoretical_background: Aligning fitness with the lesson metric and shrinking the search space should help a population if the search is the limit.
+  literature: LITERATURE_REVIEW.md, neuroevolution (pending)
+  related_experiments: [EXP-3.3, EXP-4.6]
+  hypotheses: [H-038]
+  alternative_hypotheses: [as RQ-009]
+  existing_evidence: [docs/results/rewards_evolution/README.md (GA 0.13 to 0.22, NEAT 0.14 to 0.17 in 3,150 generations, 0 of 75), docs/results/growth_evolution/README.md (cold GA 0.13 to 0.18 in 8,150)]
+  evidence_gaps: [one seed; not controlled against experiment 2 (three settings and a curriculum differ)]
+  proposed_designs: [as RQ-009]
+  independent_variables: [fitness weights, network size, rounds per generation]
+  dependent_variables: [survival share]
+  controls_and_confounders: []
+  statistics: trend
+  engineering_prerequisites: []
+  compute: as RQ-009
+  depends_on: []
+  priority: 4
+  status: not_supported
+  artefacts: [results/rewards_evolution_20260908_164246]
+  findings: [F-072, F-071]
+  limitations: []
+  uncertainties: []
+  follow_ups: [RQ-024]
+  domain: J
+  audit_category: answered
+
+- id: RQ-028
+  question: Do the 0.8.0 hunting lessons (kills per copy against a bar of 0.5) teach hunting?
+  motivation: Noticed on the first day of experiment 3 from the user's observation that the opponent seemed too far away.
+  significance: A design fact that invalidated experiment 3's cold cells and led to the 0.9.0 hunt-rate lesson.
+  theoretical_background: Six copies sharing one victim can score at most one kill, 0.17 per copy, so a bar of 0.5 can be met only by copies killing each other.
+  literature: none
+  related_experiments: [EXP-3.1, EXP-3.2]
+  hypotheses: [H-039]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/rewards_farsighted/paper.md 3.2 (six of eight learners on hunt 1 passive for 18,000 of 24,000 extension iterations; warm starts passed in 5 and 25 iterations by copy kills), CHANGELOG.md lines 790-794]
+  evidence_gaps: []
+  proposed_designs: []
+  independent_variables: []
+  dependent_variables: []
+  controls_and_confounders: []
+  statistics: none
+  engineering_prerequisites: []
+  compute: none
+  depends_on: []
+  priority: 4
+  status: not_supported
+  artefacts: [results/rewards_farsighted_20260907_055546]
+  findings: [F-023]
+  limitations: []
+  uncertainties: []
+  follow_ups: [RQ-029]
+  domain: C
+  audit_category: answered
+
+- id: RQ-029
+  question: Does the corrected hunting lesson (hunt rate on a 60x60 arena, patience 1,000) let the cold starts reach the field, and does the patience bound the cost of an unlearnable lesson?
+  motivation: Fourth paper question 1.
+  significance: The lessons every later experiment runs on.
+  theoretical_background: A hunt rate (any copy killing anyone in a share of games) is reachable; a patience converts an unlearnable lesson from an open-ended cost into a bounded one at the price of forced promotions.
+  literature: LITERATURE_REVIEW.md, curriculum learning (pending)
+  related_experiments: [EXP-4.1, EXP-4.3, EXP-5.0, EXP-5.3]
+  hypotheses: [H-040, H-041]
+  alternative_hypotheses: [The bar is low for six copies, so passing says little; under one learner per game the cold learner is forced through hunt 1 passive in 32 of 44 frontier cells]
+  existing_evidence: [docs/results/growth_fixed/README.md, docs/results/growth_fixed/paper.md 3.2 (91 patience firings over 219 variants), docs/results/horizon/cells.csv, docs/results/frontier/README.md ladder table]
+  evidence_gaps: [design-specific to six copies at seed 0; under one learner per game the cold learner was forced through hunt 1 passive in 32 of 44 frontier cells (docs/results/frontier/README.md ladder table) and cold REINFORCE in every experiment-5 cell]
+  proposed_designs: [as RQ-055]
+  independent_variables: [lesson definition, patience]
+  dependent_variables: [promotions earned against forced, lesson budget]
+  controls_and_confounders: [copy count]
+  statistics: counts
+  engineering_prerequisites: []
+  compute: none new
+  depends_on: []
+  priority: 3
+  status: inconclusive
+  artefacts: [results/growth_fixed_20260909_161006]
+  findings: [F-024, F-025]
+  limitations: []
+  uncertainties: []
+  follow_ups: [RQ-051, RQ-055]
+  domain: C
+  audit_category: preliminary
+
+- id: RQ-030
+  question: Does a network that grows between lessons (Net2Wider from 16 units) learn as well as one starting at (64, 32), and does growth preserve what was learned?
+  motivation: Fourth paper question 2, from the progressive-neuroevolution brief (2026-09-05, git-ignored).
+  significance: Whether constructive growth is worth its complexity for gradient learners.
+  theoretical_background: Net2Wider adds units whose outputs replicate existing ones so the function is unchanged (KL near zero), then lets them diverge; deepening is ReLU-only and never exercised because the activation is tanh.
+  literature: LITERATURE_REVIEW.md, Net2Net and progressive growth (pending)
+  related_experiments: [EXP-4.2, EXP-4.1]
+  hypotheses: [H-042, H-043]
+  alternative_hypotheses: [Seed variance (PPO time to criterion 381 to 2,704 across seeds) is larger than any growth effect]
+  existing_evidence: [docs/results/growth_grow/README.md (24 widenings, KL 7.5e-08 to 8.5e-07; grown PPO 12 against fixed 8, p 0.47; grown REINFORCE 7 against 17, p 0.043)]
+  evidence_gaps: [one seed; deepening untested]
+  proposed_designs: [Grown against fixed at five seeds (roadmap v0.18.x)]
+  independent_variables: [growth schedule]
+  dependent_variables: [KL at widening, retention, criterion iteration, wins]
+  controls_and_confounders: []
+  statistics: Fisher exact; KL
+  engineering_prerequisites: [deepen() for tanh if depth is to be tested]
+  compute: 7.6 hours for the block
+  depends_on: []
+  priority: 3
+  status: awaiting_confirmation
+  artefacts: [results/growth_grow_20260910_051600 (topology/growth_events.md, retention/retention.md)]
+  findings: [F-057, F-058]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: E
+  audit_category: preliminary
+
+- id: RQ-031
+  question: Does hiding the inputs and actions a lesson does not need (per-lesson interface masks) change what a cold learner becomes?
+  motivation: Fourth paper question 3; the masked lessons shipped in 0.8.0.
+  significance: Whether interface scaffolding is a useful curriculum lever.
+  theoretical_background: A smaller interface early reduces the policy's search space; the question is whether the saving persists once the full interface opens.
+  literature: LITERATURE_REVIEW.md, curriculum learning (pending)
+  related_experiments: [EXP-4.5, EXP-4.1]
+  hypotheses: [H-044]
+  alternative_hypotheses: [Seed variance explains the 938 against 1,429 difference]
+  existing_evidence: [docs/results/growth_masked/README.md (criterion 938 against 1,429; same 8 of 75; kills 0.09 against 0.03; the saving came on unmasked lessons)]
+  evidence_gaps: [one pair on one seed]
+  proposed_designs: [Masked against unmasked at five seeds under 0.11 rules]
+  independent_variables: [interface masks]
+  dependent_variables: [criterion iteration, wins, kills]
+  controls_and_confounders: [seed variance]
+  statistics: Fisher exact; time-to-rung
+  engineering_prerequisites: []
+  compute: about two hours per cell
+  depends_on: []
+  priority: 4
+  status: inconclusive
+  artefacts: [results/growth_masked_20260921_181812]
+  findings: [F-026]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: C
+  audit_category: inconclusive
+
+- id: RQ-032
+  question: Does a longer discount horizon alone turn the hider into a fighter, must GAE lambda lengthen with it, where is the hump, and was the reward-sweep discount well chosen?
+  motivation: Fourth paper question 5; pick_discount.py chose 0.9975 for the reward sweeps by a pooled cold mean (0.203 against 0.200).
+  significance: Sets the discount for every cold PPO cell since experiment 4 (0.995 in experiment 5).
+  theoretical_background: A longer discount lets the terminal reward propagate but raises return variance; PPO's GAE lambda trades bias for variance in the advantage, and the critic's error grows with the horizon, so a short lambda can be needed at a long discount.
+  literature: LITERATURE_REVIEW.md, discounting and GAE (pending)
+  related_experiments: [EXP-4.3, EXP-4.8, EXP-5.3]
+  hypotheses: [H-045, H-046, H-047]
+  alternative_hypotheses: [The hump is a survival effect (longer-lived hiders), not fighting; kills under 0.08 everywhere]
+  existing_evidence: [docs/results/horizon/pooled.csv (cold PPO 14, 37, 40, 23 of 150 at 0.98, 0.995, 0.9975, 0.999; seeds 0 and 1), docs/results/horizon/lambda_cells.csv (lambda 0.98 and 0.99 at 0.995 cut wins to 16 and 2), docs/results/frontier/README.md (at four seeds 0.995 beats 0.9975, 21 against 5 of 300, p 0.002, under the endgame schedule)]
+  evidence_gaps: [no multiple-comparison correction over eight discounts; the frontier tested three discounts under one schedule]
+  proposed_designs: [Discount 0.99, 0.995, 0.9975 at five seeds on the default reward at 64 games (roadmap v0.16.x)]
+  independent_variables: [discount, GAE lambda]
+  dependent_variables: [wins, survival, kills, criterion]
+  controls_and_confounders: [reward schedule, rule regime]
+  statistics: Fisher exact pooled over seeds (games as trials)
+  engineering_prerequisites: []
+  compute: 110 hours for the 16-cell sweep at 4,000 iterations
+  depends_on: [RQ-054, RQ-048]
+  priority: 2
+  status: supported
+  artefacts: [sixteen results/horizon_g*_s* folders, eight results/horizon_g*_lam*_s* folders, docs/results/horizon/cells.csv]
+  findings: [F-038, F-039, F-050]
+  limitations: [pooled.csv rounds 0.9975 and 0.9979 to the same key (TD-018)]
+  uncertainties: [peak location between 0.995 and 0.9975 for the default reward]
+  follow_ups: []
+  domain: D
+  audit_category: answered
+
+- id: RQ-033
+  question: Can cold REINFORCE use a longer discount horizon?
+  motivation: The horizon sweep ran both cold learners.
+  significance: Explains why every cold REINFORCE row in the 43 reward sweeps (run at 0.9975) is a learner that did not graduate.
+  theoretical_background: REINFORCE uses Monte Carlo returns whose variance grows with the horizon; without a critic, a long discount is noise.
+  literature: LITERATURE_REVIEW.md, variance reduction (pending)
+  related_experiments: [EXP-4.3]
+  hypotheses: [H-048]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/horizon/pooled.csv (best 25 of 150 at 0.98; 7 at 0.9979; 9 at 0.999)]
+  evidence_gaps: [two seeds; 0.98 and 0.995 indistinguishable (p 0.88)]
+  proposed_designs: [None; cold REINFORCE is deprioritised after batch_size (0 of 75 at every size)]
+  independent_variables: [discount]
+  dependent_variables: [wins, forced lessons, need deaths]
+  controls_and_confounders: []
+  statistics: Fisher exact
+  engineering_prerequisites: []
+  compute: none new
+  depends_on: []
+  priority: 4
+  status: supported
+  artefacts: [docs/results/horizon/cells.csv]
+  findings: [F-016]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: B
+  audit_category: answered
+
+- id: RQ-034
+  question: Which reward terms teach which skills, and is there a term or schedule that produces fighting rather than survival?
+  motivation: Fourth paper question 6; the reward brief's programme.
+  significance: The fourth paper's headline (endgame bonus, 29 of 75) did not replicate; the ablation results shape the default reward.
+  theoretical_background: Removing one term at a time shows what each is for; an endgame kill bonus with survival decaying by the alive fraction shifts value from hiding to late fighting.
+  literature: LITERATURE_REVIEW.md, reward shaping (pending)
+  related_experiments: [EXP-4.4, EXP-5.3, EXP-5b.3]
+  hypotheses: [H-049, H-050, H-051]
+  alternative_hypotheses: [Seed variance at one seed produced the 29 of 75]
+  existing_evidence: [docs/results/rewards_ablations/README.md, docs/results/rewards_schedules/README.md (kills 0.04 to 0.36; 29 of 75 at decay 2), docs/results/frontier/README.md (0, 4, 1, 0 of 75 at 0.9975; 10, 5, 2, 4 at 0.995; no_placement warm 28 of 300 and 33 of 375 at five seeds)]
+  evidence_gaps: [every experiment-4 cell one seed; pooled tests pool cells of one seed; cold REINFORCE absent from every table]
+  proposed_designs: [Term interactions at seeds on the fixed lessons (roadmap v0.16.x)]
+  independent_variables: [reward term weights, schedule]
+  dependent_variables: [kills, attack share, wins, need deaths, draws]
+  controls_and_confounders: [discount 0.9975 chosen for PPO; 1,000-iteration budget]
+  statistics: Fisher exact; pooled across cells
+  engineering_prerequisites: []
+  compute: about a day per six-cell sweep
+  depends_on: [RQ-032]
+  priority: 2
+  status: inconclusive
+  artefacts: [43 results/ablation_*, pareto_*, schedule_*, gamemaker_*, kill_*, damage_*, placement_* folders]
+  findings: [F-040, F-042, F-043, F-047, F-048, F-049]
+  limitations: [endgame bonus graded contradicted at four seeds]
+  uncertainties: []
+  follow_ups: [RQ-045]
+  domain: D
+  audit_category: preliminary
+
+- id: RQ-035
+  question: Does a bigger win bonus relative to the survival tick turn evasion into aggression (the survival-against-victory frontier)?
+  motivation: The reward brief's Pareto grid.
+  significance: Tests the brief's central claim directly.
+  theoretical_background: The ratio of terminal to per-tick reward sets how much risk a policy should accept for a win.
+  literature: LITERATURE_REVIEW.md, reward shaping (pending)
+  related_experiments: [EXP-4.4, EXP-5.3]
+  hypotheses: [H-052]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/rewards_pareto/README.md (cold PPO 52, 75, 71 of 300 at win 5, 10, 20; warm REINFORCE 79, 53, 32; best fighting cell 0.14 kills)]
+  evidence_gaps: [one seed per cell; pooled across cells]
+  proposed_designs: [Win 5 against 20 at five seeds, survival tick fixed]
+  independent_variables: [win bonus, survival tick]
+  dependent_variables: [wins, kills]
+  controls_and_confounders: []
+  statistics: Fisher exact pooled
+  engineering_prerequisites: []
+  compute: 12 cells took about 46 hours
+  depends_on: []
+  priority: 3
+  status: awaiting_confirmation
+  artefacts: [twelve results/pareto_s*_w*_s0 folders]
+  findings: [F-045]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: D
+  audit_category: preliminary
+
+- id: RQ-036
+  question: Is boring play better cured by changing the tribute's reward or by a more impatient Gamemaker?
+  motivation: The reward brief's spectacle question; the slow Gamemaker circle is a recorded default.
+  significance: Sets whether the environment or the reward carries the design burden.
+  theoretical_background: A faster circle forces encounters but also kills tributes that have learned to survive the default arena.
+  literature: none
+  related_experiments: [EXP-4.4]
+  hypotheses: [H-053]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/rewards_schedules/README.md block 2 (quiet 0.5 with 3 days killed every tribute including the imitation control, 0 of 75 against 12, p 0.0003)]
+  evidence_gaps: [tournaments under changed rules compare only within the block; one seed]
+  proposed_designs: []
+  independent_variables: [Gamemaker quiet days, closure days]
+  dependent_variables: [survival, wins, lessons passed]
+  controls_and_confounders: [changed arena in the tournament]
+  statistics: Fisher exact
+  engineering_prerequisites: []
+  compute: four cells
+  depends_on: []
+  priority: 4
+  status: awaiting_confirmation
+  artefacts: [four results/gamemaker_q*_d*_s0 folders]
+  findings: [F-067]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: G
+  audit_category: preliminary
+
+- id: RQ-037
+  question: Does violence emerge instrumentally from the win objective alone (kill reward 0), and what does a Career phenotype (kill 2 or 3) cost?
+  motivation: The reward brief's phenotype question.
+  significance: First behavioural question with a quantitative descriptor (attack share, first attack decision).
+  theoretical_background: If winning requires killing, a kill reward is redundant; if hiding wins, kills must be paid for.
+  literature: LITERATURE_REVIEW.md, emergent behaviour (pending)
+  related_experiments: [EXP-4.4, EXP-5.3]
+  hypotheses: [H-054, H-055]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/rewards_kill/README.md (kill 0: 0.04 kills, never attacked in 30 replays; kill 2 and 3: 0.18, 0.26 kills, survival 252, 245 against 311, 29 against 28 wins of 150), docs/results/frontier/README.md (kill 2 at four seeds 4, 7, 1, 10)]
+  evidence_gaps: [one seed; copy-on-copy kills included; warm collapses at 0.25 and 3 single cells]
+  proposed_designs: [Kill 0 against 2 at five seeds with opponent-only kills]
+  independent_variables: [kill reward]
+  dependent_variables: [opponent kills, attack share, first attack, survival, wins]
+  controls_and_confounders: []
+  statistics: Fisher exact; behaviour vector
+  engineering_prerequisites: [tournament_opponent_kills exists since 0.10.0]
+  compute: six cells
+  depends_on: []
+  priority: 3
+  status: awaiting_confirmation
+  artefacts: [six results/kill_k*_s0 folders]
+  findings: [F-041]
+  limitations: []
+  uncertainties: []
+  follow_ups: [RQ-055]
+  domain: H
+  audit_category: preliminary
+
+- id: RQ-038
+  question: Does the size of the injury penalty set the attack-or-flee choice when hurt?
+  motivation: The reward brief's P(attack given health, weapon advantage, field size) measure.
+  significance: Low; a flat result.
+  theoretical_background: A damage penalty is the cost of engagement; the brief predicted an interaction with health.
+  literature: none
+  related_experiments: [EXP-4.4, EXP-5.3]
+  hypotheses: [H-056]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/rewards_damage/README.md (flat 0.04 to 0.05 between -0.5 and -3; step from 0 to -0.5 took cold PPO from 0.14 to 0.04), docs/results/frontier/README.md (no_damage cold 25 of 300 above chance; 26 of 375 at five seeds not under correction)]
+  evidence_gaps: [cold PPO made 2 to 14 hurt combat decisions in 30 games, too few for the interaction]
+  proposed_designs: []
+  independent_variables: [damage penalty]
+  dependent_variables: [kills, hurt attack share]
+  controls_and_confounders: []
+  statistics: Fisher exact
+  engineering_prerequisites: []
+  compute: four cells
+  depends_on: []
+  priority: 4
+  status: awaiting_confirmation
+  artefacts: [four results/damage_d*_s0 folders]
+  findings: [F-044, F-049]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: D
+  audit_category: preliminary
+
+- id: RQ-039
+  question: Does the placement bonus discourage perpetual stand-offs without changing wins?
+  motivation: Draws (games reaching the cutoff) were common for hiders.
+  significance: Low.
+  theoretical_background: A placement bonus rewards outlasting others, which should favour ending the game.
+  literature: none
+  related_experiments: [EXP-4.4]
+  hypotheses: [H-057]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/rewards_placement/README.md (draw rate 19, 20, 17, 13 percent at 0, 0.5, 1, 2; wins 22, 21, 16, 18)]
+  evidence_gaps: [one seed; a trend]
+  proposed_designs: []
+  independent_variables: [placement bonus]
+  dependent_variables: [draw rate, wins]
+  controls_and_confounders: []
+  statistics: counts
+  engineering_prerequisites: []
+  compute: three cells
+  depends_on: []
+  priority: 4
+  status: awaiting_confirmation
+  artefacts: [three results/placement_p*_s0 folders]
+  findings: [F-042]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: D
+  audit_category: preliminary
+
+- id: RQ-040
+  question: Do learners forget earlier lessons as they climb the ladder, and does the retention panel have the resolution to tell?
+  motivation: Retention panels shipped in 0.9.0; the fifth paper's section 3.12 analysed them.
+  significance: Forgetting is a central curriculum question (charter domain C).
+  theoretical_background: Catastrophic forgetting would show a passed lesson's replay rate falling after later promotions; a five-game panel resolves in steps of 0.2, and in 0.9.0 the panel's greedy measure did not match the sampled promotion measure.
+  literature: LITERATURE_REVIEW.md, continual learning (pending)
+  related_experiments: [EXP-4.1, EXP-4.6, EXP-5.3]
+  hypotheses: [H-058, H-059]
+  alternative_hypotheses: [Learners were never far above the first bars (the paper's reading) rather than forgetting]
+  existing_evidence: [docs/results/frontier/paper.md 3.12 (343 of 498 checkpoints with a passed lesson below its bar; 498 of 898 slips one game short; 345 of 629 recovered), docs/results/growth_fixed/paper.md 4.2, docs/results/baseline_lessons/README.md Gotchas (panel off)]
+  evidence_gaps: [final-promotion slips have no recovery check; no quantitative forgetting statistic]
+  proposed_designs: [A larger panel judged by the same significance test as promotion; a per-lesson retention trajectory statistic]
+  independent_variables: [panel size]
+  dependent_variables: [replay rate per passed lesson]
+  controls_and_confounders: [panel measure against promotion measure]
+  statistics: binomial per panel
+  engineering_prerequisites: [retention panel size option exists (retention_games)]
+  compute: five games per passed lesson per promotion
+  depends_on: []
+  priority: 2
+  status: inconclusive
+  artefacts: [docs/results/frontier/cells/*/retention/*_forgotten.csv]
+  findings: [F-031, F-032]
+  limitations: []
+  uncertainties: []
+  follow_ups: [roadmap v0.15.x]
+  domain: C
+  audit_category: inadequately_analysed
+
+- id: RQ-041
+  question: Would frozen structure (as in Cascade-NEAT) or smaller mutation steps protect a warm genetic start from forgetting?
+  motivation: Fourth paper 4.1 calls the warm GA's collapse the case for frozen structure on the genetic side.
+  significance: The one proposed remedy for the GA's forgetting.
+  theoretical_background: Freezing inherited structure limits mutation to new parameters; a smaller sigma keeps offspring near the champion.
+  literature: LITERATURE_REVIEW.md, neuroevolution (pending)
+  related_experiments: [EXP-4.6]
+  hypotheses: [H-060]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/growth_fixed/paper.md 4.1, docs/results/growth_evolution/README.md Gotchas (proposed)]
+  evidence_gaps: [not run; frozen genetic structure has no implementation]
+  proposed_designs: [as RQ-023]
+  independent_variables: [mutation sigma, frozen mask]
+  dependent_variables: [retention of the survive skill]
+  controls_and_confounders: []
+  statistics: trend
+  engineering_prerequisites: [a frozen-weight mask for the GA]
+  compute: about two hours per 1,000 generations
+  depends_on: [RQ-023]
+  priority: 4
+  status: proposed
+  artefacts: []
+  findings: [F-073]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: J
+  audit_category: proposed_untested
+
+- id: RQ-042
+  question: Is potential-based shaping a policy-invariant replacement for the need-gain heuristic?
+  motivation: The reward brief's suggestion; shipped in 0.9.0.
+  significance: Answered negatively at four seeds.
+  theoretical_background: Potential-based shaping F = gamma Phi(s') - Phi(s) leaves the optimal policy unchanged in theory; in practice the shaped learner must still discover the potential's gradient.
+  literature: LITERATURE_REVIEW.md, potential-based shaping (pending)
+  related_experiments: [EXP-4.4, EXP-5.3]
+  hypotheses: [H-061]
+  alternative_hypotheses: [The frontier cell also zeroed need_gain, so the loss could be the missing heuristic rather than the potentials]
+  existing_evidence: [docs/results/rewards_ablations/README.md (warm REINFORCE 26 of 75; cold PPO forced), docs/results/frontier/README.md (0 of 600; survival lessons forced at every seed; 29 hazard and 32 starvation deaths in 30 games)]
+  evidence_gaps: [confound with need_gain 0]
+  proposed_designs: [Potential terms with need_gain kept, two seeds, as a check]
+  independent_variables: [potential weights, need_gain]
+  dependent_variables: [survival lessons passed, wins]
+  controls_and_confounders: [need_gain]
+  statistics: binomial
+  engineering_prerequisites: []
+  compute: two cells
+  depends_on: []
+  priority: 4
+  status: not_supported
+  artefacts: [results/frontier_potential_s*]
+  findings: [F-046]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: D
+  audit_category: preliminary
+
+- id: RQ-043
+  question: Does the legality mask help a cold start?
+  motivation: Built in 0.9.0, off by default; fifth paper hypothesis 6.
+  significance: A one-seed result not confirmed at four seeds (same direction, 26 against 16 of 300, p 0.149); now a paired control in experiment 6.
+  theoretical_background: Masking illegal actions removes wasted probability mass and gradient; the effect should be a cleaner early ladder.
+  literature: LITERATURE_REVIEW.md, action masking (pending)
+  related_experiments: [EXP-5.4, EXP-5b.2]
+  hypotheses: [H-062]
+  alternative_hypotheses: [Seed noise]
+  existing_evidence: [docs/results/legal_mask/README.md (11 against 2 of 75 at seed 16, p 0.017; 26 against 16 of 300 at four seeds, p 0.149), docs/results/legal_mask/cells_legal_mask_seeds.csv (on 10, 12, 2, 2; off 0, 5, 9, 2)]
+  evidence_gaps: [absence of evidence at 300 games per arm; ledgers show more windows at the bar with the mask without more batches]
+  proposed_designs: [Keep as a paired control in experiment 6 (roadmap)]
+  independent_variables: [legality mask]
+  dependent_variables: [wins, lessons reached, windows and batches passed]
+  controls_and_confounders: [rule regime between the one-seed and four-seed cells]
+  statistics: Fisher exact
+  engineering_prerequisites: []
+  compute: about 3.2 hours per cell
+  depends_on: []
+  priority: 3
+  status: inconclusive
+  artefacts: [results/legal_on_*, legal_off_*, eight results/legal_on_s*, legal_off_s*]
+  findings: [F-059, F-060]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: E
+  audit_category: inconclusive
+
+- id: RQ-044
+  question: Does the fine curriculum's loot-and-recovery lesson change what a cold learner learns?
+  motivation: Built in 0.9.0 and never run (fourth paper 4.5).
+  significance: Unknown.
+  theoretical_background: Finer lessons split skills the coarse lessons bundle.
+  literature: LITERATURE_REVIEW.md, curriculum learning (pending)
+  related_experiments: []
+  hypotheses: [H-063]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/growth_fixed/paper.md 1.3 and 4.5; no run page]
+  evidence_gaps: [no run]
+  proposed_designs: [A pilot under the two-hour budget]
+  independent_variables: [curriculum]
+  dependent_variables: [lessons earned, wins]
+  controls_and_confounders: []
+  statistics: ledger
+  engineering_prerequisites: [golden coverage for the fine curriculum is missing in 0.12.0]
+  compute: unknown
+  depends_on: []
+  priority: 4
+  status: proposed
+  artefacts: []
+  findings: []
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: C
+  audit_category: proposed_untested
+
+- id: RQ-045
+  question: Does the fourth paper's reward frontier replicate at four seeds under bars that luck cannot pass, and does it hold at a fifth?
+  motivation: Fifth paper hypothesis 1; the fourth paper asked for the repeats.
+  significance: The first replication study of the program.
+  theoretical_background: Settings chosen on one seed regress toward the mean when rerun; honest bars remove luck-passes from the ladder.
+  literature: LITERATURE_REVIEW.md, replication (pending)
+  related_experiments: [EXP-5.3, EXP-5b.3]
+  hypotheses: [H-064, H-065]
+  alternative_hypotheses: [Budget (3,000 against 1,000 iterations) and rules changed with the seeds]
+  existing_evidence: [docs/results/frontier/pooled_tests.csv (3 of 22 pairs under Bonferroni 0.0023; p_vs_imitation 0.036 to 0.097), docs/results/frontier/README.md (standout 0, 4, 1, 0 of 75; fifth seed no_placement 33 of 375 p 6e-5; no_damage 26 of 375 p 0.009)]
+  evidence_gaps: [settings that were nothing at seed 0 were never rerun; games pooled as independent]
+  proposed_designs: [Seed-level analysis of the existing cells (RQ-054)]
+  independent_variables: [reward setting, seed]
+  dependent_variables: [wins of 75 per seed]
+  controls_and_confounders: [imitation control at chance]
+  statistics: binomial against chance, Bonferroni over 22; Fisher against the control
+  engineering_prerequisites: []
+  compute: 8.4 to 11 hours per cell, 44 cells
+  depends_on: [RQ-054]
+  priority: 2
+  status: not_supported
+  artefacts: [44 results/frontier_* folders, docs/results/frontier/cells_frontier.csv, cells_frontier_s22.csv]
+  findings: [F-047, F-048, F-049, F-046, F-050]
+  limitations: [answered in the negative; both hypotheses not_supported (H-064, H-065); the status is the replication claim, not the experiment]
+  uncertainties: []
+  follow_ups: [RQ-013, RQ-054]
+  domain: D
+  audit_category: answered
+
+- id: RQ-046
+  question: Are promotions under the 0.10 bars learning rather than luck?
+  motivation: Fifth paper hypothesis 2; the analyst's note asked for attempts, confirmations and expected lucky passes per lesson.
+  significance: Validates the ladder as a measurement.
+  theoretical_background: Summing per-batch luck tails over attempts gives the expected number of lucky passes; a small expectation against many passes means the ladder measured learning.
+  literature: LITERATURE_REVIEW.md, sequential testing (pending)
+  related_experiments: [EXP-5.3]
+  hypotheses: [H-066]
+  alternative_hypotheses: [The window stage is not counted and attempts are not independent]
+  existing_evidence: [docs/results/frontier/README.md line 112 (9,502 windows, 362 batches, 8.0 lucky expected, 5.7 on beat 1), experiments/analyze_promotions.py]
+  evidence_gaps: [H2 asked for under one lucky pass per hundred and got 2.2 (8.0 of 362), so the pre-stated threshold was missed; luck is small but the hypothesis as stated failed]
+  proposed_designs: []
+  independent_variables: []
+  dependent_variables: [expected lucky passes]
+  controls_and_confounders: []
+  statistics: binomial tails
+  engineering_prerequisites: []
+  compute: analysis only
+  depends_on: []
+  priority: 3
+  status: mixed
+  artefacts: [docs/results/frontier/cells/*/promotions/promotions.csv]
+  findings: [F-027, F-028]
+  limitations: []
+  uncertainties: []
+  follow_ups: [RQ-051]
+  domain: C
+  audit_category: answered
+
+- id: RQ-047
+  question: Is a criterion pass a tournament edge over the voting brain?
+  motivation: Fifth paper hypothesis 3.
+  significance: Tells what a pass certifies.
+  theoretical_background: A pass certifies beating luck by alpha on 90 games; a tournament edge needs a rate well above chance on 75 games.
+  literature: none
+  related_experiments: [EXP-5.1, EXP-5.2, EXP-5.3, EXP-5.5, EXP-5b.1]
+  hypotheses: [H-067]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/frontier/paper.md 3.4 (four of 118 passed, won 6, 8, 10, 12 of 75), docs/results/batch64/README.md (0.11 passes won 5 and 12), docs/results/rewards_farsighted/paper.md 3.4 and 3.5 (cold PPO that never left hunt 1 passive won 10 of 75 against the graduated cold PPO of paper 2 at 12; p 0.82; one seed, six copies, 0.8 rules)]
+  evidence_gaps: [four passes]
+  proposed_designs: [An effect-size criterion against the control (target_rate)]
+  independent_variables: []
+  dependent_variables: [wins of passers]
+  controls_and_confounders: []
+  statistics: counts
+  engineering_prerequisites: []
+  compute: none
+  depends_on: []
+  priority: 3
+  status: not_supported
+  artefacts: [docs/results/*/cells_*.csv crit column]
+  findings: [F-029, F-076]
+  limitations: []
+  uncertainties: []
+  follow_ups: [RQ-058]
+  domain: G
+  audit_category: answered
+
+- id: RQ-048
+  question: What does the batch size buy per hour for a cold learner, and does cold REINFORCE benefit from any batch?
+  motivation: Fifth paper hypothesis 4; the sensitivity sweep's strongest lever.
+  significance: 64 games per update is the project's best cold setting and experiment 6's baseline.
+  theoretical_background: Larger batches lower gradient variance and amortise the pool's fixed cost per iteration; at equal wall clock fewer, better updates can beat many noisy ones.
+  literature: LITERATURE_REVIEW.md, batch size in RL (pending)
+  related_experiments: [EXP-5.2, EXP-5b.1]
+  hypotheses: [H-068, H-069]
+  alternative_hypotheses: [The 64-against-16 gap at four seeds crosses the 0.10/0.11 rule change and eleven reward settings]
+  existing_evidence: [docs/results/batch_size/README.md (0, 2, 1, 6, 8 of 75; 64 games criterion at 812 updates in 1.47 h; REINFORCE 0 at every size), docs/results/batch64/cells_batch64.csv (11, 9, 5, 12; criterion at seeds 20 and 21)]
+  evidence_gaps: [the only direct batch comparisons are single-seed (seed 0 at equal iterations; seed 16 at equal wall clock); no 16-game default-reward cold PPO cell at seeds 19 to 21 under 0.11; batch_e4 ran under load; entropy 0.02 in the batch block against 0.001 in batch64]
+  proposed_designs: [Experiment 6E, larger rollout batches at five seeds, samples and wall clock both reported]
+  independent_variables: [games per update]
+  dependent_variables: [lessons per hour, criterion, wins]
+  controls_and_confounders: [wall clock against samples; rule regime]
+  statistics: binomial, Fisher
+  engineering_prerequisites: [0.12.0 speedup]
+  compute: three hours per variant; 3 to 13 hours per batch64 cell
+  depends_on: [RQ-054]
+  priority: 1
+  status: supported
+  artefacts: [five results/batch_e*_* folders, four results/batch64_s* folders]
+  findings: [F-017, F-018, F-010, F-012]
+  limitations: []
+  uncertainties: []
+  follow_ups: [RQ-050, RQ-057]
+  domain: B
+  audit_category: preliminary
+
+- id: RQ-049
+  question: Does the field's temperament (cowards, brawlers) change what is learned?
+  motivation: Fifth paper hypothesis 7; the block brain's presets (0.10.0).
+  significance: Opens the opponent-pool programme (roadmap experiment 7).
+  theoretical_background: Hunting is learnable only if the prey can be caught; a fleeing field or a fighting field change the reachable reward.
+  literature: LITERATURE_REVIEW.md, opponent pools (pending)
+  related_experiments: [EXP-5.5]
+  hypotheses: [H-070]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/archetypes/README.md (vs cowards criterion at 2,762, 12 of 75, 0.35 kills; vs brawlers never met the hunt bar, 0 of 75)]
+  evidence_gaps: [one seed; tournaments against the archetype field only]
+  proposed_designs: [Archetype fields at seeds with the champion also tested among voters]
+  independent_variables: [field composition]
+  dependent_variables: [criterion, wins, kills]
+  controls_and_confounders: [tournament field differs from voter cells]
+  statistics: Fisher exact
+  engineering_prerequisites: [cross-tournament tooling]
+  compute: about 3 hours per cell
+  depends_on: [RQ-050]
+  priority: 3
+  status: awaiting_confirmation
+  artefacts: [results/archetype_brawler_*, results/archetype_coward_20261028_193555]
+  findings: [F-064]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: F
+  audit_category: preliminary
+
+- id: RQ-050
+  question: How do the champions of different blocks rank against each other and against the archetype fields, and are the 64-game champions a new behavioural kind?
+  motivation: Fifth paper sections 5 and 6; the 64-game champions flee when hurt and make far more healthy combat decisions than the frontier's.
+  significance: Tournaments against the voting brain say nothing about champions against each other.
+  theoretical_background: A round-robin of saved champions on common seeds measures relative strength directly; behavioural descriptors (attack share, combat decisions) classify kinds before replays interpret them.
+  literature: LITERATURE_REVIEW.md, cross-play evaluation (pending)
+  related_experiments: [EXP-5b.1, EXP-5.3]
+  hypotheses: [H-071]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/batch64/README.md 'How they play' (attack 36 and 19 percent of hurt decisions; 1,844 and 2,983 healthy combat decisions against 147 to 683)]
+  evidence_gaps: [no cross-tournament run or script; tournament_from_champions.py writes a different column set]
+  proposed_designs: [Roadmap experiment 7]
+  independent_variables: [champion pairing]
+  dependent_variables: [head-to-head win rates]
+  controls_and_confounders: []
+  statistics: paired comparisons on common seeds
+  engineering_prerequisites: [a cross-tournament script]
+  compute: tournaments only
+  depends_on: []
+  priority: 2
+  status: proposed
+  artefacts: []
+  findings: [F-070]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: F
+  audit_category: proposed_untested
+
+- id: RQ-051
+  question: Does the height of the beat-1 gate change what the champion becomes, and is a shorter patience the right lever instead?
+  motivation: The analyst's note on the fifth paper; beat 1 is the cold learner's wall.
+  significance: Decides the next curriculum lever to test.
+  theoretical_background: A bar above the learner's level never opens and the patience decides; a bar below it opens by luck.
+  literature: LITERATURE_REVIEW.md, curriculum learning (pending)
+  related_experiments: [EXP-5b.0]
+  hypotheses: [H-072, H-073]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/bar_ablation/cells_bar_ablation.csv (0.67, 0.73, 0.80 identical, 3 of 75; 0.55 7 of 75; 0.60 3 of 75), docs/results/bar_ablation/README.md]
+  evidence_gaps: [one seed; low bars admit luck by construction]
+  proposed_designs: [Patience 250, 500, 1,000 at beat 1, three seeds]
+  independent_variables: [beat-1 bar, patience]
+  dependent_variables: [gate opening, wins, kills]
+  controls_and_confounders: []
+  statistics: ledger; Fisher
+  engineering_prerequisites: [per-lesson patience option]
+  compute: three to nine hours per cell
+  depends_on: [RQ-055]
+  priority: 2
+  status: awaiting_confirmation
+  artefacts: [five results/bar_beat1_* folders]
+  findings: [F-030]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: C
+  audit_category: preliminary
+
+- id: RQ-052
+  question: Do alpha spending and the 0.03 margin do what they claim (block certification by retrying; power 0.79 at a true rate of 0.20)?
+  motivation: 0.11.0 and 0.11.1 design decisions.
+  significance: The criterion in force for experiment 6.
+  theoretical_background: Spending alpha/(k(k+1)) over attempts keeps the family-wise error under alpha; a margin raises the null from chance to chance plus 0.03 so a pass means an effect size, not only significance.
+  literature: LITERATURE_REVIEW.md, alpha spending and anytime-valid inference (pending)
+  related_experiments: [EXP-5b.1]
+  hypotheses: [H-074, H-075]
+  alternative_hypotheses: [Spending also blocks a genuinely competent learner on late attempts (power loss untabulated)]
+  existing_evidence: [docs/results/batch64/README.md (16 of 37 beat-23 batches would have passed a fixed 8 of 60), CHANGELOG.md 0.11.1, README.md line 415]
+  evidence_gaps: [power with spending not tabulated; forcing and spending interact (seed 21 pass at alpha 0.0005)]
+  proposed_designs: [Simulate the criterion on a learner of known rate across attempts]
+  independent_variables: [spending rule, margin]
+  dependent_variables: [pass rate by true rate]
+  controls_and_confounders: []
+  statistics: analytic power
+  engineering_prerequisites: [games_for_power]
+  compute: simulation only
+  depends_on: []
+  priority: 3
+  status: supported
+  artefacts: [tests/test_criterion.py]
+  findings: [F-019]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: C
+  audit_category: answered
+
+- id: RQ-053
+  question: Does rotating the validation seeds remove window overfitting to six fixed games?
+  motivation: 0.11.0 made rotation the default, citing the baseline learner's 53 windows on fixed seeds.
+  significance: A default credited without an ablation.
+  theoretical_background: Fixed validation seeds let a policy pass windows by fitting six games; fresh seeds every iteration remove that, at the cost of noisier curves.
+  literature: none
+  related_experiments: [EXP-5.0, EXP-5b.2]
+  hypotheses: [H-076]
+  alternative_hypotheses: [The window-at-the-bar, batch-failing pattern persists under rotation (legal_mask ledgers show 124 to 160 windows and 3 to 4 batches)]
+  existing_evidence: [CHANGELOG.md lines 322-323, docs/results/baseline_lessons/README.md (95, 84, 15, 14 windows; the 53 untraceable), docs/results/legal_mask/README.md]
+  evidence_gaps: [no rotate-on against rotate-off pair]
+  proposed_designs: [A paired cell at one seed under the two-hour pilot budget]
+  independent_variables: [rotate_validation]
+  dependent_variables: [windows passed against batches passed]
+  controls_and_confounders: []
+  statistics: ledger
+  engineering_prerequisites: []
+  compute: two cells
+  depends_on: []
+  priority: 3
+  status: proposed
+  artefacts: []
+  findings: [F-035]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: C
+  audit_category: claim_without_evidence
+
+- id: RQ-054
+  question: Is the experimental unit the training run or the game, and are the pooled tests valid given that 75 games share one champion?
+  motivation: The charter's standard; every pooled frontier test treats 300 games as independent.
+  significance: Affects every p-value in experiments 4 to 5b.
+  theoretical_background: Games from one champion are clustered; a binomial over pooled games understates the variance. A seed-level test or a random-effects model is the standard.
+  literature: LITERATURE_REVIEW.md, clustered data (pending)
+  related_experiments: [EXP-4.3, EXP-5.3, EXP-5b.1]
+  hypotheses: [H-077]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/frontier/README.md line 114 (thirteen cold learners forced through the first survival lesson; ten of them at seeds 20 and 21: a seed effect on the earliest lesson), docs/results/frontier/pooled_tests.csv, docs/results/frontier/README.md (within-setting spread 4, 7, 1, 10 as large as between settings), RESEARCH_CHARTER.md Standards]
+  evidence_gaps: [no seed-level or random-effects analysis anywhere]
+  proposed_designs: [Reanalyse the frontier and batch64 cells with the seed as unit (exact tests on per-seed rates; a beta-binomial)]
+  independent_variables: []
+  dependent_variables: [interval width, significance]
+  controls_and_confounders: []
+  statistics: beta-binomial or permutation over seeds
+  engineering_prerequisites: [an analysis script]
+  compute: analysis only
+  depends_on: []
+  priority: 1
+  status: proposed
+  artefacts: [docs/results/frontier/cells_frontier.csv, docs/results/batch64/cells_batch64.csv]
+  findings: [F-069, F-028]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: G
+  audit_category: implicit
+
+- id: RQ-055
+  question: Why does the cold learner fail hunt 1 passive (forced 32 of 44) and beat 1 (forced 22 of 44)?
+  motivation: The ledger locates the wall; no page analyses hunting-lesson replays.
+  significance: The next thing a cold learner must learn.
+  theoretical_background: Closing on a fleeing opponent in a small arena is a pursuit skill the observation space may or may not support.
+  literature: LITERATURE_REVIEW.md, emergent behaviour (pending)
+  related_experiments: [EXP-5.3, EXP-5.5]
+  hypotheses: [H-078]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/frontier/README.md ladder table (exit values 0.34 against 0.47; 0.62 against 0.73), docs/results/archetypes/README.md]
+  evidence_gaps: [behaviour vector taken for 8 of 44 frontier cells chosen after the tournaments; no hunting-arena descriptor]
+  proposed_designs: [Replays of hunt 1 passive with distance-to-prey and closing-speed descriptors on saved champions]
+  independent_variables: []
+  dependent_variables: [distance to prey over ticks, attack share]
+  controls_and_confounders: []
+  statistics: descriptive
+  engineering_prerequisites: [a hunting-arena descriptor in analyze_behaviour.py]
+  compute: replays only
+  depends_on: []
+  priority: 2
+  status: proposed
+  artefacts: []
+  findings: [F-028, F-052]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: H
+  audit_category: inadequately_analysed
+
+- id: RQ-056
+  question: Does the 0.12.0 speed release change any training outcome, and what caused the one unexplained stall?
+  motivation: The charter's exactness gate.
+  significance: Every later comparison with earlier runs depends on it.
+  theoretical_background: Behaviour-preserving changes are verified by replaying a golden baseline bit for bit.
+  literature: none
+  related_experiments: []
+  hypotheses: [H-079]
+  alternative_hypotheses: []
+  existing_evidence: [tests/golden/baseline.json, CHANGELOG.md 0.12.0 Measured (117 games, 3 PPO records, 0 differing fields; 5.16 to 1.65 s), release report sections 06 to 11 (one stall in eleven invocations, 22 clean since)]
+  evidence_gaps: [goldens omit genetic, NEAT, imitation, self-play, five combat lessons, the fine curriculum and six workers; stall not reproduced]
+  proposed_designs: [0.12.1 golden expansion and stall watchdog (RESEARCH_ROADMAP.md)]
+  independent_variables: []
+  dependent_variables: [field differences, seconds per iteration]
+  controls_and_confounders: [one machine, background load]
+  statistics: none
+  engineering_prerequisites: []
+  compute: minutes
+  depends_on: []
+  priority: 3
+  status: supported
+  artefacts: [tests/test_golden.py, experiments/profile_training.py]
+  findings: [F-009]
+  limitations: []
+  uncertainties: [stall cause]
+  follow_ups: []
+  domain: K
+  audit_category: answered
+
+- id: RQ-057
+  question: Do target-KL early stopping and learning-rate schedules improve sample efficiency or stability for cold PPO?
+  motivation: Built in 0.12.0, off by default; experiment 6 stages 6A and 6B.
+  significance: The next confirmatory experiment.
+  theoretical_background: A target-KL stop bounds the policy change per update; schedules lower the step as the policy sharpens or reset it at promotions.
+  literature: LITERATURE_REVIEW.md, PPO and trust regions (pending)
+  related_experiments: []
+  hypotheses: [H-080]
+  alternative_hypotheses: []
+  existing_evidence: [CHANGELOG.md 0.12.0 Added; RESEARCH_ROADMAP.md; RESEARCH_DECISIONS.md 2026-12-07 (one lever per stage, five seeds as a starting design)]
+  evidence_gaps: [no pilot; no reviewed design document in the repository yet]
+  proposed_designs: [Experiment 6 pilot (four arms at seed 16 within two machine-hours), then 6A to 6E at five seeds]
+  independent_variables: [target_kl, lr_schedule, lesson reset, batch]
+  dependent_variables: [samples to criterion, wall clock, wins]
+  controls_and_confounders: [0.11.1 rules fixed]
+  statistics: seed as unit; power from pilot variance
+  engineering_prerequisites: [0.12.1 orchestrator]
+  compute: owner approval needed beyond the two-hour pilot
+  depends_on: [RQ-048, RQ-054]
+  priority: 1
+  status: designed
+  artefacts: []
+  findings: []
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: B
+  audit_category: proposed_untested
+
+- id: RQ-058
+  question: Does the project need a stronger control than the imitation champion, which sits at chance?
+  motivation: Fifth paper 4.3; a control at chance cannot be beaten by a corrected margin on 300 games.
+  significance: Without it, 'better than the teacher' is untestable.
+  theoretical_background: A control's rate sets the power of any comparison; a tuned voting brain, a block program or a prior champion could sit well above chance.
+  literature: LITERATURE_REVIEW.md, baselines (pending)
+  related_experiments: []
+  hypotheses: [H-081]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/frontier/paper.md 4.3, docs/results/frontier/pooled_tests.csv (imitation 14 of 300 in every setting)]
+  evidence_gaps: [no stronger baseline defined; archetype presets weaker than the voter]
+  proposed_designs: [Measure the voting brain's own solo rate with tuned genes (teacher_genes) and the best saved champion as controls]
+  independent_variables: [control]
+  dependent_variables: [solo win rate]
+  controls_and_confounders: []
+  statistics: binomial
+  engineering_prerequisites: []
+  compute: tournaments only
+  depends_on: []
+  priority: 2
+  status: proposed
+  artefacts: []
+  findings: []
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: G
+  audit_category: needs_infrastructure
+
+- id: RQ-059
+  question: Do six copies of a solo-trained champion make a team that beats the voting brain?
+  motivation: Fifth paper section 3.10; the population tournament kept alongside the solo one.
+  significance: Individual, team and population performance kept apart (charter domain F).
+  theoretical_background: Six copies among 23 voters win 6 in 29 by chance; copies may crowd the same water and weapons.
+  literature: LITERATURE_REVIEW.md, team performance (pending)
+  related_experiments: [EXP-5.3, EXP-5b.1]
+  hypotheses: [H-082]
+  alternative_hypotheses: []
+  existing_evidence: [docs/results/frontier/paper.md 3.10 (every team under 0.207 except two not significant), docs/results/batch64/README.md (75 of 300, 0.25, p 0.04 uncorrected)]
+  evidence_gaps: [crowding is speculation; one uncorrected p]
+  proposed_designs: [Roadmap experiment 7 (copy counts)]
+  independent_variables: [copy count]
+  dependent_variables: [population win rate]
+  controls_and_confounders: []
+  statistics: binomial
+  engineering_prerequisites: []
+  compute: tournaments only
+  depends_on: [RQ-015]
+  priority: 3
+  status: not_supported
+  artefacts: [docs/results/frontier/cells_frontier.csv pop_win, docs/results/batch64/cells_batch64.csv pop_win]
+  findings: [F-063]
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: F
+  audit_category: answered
+
+- id: RQ-060
+  question: Does a heterogeneous population of learned personalities (an aggression, caution, showmanship input), or a sponsor mechanism that pays entertaining play in resources, produce more realistic or more varied tribute strategy than one shared optimised policy?
+  motivation: The reward brief proposes both (root brief 'Reward Engineering for the Infinite Hunger Games', 'Sponsors are the ideal bridge between spectacle and survival' after line 315, and 'Train heterogeneous personalities' from line 869); neither has a registry entry or a run.
+  significance: The fiction's spectacle is paid in survival resources; sponsors make entertainment instrumental instead of a reward term, and personalities make a population rather than a policy the object of study (charter domains D, F and H).
+  theoretical_background: A personality vector conditions one network on a sampled risk profile, so one set of weights holds a family of strategies; sponsors couple an audience score to supply drops, which the simulator already has as parachutes (config.py medkits with sponsor parachutes).
+  literature: LITERATURE_REVIEW.md, unsupervised environment design and reward shaping (pending)
+  related_experiments: []
+  hypotheses: []
+  alternative_hypotheses: [A conditioning input is ignored by the policy unless the reward differs by profile; sponsors reward the behaviour the Gamemaker already punishes]
+  existing_evidence: [none; the voting brain's aggression and caution genes exist (hunger_games/brain/), and archetype fields were used as opponents in docs/results/archetypes/README.md]
+  evidence_gaps: [no personality input, no sponsor score, no run]
+  proposed_designs: [Phase 1, a personality input sampled per episode with the reward unchanged, to see whether the input is used; phase 2, a sponsor score that converts an audience measure into parachute odds, compared against the default on the same seeds]
+  independent_variables: [personality input on or off, sponsor mechanism on or off]
+  dependent_variables: [behaviour descriptors per profile, kills, survival, tournament wins]
+  controls_and_confounders: [the default reward and parachute odds as the control; the Gamemaker's own spectacle pressure]
+  statistics: behaviour descriptors per profile with intervals; tournament counts by Fisher exact at several seeds
+  engineering_prerequisites: [a personality input in the observation; a sponsor score in the simulator; both as documented options off by default]
+  compute: unestimated; a pilot after experiment 7
+  depends_on: [RQ-015, RQ-034]
+  priority: 4
+  status: proposed
+  artefacts: []
+  findings: []
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: H
+  audit_category: proposed_untested

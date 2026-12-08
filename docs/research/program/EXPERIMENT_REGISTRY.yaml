@@ -1,0 +1,272 @@
+# Experiment registry of the Infinite Hunger Games program. Every experiment and block run to 2026-12-07.
+# Dates, tags and folders are as the pages and git record them; see RESEARCH_HISTORY.md for the narrative.
+# status: completed | written_up | partially_analysed | aborted
+# All paths relative to the repository root. results/ is git-ignored and read-only.
+experiments:
+- id: EXP-0
+  name: Pre-experiment simulator sweeps
+  dates: 2026-09-02
+  launcher: experiments/run_sweep.py
+  code: releases 0.1.0 to 0.6.0 (commits 474bfa8 to 169e83d)
+  runs: [results/chaos_20260902_051613, results/chaos_20260902_234909]
+  seeds: unknown (folders not opened)
+  budget_basis: 50 games per parameter value (docs/experiments/run_sweep.md)
+  pages: []
+  papers: []
+  status: partially_analysed
+  serves: [RQ-022]
+  notes: No page or paper cites a sweep; audit 1 reported none preserved, the results/ listing shows two chaos folders.
+
+- id: EXP-1
+  name: Which method, warm against cold, size, initialiser, cold-start settings
+  dates: 2026-09-03 02:57 to 2026-09-03 about 17:50
+  launcher: experiments/run_full.sh; experiments/run_sensitivity.sh
+  code: tags exp1-methods (b28469f) and exp1-sweep (281dda6); release 0.7.0 (f7fa886) the same day
+  seeds: [0]
+  budget_basis: iterations (150 then up to 1,000 more or 2 hours per variant; 80 for sizes and initializers; 150 for the sweep); 75-game six-copy tournament
+  pages: [docs/results/full_methods/README.md, docs/results/sizes/README.md, docs/results/initializers/README.md, docs/results/sensitivity/README.md]
+  papers: [docs/results/full_methods/paper.md]
+  status: written_up
+  rules: six copies, point-bar criterion (0.7 rules)
+  blocks:
+  - id: "EXP-1.1"
+    name: "full_methods"
+    run: "results/full_methods_20260903_025758"
+    variants: "8"
+    hours: "11"
+    serves: [RQ-001, RQ-002, RQ-003, RQ-011, RQ-012, RQ-013]
+  - id: "EXP-1.2"
+    name: "sizes"
+    run: "results/sizes_20260903_135744"
+    variants: "6"
+    hours: "0.7"
+    serves: [RQ-004]
+  - id: "EXP-1.3"
+    name: "initializers"
+    run: "results/initializers_20260903_143756"
+    variants: "6"
+    hours: "0.5"
+    serves: [RQ-005]
+  - id: "EXP-1.4"
+    name: "sensitivity"
+    run: "results/sensitivity_20260903_153031"
+    variants: "14"
+    hours: "2.3"
+    serves: [RQ-006, RQ-020]
+  serves: [RQ-001, RQ-002, RQ-003, RQ-004, RQ-005, RQ-006, RQ-011, RQ-012, RQ-013, RQ-014, RQ-019, RQ-020, RQ-021]
+  notes: Tag commits postdate the launches (b28469f at 03:01 against a 02:57 launch); no code_version stamp in config.json (added in 0.8.0). Five superseded attempts of the same day remain under results/superseded*.
+
+- id: EXP-2
+  name: Lessons before opponents
+  dates: 2026-09-03 20:19 to 2026-09-07 05:19
+  launcher: experiments/run_lessons.sh; experiments/run_lessons_completion.sh
+  code: tags exp2-lessons (ba0a958) and exp2-lessons-completion (5599ee1); release 0.8.0 (8ec28c5) on 2026-09-07
+  seeds: [0]
+  budget_basis: iterations (150 then up to 16,000 more or 14 hours per variant); 75-game six-copy tournament
+  pages: [docs/results/lessons_methods/README.md, docs/results/lessons_ppo/README.md, docs/results/lessons_sizes/README.md]
+  papers: [docs/results/lessons_methods/paper.md]
+  status: written_up
+  rules: six copies, point bars (0.5 win rate, survival bars 0.6 and 0.3)
+  blocks:
+  - id: "EXP-2.1"
+    name: "lessons_methods"
+    run: "results/lessons_methods_20260903_201917"
+    variants: "8"
+    hours: "60"
+    status: "killed by the kernel at 08:42 on 2026-09-06; tournament rebuilt from champions (REBUILT.md)"
+    serves: [RQ-007, RQ-008, RQ-009, RQ-010, RQ-016, RQ-017, RQ-018]
+  - id: "EXP-2.2"
+    name: "lessons_sizes (aborted)"
+    run: "results/lessons_sizes_20260906_084404"
+    variants: "6"
+    status: "aborted on the unfixed code when memory grew; no page"
+    serves: [RQ-004]
+  - id: "EXP-2.3"
+    name: "lessons_ppo"
+    run: "results/lessons_ppo_20260906_100937"
+    variants: "3"
+    hours: "17.3"
+    serves: [RQ-007, RQ-008, RQ-011]
+  - id: "EXP-2.4"
+    name: "lessons_sizes"
+    run: "results/lessons_sizes_20260907_033126"
+    variants: "6"
+    hours: "1.8"
+    serves: [RQ-004]
+  serves: [RQ-004, RQ-007, RQ-008, RQ-009, RQ-010, RQ-011, RQ-012, RQ-013, RQ-014, RQ-016, RQ-017, RQ-018, RQ-019, RQ-021]
+  notes: The run's config.json does not record the lesson definitions or survival bars. docs/results/README.md says the completion started 09:48; folder and page say 10:09.
+
+- id: EXP-3
+  name: The reward brief's first two levers, and evolution with a survival fitness
+  dates: 2026-09-07 05:55 to 2026-09-09 06:33 (48.6 hours)
+  launcher: experiments/run_rewards.sh
+  code: tag exp3-rewards (8ec28c5, release 0.8.0); blocks 2 and 3 on 54a9856
+  seeds: [0]
+  budget_basis: iterations (150 then extension, caps per the launcher); 75-game six-copy tournament; behaviour vector from 30 replays
+  pages: [docs/results/rewards_farsighted/README.md, docs/results/rewards_shaped/README.md, docs/results/rewards_evolution/README.md]
+  papers: [docs/results/rewards_farsighted/paper.md]
+  status: written_up
+  rules: six copies, point bars, 0.8.0 combat lessons (kills per copy against 0.5, later shown unpassable by hunting)
+  blocks:
+  - id: "EXP-3.1"
+    name: "rewards_farsighted"
+    run: "results/rewards_farsighted_20260907_055546"
+    hours: "15.7"
+    serves: [RQ-025, RQ-028]
+  - id: "EXP-3.2"
+    name: "rewards_shaped"
+    run: "results/rewards_shaped_20260907_213943"
+    hours: "about 19 including 5.6 lost to Mac sleeps"
+    serves: [RQ-026, RQ-028]
+  - id: "EXP-3.3"
+    name: "rewards_evolution"
+    run: "results/rewards_evolution_20260908_164246"
+    serves: [RQ-027]
+  serves: [RQ-016, RQ-025, RQ-026, RQ-027, RQ-028]
+
+- id: EXP-4
+  name: The corrected lessons, growth, the horizon and the reward terms
+  dates: 2026-09-09 16:10 to 2026-09-28 16:53
+  launcher: experiments/run_growth.sh; experiments/run_growth_followup.sh; the six sweep scripts experiments/run_ablations.sh, run_pareto.sh, run_schedules.sh, run_kill_sweep.sh, run_damage_sweep.sh, run_placement_sweep.sh; experiments/pick_discount.py
+  code: tag exp4-growth (1819a90, release 0.9.0); launcher fix cc39c3d on 2026-09-21
+  seeds: "[0] for most blocks; [0, 1] for the horizon and lambda cells"
+  budget_basis: iterations (4,000 cap for the horizon cells; 1,000 for the reward sweeps; patience 1,000 per lesson); 75-game six-copy tournament; 8,150 generations for evolution
+  pages: [docs/results/growth_fixed/README.md, docs/results/growth_grow/README.md, docs/results/growth_masked/README.md, docs/results/growth_neat/README.md, docs/results/growth_evolution/README.md, docs/results/horizon/README.md, docs/results/rewards_ablations/README.md, docs/results/rewards_pareto/README.md, docs/results/rewards_schedules/README.md, docs/results/rewards_kill/README.md, docs/results/rewards_damage/README.md, docs/results/rewards_placement/README.md]
+  papers: [docs/results/growth_fixed/paper.md]
+  status: written_up
+  rules: six copies, point bars, 0.9.0 lessons (hunt rate on a 60x60 arena)
+  blocks:
+  - id: "EXP-4.1"
+    name: "growth_fixed"
+    run: "results/growth_fixed_20260909_161006"
+    hours: "13.1"
+    serves: [RQ-029, RQ-016]
+  - id: "EXP-4.2"
+    name: "growth_grow"
+    run: "results/growth_grow_20260910_051600"
+    hours: "7.6"
+    serves: [RQ-030]
+  - id: "EXP-4.3"
+    name: "horizon"
+    run: "sixteen results/horizon_g*_s* folders"
+    dates: "2026-09-10 12:54 to 09-15 02:45 (110 hours)"
+    serves: [RQ-032, RQ-033]
+  - id: "EXP-4.4"
+    name: "reward sweeps"
+    run: "43 folders results/ablation_*, pareto_*, schedule_*, gamemaker_*, kill_*, damage_*, placement_*"
+    dates: "2026-09-15 to 09-21 18:15"
+    serves: [RQ-034, RQ-035, RQ-036, RQ-037, RQ-038, RQ-039, RQ-042]
+  - id: "EXP-4.5"
+    name: "growth_masked"
+    run: "results/growth_masked_20260921_181812"
+    hours: "1.9"
+    serves: [RQ-031]
+  - id: "EXP-4.6"
+    name: "growth_evolution"
+    run: "results/growth_evolution_plain_20260921_201156"
+    status: "crashed on a full disk at NEAT generation 3,459 on 2026-09-23; tournament rebuilt (REBUILT.md)"
+    serves: [RQ-023, RQ-027]
+  - id: "EXP-4.7"
+    name: "growth_neat"
+    run: "results/growth_neat_interface_20260923_211155, growth_neat_cascade_20260924_130459, growth_neat_plain_20260928_050759"
+    serves: [RQ-024]
+  - id: "EXP-4.8"
+    name: "lambda crossings"
+    run: "eight results/horizon_g*_lam*_s* folders"
+    dates: "from 2026-09-25 06:20"
+    serves: [RQ-032]
+  serves: [RQ-016, RQ-023, RQ-024, RQ-027, RQ-029, RQ-030, RQ-031, RQ-032, RQ-033, RQ-034, RQ-035, RQ-036, RQ-037, RQ-038, RQ-039, RQ-040, RQ-042]
+  notes: 74 runs in all (docs/results/README.md line 59). Twelve runs refused in one second by the launcher's shared settings and rerun by the follow-up. Seven identical default cells were run once per sweep script.
+
+- id: EXP-5
+  name: Honest bars; the frontier at four seeds
+  dates: 2026-10-02 21:12 to 2026-10-28 22:41
+  launcher: experiments/run_experiment5.sh
+  code: tags exp5-honest-bars (b7f8b1c, release 0.10.3), exp5-honest-bars-resume (d416034), exp5-honest-bars-finish (c860e18, the write-up); the last nine cells ran on d416034 plus an uncommitted disk-margin fix
+  seeds: "[16] for the baseline, rewards2, batch, legality and archetype blocks; [16, 19, 20, 21] for the frontier"
+  budget_basis: iterations (3,150 cap, patience 1,000) for the frontier; three hours of wall clock per variant for the batch block; 75-game solo tournament (chance 1 in 24) and a six-copy population tournament
+  pages: [docs/results/frontier/README.md, docs/results/baseline_lessons/README.md, docs/results/rewards2/README.md, docs/results/batch_size/README.md, docs/results/legal_mask/README.md, docs/results/archetypes/README.md]
+  papers: [docs/results/frontier/paper.md]
+  status: written_up
+  rules: 0.10.3 (one learner per game, significance-tested windows at alpha 0.01, 60-game confirmation batch, voting-brain bars)
+  blocks:
+  - id: "EXP-5.0"
+    name: "baseline_s16"
+    run: "results/baseline_s16_20261002_211230"
+    hours: "15.4"
+    serves: [RQ-007, RQ-014, RQ-040]
+  - id: "EXP-5.1"
+    name: "rewards2"
+    run: "results/rewards2_farsighted_*, rewards2_shaped_*"
+    dates: "2026-10-03 12:35 to 10-04 18:10"
+    serves: [RQ-025, RQ-026]
+  - id: "EXP-5.2"
+    name: "batch_size"
+    run: "five results/batch_e<n>_* folders"
+    dates: "2026-10-04 18:13 to 10-06 (batch_e4 ran six variants for 18.1 hours by a launcher fault)"
+    serves: [RQ-048]
+  - id: "EXP-5.3"
+    name: "frontier"
+    run: "44 results/frontier_<setting>_s<seed> folders"
+    dates: "2026-10-06 11:21 to 10-21 05:26 (39 cells) and 10-26 to 10-28 (five seed-21 cells)"
+    serves: [RQ-045, RQ-046, RQ-047, RQ-032, RQ-040, RQ-042, RQ-059]
+  - id: "EXP-5.4"
+    name: "legal_mask"
+    run: "results/legal_on_*, legal_off_*"
+    dates: "2026-10-28 09:43 to 16:21"
+    serves: [RQ-043]
+  - id: "EXP-5.5"
+    name: "archetypes"
+    run: "results/archetype_brawler_*, archetype_coward_20261028_193555"
+    dates: "2026-10-28 16:21 to 22:41"
+    serves: [RQ-049]
+  serves: [RQ-007, RQ-013, RQ-014, RQ-025, RQ-026, RQ-032, RQ-040, RQ-042, RQ-043, RQ-045, RQ-046, RQ-047, RQ-048, RQ-049, RQ-054, RQ-055, RQ-059]
+  notes: The runner's 30 GB disk margin refused the last nine cells at 28.7 GB free while the launcher printed EXPERIMENT5 DONE (results/experiment5_log.txt lines 456091-456100); rerun with MIN_FREE_GB=5. The baseline cell's retention panel was off (retention_games 0) despite the stated command. Written up 2026-10-29 (c860e18), cross-checked 2026-11-03 (7653a53, eighteen corrections).
+
+- id: EXP-5b
+  name: The follow-ups on the 0.11 rules
+  dates: 2026-11-05 13:46 to 2026-11-10 00:21 (106 hours)
+  launcher: experiments/run_experiment5b.sh
+  code: tag exp5b-margin (ea579f6, release 0.11.1)
+  seeds: "[16] for the bar ablation; [16, 19, 20, 21] for batch64 and the legality pairs; [22] for the fifth-seed cells"
+  budget_basis: iterations (3,150 cap); 75-game solo tournament; six-copy population tournament
+  pages: [docs/results/bar_ablation/README.md, docs/results/batch64/README.md, docs/results/legal_mask/README.md (four-seed section), docs/results/frontier/README.md (fifth-seed section)]
+  papers: [docs/results/frontier/paper.md (section 6)]
+  status: written_up
+  rules: 0.11.1 (alpha spending alpha/(k(k+1)), rotating validation seeds, margin 0.03; 7 of 30 then 10 of 60 at the top)
+  blocks:
+  - id: "EXP-5b.0"
+    name: "bar_ablation"
+    run: "five results/bar_beat1_<rate> folders"
+    hours: "24.7"
+    note: "the 0.67, 0.73 and 0.80 cells are byte-identical"
+    serves: [RQ-051]
+  - id: "EXP-5b.1"
+    name: "batch64"
+    run: "results/batch64_s16_20261106_143422, batch64_s19_20261107_032040, batch64_s20_20261107_092533, batch64_s21_20261107_122812"
+    hours: "27.8"
+    serves: [RQ-048, RQ-052, RQ-059, RQ-050]
+  - id: "EXP-5b.2"
+    name: "legal_mask at four seeds"
+    run: "eight results/legal_on_s*, legal_off_s* folders"
+    hours: "25.8"
+    serves: [RQ-043]
+  - id: "EXP-5b.3"
+    name: "fifth seed"
+    run: "results/frontier_no_placement_s22, results/frontier_no_damage_s22_20261109_062314"
+    hours: "28.1"
+    serves: [RQ-045]
+  serves: [RQ-043, RQ-045, RQ-048, RQ-050, RQ-051, RQ-052, RQ-059]
+  notes: Written up 2026-11-23 (c640ef0). Ladders are not comparable with experiment 5's; only tournament counts are pooled across the two rule sets.
+
+releases:
+- {version: 0.7.0, date: 2026-09-03, commit: f7fa886, changelog_lines: 904-1017, headline: train until it wins}
+- {version: 0.8.0, date: 2026-09-07, commit: 8ec28c5, changelog_lines: 809-903, headline: lessons, masks, combat, second experiment completed}
+- {version: 0.9.0, date: 2026-09-09, commit: 1819a90, changelog_lines: 693-808, headline: lessons fixed, reward and growing-network programmes}
+- {version: 0.10.0, date: 2026-10-02, commit: 6676237, changelog_lines: 514-692, headline: one learner per game, block brain, chance-based bars, run hygiene}
+- {version: 0.10.1, date: 2026-10-02, commit: 9e165c9, changelog_lines: 488-513, headline: promotions and the criterion must beat luck, then be confirmed}
+- {version: 0.10.2, date: 2026-10-02, commit: f41079d, changelog_lines: 452-487, headline: survival bars raised, hunting and loot lessons judged against luck}
+- {version: 0.10.3, date: 2026-10-02, commit: b7f8b1c, changelog_lines: 426-451, headline: every non-win bar is the voting brain's own level}
+- {version: 0.11.0, date: 2026-11-05, commit: 78bd2ab, changelog_lines: 303-425, headline: margin, alpha spending, rotating validation seeds, teacher genes, retention analysis}
+- {version: 0.11.1, date: 2026-11-05, commit: ea579f6, changelog_lines: 280-302, headline: default margin 0.03, experiment 5b launcher}
+- {version: 0.12.0, date: 2026-12-06 (committed and tagged 2026-12-07), commit: 15deb68, changelog_lines: 11-279, headline: one worker pool, exact faster arena, PPO levers off by default, golden baseline, profiler}
