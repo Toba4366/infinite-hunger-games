@@ -416,6 +416,20 @@ Checks, each a yes or no recorded in the pilot's synthesis:
 
 The pilot's tournaments (30 games) are not compared with anything.
 
+### 5.1 Outcome (run 2026-12-07 21:07 to 21:46 on 0.12.1, commit 78b57dd; F-077)
+
+| Check | Result |
+| --- | --- |
+| 1 Files and extras | Pass: four `results.csv`; `extra_learning_rate` on every row; the monitor's `extra_kl` finite with `extra_update_epochs` 4 on all 300 rows; no early stop anywhere |
+| 2 Reproduction of the archived control | Pass: the control's 300 rows equal `batch64_s16`'s first 300 on every key but timing and the new extras, so the four 5b `batch64` cells join S1's control (section 1.1) and plan A loses about 16 hours |
+| 3 KL scale | Pass: monitor rows equal the control's except KL; k3 percentiles over 300 updates 0.0108 (25th), 0.0125 (median), 0.0144 (75th), max 0.053; by lesson survive 0.0107 to 0.0148, survive the rules 0.0151 to 0.0201, hunt 1 passive 0.0109 to 0.0138. **6A levels: k_strong = 0.011, k_mild = 0.0145**, monitor 10.0 |
+| 4 Schedules | Pass: cosine continuous across iteration 150 (0.000559, 0.000555, 0.000550) and 1e-4 at 300; lesson restarts at 1e-3 at promotions (rows 128 and 202) |
+| 5 Operations | Pass: no watchdog, one attempt each; 0.15 to 0.19 h an arm (0.64 h in all against the 1.6 h estimate: the early lessons field few tributes); peak memory 412 to 442 MB; 8.7 to 8.9 MB of disk a run |
+
+The pilot's tournaments (30 games) are not compared. The per-iteration cost on the early ladder, about 1.8 s at 64 games and six
+workers, is half the design's 4.41 s (the 24-tribute field); the plan's hours stay as upper figures because the later lessons and
+the confirmation batches cost more, and the 5b cells' own 3.0 to 6.1 hours for 3,150 iterations are the better guide.
+
 ## 6. Limitations of the whole design
 
 - One machine, one laptop's benchmark; wall-clock outcomes carry the machine's week (the 5b seed-16 control took

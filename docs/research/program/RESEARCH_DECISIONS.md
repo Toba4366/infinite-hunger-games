@@ -5,6 +5,10 @@ the owner's explicit guidance are marked **lead** so the owner can revisit them.
 
 ## 2026-12-07
 
+- **Lead.** Experiment 6's 6A levels are set from the pilot's KL monitor (the 25th and 75th percentiles of the k3
+  estimate over 300 updates): k_strong 0.011 and k_mild 0.0145, with 10.0 as the monitor; and the four archived
+  experiment-5b `batch64` cells serve as four of the five S1 control seeds, because the pilot's control reproduced
+  `batch64_s16` row for row through the 0.12.1 runner. Both are recorded before any S1 data beyond the pilot exists.
 - **Lead.** The experiment-6 design (`designs/EXP6_DESIGN.md`) passed its independent design review with two
   medium corrections to section 1.6 (the 6D interaction contrast has four times a main effect's variance and
   detects about 7.1 to 7.5 wins at the Holm-adjusted level, not 6.1; the ladder-climb detectable differences by the

@@ -270,3 +270,19 @@ releases:
 - {version: 0.11.0, date: 2026-11-05, commit: 78bd2ab, changelog_lines: 303-425, headline: margin, alpha spending, rotating validation seeds, teacher genes, retention analysis}
 - {version: 0.11.1, date: 2026-11-05, commit: ea579f6, changelog_lines: 280-302, headline: default margin 0.03, experiment 5b launcher}
 - {version: 0.12.0, date: 2026-12-06 (committed and tagged 2026-12-07), commit: 15deb68, changelog_lines: 11-279, headline: one worker pool, exact faster arena, PPO levers off by default, golden baseline, profiler}
+
+- id: EXP-6-pilot
+  name: Experiment 6 pilot, the PPO levers end to end
+  dates: 2026-12-07 21:07 to 21:46
+  launcher: experiments/orchestrate.py experiments/manifests/exp6_pilot.yaml
+  code: release 0.12.1 (commit 78b57dd, tag v0.12.1)
+  runs: [results/control_s16_20261207_210722, results/klmonitor_s16_20261207_211609, results/cosine_s16_20261207_212528, results/lesson_s16_20261207_213412]
+  seeds: [16]
+  budget_basis: 150 + 150 iterations at 64 games per update; a 30-game solo tournament; 0.64 machine-hours
+  pages: []
+  papers: []
+  status: completed
+  rules: 0.11.1 (margin 0.03, alpha spending, rotating validation seeds), one learner per game
+  serves: [RQ-048, RQ-007, RQ-026, RQ-032]
+  notes: Five instrument checks passed (designs/EXP6_DESIGN.md 5.1; F-077). The control reproduces batch64_s16 row for row, so the 5b cells join experiment 6's control; 6A levels set at 0.011 and 0.0145.
+

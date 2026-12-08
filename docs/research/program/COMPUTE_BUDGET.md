@@ -154,3 +154,19 @@ was dropped because 4 x 450 x 4.41 s is 2.2 h before tournaments.
 
 Authorisation ledger: pilot hours used ___ of 2.0; plan approved by the owner on ___ (A / B / other); hours used
 against the approved plan ___.
+
+Pilot launch: `exp6_pilot.yaml` started 2026-12-07 21:07 on commit 78b57dd (0.12.1), estimate 1.6 h of the 2.0 h cap; actual hours to be entered from its ledger.
+
+### Pilot actuals (2026-12-07)
+
+| Cell | Start | End | Hours | Iterations | Peak RSS | Disk |
+| --- | --- | --- | --- | --- | --- | --- |
+| control_s16 | 21:07 | 21:16 | 0.15 | 300 | 412 MB | 8.7 MB |
+| klmonitor_s16 | 21:16 | 21:25 | 0.16 | 300 | 442 MB | 8.7 MB |
+| cosine_s16 | 21:25 | 21:34 | 0.15 | 300 | 427 MB | 8.9 MB |
+| lesson_s16 | 21:34 | 21:46 | 0.19 | 300 | 423 MB | 8.7 MB |
+| **Pilot total** | | | **0.64 of the 2.0 h cap** | 1,200 | | 35 MB |
+
+Spent against the authorised pilot budget: 0.64 h; remaining under the cap: 1.36 h. Plan A's control seeds: the reproduction check
+passed, so the four archived `batch64` cells serve as S1 control seeds and the plan's total falls by about 16 hours (to about 296 h at the cap figure).
+

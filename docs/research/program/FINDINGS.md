@@ -724,3 +724,28 @@ learners produced four under the new.
 - Numbers: experiment 1's cumulative_seconds included the wait for other variants; experiment 2 ran 3 to 5 s per iteration healthy
   against 12 to 23 s thrashing, once 449 s; the paper estimates a factor of two to three unmeasured; one lambda cell ran 37.3 hours at 33 s per iteration.
 - Bears on: RQ-021, RQ-018, H-031.
+
+### F-077 The experiment-6 pilot: every 0.12.0 PPO lever runs end to end, 0.12.1 reproduces the archived control row for row, and the KL scale is about 0.01
+- Type: measurement. Grade: supported (an instrument check, not an outcome comparison; one seed by design).
+- `experiments/manifests/exp6_pilot.yaml` run through `experiments/orchestrate.py` on commit 78b57dd (0.12.1), 2026-12-07
+  21:07 to 21:46; folders `results/control_s16_20261207_210722`, `klmonitor_s16_20261207_211609`, `cosine_s16_20261207_212528`,
+  `lesson_s16_20261207_213412`; ledger `results/exp6_pilot.ledger.json`; the five checks of `designs/EXP6_DESIGN.md` section 5.
+- Numbers: four cells completed at the first attempt in 0.15, 0.16, 0.15 and 0.19 hours (0.64 machine-hours of the 2.0 authorised;
+  the estimate was 0.40 an arm because the early lessons field 2 to 8 tributes, not 24). Check 1: every learning row carries
+  `extra_learning_rate`; the KL monitor's 300 rows carry a finite `extra_kl` and `extra_update_epochs` 4 throughout, the other arms
+  NaN and 4; no row has `extra_early_stopped` true. Check 2: the control's 300 rows equal the archived `batch64_s16` run's first 300
+  (first-budget and extension folders) on every key but timing and the new extras, NaN compared with NaN. Check 3: the KL monitor's
+  rows equal the control's except the KL column; over 300 updates the k3 estimate has 25th percentile 0.0108, median 0.0125, 75th
+  0.0144, maximum 0.053; by lesson, survive 0.0107 to 0.0148 (114 updates), survive the rules 0.0151 to 0.0201 (10), hunt 1 passive
+  0.0109 to 0.0138 (176). Check 4: the cosine rate is continuous across the extension boundary (0.000559 at 149, 0.000555 at 150,
+  0.000550 at 151) and reaches 1e-4 at 300; the lesson rate restarts at 1e-3 at both promotions (rows 128 and 202, from 0.00053 and
+  0.00069). Check 5: the watchdog never fired; peak parent memory 412 to 442 MB; 8.7 to 8.9 MB of disk per run. All four arms were
+  on hunt 1 passive at 300 iterations with nothing forced; the 30-game tournaments are not compared.
+- Scope: seed 16, 64 games per update, the combat lessons' first three rungs, 0.11.1 rules on 0.12.1 code.
+- Limitations: one seed and 300 iterations; the KL percentiles describe the early ladder, where a lesson's policy barely moves
+  between updates; later lessons may move more (survive the rules already does).
+- Reading: the instrument is ready; the four archived 5b `batch64` cells can serve as four of the five S1 control seeds of
+  experiment 6 (section 1.1 of the design), which removes about 16 hours from plan A; 6A's levels are set from the percentiles,
+  k_strong 0.011 and k_mild 0.0145, with 10.0 as the monitor.
+- Bears on: RQ-048, RQ-007, RQ-026, RQ-032; H-011.
+

@@ -3,7 +3,7 @@
 The current state of the program in one page, for the owner and for whoever resumes it. Rewritten at every
 milestone; the history of changes is in git. For how to resume, see [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
 
-**As of 2026-12-07, release 0.12.0 (commit 15deb68, pushed), 0.12.1 in build.**
+**As of 2026-12-07 night: release 0.12.1 (commit 78b57dd, tag v0.12.1, local and unpushed); the experiment-6 pilot complete; experiment 6 awaits the owner's budget approval.**
 
 ## Done
 
@@ -25,6 +25,8 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 - The frontier's one-seed results mostly did not replicate at four seeds; health-potential shaping is robustly bad
   (0 of 600); the beat-1 gate is the patience, not the bar (one seed); the legality mask's one-seed gap was not
   confirmed at four seeds (same direction, 26 against 16 of 300, p 0.149: absence of evidence, not a reversal).
+- The 0.12.x code reproduces the archived 0.11.1 control row for row through the full runner (the pilot's check 2), so the
+  experiment-5b cells can serve as experiment 6's control seeds; the PPO levers all work end to end (F-077).
 - Luck is small on the ladder: 8.0 lucky batches expected in 362 passed (2.2 per hundred, above the paper's
   pre-stated one per hundred, so H2 as stated failed); the retention panel shows learners at the level of the early
   bars rather than losing skill.
@@ -42,8 +44,7 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 
 ## Running
 
-- The research audit: five auditors, a synthesizer and an independent critic rebuilding the history and the
-  registries; a literature reviewer; the experiment-6 design and resource plan.
+- Nothing. The experiment-6 pilot finished at 21:46 (four of four cells, 0.64 machine-hours, all five checks passed; F-077).
 
 ## Next
 
@@ -55,7 +56,7 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 
 ## Compute
 
-- Authorised: two aggregate machine-hours for new pilots, no paid compute. Used since the mandate: 0.
+- Authorised: two aggregate machine-hours for new pilots, no paid compute. Spent: 0.64 h (the pilot). Remaining under the cap: 1.36 h.
 - Machine: Apple M1, 8 cores, 16 GB; about 13 GB of disk free (results/ holds 163 run folders).
 
 ## Blockers and decisions for the owner
