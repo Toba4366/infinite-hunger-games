@@ -1,8 +1,8 @@
 # `comparison.py`
 
 **Source:** [hunger_games/research/comparison.py](../../hunger_games/research/comparison.py)
-**Depends on:** `copy`, `json`, `time`, `warnings`, `dataclasses`, `pathlib`, `typing` (standard library); `numpy`; `pandas`; [config.py](../config.md) (`SimulationConfig`); [research/plots.py](plots.md) (`overlay_curves`, `bars`); [research/experiments.py](experiments.md) (`make_run_dir`); [training/common.py](../training/common.md) (`Curriculum`, `CurriculumConfig`, `IterationStats`, `LearnerSpec`, `binomial_tail`, `games_for_power`, `learner_ids`, `luck_chance`, `significant_wins`, `spent_alpha`); [training/genetic.py](../training/genetic.md) (`GeneticTrainer`, `TrainingConfig`); [training/imitation.py](../training/imitation.md) (`ImitationConfig`, `ImitationTrainer`); [training/neat.py](../training/neat.md) (`NeatTrainer`, `NeatTrainerConfig`); [training/ppo.py](../training/ppo.md) (`PPOConfig`, `PPOTrainer`); [training/reinforce.py](../training/reinforce.md) (`ReinforceTrainer`, `RLConfig`, `_run_episode_job`); [training/runs.py](../training/runs.md) (`save_run`)
-**Used by:** [experiments/run_comparison.py](../experiments/run_comparison.md); `tests/test_comparison.py` ([test_comparison.md](../tests/test_comparison.md))
+**Depends on:** `copy`, `json`, `re`, `time`, `warnings`, `dataclasses`, `pathlib`, `typing` (standard library); `numpy`; `pandas`; [config.py](../config.md) (`NeuralConfig`, `SimulationConfig`); [research/plots.py](plots.md) (`overlay_curves`, `bars`); [research/artifacts.py](artifacts.md) (`atomic_to_csv`, `atomic_write_text`, `is_complete`, `write_complete_marker`); [research/experiments.py](experiments.md) (`make_run_dir`); [training/common.py](../training/common.md) (`Curriculum`, `CurriculumConfig`, `IterationStats`, `LearnerSpec`, `binomial_tail`, `games_for_power`, `learner_ids`, `luck_chance`, `significant_wins`, `spent_alpha`); [training/genetic.py](../training/genetic.md) (`GeneticTrainer`, `TrainingConfig`); [training/imitation.py](../training/imitation.md) (`ImitationConfig`, `ImitationTrainer`); [training/neat.py](../training/neat.md) (`NeatTrainer`, `NeatTrainerConfig`); [training/ppo.py](../training/ppo.md) (`PPOConfig`, `PPOTrainer`); [training/reinforce.py](../training/reinforce.md) (`ReinforceTrainer`, `RLConfig`, `_run_episode_job`); [training/runs.py](../training/runs.md) (`save_run`)
+**Used by:** [experiments/run_comparison.py](../experiments/run_comparison.md); `tests/test_comparison.py` ([test_comparison.md](../tests/test_comparison.md)); `tests/test_artifacts.py` ([test_artifacts.md](../tests/test_artifacts.md), the resume and `load_champion_spec`)
 
 ## Purpose
 
@@ -38,7 +38,7 @@ Nothing here knows how a method learns. That is the point. Every trainer exposes
 
 ### Imports
 
-Standard library first, then `numpy` and `pandas`, then the project: `SimulationConfig`, the `plots` module and `make_run_dir`, the shared training pieces, the five trainer classes with their settings classes, `_run_episode_job` (the tournament's game player), and `save_run`.
+Standard library first (`re` since 0.12.1, to match a variant's folder name exactly), then `numpy` and `pandas`, then the project: `NeuralConfig` and `SimulationConfig`, the `plots` module, the atomic writers and the marker from `research/artifacts.py`, `make_run_dir`, the shared training pieces, the five trainer classes with their settings classes, `_run_episode_job` (the tournament's game player), and `save_run`.
 
 ### `METHODS`
 
@@ -140,6 +140,10 @@ The tournament numbers for one champion from its episode results: `mean_score` (
 
 One printed line per iteration, built from the record alone (see the example under `run`). The lesson is `stats.lesson` when there is one, else `stage N`; the judgement `judged <metric> <value> / <bar>` appears only when the curriculum judged this iteration; the survival share divides `mean_length` by `ticks_per_game`; kills show per copy with the copy-on-copy share in brackets; the line ends with `memory_mb` rounded to whole megabytes.
 
+### `load_champion_spec(champion_file) -> LearnerSpec`
+
+Reads a `champion.json` back into the `LearnerSpec` the episode player expects (since 0.12.1). A genome that is a dictionary is a NEAT genome, `LearnerSpec("neat", genome)`; otherwise the genome is a flat list of weights and the file's `neural` block (hidden layers as a tuple) is its architecture, `LearnerSpec("neural", array, NeuralConfig)`; a file without a `neural` block gets the default architecture. It is the same reading `experiments/render_champions.py` does for the GIFs and `tournament_from_champions.py` for a rebuilt tournament, now inside the package so the resume can use it. `tests/test_artifacts.py` checks that a champion saved by `save_run` and read back plays a seeded game action for action as the trainer's own spec.
+
 ### `count_lines(method: str) -> int`
 
 Sums `len(read_text().splitlines())` over the files a method needs, relative to `hunger_games/training/`.
@@ -181,6 +185,8 @@ Stores the three inputs and empty result stores:
 | `_pending: dict[str, Any]` | `train_all` | Trainers waiting for the extension phase (emptied as they run) |
 | `run_dir: Path \| None` | `run` | The run folder (`None` until `run` is called) |
 | `_stop` | `stop` | Stop flag |
+| `_restored: set[str]` | `_restore_variants` | Names of the variants loaded from a complete `runs/` folder on resume; `train_all` skips them (since 0.12.1) |
+| `_setup: dict` | `run` | The content of the run's `config.json`, kept so `write` can stamp `finished_at` into it (since 0.12.1) |
 
 #### `_build(self, variant: Variant) -> Any`
 
@@ -225,13 +231,19 @@ The stall rule (since 0.10.0). False without a curriculum, a `lesson_patience` o
 
 #### `_finish_variant(self, variant, trainer, reached, started, subdir) -> None`
 
-Records one variant's results: `criterion[name] = reached`, `train_seconds[name] = time.time() - started`, `_finished_at[name] = time.time()`, `learning[name]` (every `IterationStats` as a row) and the champion. Also `failed_lessons[name] = list(trainer.curriculum.failed)` when the trainer has a curriculum, else an empty list; `Curriculum.failed` is the list the curriculum itself appends to whenever `lesson_patience` forces a promotion, so this call just copies it out into the comparison's own bookkeeping at the point the variant's results are frozen. If `run_dir` is set, `save_run(trainer, variant.method, variant.name, run_dir / subdir)` writes the variant's own run folder under `runs/` or `runs_first_budget/`.
+Records one variant's results: `criterion[name] = reached`, `train_seconds[name] = time.time() - started`, `_finished_at[name] = time.time()`, `learning[name]` (every `IterationStats` as a row) and the champion. Also `failed_lessons[name] = list(trainer.curriculum.failed)` when the trainer has a curriculum, else an empty list; `Curriculum.failed` is the list the curriculum itself appends to whenever `lesson_patience` forces a promotion, so this call just copies it out into the comparison's own bookkeeping at the point the variant's results are frozen. If `run_dir` is set, `save_run(trainer, variant.method, variant.name, run_dir / subdir, extra={"verdict.json": ...})` writes the variant's own run folder under `runs/` or `runs_first_budget/`. The extra file, `verdict.json` (since 0.12.1), is the comparison's own judgement of the variant, everything `_finish_variant` and `_train_steps` recorded that is not in the trainer's files: `criterion` (the pair, as a list), `train_seconds`, `extended`, `failed_lessons`, `stalled`, `confirmations` (every batch) and `learners`. A resume reads it back so the restored variant stands in the table and the report exactly as it did. `save_run` writes every file atomically and ends the folder with `complete.json`.
+
+#### `_restore_variants(self, criteria: dict) -> list[str]`
+
+The resume's loader (since 0.12.1), called by `run` when `resume_from` is given. For every variant, in order: find its final folders under `runs/`, matching the name exactly as `make_run_dir` wrote it (`<name>_<8 digits>_<6 digits>`, through a regular expression, so `ppo` never claims `ppo_cold`'s folder), keep the ones that are complete by `is_complete` and hold a `verdict.json`, and take the latest. Then load `learning[name]` from `learning.json`, `champions[name]` through `load_champion_spec` (when the folder has a `champion.json`; a GA with no generations has none), and from the verdict `criterion`, `train_seconds`, `extended`, `failed_lessons`, `stalled`, `confirmations` and `learners`; `criteria[name]` and `win_bars[name]` come from the `criteria` dictionary `run` computed, as `_build` would have set them. The name goes into `_restored` and into the returned list.
+
+A variant with only a `runs_first_budget/` folder (killed during its extension) is not restored: the trainer's state at the kill is not on disk, so it trains again from the start. A variant whose folder has no marker (killed mid-save, or written before 0.12.1) trains again too.
 
 #### `train_all(self, on_progress: Callable[[str, int, Any], None] | None = None) -> None`
 
 Two phases.
 
-**Phase one: the first budget.** Every variant in list order (so a warm start can use an earlier champion): build the trainer, note the start time, compute the deadline from `time_budget` (or `None`), and call `_train_steps` with `iterations`. Then `_finish_variant`. If extension is on (`extended_iterations > 0` and `until_win_rate` is not `None`), the variant missed the criterion, and no stop was requested, the results go under `runs_first_budget/` and the trainer is kept in `_pending`; otherwise they go under `runs/`.
+**Phase one: the first budget.** Every variant in list order (so a warm start can use an earlier champion), skipping the ones `_restore_variants` loaded from disk: build the trainer, note the start time, compute the deadline from `time_budget` (or `None`), and call `_train_steps` with `iterations`. Then `_finish_variant`. If extension is on (`extended_iterations > 0` and `until_win_rate` is not `None`), the variant missed the criterion, and no stop was requested, the results go under `runs_first_budget/` and the trainer is kept in `_pending`; otherwise they go under `runs/`.
 
 **Phase two: the extension.** Again in list order, every pending trainer keeps training from where it stopped, same population or weights. The callback first gets `(name, iterations so far, "extending: the win criterion was not met within the first budget")`. `started` is set to `time.time() - train_seconds[name]`, so the clock continues from the variant's first iteration and `seconds_to_criterion` stays comparable with variants that finished in phase one (idle time waiting for the other variants is not counted). The trainer's own clock (the `cumulative_seconds` in its records, which the time charts use) also ran during the wait, so its `_started` is moved forward by `time.time() - _finished_at[name]`; every trainer keeps that attribute. The deadline is `now + extended_time_budget`, or `None`. `_train_steps` runs with `extended_iterations`; `extended[name]` records how many iterations that added; `_finish_variant` writes the final state under `runs/`, replacing the recorded champion, learning rows, criterion and seconds.
 
@@ -261,9 +273,9 @@ Every champion plays the same seeded games as the learner against voting opponen
 
 `on_progress(name, done, total)` is called after each champion.
 
-#### `run(self, on_progress: Callable[[str, str], None] | None = None) -> Path`
+#### `run(self, on_progress=None, resume_from=None) -> Path`
 
-Train, fight, write. Clears the stop flag, makes the run folder with `make_run_dir(results_dir, name)`, computes every variant's criterion (`_criterion_for`) and, with a `target_rate`, sends the callback a warning line for each variant whose `games_for_power` batch size exceeds `confirmation_games` (`warning: a learner at 30% needs 18 confirmation games to pass with power 0.8 at alpha 0.01 and margin 0; this run plays 10`), writes `config.json` (the base config, the comparison settings including `until_win_rate` and `win_window`, `code` with the git commit and `git describe --tags --dirty` of the running tree so the run can be tied to a tag, `win_bars` with each variant's window bar as a rate, `criteria` with each variant's full criterion dictionary including the margin, and each variant with its settings as a dictionary), then calls `train_all`, `run_tournament` and `write`. The progress callback receives `(name, progress_line(stats, ticks_per_game))` during training, a line such as `iteration 3: hunt 1 passive (1 opponents, judged hunt_rate 0.40 / 0.50), validation win rate 0.50, survival share 0.35, kills 0.25 (0.00 on copies), mean score 0.12, 9.8s, 512 MB` (the lesson by name, what it was judged on against its bar, the survival share as `mean_length` over the base config's `ticks_per_game`, kills per copy with the share on other copies, and the process's peak memory; without a curriculum the stage number stands in for the lesson and the judgement is left out), or the criterion message passed through unchanged and `(name, "tournament 2/5")` during the tournament. Returns the run folder.
+Train, fight, write. Clears the stop flag. With `resume_from` (since 0.12.1) and a folder that `is_complete`, it sets `run_dir`, sends the callback `("run", "<folder> is complete: nothing to do")` and returns without touching a file. Otherwise the run folder is `resume_from` itself, or a fresh one from `make_run_dir(results_dir, name)` (a resumed folder gets its `plots/` subfolder made if the kill came before it). It computes every variant's criterion (`_criterion_for`), on resume calls `_restore_variants` and sends `(name, "restored from its complete run folder: not trained again")` for each variant loaded, and, with a `target_rate`, sends the callback a warning line for each variant whose `games_for_power` batch size exceeds `confirmation_games` (`warning: a learner at 30% needs 18 confirmation games to pass with power 0.8 at alpha 0.01 and margin 0; this run plays 10`), writes `config.json` (the base config, the comparison settings including `until_win_rate` and `win_window`, `code` with the git commit and `git describe --tags --dirty` of the running tree so the run can be tied to a tag, `win_bars` with each variant's window bar as a rate, `criteria` with each variant's full criterion dictionary including the margin, each variant with its settings as a dictionary, and since 0.12.1 `resumed_from` (the folder continued, or null), `resumed_variants` (the names loaded from disk) and `finished_at` (null until `write` fills it); the dictionary is kept in `_setup`), then calls `train_all`, `run_tournament` and `write`. The progress callback receives `(name, progress_line(stats, ticks_per_game))` during training, a line such as `iteration 3: hunt 1 passive (1 opponents, judged hunt_rate 0.40 / 0.50), validation win rate 0.50, survival share 0.35, kills 0.25 (0.00 on copies), mean score 0.12, 9.8s, 512 MB` (the lesson by name, what it was judged on against its bar, the survival share as `mean_length` over the base config's `ticks_per_game`, kills per copy with the share on other copies, and the process's peak memory; without a curriculum the stage number stands in for the lesson and the judgement is left out), or the criterion message passed through unchanged and `(name, "tournament 2/5")` during the tournament. Returns the run folder.
 
 #### `stop(self) -> None`
 
@@ -321,8 +333,10 @@ Does nothing without a `run_dir`. Otherwise writes:
 | `plots/lines_of_code.png` | Bar chart of `lines_of_code` |
 | `plots/train_seconds.png` | Bar chart of `train_seconds` |
 | `report.md` | `self.report(table)` |
+| `config.json` | Rewritten with `finished_at` set to the time the report was on disk (since 0.12.1) |
+| `complete.json` | The marker, last: the commit, the finish time, and the size and SHA-256 of `config.json`, `results.csv`, `summary.json`, `results_table.tex` and `report.md` (since 0.12.1). Not written when `stop()` ended the run: a stopped run wrote what it had, but it did not finish |
 
-The overlay charts come from `plots.overlay_curves`, the bars from `plots.bars`. A variant without a curriculum draws a flat line at `num_players - 1` on the curriculum chart.
+Every text file goes through `atomic_write_text` or `atomic_to_csv` from [artifacts.md](artifacts.md), so a kill during `write` leaves the previous version of a file or none, never a truncated one. The overlay charts come from `plots.overlay_curves`, the bars from `plots.bars`. A variant without a curriculum draws a flat line at `num_players - 1` on the curriculum chart.
 
 #### `report(self, table: pd.DataFrame) -> str`
 
@@ -390,6 +404,22 @@ The report then has a "Warm start against cold start" table with both tournament
 
 **Reading the result.** Open `report.md` first for the ranking, the criterion table and the pair table. `results.csv` has every number; `summary.json` adds the full learning curves. `runs/<variant>_<timestamp>/` holds each variant's own charts (`score.png`, `entropy_shared.png`, `game_length.png`, `curriculum.png` and the method's own plots); with extension on, `runs_first_budget/` holds the extended variants as they stood after the first budget.
 
+## What a kill loses, and what `--resume` recovers
+
+A comparison is one process for hours or days, and the kernel, a full disk or a user can end it at any point. Since 0.12.1 the folder says where that happened, and `experiments/run_comparison.py --resume <folder>` (which calls `run(resume_from=folder)` with the same settings) continues it. Stage by stage:
+
+| Killed during | Lost | Left on disk | What `--resume` does |
+| --- | --- | --- | --- |
+| A variant's training (phase one or the extension) | Every iteration of that variant since its last `save_run`: the whole first budget for a phase-one variant, the extension so far for an extended one. Also any confirmation batches it played | `config.json` of the run; the complete `runs/` folders of the variants finished before it; for an extended variant, its `runs_first_budget/` snapshot | Loads every complete `runs/` variant, trains the killed one from the start (its warm start comes from the restored champion), trains the rest, plays the tournaments for all, writes the report |
+| `save_run` of a variant | Nothing of the training; the folder being written has no marker | A `runs/<variant>_*` folder with some files and no `complete.json` | Treats that variant as not done and trains it again; the half folder stays beside the new one (the timestamps differ) |
+| The tournament | The tournament games played so far (they are not saved per champion) | Every variant complete under `runs/` | Loads every variant, trains none, plays both tournaments again from seed 50000, writes the report |
+| `write` (results, summary, LaTeX, plots, report) | Nothing: the files are written atomically, so each is whole or absent | Every variant, and whichever record files were finished | The same as above: the tournament is replayed (its numbers are not stored before `write`), then the files are written |
+| After `complete.json` | Nothing | Everything | Says the folder is complete and does nothing |
+
+The tournament is the one stage whose work is repeated on resume although it was done: it is seeded and deterministic for a given champion, so the replay gives the same numbers, at the cost of the games (75 solo and 75 population games per champion by default).
+
+**Not in 0.12.1: checkpointing a variant mid-training.** Resuming inside a variant, rather than at its boundary, would need the trainer's whole state on disk every few iterations: the policy and value weights (not only the champion), the optimizer's moments (Adam's running mean and variance per weight), the random generator state of the trainer and of every worker's per-game seeds, the curriculum's state (stage, iterations in the lesson, the failed list, the rotating validation seeds), the comparison's bookkeeping (`last_attempt`, the confirmation count, which fix the next batch's seed and alpha share), and the trainer's clock (`_started`), plus the pool-independent seeds so a resumed run and an uninterrupted one play the same games. That is the debt the variant-level resume leaves open.
+
 ## Gotchas
 - `ComparisonConfig.save_replays_every` (default 0) saves the showcase recording of every Nth iteration per variant to `<run>/replays/<variant>/iteration_NNNN.replay`, which the dashboard's Play tab can load; with 0 nothing is saved. Replays are pickle files of the app's own recordings.
 
@@ -411,3 +441,7 @@ The report then has a "Warm start against cold start" table with both tournament
 - **`win_bars` in `config.json` stays a plain rate** so `tournament_from_champions.py` and older readers keep working; the margin is in the `criteria` block beside it.
 - **`lesson_bars` is checked per variant at `_build`**, so a run with an imitation variant first (no curriculum) creates its folder before a mistyped name is refused on the first curriculum variant.
 - **`target_rate` only warns.** A batch too small for the target still runs; the warning is one progress line at start-up and a sentence in the report, not a refusal.
+- **A resume restores `runs/` folders only, never `runs_first_budget/`.** An extended variant killed in its extension trains the whole first budget again, and the new run gets its own `runs_first_budget/` snapshot beside the old one.
+- **A resume overwrites the run's `config.json`** with the current launch's settings plus `resumed_from`, `resumed_variants` and `finished_at`; the runner refuses the resume beforehand if any setting differs, so the content is the same apart from those three keys and `code`.
+- **The tournament runs again on resume** even for restored variants, because its numbers live only in memory until `write`. The seeds are fixed, so the numbers are the same; the time is spent again.
+- **`stop()` leaves a folder without a marker.** `write` still runs, so `results.csv` and `report.md` exist, but `is_complete` is false and `check_runs.py` says incomplete; by the marker's standard that is right, a stopped run did not finish.

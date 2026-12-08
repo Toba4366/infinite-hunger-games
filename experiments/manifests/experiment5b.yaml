@@ -1,0 +1,96 @@
+# Experiment 5b as a manifest: the nineteen cells of experiments/run_experiment5b.sh, cell for cell.
+# tests/test_orchestrator.py proves the expanded commands equal the launcher's (modulo flag order).
+name: experiment5b
+description: >
+  The four follow-ups the fifth paper named before experiment 6, on the 0.11 rules (alpha spending, rotating
+  validation seeds, the 0.03 margin). Block 0 is the beat-1 bar ablation at seed 16 (0.73 is the significance count
+  22 of 30, so that cell is the control); block 1 is cold PPO at 64 games per update at four seeds; block 2 is the
+  legality pair on the full lessons at four seeds; block 3 is a fifth seed for the two frontier settings that beat
+  chance pooled over four seeds, with the imitation control and warm PPO. Single-PPO cells take about 3.3 hours on
+  six workers and the two three-learner cells about 9, roughly three days in all.
+
+# What every cell shares (the launcher's BASE and PPO_ONLY strings, the discount, the cap).
+base:
+  methods: ppo
+  curriculum: lessons_combat
+  iterations: 150
+  extend_iterations: 3000
+  games: 75
+  workers: 6
+  lesson_patience: 1000
+  cold_set: {episodes_per_epoch: 16, entropy_bonus: 0.001, retention_games: 5}
+  warm_set: {retention_games: 5}
+  config: {reward.discount: 0.995}
+  flags: --until-win 0.5 --window 5 --min-free-gb 5
+
+groups:
+  # Block 0: the bar ablation. The control is the significance count's rate; the cells below name these groups.
+  bar_control:
+    role: control
+    estimated_hours: 3.3
+  bar_rates:
+    role: treatment
+    estimated_hours: 3.3
+  # Block 1: 64 games per update (the launcher's PPO_64 string has no --warm-set, so the base's is dropped).
+  batch64:
+    role: treatment
+    seeds: [16, 19, 20, 21]
+    cold_set: {episodes_per_epoch: 64}
+    warm_set: null
+    estimated_hours: 3.3
+  # Block 2: the legality pair on the full lessons.
+  legal_on:
+    role: treatment
+    seeds: [16, 19, 20, 21]
+    curriculum: lessons_full
+    config: {neural.legal_mask: True}
+    estimated_hours: 3.3
+  legal_off:
+    role: control
+    seeds: [16, 19, 20, 21]
+    curriculum: lessons_full
+    estimated_hours: 3.3
+  # Block 3: a fifth seed for the two pooled frontier survivors, with imitation and the cold-warm pair.
+  frontier_no_placement:
+    role: treatment
+    seeds: [22]
+    methods: imitation,ppo
+    flags: --pairs
+    config: {reward.placement: 0}
+    estimated_hours: 9
+  frontier_no_damage:
+    role: treatment
+    seeds: [22]
+    methods: imitation,ppo
+    flags: --pairs
+    config: {reward.damage_taken: 0}
+    estimated_hours: 9
+
+# The bar cells by hand, because their names carry the rate, not the seed (quoted so 0.60 stays 0.60).
+cells:
+  - {name: bar_beat1_0.55, group: bar_rates, seed: 16, flags: ['--lesson-bar', 'beat 1=0.55']}
+  - {name: bar_beat1_0.60, group: bar_rates, seed: 16, flags: ['--lesson-bar', 'beat 1=0.60']}
+  - {name: bar_beat1_0.67, group: bar_rates, seed: 16, flags: ['--lesson-bar', 'beat 1=0.67']}
+  - {name: bar_beat1_0.73, group: bar_control, seed: 16, flags: ['--lesson-bar', 'beat 1=0.73']}
+  - {name: bar_beat1_0.80, group: bar_rates, seed: 16, flags: ['--lesson-bar', 'beat 1=0.80']}
+
+budget:
+  max_hours: 80
+  max_concurrent: 1
+  max_hours_per_cell: 14
+  min_free_gb: 5
+
+retry:
+  failed: true
+  stalled: false
+
+analysis:
+  after_cell:
+    - python3 experiments/analyze_promotions.py {run}
+
+metadata:
+  experiment: 5b
+  questions: [bar-height, batch-64, legality, frontier-fifth-seed]
+  hypotheses: [H5b-1, H5b-2, H5b-3, H5b-4]
+  registered: 2026-11-05
+  status: exploratory

@@ -136,6 +136,10 @@ python experiments/run_rl.py --epochs 30 --episodes 4 --learners 6 --workers 4
 python experiments/run_sweep.py --parameter chaos --values 0,0.25,0.5,0.75,1 --games 50 --workers 4
 python experiments/profile_training.py --out results/profile         # the benchmark: seconds per PPO iteration by phase per cell of games x workers; --quick for a smoke run, --breakdown for a cProfile split
 python experiments/capture_golden.py --check tests/golden/baseline.json --date YYYY-MM-DD  # replay the golden baseline and print every differing field; --out recaptures it
+HG_GOLDEN_NETWORK_TOLERANT=1 python -m pytest tests/test_golden.py -q  # network-section floats within 1e-9; simulation stays exact
+python experiments/orchestrate.py experiments/manifests/<name>.yaml --dry-run  # plan a manifest and its cost against the budget; drop --dry-run to run it, --status for progress
+python experiments/check_runs.py --legacy results                     # classify every run folder under results/ as complete, incomplete or corrupt
+python experiments/cleanup_workers.py                                 # terminate worker processes a dead launcher left behind, by recorded pid; never pkill by name
 ```
 
 The comparison trains every variant until it meets the win criterion at the
@@ -180,7 +184,7 @@ the run page with the raw tables is
 [docs/results/full_methods/README.md](docs/results/full_methods/README.md).
 In brief:
 
-The rows from experiments 1 to 4 were measured under the earlier rules: six learner copies per game, point bars on a five-iteration window, no confirmation batch, and tournaments of six copies. The rows from experiment 5 on were measured under the 0.10 rules: one learner per game, promotions and the criterion tested against luck and confirmed on fresh games, and both the solo and the population tournament. Runs from 0.11.0 on add alpha spending across confirmation attempts and validation seeds that rotate every iteration, so their validation curves are not comparable point for point with earlier ones either. Counts across the groups are not comparable. 0.12.0 changed no outcome: `tests/golden/baseline.json`, 117 seeded games and three PPO runs captured on the 0.11.1 code, replays bit for bit on 0.12.0 (`tests/test_golden.py`), so runs from 0.12.0 on are comparable with the 0.11 runs game for game.
+The rows from experiments 1 to 4 were measured under the earlier rules: six learner copies per game, point bars on a five-iteration window, no confirmation batch, and tournaments of six copies. The rows from experiment 5 on were measured under the 0.10 rules: one learner per game, promotions and the criterion tested against luck and confirmed on fresh games, and both the solo and the population tournament. Runs from 0.11.0 on add alpha spending across confirmation attempts and validation seeds that rotate every iteration, so their validation curves are not comparable point for point with earlier ones either. Counts across the groups are not comparable. 0.12.0 changed no outcome: `tests/golden/baseline.json`, 117 seeded games and three PPO runs captured on the 0.11.1 code, replays bit for bit on 0.12.0 (`tests/test_golden.py`), so runs from 0.12.0 on are comparable with the 0.11 runs game for game. 0.12.1 recaptured the file with every one of those entries byte-identical and widened it to 149 games and twelve trainer records (genetic, NEAT, imitation, PPO on six workers and over three epochs, a checkpoint round trip), split into a platform-exact simulation section and a network section.
 
 | Claim | Evidence |
 | --- | --- |
@@ -487,13 +491,19 @@ update the matching page under `docs/` (read the whole source file first),
 update this README if a command or default changed, and add a line to
 `CHANGELOG.md` under Unreleased.
 
-Since 0.12.0 two more checks guard the simulation's outcomes and its speed:
+Since 0.12.0 these checks guard the simulation's outcomes and its speed; 0.12.1 widens the golden gate and adds a
+dry-run cost check before an experiment manifest launches:
 
 | Command | What it checks |
 | --- | --- |
-| `python -m pytest tests/test_golden.py -q` | Replays 24 seeded games and one PPO epoch against `tests/golden/baseline.json`; every fingerprint must match (about 40 s; part of the normal suite). |
-| `HG_GOLDEN_FULL=1 python -m pytest tests/test_golden.py -q` | The full golden gate: 117 games, PPO on one and four workers and two epochs (1 to 2.5 minutes); run before a release. |
+| `python -m pytest tests/test_golden.py -q` | Replays 40 seeded games, one PPO epoch on one and two workers, a genetic run, an imitation epoch and the checkpoint round trip against `tests/golden/baseline.json`; every fingerprint must match (about 40 s; part of the normal suite). |
+| `HG_GOLDEN_FULL=1 python -m pytest tests/test_golden.py -q` | The full golden gate: 149 games; PPO on one, four and six workers, two epochs and three epochs on four workers; the genetic trainer in both modes on one and two workers; NEAT; imitation; the checkpoint (about 2 minutes); run before a release. |
+| `HG_GOLDEN_NETWORK_TOLERANT=1 python -m pytest tests/test_golden.py -q` | The same gate with the network section's clear floats compared within one part in 1e9, for a machine with a different BLAS; the simulation section and every hash stay exact. |
 | `python experiments/capture_golden.py --out tests/golden/baseline.json --date YYYY-MM-DD` | Recapture the baseline, only when a change is meant to alter outcomes; name the moved fields in the changelog. |
 | `python experiments/profile_training.py --out results/profile` | The benchmark: seconds per PPO iteration by phase, games and environment steps per second, peak RSS per cell of games x workers, cold and warm, medians with min-max; `--breakdown` for a cProfile split, `--quick` for a smoke run. |
+| `python experiments/orchestrate.py experiments/manifests/<name>.yaml --dry-run` | Plans a manifest and estimates each cell's cost against `budget.max_hours` before anything runs; refuses when the total is over budget. |
+
+A killed comparison resumes with `python experiments/run_comparison.py <the same flags> --resume results/<run>`,
+which trains only the variants that did not finish.
 
 Speed claims are measured with `experiments/profile_training.py` run alone on the machine, three reps per cell, and reported as warm medians with their min-max range; [docs/experiments/profile_training.md](docs/experiments/profile_training.md) has the method and [CHANGELOG.md](CHANGELOG.md) the 0.12.0 table.

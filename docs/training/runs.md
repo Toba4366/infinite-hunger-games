@@ -1,7 +1,7 @@
 # `runs.py`
 
 **Source:** [hunger_games/training/runs.py](../../hunger_games/training/runs.py)
-**Depends on:** `json`, `pathlib`, `dataclasses.asdict` (standard library); [hunger_games/research/experiments.py](../research/experiments.md) (`make_run_dir`); [hunger_games/research/plots.py](../research/plots.md) (`draw_genome`, `learning_curve_plots`, `topology_over_training`, `training_run_plots`); duck-typed on every trainer: [training/genetic.py](genetic.md), [training/imitation.py](imitation.md), [training/neat.py](neat.md), [training/reinforce.py](reinforce.md), [training/ppo.py](ppo.md)
+**Depends on:** `json`, `pathlib`, `dataclasses.asdict` (standard library); [hunger_games/research/artifacts.py](../research/artifacts.md) (`atomic_write_text`, `write_complete_marker`); [hunger_games/research/experiments.py](../research/experiments.md) (`make_run_dir`); [hunger_games/research/plots.py](../research/plots.md) (`draw_genome`, `learning_curve_plots`, `topology_over_training`, `training_run_plots`); duck-typed on every trainer: [training/genetic.py](genetic.md), [training/imitation.py](imitation.md), [training/neat.py](neat.md), [training/reinforce.py](reinforce.md), [training/ppo.py](ppo.md)
 **Used by:** [training/__init__.py](init.md) (re-exports `save_run`); [hunger_games/ui/session.py](../ui/session.md) (`Session.save_training_run`); [research/comparison.py](../research/comparison.md) (`MethodComparison.train_all` saves every variant under `<run>/runs/`); [experiments/run_ga.py](../experiments/run_ga.md); [experiments/run_rl.py](../experiments/run_rl.md); `tests/test_methods.py`; `tests/test_research.py`; `tests/test_imitation.py`
 
 ## Purpose
@@ -9,6 +9,8 @@
 Every trainer produces a history, a shared learning history, an event log and behaviour telemetry. `save_run` turns that into a results folder with the same layout a research sweep uses, so an imitation run, a GA run, a NEAT run, an RL run and a parameter sweep can sit side by side under `results/` and be read by the same tools. One function, one folder, one PNG per chart.
 
 Since the five methods share `IterationStats`, every run folder also gets `learning.json` and the same set of learning-curve charts, whatever the method. That is what makes runs of different methods comparable.
+
+Since 0.12.1 every record file is written atomically (a temporary file renamed over the target, see [../research/artifacts.md](../research/artifacts.md)), and the folder ends with `complete.json`, a marker listing the size and SHA-256 of every record file. A kill mid-write leaves the previous file or none, never a truncated one, and a folder without the marker was never finished. The comparison's resume relies on both.
 
 ## Concepts you need
 
@@ -26,10 +28,12 @@ Since the five methods share `IterationStats`, every run folder also gets `learn
 
 `json`, `Path`, then `make_run_dir`, `draw_genome`, `learning_curve_plots`, `topology_over_training` and `training_run_plots` from the research package. `asdict` is imported inside the function. Importing `research.plots` pulls in matplotlib, which is why this module is the heaviest import in the training package.
 
-### `save_run(trainer, method, name, results_dir="results")`
+### `save_run(trainer, method, name, results_dir="results", extra=None)`
 
 ```python
-def save_run(trainer, method: str, name: str, results_dir: str | Path = "results") -> Path:
+def save_run(
+    trainer, method: str, name: str, results_dir: str | Path = "results", extra: dict[str, str] | None = None
+) -> Path:
 ```
 
 Writes config, history, champion and plots. Returns the run folder.
@@ -40,21 +44,24 @@ Writes config, history, champion and plots. Returns the run folder.
 | `method` | `"imitation"`, `"genetic"`, `"neat"`, `"reinforce"` or `"ppo"`. Recorded in `config.json` and chooses the method's own chart set |
 | `name` | Prefix of the folder name |
 | `results_dir` | Where run folders go; created if missing |
+| `extra` | Further text files to write into the folder, `{"verdict.json": text}`; written atomically after the champion and listed in the marker. The comparison uses it for its judgement of a variant (since 0.12.1) |
 
 Steps, in order:
 
 1. `folder = make_run_dir(results_dir, name)`. This creates `<results_dir>/<name>_<timestamp>/plots/`.
 2. `trainer_config = asdict(trainer.settings)`. The `settings` property returns `TrainingConfig`, `RLConfig`, `PPOConfig`, `ImitationConfig` or `NeatTrainerConfig`, whichever the trainer holds. A `NeatTrainerConfig` nests its `NeatConfig`, and `asdict` converts both.
-3. Write `config.json`: `{"method": method, "simulation": trainer.config.to_dict(), "trainer": trainer_config}` with `indent=2` and `default=str` (so tuples and any odd values still serialise).
+3. Write `config.json`: `{"method": method, "simulation": trainer.config.to_dict(), "trainer": trainer_config}` with `indent=2` and `default=str` (so tuples and any odd values still serialise). This and every write below go through `atomic_write_text`.
 4. Write `history.json`: `trainer.history_rows()`, one row per generation or epoch.
 5. Write `learning.json`: `[stats.to_row() for stats in trainer.learning_history]`, the shared rows. An object without `learning_history` writes an empty list.
 6. Write `events.txt`: `trainer.events.events` joined by newlines, or an empty file if there is no `events`.
-7. Write `champion.json` through `trainer.save_champion`, if `trainer.champion is not None`.
-8. Collect `summaries = [stats.telemetry for stats in trainer.history if stats.telemetry]`, one per step that recorded behaviour.
-9. `training_run_plots(rows, summaries, folder / "plots", method)`, the method's own charts.
-10. `learning_curve_plots(learning, folder / "plots")`, the shared charts.
-11. `topology_over_training(learning, folder / "plots" / "topology.png")`: how the network's size grew over the run, for every method, drawn from the shared `learning.json` rows so it works whether the growth is NEAT's nodes and connections or a widened MLP's hidden layer widths (see `grow_on_promotion` in [reinforce.md](reinforce.md)).
-12. For NEAT only (`method == "neat"` and `trainer.champion is not None`): `draw_genome(champion.to_dict() if it has one else champion, folder / "plots" / "champion_topology.png")`, the champion's own network drawn as a graph, the same way the dashboard's Network tab does.
+7. Write `champion.json` through `trainer.save_champion`, if `trainer.champion is not None`. This is the one file written by the trainer's own code, a plain `write_text`; the marker's size check covers it afterwards.
+8. Write each `extra` file, atomically, in the order given.
+9. Collect `summaries = [stats.telemetry for stats in trainer.history if stats.telemetry]`, one per step that recorded behaviour.
+10. `training_run_plots(rows, summaries, folder / "plots", method)`, the method's own charts.
+11. `learning_curve_plots(learning, folder / "plots")`, the shared charts.
+12. `topology_over_training(learning, folder / "plots" / "topology.png")`: how the network's size grew over the run, for every method, drawn from the shared `learning.json` rows so it works whether the growth is NEAT's nodes and connections or a widened MLP's hidden layer widths (see `grow_on_promotion` in [reinforce.md](reinforce.md)).
+13. For NEAT only (`method == "neat"` and `trainer.champion is not None`): `draw_genome(champion.to_dict() if it has one else champion, folder / "plots" / "champion_topology.png")`, the champion's own network drawn as a graph, the same way the dashboard's Network tab does.
+14. `write_complete_marker(folder, written)`: `complete.json`, last, listing `config.json`, `history.json`, `learning.json`, `events.txt`, `champion.json` when it was written, and every `extra` file, each with its size and SHA-256, plus the commit and the finish time. The plots are not listed.
 
 Example:
 
@@ -64,7 +71,7 @@ folder = save_run(trainer, "ppo", "ppo_from_student")
 print(folder)   # results/ppo_from_student_20260902_143015
 ```
 
-Design reasoning: the config is saved first so a crash while plotting still leaves the settings on disk. The champion is written in the trainers' own file format, so the dashboard can load it back unchanged. Using `settings` and `save_champion` for every trainer means this function has no per-trainer branches; only the plots need to know the method.
+Design reasoning: the config is saved first so a crash while plotting still leaves the settings on disk, and the marker is saved last so its presence means every record before it was written to the end. The champion is written in the trainers' own file format, so the dashboard can load it back unchanged. Using `settings` and `save_champion` for every trainer means this function has no per-trainer branches; only the plots need to know the method.
 
 ### The run folder layout
 
@@ -75,7 +82,9 @@ results/<name>_<timestamp>/
     learning.json    list of IterationStats.to_row() rows (the same shape for every method)
     events.txt       one EventLog line per row
     champion.json    trainer.save_champion output
+    verdict.json     (comparison runs only) the comparison's judgement of the variant, passed through `extra`
     plots/           one PNG per chart, plus GIFs
+    complete.json    the marker: commit, finish time, size and SHA-256 of every record file above (since 0.12.1)
 ```
 
 **Shared charts, written for every method from `learning.json`:**
@@ -185,6 +194,9 @@ plots.overlay_curves(series, "Validation score", "iteration", "score", "paper/va
 - The whole plotting stack runs in the calling thread. With hundreds of steps the two GIFs (`score.gif` plus the method's own) can take a while, because each frame is a separate matplotlib draw.
 - `default=str` in the JSON dumps means an unexpected value type is written as its string form rather than raising. If a field looks like `"(64, 32)"` instead of `[64, 32]`, that is why.
 - Two calls in the same second with the same `name` land in the same folder and overwrite each other's files.
+- **A folder without `complete.json` was never finished.** A kill during `save_run` leaves whichever records were written, whole, and no marker; `is_complete` from `research/artifacts.py` says false and the comparison's resume trains that variant again. Folders written before 0.12.1 have no marker either.
+- **The marker lists the record files, not the plots.** A chart cut short after the records were written is not detected by `is_complete`.
+- **`extra` files must be text** (`str`); the function encodes them as UTF-8. A binary extra needs `atomic_write_bytes` by hand and is not in the marker.
 - `events.txt` holds at most `EventLog.capacity` lines (500 by default). A long run loses its earliest events.
 - `champion_topology.png` is written only for `method == "neat"`, even though every method now gets `topology.png`. A reinforce or PPO run that widens its network with `grow_on_promotion` shows that growth in `topology.png`, but there is no equivalent picture of the champion's own network shape the way NEAT's graph is.
 - `topology.png` is drawn from `learning.json`, so a trainer whose `IterationStats.extra` never carries `hidden_nodes`/`connections` (NEAT's keys) or `hidden_layers` (the growing-REINFORCE key) produces a flat or empty chart; it does not raise.

@@ -285,13 +285,19 @@ debt:
   consequences: {scientific: none, computational: "leaked resources after a kill", maintainability: none}
   effort: low
   dependencies: [TD-045]
-  proposed_resolution: "Part of the 0.12.1 worker lifecycle lane."
+  proposed_resolution: "Resolved in 0.12.1: hunger_games/training/common.py's `_watch_parent` daemon thread exits every
+    worker within half a second of the parent dying (SIGTERM or SIGKILL), so no process is left to leak its
+    semaphores; `shutdown_pools` cancels queued jobs and bounds running ones, registered through
+    `threading._register_atexit` so the bound holds at interpreter exit too (TD-045); and
+    experiments/cleanup_workers.py sweeps any registry entry a kill still left behind. Verified by
+    tests/test_worker_pool.py's `test_a_child_launcher_killed_leaves_no_workers_behind` and the lane's own repro
+    (a child opening a pool and `os._exit(1)`-ing has its recorded workers gone within three seconds)."
   alternatives: []
   owner: unassigned
-  status: open
+  status: resolved (0.12.1)
   target: unassigned
   age: 92
-  reason_deferred: "harmless on exit"
+  reason_deferred: "none; closed 2026-12-07"
 - id: TD-018
   description: "docs/results/horizon/pooled.csv rounds the discount to three decimals, so 0.9975 and 0.9979 both appear as 0.998 and 0.9715 as 0.972; a reader joining on the discount column gets two rows per key (verified)."
   introduced: 2026-09-21
@@ -373,10 +379,13 @@ debt:
   proposed_resolution: "Replace the six scripts with manifests under the 0.12.1 orchestrator."
   alternatives: []
   owner: unassigned
-  status: open
+  status: partially resolved (0.12.1)
   target: unassigned
   age: 83
-  reason_deferred: "superseded by the orchestrator plan"
+  reason_deferred: "the mechanism exists (experiments/orchestrate.py and hunger_games/research/manifest.py, proven on
+    experiments/manifests/experiment5b.yaml) but the six scripts named here (run_ablations.sh, run_pareto.sh,
+    run_schedules.sh, run_kill_sweep.sh, run_damage_sweep.sh, run_placement_sweep.sh) were not migrated this
+    release; verified unchanged in `git status --short` and still present on disk"
 - id: TD-023
   description: "The hunt rate the hunting lessons were passed on was not written to the learning rows in 0.9.0; the greedy retention replays were the only record. Added in 0.10.0 but experiment-4 rows cannot be backfilled."
   introduced: 2026-09-09
@@ -475,10 +484,16 @@ debt:
   proposed_resolution: "0.12.1 completion markers and incomplete-output detection; a launcher must not print DONE when a cell was refused."
   alternatives: []
   owner: unassigned
-  status: open
+  status: partially resolved (0.12.1)
   target: unassigned
   age: 75
-  reason_deferred: "partly fixed in 0.10.0 and 0.11.0"
+  reason_deferred: "the completion-marker half is done: hunger_games/research/artifacts.py's write_complete_marker
+    plus experiments/check_runs.py (verified: 171 of 171 of this repository's results/ folders classify correctly,
+    0 corrupt) give every later run a persistent, checkable finish state, and experiments/orchestrate.py classifies
+    a disk refusal explicitly and stops the queue rather than printing a false completion. But
+    experiments/run_experiment5.sh line 121 still unconditionally echoes \"EXPERIMENT5 DONE\" after its loop with no
+    check of whether a block was refused (verified in the 0.12.1 diff: only the `saved()` guard changed, not the
+    DONE line); the launcher bug named here persists for runs started by hand instead of through the orchestrator"
 - id: TD-029
   description: "The sleep guard (caffeinate -w) was bound to a block's process instead of the script's shell in experiment 3, costing 5.6 hours of Mac sleeps; the fix is a comment in run_growth.sh rather than part of the launcher."
   introduced: 2026-09-07
@@ -577,10 +592,13 @@ debt:
   proposed_resolution: "Golden coverage in 0.12.1; a pilot if the roadmap wants the lesson (RQ-044)."
   alternatives: [remove the fine curriculum]
   owner: unassigned
-  status: open
+  status: partially resolved (0.12.1)
   target: unassigned
   age: 89
-  reason_deferred: "no question needed it yet"
+  reason_deferred: "the golden gap is closed: tests/golden/baseline.json now fingerprints the fine curriculum's
+    hydrate, feed and recover lessons (TD-046's lane report, verified against the header's stored-record list), so
+    a behaviour change there would now fail the gate. The research gap is not: the loot-and-recovery lesson still
+    has no run page and was still not run in experiment 4, which is outside this release's scope"
 - id: TD-035
   description: "No multiple-comparison correction is stated for the Fisher tests across eight discounts, six lambda cells or the 43 reward-sweep cells of experiment 4, nor for the ten pairwise tests per run in experiments 1 and 2 (the lessons_sizes p 0.048 is reported in bold and in the README table)."
   introduced: 2026-09-03
@@ -764,10 +782,19 @@ debt:
   proposed_resolution: "The 0.12.1 reliability lanes (RESEARCH_ROADMAP.md)."
   alternatives: []
   owner: unassigned
-  status: open
+  status: partially resolved (0.12.1)
   target: unassigned
   age: 1
-  reason_deferred: "scheduled for 0.12.1"
+  reason_deferred: "three of five sub-items are resolved, two are not, verified in hunger_games/training/common.py
+    and experiments/tournament_from_champions.py: (1) pool-creation lock - resolved, a module `_LOCK` guards
+    `_pool`/`_discard` (test: eight threads asking for six workers share one pool object); (2) SIGTERM orphans -
+    resolved, the parent-death watcher thread plus the worker registry (TD-017); (3) extra_kl written as
+    non-standard JSON NaN - still open, hunger_games/training/ppo.py:71 sets `update_extras[\"kl\"] = float(\"nan\")`
+    and hunger_games/training/runs.py's `json.dumps(..., default=str)` has no `allow_nan=False`, so the field is
+    still the JSON token NaN rather than null; (4) tournament_from_champions.py's column set still diverges from a
+    live comparison's `table()` - still open, the file is untouched in the 0.12.1 diff (confirmed absent from
+    `git status --short`); (5) the one unexplained stall - mitigated, not explained: see TD-063, which replaces
+    this sub-item as its own tracked risk now that detection exists"
 - id: TD-046
   description: "Goldens cover PPO on the default arena and a subset of lessons only; genetic, NEAT, imitation, self-play, five combat lessons, the fine curriculum and six-worker pools are not fingerprinted."
   introduced: 2026-12-06
@@ -781,10 +808,20 @@ debt:
   proposed_resolution: "The 0.12.1 golden-expansion lane."
   alternatives: []
   owner: unassigned
-  status: open
+  status: partially resolved (0.12.1)
   target: unassigned
   age: 1
-  reason_deferred: "scheduled for 0.12.1"
+  reason_deferred: "tests/golden/baseline.json grew from 117 games and 3 PPO records to 149 games and 12 trainer
+    records, verified entry by entry against the 0.12.0 file (0 missing, 0 differing, 0 not byte-identical) and
+    against the header's stored-record list: it now covers the lessons survive the rules, hunt 1 aggressive, beat
+    3, beat 11 and generalise, the fine curriculum (hydrate, feed, recover), the genetic trainer (voting and
+    self-play, one and two workers), NEAT, imitation, PPO on six workers and over three epochs on four workers,
+    and a checkpoint save/restore round trip. docs/research/README.md's Experiment compatibility section now
+    lists what is left uncovered: REINFORCE's own update, any trainer with a Curriculum attached (promotions,
+    confirmation, the retention panel, the growing interface), \"generalise\"'s per-game variants, more than one
+    learner per game, scenarios and the cornucopia/ring layouts, block-brain presets other than coward, champions
+    with input masks beyond the one masked survive lesson, the research tooling that reads a run folder, and any
+    platform other than the capture machine"
 - id: TD-047
   description: "The frontier page's pooled paragraph has a sentence-break error ('...p 0.015), The cell experiment 4 named...'); the paper's H2 threshold (under one lucky per hundred) was missed at 2.2 and still reported as supported."
   introduced: 2026-10-29
@@ -853,3 +890,275 @@ debt:
   target: unassigned
   age: 67
   reason_deferred: "not noticed until the audit"
+- id: TD-051
+  description: "When thread A's stall or worker death runs _close on a pool two threads share, thread B's queued futures are cancelled and B's future.result() raises concurrent.futures.CancelledError (and can also see 'cannot schedule new futures after shutdown' if A discards between B's _pool call and its submit); both propagate to B unchanged, with no retry, unlike a BrokenProcessPool."
+  introduced: 2026-12-07
+  files: [hunger_games/training/common.py]
+  category: reliability
+  severity: low
+  likelihood: low
+  consequences: {scientific: "a sibling thread's batch fails hard instead of retrying, only when a stall or death and two threads with in-flight batches on one pool coincide", computational: "a lost batch on that thread, retried by its own caller if any", maintainability: "a third failure rule (CancelledError) to add beside BrokenProcessPool if closed"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Catch CancelledError (and the shutdown RuntimeError) in run_jobs and retry once without discarding when _POOLS.get(workers) is not the pool that raised, the same identity check _discard already uses."
+  alternatives: [leave as documented, since the review's probe mostly saw BrokenProcessPool instead because _close terminates workers before the manager thread processes the cancel]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "agreed across three review rounds to defer; the two-thread test in tests/test_worker_pool.py tolerates both outcomes rather than forbidding them"
+- id: TD-052
+  description: "hunger_games/training/common.py registers shutdown_pools through threading._register_atexit instead of atexit.register, because CPython runs threading's exit hooks (which include concurrent.futures' own join-the-manager-thread hook) before atexit's, and only running first gives shutdown_pools a bound (measured: 32 s to exit with atexit.register against 11 s with threading._register_atexit, two 30 s jobs). _register_atexit is a private, undocumented CPython API, present 3.9 through 3.13 but not guaranteed to stay."
+  introduced: 2026-12-07
+  files: [hunger_games/training/common.py]
+  category: dependency
+  severity: low
+  likelihood: low
+  consequences: {scientific: none, computational: none, maintainability: "a future CPython could rename or remove the attribute, breaking the import of the whole training package"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Guard with getattr(threading, '_register_atexit', atexit.register)(shutdown_pools) so a missing attribute degrades to the unbounded atexit path (a slower exit, not a broken import) instead of an AttributeError."
+  alternatives: [accept as is; the comment at the call site explains the trade-off, and the public alternative (atexit.register plus an explicit shutdown_pools() in every launcher's finally) was rejected because no launcher in the repository has one]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "accepted for 0.12.1; the risk is a future interpreter version, not today's"
+- id: TD-053
+  description: "experiments/orchestrate.py's manifest lock (take_lock) is check-then-create, not atomic end to end: two orchestrators that both read the same dead pid can both unlink it and both then win the O_CREAT|O_EXCL create, so both run the manifest. The window is milliseconds and needs a stale lock plus two near-simultaneous starts on the one machine the tool targets."
+  introduced: 2026-12-07
+  files: [experiments/orchestrate.py]
+  category: reliability
+  severity: low
+  likelihood: low
+  consequences: {scientific: "a double-run manifest could duplicate cells and corrupt one ledger", computational: "wasted compute if it happened", maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Replace unlink-then-create with an os.rename of the stale file to a unique name before the second create, so only one of two racing takers wins; wrap the read_text() in a FileNotFoundError guard so a holder that exits mid-check does not surface a traceback."
+  alternatives: [accept as is for one user on one machine, as the reviewer's final verdict does]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "the lock is a convenience against double-launch, not a correctness primitive the ledger depends on, per the reviewer's final verdict"
+- id: TD-054
+  description: "experiments/orchestrate.py runs after_cell analysis hooks synchronously inside poll(), so at --max-concurrent above 1 a slow hook delays the watchdog check and the reaping of every other running cell by the hook's own duration. Harmless at the default concurrency of 1, which both shipped manifests use."
+  introduced: 2026-12-07
+  files: [experiments/orchestrate.py]
+  category: architectural
+  severity: low
+  likelihood: low
+  consequences: {scientific: none, computational: "a stalled or over-budget sibling cell is noticed late by exactly the hook's runtime", maintainability: none}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Run hooks in a thread, or after the poll loop's iteration finishes, if long hooks are ever combined with --max-concurrent above 1."
+  alternatives: [leave documented as a gotcha until that combination is actually used]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "the two shipped manifests both run at the default concurrency, where this has no effect"
+- id: TD-055
+  description: "0.12.1 added load_champion_spec to hunger_games/research/comparison.py as the reading path --resume uses, but experiments/render_champions.py's load_spec (which experiments/tournament_from_champions.py imports) is a separate, identical copy; the two will drift."
+  introduced: 2026-12-07
+  files: [hunger_games/research/comparison.py, experiments/render_champions.py, experiments/tournament_from_champions.py]
+  category: architectural
+  severity: low
+  likelihood: medium
+  consequences: {scientific: none, computational: none, maintainability: "a champion-format change fixed in one copy and not the other silently diverges"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Make render_champions.load_spec a one-line alias of hunger_games.research.comparison.load_champion_spec and update tournament_from_champions.py's import; the identity test in tests/test_artifacts.py already covers the package copy."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "the scripts are not owned by the lane that added the package copy"
+- id: TD-056
+  description: "hunger_games/research/artifacts.py's atomic_write_bytes uses tempfile.mkstemp, whose temporary file (and so the renamed target, since os.replace keeps the mode) is 0o600, owner-only readable, where Path.write_text under the normal umask gave 0o644; every record file a run now writes (results.csv, summary.json, report.md, config.json, learning.json, champion.json, complete.json) lost group/other read access."
+  introduced: 2026-12-07
+  files: [hunger_games/research/artifacts.py]
+  category: reliability
+  severity: low
+  likelihood: low
+  consequences: {scientific: none, computational: none, maintainability: "a results folder served or shared with another account loses read access to every file written since 0.12.1"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Before os.replace, chmod the temporary to the umask-derived mode (os.umask(0) read once and restored, mode 0o666 & ~umask) or to the target's existing mode when one exists."
+  alternatives: [accept on a one-user machine, as the reviewer did for 0.12.1]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "harmless on the project's own single-user machine; results/ is never committed or shared"
+- id: TD-057
+  description: "HG_GOLDEN_NETWORK_TOLERANT=1 relaxes only the network section's clear floats (reward sums, losses, fitness, metrics) to a relative 1e-9; every stored hash (arrays, genomes) stays exact because the arrays themselves are not stored, so a different BLAS that flips one weight's last bit would still fail the network section on its digests. The gate is not yet portable to a second machine; the split has only been exercised on the capture machine."
+  introduced: 2026-12-07
+  files: [tests/test_golden.py, experiments/capture_golden.py, tests/golden/baseline.json]
+  category: testing
+  severity: low
+  likelihood: medium
+  consequences: {scientific: "a second development machine cannot pass the golden gate even with no real behaviour change, only BLAS rounding", computational: none, maintainability: "noted as a shortcut comment in diff_values and in the docs"}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Store the arrays themselves (or quantised copies) so a hash comparison can be replaced with a tolerant float comparison; until then, document that tolerant mode covers clear floats only."
+  alternatives: [try the gate on a second platform first to see whether the hash mismatch actually occurs before building storage for it]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "no second capture platform has been tried yet"
+- id: TD-058
+  description: "Twelve test files (nine before 0.12.1, three added by it: tests/test_orchestrator.py and others) carry a `# noqa: E402` on the imports that follow a sys.path insert for experiments/, which is not a package; the project rule discourages adding noqa to silence a rule, so each addition followed existing precedent rather than being a first exception."
+  introduced: 2026-12-07
+  files: [tests/test_orchestrator.py, tests/test_golden.py, tests/test_runner_flags.py, tests/test_analyze_promotions.py, pyproject.toml]
+  category: testing
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: none, maintainability: "twelve repeated noqa markers for the same structural reason"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "A single per-file-ignores entry for E402 on tests/* in pyproject.toml retires all twelve at once; a release-manager decision since it changes the lint configuration rather than one file."
+  alternatives: [a tiny experiments/_path.py imported first so the rest of each file's imports are ordinary, not worth it for a handful of scripts]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "accepted as following established repository convention; the configuration change needs the user's sign-off per the project's lint rule"
+- id: TD-059
+  description: "experiments/run_comparison.py --resume can only restart a variant that never began its own runs/ folder, or reuse one whose folder is already complete; a variant killed partway through its own training (weights saved, but not the optimizer moments, RNG state, curriculum stage or the pool-independent seeds) retrains from scratch on resume. docs/research/comparison.md lists this as open debt rather than built."
+  introduced: 2026-12-07
+  files: [hunger_games/research/comparison.py, experiments/run_comparison.py]
+  category: reliability
+  severity: medium
+  likelihood: medium
+  consequences: {scientific: none, computational: "a variant killed deep into its training loses all of it on resume, same as before 0.12.1", maintainability: none}
+  effort: high
+  dependencies: []
+  proposed_resolution: "Mid-variant checkpointing (weights, optimizer moments, RNG and curriculum state) is a trainer-level change, out of this lane's scope; a future release's design question, not a bug in --resume as built."
+  alternatives: [accept per-variant granularity as the unit of resumability, which is most of the savings for the compute cost]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "explicitly out of scope for 0.12.1, named as a design question for a later release"
+- id: TD-060
+  description: "On --resume, a restored variant's tournament is replayed even though its numbers already exist; they live only in memory until write() runs, so resume pays the tournament's compute cost again for every variant it restores, not only for the ones that retrained."
+  introduced: 2026-12-07
+  files: [hunger_games/research/comparison.py]
+  category: performance
+  severity: low
+  likelihood: medium
+  consequences: {scientific: none, computational: "a wasted tournament per restored variant on every resume", maintainability: none}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Save per-champion tournament results as they finish (alongside learning.json) so a resume can read them back instead of replaying; not built in 0.12.1."
+  alternatives: [accept the extra tournament cost, since it is far smaller than retraining]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "noted as an open question by the lane that built --resume, not addressed this release"
+- id: TD-061
+  description: "A worker that exits through _watch_parent's os._exit(0) skips atexit, so its empty results/diagnostics/worker_<pid>.txt stays behind after a launcher death; experiments/cleanup_workers.py now removes such empty files for the pids in a stale registry entry it deletes, but only when the script is actually run. A launcher that dies and is never followed by cleanup_workers.py leaves one empty file per worker indefinitely."
+  introduced: 2026-12-07
+  files: [hunger_games/training/common.py, experiments/cleanup_workers.py]
+  category: operational
+  severity: low
+  likelihood: medium
+  consequences: {scientific: none, computational: "clutter in a git-ignored folder, zero bytes each", maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Have _pool remove empty worker_*.txt files for pids that are not alive at pool creation, so cleanup happens automatically on the next run rather than only when cleanup_workers.py is invoked by hand."
+  alternatives: [accept as documented clutter, since the files are empty and git-ignored]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "accepted as cosmetic for 0.12.1; cleanup_workers.py already handles the common case"
+- id: TD-062
+  description: "shutdown_pools(wait_seconds=10) applies its bound per pool, sequentially (each pool's _discard gets the full wait_seconds), not as one deadline for the whole call; a process holding two pools of different worker counts (the dashboard, with a training pool and a sweep pool) with hung jobs in both can take up to 2 x wait_seconds to exit, not wait_seconds."
+  introduced: 2026-12-07
+  files: [hunger_games/training/common.py]
+  category: documentation
+  severity: low
+  likelihood: low
+  consequences: {scientific: none, computational: "an exit twice as slow as documented, only when two pools both hold a hung job", maintainability: "the docstring and docs page understate the bound"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Either compute one deadline in shutdown_pools and pass the remaining time to each _discard, or add one sentence to the docstring and docs/training/common.md saying the bound is per pool, not per call."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "only the dashboard holds two pools at once; the worst case is still bounded, just not at the documented figure"
+- id: TD-063
+  description: "The one stall from the 0.12.0 benchmark (six workers busy then idle for eight minutes, the parent at full CPU inside numpy's Generator.choice) has not recurred in 27 further invocations across both releases (12 on the 0.12.0 code with a faulthandler watchdog and no load, 15 from the 0.12.1 tree with stall_seconds=120 under two busy-loop processes) and its root cause remains unknown. 0.12.1 ships detection (run_jobs's stall_seconds, a diagnostics report, one retry, StalledBatchError) and a traceback dump on SIGUSR1, which are a mitigation, not an explanation."
+  introduced: 2026-12-06
+  files: [hunger_games/training/common.py]
+  category: reliability
+  severity: medium
+  likelihood: low
+  consequences: {scientific: "a stalled cell still delays a campaign by stall_seconds before the retry fires, even though it is no longer silent", computational: "one wasted batch per stall before detection acts", maintainability: "an unexplained failure mode in the hot path of every training run"}
+  effort: high
+  dependencies: []
+  proposed_resolution: "Keep the detector armed on long profiling runs (kill -USR1 <launcher pid> for a parent-side stall) until the stall recurs with diagnostics attached, or is otherwise explained; no further investigation is planned for 0.12.1."
+  alternatives: [a dedicated watchdog thread in the parent process itself, since the known case (Generator.choice) stalls the parent, not a worker, and the shipped detection only watches workers]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 1
+  reason_deferred: "supersedes the stall sub-item of TD-045 now that a dedicated mitigation exists to track separately from the lock/orphan fixes that TD-045 otherwise closes"
+- id: TD-064
+  description: "experiments/cleanup_workers.py identifies a pid as a leaked worker by three signals together (its parent pid is dead, the pid itself is alive, and its command line still says 'multiprocessing'), which is defensive, not a proof: a pid recycled by a live worker belonging to a different, unrelated launcher that also uses multiprocessing would pass the same check and be terminated."
+  introduced: 2026-12-07
+  files: [experiments/cleanup_workers.py]
+  category: reliability
+  severity: low
+  likelihood: low
+  consequences: {scientific: none, computational: "a wrong process terminated, in the narrow window of a recycled pid matching all three signals", maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Also require the candidate's parent pid (ps -o ppid=) to be 1 (reparented to init, the normal fate of an orphan) before terminating it, tightening the check without changing its inputs."
+  alternatives: [accept as the documented defensive check the specification asked for]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "pids come only from this project's own registry and the parent must already be dead, so the window is small; documented in the script's gotchas"
+- id: TD-065
+  description: "experiments/orchestrate.py classifies a cell's exit by reading the last 4000 bytes of its cumulative log file, which is appended across every attempt; after a disk refusal stops the queue (exit 3) and a later rerun's new attempt fails quickly with under 4000 bytes of its own output, the tail still contains the earlier attempt's 'free on the disk holding' text, so the new attempt is misclassified refused instead of failed and the queue stops again for the wrong reason."
+  introduced: 2026-12-07
+  files: [experiments/orchestrate.py]
+  category: correctness
+  severity: low
+  likelihood: low
+  consequences: {scientific: none, computational: "the queue halts on a misdiagnosed cause after a disk refusal followed by a short-failing rerun", maintainability: "the ledger and log still record the true exit code for a human to read"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Record the log file's size at launch and read the tail from that offset, so classification sees only the current attempt's output."
+  alternatives: []
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "needs a disk refusal followed by a rerun that fails with little output; never loses a result, only misnames the cause"
+- id: TD-066
+  description: "hunger_games/research/manifest.py re-implements run_comparison.py's check_known (about eight lines, checking an unknown method or cold/warm setting) against the METHODS table rather than importing it from the runner, so a future method added to one place and not the other would be accepted by one and refused by the other."
+  introduced: 2026-12-07
+  files: [hunger_games/research/manifest.py, experiments/run_comparison.py]
+  category: architectural
+  severity: low
+  likelihood: low
+  consequences: {scientific: none, computational: none, maintainability: "two copies of one validation rule"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Move check_known into hunger_games/research/comparison.py as a shared function and have both the runner and the manifest loader call it."
+  alternatives: [accept as is; the manifest loader is already stricter in some ways (an unknown method raises rather than being skipped), so divergence only ever rejects early, never admits something the runner would refuse]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "named as a follow-up outside the lane's ownership, not a defect in what shipped"

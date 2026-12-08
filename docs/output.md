@@ -172,6 +172,22 @@ Renderer(Game(SimulationConfig(seed=4))).snapshot("output/snapshot_open_start.pn
 Renderer(Game(SimulationConfig(seed=8, layout=LayoutName.CORNUCOPIA))).snapshot("output/snapshot_cornucopia_start.png")
 ```
 
+## Run folders under `results/`: the completion marker
+
+This page is about `output/`, the simulator's own folder. The training and comparison folders under `results/` are described in [training/runs.md](training/runs.md) (one variant or training run) and [experiments/run_comparison.md](experiments/run_comparison.md) (a comparison), but one rule since 0.12.1 applies to both and is worth stating here, where the result files are listed: a folder is finished when it holds `complete.json`, and not otherwise.
+
+The marker is written after the last record file, by `save_run` for a variant folder and by `MethodComparison.write` for the run folder, and lists every record file with its size and SHA-256 and the commit that wrote it ([research/artifacts.md](research/artifacts.md)). Every record file is written atomically, so a kill leaves whole files or none. What a kill at each stage loses:
+
+| Killed during | Lost | Recovered by `run_comparison.py --resume <folder>` |
+| --- | --- | --- |
+| A variant's training | That variant's iterations since its last `save_run` (the whole budget for a first-phase variant; the extension so far for an extended one) | The variants finished before it are loaded from their complete `runs/` folders; the killed one trains again |
+| A variant's `save_run` | Nothing trained; the half-written folder has no marker | That variant trains again |
+| The tournament | The games played so far | Every variant is loaded; the tournament is replayed (same seeds, same numbers) |
+| The report (`results.csv`, `summary.json`, plots, `report.md`) | Nothing: each file is whole or absent | The tournament is replayed and the files written |
+| After `complete.json` | Nothing | Nothing to do |
+
+`experiments/check_runs.py results` classifies every folder as complete, incomplete or corrupt by this marker ([experiments/check_runs.md](experiments/check_runs.md)). Folders written before 0.12.1 have no marker and are judged incomplete until `--legacy` is given, which accepts `results.csv`, `summary.json` and a `learning.json` per variant as the older sign of a finished run. Checkpointing a variant in the middle of its training (the trainer's weights, optimizer moments, random state and curriculum state) is not part of 0.12.1; see [research/comparison.md](research/comparison.md).
+
 ## Gotchas
 
 - Columns with blanks (`killer_id`, `winner_id`) load as floats in pandas, so compare with `== 12.0` or convert with `.astype("Int64")`.

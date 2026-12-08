@@ -8,6 +8,210 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+## 0.12.1 - 2026-12-07 (reliability: stall detection, parent-death handling, atomic artefacts and resume, wider goldens, the experiment orchestrator)
+
+A reliability release: four lanes, each reviewed independently and two of them through a second and third round
+before passing. Nothing here changes a seeded outcome; the golden baseline below, now wider, is the proof.
+
+### Added
+- `experiments/cleanup_workers.py`: terminates worker processes a dead launcher left behind, by the pids `run_jobs`
+  recorded in `results/.workers/<parent pid>.json` (parent pid dead, worker pid alive, its command line still says
+  `multiprocessing`) and nothing else; killing by name (`pkill`, `killall`) is forbidden and documented. Also
+  removes the empty `results/diagnostics/worker_<pid>.txt` a worker that exited through the parent-death watcher
+  leaves behind, for the pids in the stale entry it deletes (a file holding a stall traceback is kept).
+- `run_jobs(..., stall_seconds=STALL_SECONDS)` in `hunger_games/training/common.py`: a batch where no job finishes
+  for `stall_seconds` (600 s by default) writes `results/diagnostics/stall_<timestamp>.txt` naming the stuck job
+  indices, the worker pids and every worker's Python traceback, terminates the workers and retries the whole batch
+  once on a fresh pool; a second stall raises `StalledBatchError` (aliased `StalledBatch`) naming the report;
+  `None` disables the check. Asked for because of one unexplained stall in the 0.12.0 benchmark.
+- Worker diagnostics: every pool worker registers `faulthandler` on `SIGUSR1`, writing to
+  `results/diagnostics/worker_<pid>.txt` (a traceback even from inside C code); the launcher registers `SIGUSR1` to
+  stderr. `kill -USR1 <pid>` shows where a stuck process is.
+- Parent-death handling: every pool worker runs a daemon thread that checks its parent every half second and exits
+  when the parent is gone, so a launcher killed by SIGTERM or SIGKILL leaves no orphaned workers. The parent's pid
+  is passed in explicitly, because a worker still importing when the launcher dies has already been reparented.
+- Worker registry: `results/.workers/<parent pid>.json` lists every pool's live worker pids, rewritten when the set
+  changes and removed on a clean shutdown.
+- `hunger_games/research/artifacts.py`: `atomic_write_text`, `atomic_write_bytes` and `atomic_to_csv` write to a
+  temporary file in the same folder and rename it over the target, so a kill mid-write leaves the old file or
+  none, never a truncated one; `write_complete_marker` writes `complete.json` last, with the commit, the finish
+  time and the size and SHA-256 of every record file; `read_complete_marker`, `is_complete` and `sha256_of` read it
+  back. Asked for because a comparison killed mid-write once left files that parsed as nothing and nothing in the
+  folder said the run had not finished.
+- `experiments/check_runs.py`: classifies every run folder under `results/` as complete (marker and sizes agree),
+  incomplete (no marker: which record files exist, how many `runs/` variant folders are complete) or corrupt (a
+  size differs from the marker, or a JSON file does not parse). `--legacy` judges pre-0.12.1 folders by
+  `results.csv`, `summary.json` and a `learning.json` per variant; `--strict` exits 1 on any problem. On the
+  project's own `results/` (171 folders): 0 complete and 171 incomplete by the marker (every folder predates it),
+  161 complete and 10 incomplete with `--legacy`, 0 corrupt either way; all 75 experiment-5 and 5b cells are
+  complete by the legacy rule.
+- `experiments/run_comparison.py --resume <run folder>`: rebuilds the run from the same flags (refused, naming the
+  differing dotted keys, when any setting differs from the folder's `config.json`); every variant whose `runs/`
+  folder is complete loads from `champion.json`, `learning.json` and a new `verdict.json` instead of retraining;
+  the missing variants train; the tournaments and the report cover every variant; a complete folder is left alone.
+- Experiment manifests and an orchestrator. `hunger_games/research/manifest.py` reads a YAML manifest (shared
+  `base` flags, control and treatment groups that inherit and override them, groups x seeds or explicit cells,
+  `depends_on`, a budget with `max_hours`, `max_concurrent`, `max_hours_per_cell` and `min_free_gb`, a retry
+  policy, analysis hooks, registration metadata), validates it (unknown keys, missing seeds, cycles, duplicate
+  names, a cell name that is another's plus `_...`, a setting the methods lack) and expands it into the exact
+  `run_comparison.py` command per cell. `experiments/orchestrate.py <manifest>` dry-runs with cost estimates and
+  refuses above the budget; otherwise it runs the queue: each cell a subprocess in its own process group with its
+  log in `results/<cell>.log`, a watchdog terminating only that group past `max_hours_per_cell`, every exit
+  classified (completed, failed, refused, stalled, interrupted, blocked), a failed or stalled cell retried once
+  when allowed, the queue stopped on a disk refusal, and Ctrl-C or SIGTERM terminating the running cells and
+  writing the ledger before exit; a rerun resumes from the ledger and the folders. The ledger
+  `results/<manifest>.ledger.json` records per cell the command, the merged configuration, the seed, the commit
+  and dirty flag, the hardware, the times, the exit code, the classification, the attempts (with per-attempt
+  pids), the output folder and its checksums and the log path. `--status` prints a markdown progress report, also
+  written to `results/<manifest>.status.md`. A confirmatory manifest is frozen: a changed sha256 since its ledger
+  is refused. A pidfile lock (an atomic create; a dead or garbled pid treated as stale) keeps two orchestrators off
+  one manifest. Asked for because the research program's launchers record no provenance, cannot stop a hung cell
+  and report progress only as `ls results/`.
+- `experiments/manifests/experiment5b.yaml` (experiment 5b's nineteen cells, proven equal to the launcher's
+  commands modulo flag order) and `experiments/manifests/exp6_pilot.yaml` (the experiment-6 pilot; its final shape
+  is under Integration notes below).
+- `tests/test_orchestrator.py` (ten tests, under ten seconds): loader expansion and refusals, the 5b equivalence,
+  the pilot's dry run and budget refusal, a fake-runner queue exercising completed, failed-then-retried,
+  stalled-and-terminated, resume, a results path with a space in it (this repository's own), the lock and the
+  frozen confirmatory manifest.
+- `tests/test_artifacts.py` (5 tests): a failing rename leaves the old file intact with no temporary behind; the
+  marker lists every file with the right hash; `is_complete` flips when a file is truncated; a killed two-variant
+  comparison resumes with both variants present, the untouched variant's files byte-identical, and the folder
+  complete; a champion saved by `save_run` and read back plays a seeded game action for action as the trainer's
+  own spec.
+- The golden baseline covers the rest of the curriculum: `tests/golden/baseline.json` gains the lessons
+  `survive the rules`, `hunt 1 aggressive`, `beat 3`, `beat 11` and `generalise`, and the fine curriculum's
+  `hydrate`, `feed` and `recover`, each with the field alone and the unmasked champion at seeds 16 and 42 (32
+  games; 149 in all). Asked for because the 0.12.0 validation report listed those lessons as uncovered.
+- Trainer records in the baseline beyond PPO: the genetic trainer (population 8, two generations) against the
+  voting brain and in its self-play mode, on one and two workers; NEAT (population 8, two generations) likewise,
+  plus the champion's node and connection counts; imitation (two teacher games, one epoch); PPO one epoch on six
+  workers and three epochs on a four-worker pool (pool reuse across epochs with the policy changing between
+  batches); and a checkpoint round trip (a PPO run saved with `save_run`, its `champion.json` read back through
+  the loader `tournament_from_champions.py` uses, and a seeded game replayed by the live and the restored
+  champion, whose action sequences must match). Every trainer is watched through the `run_jobs` name its module
+  imports, so no trainer loop is copied.
+- `HG_GOLDEN_NETWORK_TOLERANT=1`: the network section's clear floats compare within a relative 1e-9 while the
+  simulation section and every hash stay exact, for a future machine with a different BLAS. The default is strict.
+
+### Changed
+- `run_jobs`'s parallel path submits one future per job and waits with `concurrent.futures.wait(FIRST_COMPLETED)`
+  instead of `pool.map`; results stay in job order and progress counts jobs as they finish (cost unchanged in
+  practice, 0.5 to 0.7 ms before a call, 0.6 to 0.9 ms after, for six trivial jobs on six workers). An ordinary
+  exception in a job now cancels the batch's queued futures before propagating, so the jobs behind it do not run
+  on. Pool creation and discard hold a module lock, so two threads asking for the same worker count share one
+  pool. `shutdown_pools(wait_seconds=10)` cancels queued jobs, waits at most `wait_seconds` for running ones, then
+  terminates the rest; it is registered through `threading._register_atexit` rather than `atexit.register`,
+  because CPython runs the threading hooks first and `concurrent.futures`' own exit hook otherwise joins a hung
+  job before `shutdown_pools` gets a turn (measured: a launcher with two 30 s jobs exited in 32 s under
+  `atexit.register`, 11 s under `threading._register_atexit`). A private API, explained in a comment; the public
+  fallback is `atexit.register` plus an explicit `shutdown_pools()` call in every launcher's `finally`.
+- `save_run` writes every record atomically, accepts `extra` text files (the comparison's `verdict.json`) and ends
+  each run folder with `complete.json`; `MethodComparison.write` does the same for the run folder after
+  `report.md`. A run ended by `stop()` writes its files but no marker. `run_experiment5.sh` and
+  `run_experiment5b.sh`'s `saved` guard takes a cell as finished when its folder has `complete.json` or, for a
+  pre-0.12.1 folder, `results.csv`.
+- `tests/golden/baseline.json` is split into a `simulation` section (games nobody learns in: exact on every
+  platform) and a `network` section (the learner rows and every trainer record: exact on the capture machine),
+  with the header recording the platform, Python and numpy versions and listing every stored record. Recaptured
+  on `15deb68` in 78.5 s; all 120 entries of the 0.12.0 file (117 games, three PPO records) are byte-identical in
+  the new one, checked entry by entry. `tests/test_golden.py`'s subset now replays 40 games, PPO on one and two
+  workers, a genetic run, an imitation epoch and the checkpoint round trip (39 s); the full gate
+  (`HG_GOLDEN_FULL=1`) replays everything and checks the four- and six-worker PPO records and the two-worker
+  genetic records against their one-worker references (109 s).
+
+### Fixed
+Defects a reviewer found and the lane corrected before this release shipped; none reached a tagged version.
+- `run_jobs` raised an uncaught `BrokenProcessPool` with no retry when a worker died while idle between batches,
+  because the pool lookup and the submit calls sat outside the retry's `try`; they now sit inside it, so the
+  broken pool is discarded and the batch retried on a fresh one, as every other worker death already was.
+- `_record_workers` iterated the pool table and wrote the module's recorded-pid set without the module lock, racing
+  another thread's `_discard`; it now runs under the lock. `_discard` popped the pool table by worker count, not
+  by identity, so one thread's retry could be shut down by another thread's cleanup of a pool that thread had
+  already replaced; `_discard` now takes the pool it is discarding and removes the table entry only while that
+  pool is still the one there.
+- The parent's `faulthandler` registration at import could fail where stderr has no file descriptor; `_stall_report`
+  could raise `ProcessLookupError` on a worker that died between its liveness check and the `SIGUSR1` signal. Both
+  are now guarded.
+- `experiments/orchestrate.py`'s `find_folder` matched any folder whose name merely started with `<cell>_`, so a
+  cell named `a` could claim a folder belonging to a cell named `a_b`; the stamp suffix is now anchored to the
+  whole remainder, and the loader refuses a manifest where one cell's name is another's plus `_...`.
+  `record()`/`launch()` left a rerun's ledger entry with its original `config` and `args` even after the manifest
+  changed; both now refresh on every launch. A negative or zero `--max-concurrent` is now refused instead of
+  hanging or silently falling back to the manifest's value. The lock moved from a stale-then-overwrite scheme to
+  an atomic `O_CREAT | O_EXCL` create. Hook command templates are now shell-quoted before substitution, because
+  this repository's own path contains a space and an unquoted `{run}` split into two words, silently failing every
+  `after_cell` hook on this machine. `after_manifest` hooks now run only once, in the first invocation where every
+  cell is complete, instead of on every later invocation of an already-finished manifest.
+
+### Measured
+The golden baseline after the recapture: 528 KB (was 293 KB), 149 games (44 simulation rows, 105 network game
+rows) and 12 trainer records (5 PPO, 4 genetic, 1 NEAT, 1 imitation, 1 checkpoint), captured in 78.5 s on the
+capture machine. A diff against the 0.12.0 baseline found 0 missing entries, 0 differing fields and 0 entries not
+byte-identical across all 120 of the old file's. The smoke test passed in 39.4 s (budget 90 s) and the full gate
+in 108.6 s (budget 4 minutes). What the goldens still do not cover: REINFORCE's own update (only PPO's is
+exercised); any trainer with a `Curriculum` attached (promotions, confirmation batches, the retention panel, the
+growing interface, NEAT's cascade); the `generalise` lesson's per-game variants chosen inside a trainer; more than
+one learner per game; scenarios, the cornucopia and ring layouts; block-brain presets other than coward; champions
+with input masks beyond the masked survive lesson; the research tooling that reads a run folder (comparison,
+sweeps, the tournament beyond its champion loader); and any platform other than the capture machine (tolerant
+mode relaxes clear floats only, not the hashes that cover arrays and genomes).
+
+The stall investigation (one unexplained 0.12.0 benchmark stall) ran 27 invocations across two sessions and did
+not reproduce it: 12 invocations of the profiler's 16-games-by-6-workers cell against the 0.12.0 tree under a
+`faulthandler` watchdog with no added load (13 to 15 s each, clean); 15 more from this release's tree with
+`stall_seconds` forced to 120 s under two busy-loop processes competing for CPU (22 to 76 s each, slower only
+because of the added load; zero stall reports, zero leftover registry files). Stall detection and its diagnostics
+file stand in for a reproduction: `kill -USR1 <launcher pid>` gives the parent's own Python traceback if a
+parent-side stall (the kind this one showed, stuck inside `numpy.random.Generator.choice`) recurs. The cost of the
+new wait loop: 20 `run_jobs` calls of 6 trivial jobs on a warm six-worker pool rose from an 8 ms median to 11 to 13
+ms, about 0.25 ms more per batch, against the roughly 1.9 s pool start that the persistent pool already avoids
+paying twice a call.
+
+Independent validation of the merged tree, 2026-12-07: `ruff format --check .` and `ruff check .` clean (118
+files); `MPLBACKEND=Agg python -m pytest tests -q`, 252 passed, 1 skipped (the full golden gate,
+`HG_GOLDEN_FULL=1` not set), 9 warnings, 202.1 s; the docs-parity script (every source file under `hunger_games/`,
+`tests/` and `experiments/` has a page; every `docs/README.md` index link resolves) reports nothing missing and no
+broken links.
+
+### Accepted findings
+Reviewers accepted these without a further code change, with the reason recorded here. Golden baseline: the smoke
+list (`SMOKE_RECORDS`) is not itself asserted against the stored header, only checked as a subset of the network
+records (a drift would be caught only by the subset test using the list directly); the eight new `# noqa: E402`
+lines in `capture_golden.py` follow the file's existing post-`sys.path`-insert import pattern; job results are
+dispatched by tuple shape rather than by name, which raises on anything unrecognised and was checked against every
+shape the file stores; the smoke and full-gate timings had less headroom on a loaded review machine (61 s and 178
+s against 90 s and 4 min budgets) without failing either. Atomic artefacts and resume: the command-line glue for
+`--resume` (argparse, the refusal message, the "nothing to do" early return) is exercised by hand but not by a
+test, which drives `MethodComparison.run(resume_from=...)` directly instead; `atomic_write_bytes` leaves every
+record file owner-only readable (`0o600` from `tempfile.mkstemp`) rather than the umask's usual `0o644`, harmless
+on a one-user machine; a resumed run's per-variant dictionaries come out in the restored-then-retrained order
+rather than the manifest's, so `summary.json` and plot legends are not byte-comparable to a fresh run though their
+content is identical; `check_runs.py`'s incomplete detail gives a count of complete variants rather than their
+names; a mistyped `--resume` path or a hand-edited `complete.json` missing a size key raises a raw traceback
+instead of a clear message; `render_champions.py` and `tournament_from_champions.py` keep their own copy of the
+champion loader rather than importing the package's new one. Orchestrator: a hook template that already quotes
+its own placeholder (`echo "{run}"`) would now receive a doubly-quoted, non-existent path, undetectable at load
+time since neither shipped manifest does this; the cell log's classification reads the whole file's tail, so a
+rerun after a disk refusal can misclassify a short second attempt by the first attempt's leftover text; the lock's
+stale-pid takeover has the usual pidfile race (two simultaneous starts on one machine, a theoretical window); the
+`# noqa: E402` pair in `tests/test_orchestrator.py` follows twelve existing test files' identical pattern for
+importing a script after a `sys.path` insert. Worker pool: a stall or death in one thread can cancel another
+thread's queued futures on a shared pool (`CancelledError`, no retry), left as agreed across three review rounds
+since the identity fix on `_discard` narrows the window; `shutdown_pools`'s bound is per pool, so a process
+holding two pool sizes (the dashboard) can take up to twice `wait_seconds` to exit; `threading._register_atexit`
+is undocumented and could be removed by a future CPython, a trade-off explained in a comment; a worker that exits
+through the parent-death watcher skips `atexit` and leaves an empty trace file that only the cleanup script
+removes; `docs/training/common.md`'s dependency line was missing `io`.
+
+### Integration notes
+`experiments/manifests/exp6_pilot.yaml` was rewritten to the reviewed design
+(`docs/research/program/designs/EXP6_DESIGN.md`, section 5): four arms, control, `klmonitor` (`target_kl=10.0`),
+`cosine` (`lr_min=1e-4`, `lr_horizon=300`) and `lesson` (`lr_lesson_decay=0.005`), 150 iterations then up to 150
+more, a 30-game solo tournament with the population tournament off, 0.40 machine-hours estimated per arm (1.6 h in
+all, inside the two-hour pilot authorisation). `tests/test_orchestrator.py`'s pilot dry-run test and
+`docs/tests/test_orchestrator.md` were updated to the same arms and cost arithmetic.
+
 ## 0.12.0 - 2026-12-06 (faster training: one worker pool, an exact faster arena, PPO levers off by default, the golden baseline and the profiler)
 
 A speed release. Every seeded game and every PPO update produces the same

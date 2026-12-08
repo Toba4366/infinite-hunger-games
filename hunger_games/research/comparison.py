@@ -9,6 +9,13 @@ a tournament in which every champion plays the same seeded games against
 voting opponents. It writes one folder with a results table, one PNG per
 chart, a LaTeX table for a paper, and a generated report that ranks the
 methods and explains the trade-offs.
+
+Since 0.12.1 every record file is written atomically and the run folder,
+like each variant's folder under `runs/`, ends with a `complete.json`
+marker (research/artifacts.py). `run(resume_from=<folder>)` continues a
+killed run: every variant whose `runs/` folder is complete is loaded from
+disk instead of trained again, the rest are trained, and the tournament
+and the report are produced for all of them.
 """
 
 # Deep copies of settings.
@@ -16,6 +23,9 @@ import copy
 
 # JSON.
 import json
+
+# Matching a variant's own folder name (`<name>_<timestamp>`) exactly, so `ppo` never claims `ppo_cold`'s folder.
+import re
 
 # Timing.
 import time
@@ -40,10 +50,11 @@ import numpy as np
 import pandas as pd
 
 # Settings.
-from hunger_games.config import SimulationConfig
+from hunger_games.config import NeuralConfig, SimulationConfig
 
 # Plots and run folders.
 from hunger_games.research import plots
+from hunger_games.research.artifacts import atomic_to_csv, atomic_write_text, is_complete, write_complete_marker
 from hunger_games.research.experiments import make_run_dir
 
 # Trainers and the shared pieces.
@@ -252,6 +263,26 @@ def set_overrides(config: SimulationConfig, overrides: dict) -> SimulationConfig
     return updated
 
 
+def load_champion_spec(champion_file: str | Path) -> LearnerSpec:
+    """Turn a `champion.json` back into the LearnerSpec the episode player expects.
+
+    The same reading `experiments/render_champions.py` does for the GIFs and `tournament_from_champions.py` for a
+    rebuilt tournament: a NEAT genome is a dictionary, a neural genome a flat list of weights with its architecture
+    beside it. A champion restored this way plays a seeded game action for action as the trainer's own spec did
+    (`tests/test_artifacts.py` checks it).
+    """
+    # Parse.
+    data = json.loads(Path(champion_file).read_text())
+    # A NEAT genome is a dictionary.
+    if isinstance(data["genome"], dict):
+        return LearnerSpec("neat", data["genome"])
+    # The neural architecture the weights belong to (an old file without one gets the defaults).
+    neural = data.get("neural")
+    config = NeuralConfig(**{**neural, "hidden_layers": tuple(neural["hidden_layers"])}) if neural else NeuralConfig()
+    # The weights as an array.
+    return LearnerSpec("neural", np.asarray(data["genome"], dtype=float), config)
+
+
 def count_lines(method: str) -> int:
     """Lines of code in the method's module (a rough measure of how much there is to implement)."""
     # Module per method (reinforce is shared by ppo, which adds its own file).
@@ -303,6 +334,10 @@ class MethodComparison:
         self._pending: dict[str, Any] = {}
         # When each variant's first budget ended, so the extension can subtract the wait from the trainer's clock.
         self._finished_at: dict[str, float] = {}
+        # Variants loaded from a complete folder on resume: `train_all` skips them.
+        self._restored: set[str] = set()
+        # The run's config.json content, kept so `write` can stamp the finish time into it.
+        self._setup: dict = {}
         self.run_dir: Path | None = None
         self._stop = False
 
@@ -576,7 +611,68 @@ class MethodComparison:
         self.champions[variant.name] = trainer.champion_spec()
         self.failed_lessons[variant.name] = list(trainer.curriculum.failed) if trainer.curriculum is not None else []
         if self.run_dir is not None:
-            save_run(trainer, variant.method, variant.name, self.run_dir / subdir)
+            # The comparison's own judgement of the variant goes beside the trainer's files, so a resume can load
+            # the variant exactly as it stood: the criterion, the clock, the extension, the lessons and the batches.
+            verdict = {
+                "criterion": list(reached),
+                "train_seconds": self.train_seconds[variant.name],
+                "extended": self.extended.get(variant.name, 0),
+                "failed_lessons": self.failed_lessons[variant.name],
+                "stalled": self.stalled.get(variant.name),
+                "confirmations": self.confirmations.get(variant.name, []),
+                "learners": self.learners.get(variant.name, 1),
+            }
+            # A numpy number becomes a plain one; anything else odd becomes its string.
+            text = json.dumps(verdict, indent=2, default=lambda v: v.item() if hasattr(v, "item") else str(v))
+            save_run(trainer, variant.method, variant.name, self.run_dir / subdir, extra={"verdict.json": text})
+
+    def _restore_variants(self, criteria: dict) -> list[str]:
+        """Load every variant whose final folder under `runs/` is complete, so it is not trained again.
+
+        Returns the names restored, in variant order. A variant with only a `runs_first_budget/` folder (killed during
+        its extension) is trained again from the start: the trainer's state is not checkpointed.
+        """
+        # The names restored.
+        restored = []
+        # Every variant.
+        for variant in self.variants:
+            # Its folder name, as `make_run_dir` wrote it: the name made safe, an underscore and a timestamp.
+            stem = Path(str(variant.name)).name or "run"
+            pattern = re.compile(re.escape(stem) + r"_\d{8}_\d{6}")
+            # Its complete final folders, oldest first (two in one second is the only way to get two).
+            folders = [
+                folder
+                for folder in sorted((self.run_dir / "runs").glob(f"{stem}_*"))
+                if pattern.fullmatch(folder.name) and is_complete(folder) and (folder / "verdict.json").exists()
+            ]
+            # Nothing complete: the variant trains.
+            if not folders:
+                continue
+            # The latest.
+            folder = folders[-1]
+            name = variant.name
+            # The verdict and the learning rows.
+            verdict = json.loads((folder / "verdict.json").read_text())
+            self.learning[name] = json.loads((folder / "learning.json").read_text())
+            # The champion, when the variant had one (a GA with no generations has none).
+            if (folder / "champion.json").exists():
+                self.champions[name] = load_champion_spec(folder / "champion.json")
+            # The comparison's bookkeeping, as `_finish_variant` left it.
+            self.criterion[name] = (verdict["criterion"][0], verdict["criterion"][1])
+            self.train_seconds[name] = float(verdict["train_seconds"])
+            self.extended[name] = int(verdict["extended"])
+            self.failed_lessons[name] = list(verdict["failed_lessons"])
+            self.stalled[name] = verdict["stalled"]
+            self.confirmations[name] = list(verdict["confirmations"])
+            self.learners[name] = int(verdict["learners"])
+            # And what `_build` would have filled in: the criterion's arithmetic and the bar.
+            self.criteria[name] = criteria[name]
+            self.win_bars[name] = float(criteria[name]["rate"])
+            # Mark it.
+            self._restored.add(name)
+            restored.append(name)
+        # Done.
+        return restored
 
     def train_all(self, on_progress: Callable[[str, int, Any], None] | None = None) -> None:
         """Train every variant in order (so warm starts can use earlier champions), then extend the slow ones."""
@@ -586,6 +682,9 @@ class MethodComparison:
         for variant in self.variants:
             if self._stop:
                 break
+            # A variant restored from disk on resume is already finished.
+            if variant.name in self._restored:
+                continue
             trainer = self._build(variant)
             started = time.time()
             deadline = None if self.comparison.time_budget is None else started + self.comparison.time_budget
@@ -652,10 +751,27 @@ class MethodComparison:
 
     # ------------------------------------------------------------- report
 
-    def run(self, on_progress: Callable[[str, str], None] | None = None) -> Path:
-        """Train, fight, write."""
+    def run(self, on_progress: Callable[[str, str], None] | None = None, resume_from: str | Path | None = None) -> Path:
+        """Train, fight, write.
+
+        With `resume_from`, continue the killed run in that folder: variants with a complete `runs/` folder are loaded
+        (`_restore_variants`), the rest are trained, then the tournament and the report cover every variant. A folder
+        that is already complete is left alone.
+        """
         self._stop = False
-        self.run_dir = make_run_dir(self.comparison.results_dir, self.comparison.name)
+        # A finished folder has nothing left to do.
+        if resume_from is not None and is_complete(resume_from):
+            self.run_dir = Path(resume_from)
+            if on_progress is not None:
+                on_progress("run", f"{resume_from} is complete: nothing to do")
+            return self.run_dir
+        # The folder: the one resumed, or a fresh one.
+        if resume_from is not None:
+            self.run_dir = Path(resume_from)
+        else:
+            self.run_dir = make_run_dir(self.comparison.results_dir, self.comparison.name)
+        # A resumed folder may have been killed before its plots folder existed.
+        (self.run_dir / "plots").mkdir(parents=True, exist_ok=True)
         # Every variant's criterion in numbers (its null rate with the margin, the counts and the bar).
         criteria = {
             v.name: self._criterion_for(
@@ -663,6 +779,11 @@ class MethodComparison:
             )
             for v in self.variants
         }
+        # On resume, load every variant that finished, and say which.
+        restored = self._restore_variants(criteria) if resume_from is not None else []
+        if on_progress is not None:
+            for name in restored:
+                on_progress(name, "restored from its complete run folder: not trained again")
         # The power check: with a target rate, warn when the batch is too small to tell the target from the null.
         if self.comparison.target_rate is not None and self.comparison.alpha is not None and on_progress is not None:
             for name, numbers in criteria.items():
@@ -676,25 +797,25 @@ class MethodComparison:
                         f"pass with power 0.8 at alpha {self.comparison.alpha:g} and margin {numbers['margin']:g}; "
                         f"this run plays {self.comparison.confirmation_games}",
                     )
-        (self.run_dir / "config.json").write_text(
-            json.dumps(
-                {
-                    "base_config": self.base_config.to_dict(),
-                    "comparison": asdict(self.comparison),
-                    "code": code_version(),
-                    # The win rate each variant's criterion asks for, so a rebuild judges the rows the same way.
-                    "win_bars": {name: float(numbers["rate"]) for name, numbers in criteria.items()},
-                    # And the arithmetic behind it: the null rate, the margin and the counts (since 0.11.0).
-                    "criteria": criteria,
-                    "variants": [
-                        {**asdict(v), "settings": asdict(v.settings) if v.settings is not None else None}
-                        for v in self.variants
-                    ],
-                },
-                indent=2,
-                default=str,
-            )
-        )
+        # The run's record of itself, stamped with the finish time by `write`.
+        self._setup = {
+            "base_config": self.base_config.to_dict(),
+            "comparison": asdict(self.comparison),
+            "code": code_version(),
+            # The win rate each variant's criterion asks for, so a rebuild judges the rows the same way.
+            "win_bars": {name: float(numbers["rate"]) for name, numbers in criteria.items()},
+            # And the arithmetic behind it: the null rate, the margin and the counts (since 0.11.0).
+            "criteria": criteria,
+            "variants": [
+                {**asdict(v), "settings": asdict(v.settings) if v.settings is not None else None} for v in self.variants
+            ],
+            # The folder this run continued, and the variants it took from disk (since 0.12.1).
+            "resumed_from": None if resume_from is None else str(resume_from),
+            "resumed_variants": restored,
+            # Filled in by `write` when the report is on disk.
+            "finished_at": None,
+        }
+        atomic_write_text(self.run_dir / "config.json", json.dumps(self._setup, indent=2, default=str))
         self.train_all(
             lambda name, i, stats: (
                 on_progress(
@@ -761,8 +882,9 @@ class MethodComparison:
         if self.run_dir is None:
             return
         table = self.table()
-        table.to_csv(self.run_dir / "results.csv", index=False)
-        (self.run_dir / "summary.json").write_text(
+        atomic_to_csv(table, self.run_dir / "results.csv")
+        atomic_write_text(
+            self.run_dir / "summary.json",
             json.dumps(
                 {
                     "table": table.to_dict(orient="records"),
@@ -772,12 +894,12 @@ class MethodComparison:
                 },
                 indent=2,
                 default=str,
-            )
+            ),
         )
         # A LaTeX table for a paper (pandas warns about a future signature change; the current call is fine).
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", FutureWarning)
-            (self.run_dir / "results_table.tex").write_text(table.to_latex(index=False, float_format="%.2f"))
+            atomic_write_text(self.run_dir / "results_table.tex", table.to_latex(index=False, float_format="%.2f"))
         folder = self.run_dir / "plots"
         # Learning curves overlaid.
         plots.overlay_curves(
@@ -901,7 +1023,15 @@ class MethodComparison:
             "seconds",
             folder / "train_seconds.png",
         )
-        (self.run_dir / "report.md").write_text(self.report(table))
+        atomic_write_text(self.run_dir / "report.md", self.report(table))
+        # The finish time goes into config.json once the report is on disk.
+        if self._setup:
+            self._setup["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+            atomic_write_text(self.run_dir / "config.json", json.dumps(self._setup, indent=2, default=str))
+        # The marker, last. A run stopped by `stop` wrote what it had, but it did not finish, so it gets none.
+        records = ["config.json", "results.csv", "summary.json", "results_table.tex", "report.md"]
+        if not self._stop:
+            write_complete_marker(self.run_dir, [name for name in records if (self.run_dir / name).exists()])
 
     def report(self, table: pd.DataFrame) -> str:
         """A generated write-up ranking the methods."""

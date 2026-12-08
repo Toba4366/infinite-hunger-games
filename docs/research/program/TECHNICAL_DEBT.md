@@ -1,10 +1,68 @@
 # Technical debt
 
 The prioritised summary of [TECHNICAL_DEBT.yaml](TECHNICAL_DEBT.yaml), merged from the auditors' reports on
-2026-12-07. Fifty items: 7 high, 17 medium, 26 low severity; 46 open, 1 resolved (TD-013), 3 resolved forward (the fix shipped for new
-runs but the old runs cannot be backfilled). Categories: scientific validity 17, documentation 15, reliability 4,
-reproducibility 4, correctness 4, architectural 2, testing 2, performance 1, operational 1. Every item has its files,
-consequences and a proposed resolution in the YAML; owner and target are unassigned throughout.
+2026-12-07 and updated for the 0.12.1 engineering-excellence checkpoint on the same date. Sixty-six items: 7 high,
+19 medium, 40 low severity; 56 open, 1 resolved (TD-013, 0.10.0), 3 resolved forward (the fix shipped for new runs
+but the old runs cannot be backfilled), 1 fully resolved in 0.12.1 (TD-017), 5 partially resolved in 0.12.1
+(TD-022, TD-028, TD-034, TD-045, TD-046). Categories: scientific validity 17, documentation 16, reliability 10,
+correctness 5, architectural 5, reproducibility 4, testing 4, performance 2, operational 2, dependency 1. Every
+item has its files, consequences and a proposed resolution in the YAML; owner and target are unassigned
+throughout.
+
+## What 0.12.1 changed in this registry
+
+The pool, artifacts, manifest/orchestrator and golden-expansion lanes of release 0.12.1 were checked against this
+registry item by item, verifying each claimed fix in the code rather than from the lane reports alone.
+
+- **Resolved**: TD-017 (leaked semaphores at shutdown). The parent-death watcher thread, the bounded
+  `shutdown_pools`, and `experiments/cleanup_workers.py` together mean no process is left to leak a resource after
+  a kill.
+- **Partially resolved**: TD-045 (the 0.12.0 engineering punch list) — the pool-creation lock and SIGTERM orphans
+  are fixed; `extra_kl` is still written as the non-standard JSON token `NaN` (verified:
+  `hunger_games/training/ppo.py:71` and `hunger_games/training/runs.py`'s unguarded `json.dumps`); and
+  `experiments/tournament_from_champions.py`'s column set still diverges from a live comparison's (the file is
+  untouched in the diff). TD-046 (golden coverage) — twelve trainer records and five more lessons are now
+  fingerprinted, but REINFORCE's own update, any curriculum-attached trainer, `generalise`'s variants, multiple
+  learners per game, scenarios, other presets, masks beyond the survive lesson, the research tooling and other
+  platforms are still uncovered (docs/research/README.md names the remaining gaps). TD-034 — the fine curriculum's
+  golden gap is closed, but the loot lesson still has no run page. TD-028 — completion markers and
+  `experiments/check_runs.py` give every new run a checkable finish state, and the orchestrator never prints a
+  false completion, but `experiments/run_experiment5.sh` still unconditionally echoes `EXPERIMENT5 DONE` regardless
+  of a mid-run disk refusal. TD-022 — the orchestrator and manifest format now exist, but the six reward-sweep
+  scripts they were meant to replace are untouched.
+- **Sixteen new items** (TD-051 to TD-066) were registered from the four lanes' accepted lower-severity findings
+  and open questions that were not already in the registry: a sibling thread's `CancelledError` on a shared pool,
+  the private `threading._register_atexit` API, the orchestrator lock's pidfile race, synchronous `after_cell`
+  hooks, the duplicated champion loader, `0o600` permissions on atomic writes, the golden tolerant mode's
+  hash-exactness limit, twelve tests' `# noqa: E402` imports, mid-variant checkpointing left out of scope, the
+  resume path replaying a restored variant's tournament, leftover empty worker trace files, `shutdown_pools`' per-
+  pool (not per-call) wait bound, the stall's still-unknown root cause now that detection exists, the defensive
+  pid check in `cleanup_workers.py`, the orchestrator's whole-log-tail misclassification after a disk refusal, and
+  `manifest.py`'s duplicated copy of `check_known`.
+
+## Introduced-versus-resolved rate
+
+| Release | Introduced (by `introduced` date) | Resolved this release | Partially resolved this release |
+| --- | --- | --- | --- |
+| 0.12.0 (audited 2026-12-06) | 2 (TD-045, TD-046) | 0 | 0 (both carried into 0.12.1 as open) |
+| 0.12.1 (this checkpoint, 2026-12-07) | 16 (TD-051 to TD-066) | 1 (TD-017, age 92 days at close) | 5 (TD-022, TD-028, TD-034, TD-045, TD-046) |
+
+0.12.1 closed one old item outright and narrowed five more, against sixteen new ones logged from its own
+reviewers' findings — a release that pays down debt faster than its own audit discipline finds new debt would
+show more resolved than introduced; this one shows the opposite, because thorough review of four lanes surfaces
+more small findings than four lanes' worth of fixes close.
+
+**Recurring category.** Process lifecycle — worker pools, launchers, locks, shutdown ordering — is the one
+category that keeps generating debt release over release rather than being fixed once: TD-045 (0.12.0's own
+punch list: pool lock, SIGTERM orphans, a stall) directly spawned TD-051 through TD-066's pool- and
+orchestrator-related half (TD-051 to TD-056, TD-059, TD-061 to TD-066 — eleven of the sixteen new items), plus
+the still-open TD-028 and TD-029 from earlier releases. Two smaller recurring patterns: documentation drifting
+from the code or data it describes (16 of 66 items, the single largest category, spanning stale headers, wrong
+counts and uncorrected claims from 2026-09 through 2026-12) and `# noqa: E402` imports accreting in test and
+script files one at a time instead of a single lint-configuration fix (TD-058 notes twelve instances; the fix
+has been "a release-manager decision" in at least three consecutive lane reports without being made).
+
+See [ENGINEERING_HEALTH.md](ENGINEERING_HEALTH.md) for the checkpoint's full assessment.
 
 ## High severity, in the order to take them
 
@@ -22,9 +80,11 @@ consequences and a proposed resolution in the YAML; owner and target are unassig
 
 | Id | Debt | Category |
 | --- | --- | --- |
-| TD-045 | 0.12.0 engineering items: pool-creation lock, SIGTERM orphans, NaN JSON, column-set mismatch, one unexplained stall | reliability |
-| TD-046 | Goldens omit GA, NEAT, imitation, self-play, five combat lessons, the fine curriculum, six workers | testing |
-| TD-028 | Full-disk crash of the evolution block; the 30 GB check later refused nine cells while the launcher printed DONE | reliability |
+| TD-045 | 0.12.0 engineering items: pool lock and SIGTERM orphans fixed in 0.12.1; NaN JSON and the column-set mismatch still open; the stall tracked separately as TD-063 | reliability (partially resolved 0.12.1) |
+| TD-046 | Goldens gained twelve trainer records and five lessons in 0.12.1; REINFORCE's own update, curriculum promotions, generalise, multiple learners, scenarios, other presets and other platforms remain uncovered | testing (partially resolved 0.12.1) |
+| TD-059 | --resume cannot restart a variant killed mid-training (weights only, no optimizer/RNG/curriculum state); retrains from scratch | reliability |
+| TD-063 | The one 0.12.0 stall has not recurred in 27 invocations across two releases; root cause still unknown, detection is the mitigation | reliability |
+| TD-028 | Completion markers close the "launcher prints DONE" risk for new work; run_experiment5.sh's unconditional DONE line is unchanged | reliability (partially resolved 0.12.1) |
 | TD-039 | The 64-against-16 games comparison crosses the 0.10/0.11 rule change and a 0.10 control | scientific validity |
 | TD-037 | Rotating validation seeds credited on an untraceable '53 windows' with no ablation | scientific validity |
 | TD-030 | pick_discount.py chose 0.9975 on a 0.203 against 0.200 tie that suited PPO only | scientific validity |
@@ -36,20 +96,24 @@ consequences and a proposed resolution in the YAML; owner and target are unassig
 | TD-018 | horizon/pooled.csv merges 0.9975 and 0.9979 by rounding | correctness |
 | TD-041 | Tag exp5-honest-bars-finish unnamed; nine cells ran on an uncommitted launcher fix | reproducibility |
 | TD-008 | lessons_methods config does not record lesson definitions or bars | reproducibility |
-| TD-019 | run_horizon.sh is a divergent second launcher for the discount sweep | architectural |
+| TD-019 | run_horizon.sh is a divergent second launcher for the discount sweep; the 0.12.1 manifests did not replace it | architectural |
 | TD-004 | README claims rows 1 and 3 and the sizes row overstate the evidence | documentation |
 | TD-027 | Experiment-4 retention panel measured greedy against a sampled promotion measure (resolved forward in 0.10.0) | scientific validity |
 
 ## Low severity
 
-TD-005, TD-006, TD-007, TD-015, TD-016, TD-020, TD-032, TD-040, TD-047, TD-048, TD-049, TD-050 (documentation);
-TD-009 (documentation, the aborted lessons_sizes folder); TD-012, TD-043, TD-044 (scientific validity, confounded
-cells); TD-024 (scientific validity, resolved forward in 0.10.0); TD-013 (performance, resolved in 0.10.0); TD-017, TD-029 (reliability); TD-021 (reproducibility); TD-022 (architectural);
-TD-031, TD-033 (correctness); TD-034 (testing); TD-042 (operational).
+TD-005, TD-006, TD-007, TD-015, TD-016, TD-020, TD-032, TD-040, TD-047, TD-048, TD-049, TD-050, TD-062
+(documentation); TD-009 (documentation, the aborted lessons_sizes folder); TD-012, TD-043, TD-044 (scientific
+validity, confounded cells); TD-024 (scientific validity, resolved forward in 0.10.0); TD-013 (performance,
+resolved in 0.10.0); TD-017 (reliability, resolved 0.12.1); TD-029, TD-051, TD-056, TD-061, TD-064 (reliability); TD-021 (reproducibility); TD-022
+(architectural, partially resolved 0.12.1); TD-031, TD-033, TD-065 (correctness); TD-034 (testing, partially
+resolved 0.12.1); TD-042 (operational); TD-052, TD-053, TD-054, TD-055, TD-066 (architectural/dependency,
+0.12.1); TD-057, TD-058 (testing, 0.12.1); TD-060 (performance, 0.12.1).
 
 ## What the registry does not contain
 
 The fifth auditor's report and the second half of the fourth (code and infrastructure) did not reach the
 synthesizer; debt in the dashboard, the brain modules and the simulator internals is therefore recorded only where
-the CHANGELOG or a results page names it (TD-045, TD-046). The 0.12.1 lanes listed in RESEARCH_ROADMAP.md address
-TD-017, TD-028, TD-045 and TD-046.
+the CHANGELOG or a results page names it (TD-045, TD-046). The 0.12.1 lanes listed in RESEARCH_ROADMAP.md
+addressed TD-017, TD-028, TD-034, TD-045 and TD-046 (fully or partially, as detailed above) and introduced
+TD-051 through TD-066 from their own accepted findings.

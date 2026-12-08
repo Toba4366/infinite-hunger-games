@@ -1,5 +1,7 @@
 # Experiment 6 design: the PPO learning levers, one per stage
 
+*Independently reviewed on 2026-12-07 (design and statistics reviewer; report in the session scratchpad, summary in RESEARCH_DECISIONS.md): arithmetic, flags and methodology confirmed; two section 1.6 figures corrected. Status: the pilot may run; the confirmatory stages run after the pilot's five checks and the owner's approval of COMPUTE_BUDGET.md.*
+
 **Status:** draft for independent design review, 2026-12-07. Written by the experimental design and statistics
 role against the mandate in [../RESEARCH_CHARTER.md](../RESEARCH_CHARTER.md) (Standards). Nothing in this
 document has been run; the compute plan is [../COMPUTE_BUDGET.md](../COMPUTE_BUDGET.md).
@@ -144,8 +146,10 @@ delta = 4 wins at alpha 0.025:                            n = 13
 What five seeds detect at 80 percent power: a difference of **6.3 wins** at alpha 0.05 and **7.3 wins** at alpha
 0.025, i.e. only an effect as large as the batch-size effect itself. Eight seeds detect 4.7 (alpha 0.05) and 5.3
 (alpha 0.025). In a 2 x 2 factorial at eight seeds a cell (6D), a main effect pools 16 runs against 16 and detects
-about 3.2 wins at alpha 0.05 and 3.6 at alpha 0.0167 (three tests); the interaction contrast has twice the
-variance of a main effect and detects about 6.1 wins.
+about 3.2 wins at alpha 0.05 and 3.6 at alpha 0.0167 (three tests); the interaction contrast has four times the
+variance of a main effect (twice its standard error) and detects about 7.1 to 7.5 wins at the Holm-adjusted alpha of
+0.0167 the stage uses for its three tests (the independent design review of 2026-12-07 corrected an earlier 6.1,
+which had used alpha 0.05 and half the variance).
 
 Time-to-criterion: a log-rank test needs about `4 (z_a + z_b)^2 / ln(HR)^2` events, 65 for a hazard ratio of 2 and
 26 for 3. A stage at five against five with the control's 50 percent event rate yields five to eight events, so
@@ -154,7 +158,9 @@ within a stage the criterion time is exploratory, reported with Kaplan-Meier cur
 "any improvement against control" test can detect a hazard ratio of about 2.7.
 
 Ladder climb (sd 434 iterations): a difference of 500 iterations (one quarter of the climb, half a patience
-window) needs 13 per arm at alpha 0.05; five seeds detect about 770 iterations, eight about 600.
+window) needs 13 per arm at alpha 0.05; with the same exact noncentral-t method as the wins figures, five seeds
+detect about 879 iterations and eight about 654 (the asymptotic z-formula gave 770 and 600; the design review of
+2026-12-07 made the two consistent).
 
 **Decision.** Screen 6A, 6B and 6C at five seeds (S1): ranking, not confirmation, with the four 5b cells as four
 of the five control seeds if the pilot's reproduction check passes. Confirm 6D and 6E at **eight seeds** (S2)

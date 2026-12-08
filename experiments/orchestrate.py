@@ -1,0 +1,751 @@
+"""Run an experiment manifest: a queue of `run_comparison.py` cells with a ledger, a watchdog and a progress report.
+
+    python3 experiments/orchestrate.py experiments/manifests/exp6_pilot.yaml --dry-run
+    python3 experiments/orchestrate.py experiments/manifests/exp6_pilot.yaml
+    python3 experiments/orchestrate.py experiments/manifests/exp6_pilot.yaml --status
+
+The manifest format is `hunger_games/research/manifest.py`. This script expands it into cells, skips the ones whose
+results folder is already complete, runs the rest as subprocesses (each in its own process group, its output in
+`results/<cell>.log`), kills a cell that runs past the budget's `max_hours_per_cell`, retries a failed or stalled
+cell once when the manifest's retry policy allows, stops the queue when the runner refuses for lack of disk, and
+writes everything it knows to `results/<manifest>.ledger.json` after every event, so Ctrl-C and a rerun resume where
+it stopped. One machine, subprocesses; nothing distributed.
+"""
+
+# Flags.
+import argparse
+
+# Timestamps in the ledger.
+import datetime
+
+# File fingerprints for the ledger.
+import hashlib
+
+# The ledger is JSON.
+import json
+
+# Process groups and CPU counts.
+import os
+
+# Hardware description.
+import platform
+
+# Results folders are matched by a name and a timestamp.
+import re
+
+# Splitting and joining command lines the way a shell does.
+import shlex
+
+# Free disk space for the budget's min_free_gb check.
+import shutil
+
+# Signals: the watchdog and Ctrl-C terminate process groups.
+import signal
+
+# The cells are subprocesses.
+import subprocess
+
+# The project root goes on the import path.
+import sys
+
+# Polling and the watchdog clock.
+import time
+
+# Paths.
+from pathlib import Path
+
+# Memory size for the hardware record.
+import psutil
+
+# The repository root (this file is experiments/orchestrate.py).
+REPO = Path(__file__).resolve().parents[1]
+# Importable from any working directory.
+sys.path.insert(0, str(REPO))
+
+# The manifest loader and its cost estimate.
+from hunger_games.research.manifest import Cell, Manifest, estimate_hours, load_manifest
+
+# The command every cell runs, before its own arguments (the launchers use the same words).
+DEFAULT_RUNNER = "python3 -u experiments/run_comparison.py"
+# How often the queue looks at its running cells.
+POLL_SECONDS = 0.2
+# Seconds between SIGTERM and SIGKILL when a process group must go.
+GRACE_SECONDS = 5.0
+# A results folder is `<name>_YYYYmmdd_HHMMSS` (research/experiments.py's make_run_dir).
+STAMP = re.compile(r"_\d{8}_\d{6}")
+# The files whose presence means a run is complete: the runner's marker, or the two files it has always written.
+MARKER = "complete.json"
+RESULT_FILES = ("results.csv", "summary.json")
+# The runner's own message when it refuses for lack of disk (run_comparison.py main).
+DISK_REFUSAL = "free on the disk holding"
+
+
+def now() -> str:
+    """The current local time as an ISO string, to the second."""
+    # One format everywhere in the ledger.
+    return datetime.datetime.now().isoformat(timespec="seconds")
+
+
+def find_folder(results: Path, name: str) -> Path | None:
+    """The newest `results/<name>_<stamp>` folder, or None (the stamp sorts, so the last name is the newest)."""
+    # Every folder starting with the name whose whole remainder is a timestamp (fullmatch, so `a` never claims `a_b_*`).
+    folders = [p for p in results.glob(f"{name}_*") if p.is_dir() and STAMP.fullmatch(p.name[len(name) :])]
+    # The newest, or nothing.
+    return max(folders, key=lambda p: p.name) if folders else None
+
+
+def is_complete(folder: Path | None) -> bool:
+    """True when the folder holds the runner's completion marker or its results table and summary."""
+    # No folder, not complete.
+    if folder is None:
+        return False
+    # The marker (written by the runner since release 0.12.1) or the two files every finished run has.
+    return (folder / MARKER).exists() or all((folder / f).exists() for f in RESULT_FILES)
+
+
+def checksums(folder: Path | None) -> dict[str, str]:
+    """The sha256 of the completion files present in the folder, so a later reader can tell they were not replaced."""
+    # Nothing without a folder.
+    if folder is None:
+        return {}
+    # Each completion file that exists.
+    return {
+        f: hashlib.sha256((folder / f).read_bytes()).hexdigest()
+        for f in (MARKER, *RESULT_FILES)
+        if (folder / f).exists()
+    }
+
+
+def git(*args: str) -> str | None:
+    """One read-only git query on the repository, or None when git or the repository is unavailable."""
+    # Never raise: a copy of the code without .git still runs experiments.
+    try:
+        return subprocess.run(
+            ["git", "-C", str(REPO), *args], capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def provenance() -> dict:
+    """Where and on what this cell ran: the commit, whether the tree had uncommitted changes, the hardware."""
+    # The working tree's status; a non-empty porcelain listing means dirty.
+    status = git("status", "--porcelain")
+    # The record.
+    return {
+        "commit": git("rev-parse", "HEAD"),
+        "dirty": None if status is None else bool(status),
+        "hardware": {
+            "platform": platform.platform(),
+            "machine": platform.machine(),
+            "python": platform.python_version(),
+            "cpus": os.cpu_count(),
+            "memory_gb": round(psutil.virtual_memory().total / 1e9, 1),
+        },
+    }
+
+
+def signal_group(pid: int, signum: int) -> None:
+    """Send one signal to a process group, ignoring a group that is already gone or cannot be signalled."""
+    # The group id equals the leader's pid because the cell was started with its own session. macOS answers EPERM
+    # for a group whose members are all zombies, which is as gone as it gets.
+    try:
+        os.killpg(pid, signum)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def pid_alive(pid: int) -> bool:
+    """True when a process with this id exists (signal 0 probes without delivering anything)."""
+    # Pid 0 or negative would address a group, never a lock holder.
+    if pid <= 0:
+        return False
+    # ESRCH means gone; EPERM means alive but owned by someone else.
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def terminate_group(proc: subprocess.Popen) -> None:
+    """Stop a cell's whole process group: SIGTERM, a grace period for the leader, then SIGKILL for whatever is left."""
+    # Ask the runner and its workers to stop.
+    signal_group(proc.pid, signal.SIGTERM)
+    # Give the leader the grace period; kill the group if it does not take it.
+    try:
+        proc.wait(timeout=GRACE_SECONDS)
+    except subprocess.TimeoutExpired:
+        signal_group(proc.pid, signal.SIGKILL)
+        proc.wait()
+    # A worker that outlived its parent gets the kill too.
+    signal_group(proc.pid, signal.SIGKILL)
+
+
+def log_tail(path: Path, size: int = 4000) -> str:
+    """The last `size` bytes of a log, for failure classification."""
+    # No log, no text.
+    if not path.exists():
+        return ""
+    # Read the tail only; a run's log can be large.
+    with path.open("rb") as handle:
+        handle.seek(max(0, path.stat().st_size - size))
+        return handle.read().decode("utf-8", errors="replace")
+
+
+def last_error_line(tail: str) -> str:
+    """The last non-empty line of a log tail: the exception line after a traceback, or the runner's last word."""
+    # The non-empty lines.
+    lines = [line.strip() for line in tail.splitlines() if line.strip()]
+    # The last one, or nothing.
+    return lines[-1] if lines else ""
+
+
+class Orchestrator:
+    """The queue, the ledger and the report for one manifest."""
+
+    def __init__(self, manifest: Manifest, results: Path, runner: str, max_concurrent: int, seconds_per_iteration):
+        """Load the ledger (or start one) and remember the settings of this invocation."""
+        # The manifest and where results go.
+        self.manifest = manifest
+        self.results = results
+        # The runner words before each cell's arguments.
+        self.runner = shlex.split(runner)
+        # Cells running at once.
+        self.max_concurrent = max_concurrent
+        # The cost model, when one was given.
+        self.seconds_per_iteration = seconds_per_iteration
+        # The ledger and the status report.
+        self.ledger_path = results / f"{manifest.name}.ledger.json"
+        self.status_path = results / f"{manifest.name}.status.md"
+        # The pidfile that keeps two orchestrators off the same manifest.
+        self.lock_path = results / f"{manifest.name}.lock"
+        # Read the ledger of an earlier invocation, or start one.
+        self.ledger = json.loads(self.ledger_path.read_text()) if self.ledger_path.exists() else {"cells": {}}
+        # The cells running right now: name -> {cell, proc, started, killed}.
+        self.running: dict[str, dict] = {}
+        # The cells still to start, in dependency order (filled by run()).
+        self.pending: list[Cell] = []
+        # Set by a signal handler; the loop acts on it.
+        self.signalled: int | None = None
+        # "refused" once the queue must stop launching.
+        self.stop: str | None = None
+        # Attempts made in this invocation, per cell (the retry policy counts these, not the ledger's total).
+        self.attempts_here: dict[str, int] = {}
+
+    # ---- the ledger -------------------------------------------------------------------------------------------
+
+    def record(self, cell: Cell) -> dict:
+        """The ledger entry of a cell, created on first use."""
+        # The existing entry, or a fresh one with the counters at zero.
+        entry = self.ledger["cells"].setdefault(
+            cell.name, {"command": None, "attempts": 0, "history": [], "classification": None}
+        )
+        # The manifest's facts are written every time, so an edited pilot's rerun records what it actually ran with.
+        entry.update(
+            {
+                "args": cell.args,
+                "config": cell.fields,
+                "seed": cell.seed,
+                "group": cell.group,
+                "role": cell.role,
+                "depends_on": cell.depends_on,
+                "estimated_hours": cell.estimated_hours,
+            }
+        )
+        return entry
+
+    def save(self) -> None:
+        """Write the ledger and the status report (after every event, so a kill loses at most one poll interval)."""
+        # The manifest's facts and the budget used.
+        self.ledger["manifest"] = {
+            "name": self.manifest.name,
+            "path": str(self.manifest.path),
+            "sha256": self.manifest.sha256,
+            "status": self.manifest.status,
+            "metadata": self.manifest.metadata,
+            "updated": now(),
+        }
+        self.ledger["budget"] = {**self.manifest.budget, "hours_used": self.hours_used()}
+        # The folder exists before the first cell writes to it.
+        self.results.mkdir(parents=True, exist_ok=True)
+        # Dates and paths become strings; written to a sibling then renamed, so a kill mid-write leaves the old ledger.
+        temporary = self.ledger_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(self.ledger, indent=2, default=str))
+        os.replace(temporary, self.ledger_path)
+        # The human-readable twin.
+        self.status_path.write_text(self.report())
+
+    def hours_used(self) -> float:
+        """Wall-clock hours spent in every attempt recorded, including the ones running now."""
+        # Finished attempts.
+        seconds = sum(a.get("seconds", 0) for entry in self.ledger["cells"].values() for a in entry["history"])
+        # Running ones.
+        seconds += sum(time.monotonic() - run["started"] for run in self.running.values())
+        # Hours.
+        return seconds / 3600
+
+    def state(self, cell: Cell) -> str:
+        """done, running, pending or a failure class, from the ledger and the results folders."""
+        # Running right now in this process.
+        if cell.name in self.running:
+            return "running"
+        # Complete on disk is done regardless of what the ledger says (a cell may have been run by hand).
+        if is_complete(find_folder(self.results, cell.name)):
+            return "done"
+        # What the ledger recorded.
+        entry = self.ledger["cells"].get(cell.name)
+        if entry is None:
+            return "pending"
+        # Started by another invocation and not finished: running elsewhere (or killed without a ledger write).
+        if entry.get("start") and not entry.get("end"):
+            return "running"
+        # Its last classification, else pending.
+        return entry.get("classification") or "pending"
+
+    # ---- the report -------------------------------------------------------------------------------------------
+
+    def report(self) -> str:
+        """The progress report as markdown: one row per cell, then the totals, the budget and the ETA."""
+        # Each cell's row.
+        rows = [
+            "| Cell | Group | Role | State | Attempts | Hours | Estimate | Note |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        ]
+        # Counts and the remaining work.
+        counts: dict[str, int] = {}
+        remaining = 0.0
+        # Every cell of the manifest.
+        for cell in self.manifest.cells:
+            # Its state and ledger entry.
+            state = self.state(cell)
+            entry = self.ledger["cells"].get(cell.name, {})
+            counts[state] = counts.get(state, 0) + 1
+            # Hours spent on it so far.
+            spent = sum(a.get("seconds", 0) for a in entry.get("history", [])) / 3600
+            if cell.name in self.running:
+                spent += (time.monotonic() - self.running[cell.name]["started"]) / 3600
+            # Its estimate, and what is left of it.
+            estimate = estimate_hours(cell, self.seconds_per_iteration)
+            if state != "done":
+                remaining += max(estimate - spent, 0.0) if state == "running" else estimate
+            # The note: the error of a failed cell, the folder of a finished one.
+            note = entry.get("error") or (Path(entry["folder"]).name if entry.get("folder") else "")
+            rows.append(
+                f"| {cell.name} | {cell.group} | {cell.role} | {state} | {entry.get('attempts', 0)} | {spent:.2f} | "
+                f"{estimate:.2f} | {note} |"
+            )
+        # The totals line.
+        failed = [c.name for c in self.manifest.cells if self.state(c) in ("failed", "stalled", "refused", "blocked")]
+        budget = self.manifest.budget["max_hours"]
+        summary = (
+            f"**Done** {counts.get('done', 0)} of {len(self.manifest.cells)}, **running** {counts.get('running', 0)}, "
+            f"**pending** {counts.get('pending', 0)}, **failed** {len(failed)}"
+            + (f" ({', '.join(failed)})" if failed else "")
+            + f". Hours used {self.hours_used():.2f}"
+            + (f" of budget {budget:g}" if budget is not None else "")
+            + f"; ETA {remaining / self.max_concurrent:.2f} h at concurrency {self.max_concurrent}."
+        )
+        # The page.
+        head = (
+            f"# {self.manifest.name}: progress\n\n"
+            f"Manifest `{self.manifest.path}` (status {self.manifest.status}, sha256 {self.manifest.sha256[:12]}). "
+            f"Written {now()}.\n\n"
+        )
+        return head + "\n".join(rows) + "\n\n" + summary + "\n"
+
+    # ---- running cells ----------------------------------------------------------------------------------------
+
+    def launch(self, cell: Cell) -> None:
+        """Start one cell in its own process group, its output appended to `results/<cell>.log`."""
+        # The ledger entry and this attempt's number.
+        entry = self.record(cell)
+        entry["attempts"] += 1
+        self.attempts_here[cell.name] = self.attempts_here.get(cell.name, 0) + 1
+        # The full command: the runner, the cell's words, and where to save.
+        command = [*self.runner, *cell.args, "--results", str(self.results)]
+        # The log, appended so every attempt is kept, with a header line.
+        log_path = self.results / f"{cell.name}.log"
+        with log_path.open("a") as log:
+            log.write(f"=== {now()} attempt {entry['attempts']}: {shlex.join(command)}\n")
+            log.flush()
+            # Its own session, so the watchdog can terminate the runner and its worker processes together.
+            proc = subprocess.Popen(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        # What the ledger records at start.
+        entry.update(
+            {
+                "command": command,
+                "pid": proc.pid,
+                "start": now(),
+                "end": None,
+                "exit_code": None,
+                "classification": None,
+                "error": None,
+                "log": str(log_path),
+                **provenance(),
+            }
+        )
+        # Remember the process.
+        self.running[cell.name] = {"cell": cell, "proc": proc, "started": time.monotonic(), "killed": None}
+        print(f"{now()} start {cell.name} (attempt {entry['attempts']}, pid {proc.pid})", flush=True)
+        self.save()
+
+    def finish(self, name: str) -> str:
+        """Classify a cell whose process has exited, record it, run its analysis hooks, and return the class."""
+        # The run and its entry.
+        run = self.running.pop(name)
+        proc = run["proc"]
+        entry = self.ledger["cells"][name]
+        # Whatever the runner left in its process group (a worker pool after a crash) goes before the next attempt.
+        signal_group(proc.pid, signal.SIGKILL)
+        # Its folder on disk and the log's tail.
+        folder = find_folder(self.results, name)
+        tail = log_tail(Path(entry["log"]))
+        # The class: killed by us, exited clean with results, refused by the disk check, or failed.
+        if run["killed"]:
+            classification, error = (
+                run["killed"],
+                f"terminated after {self.manifest.budget['max_hours_per_cell']} h"
+                if run["killed"] == "stalled"
+                else "stopped by the user",
+            )
+        elif proc.returncode == 0 and is_complete(folder):
+            classification, error = "completed", None
+        elif DISK_REFUSAL in tail:
+            classification, error = "refused", last_error_line(tail)
+        else:
+            classification, error = "failed", last_error_line(tail) or f"exit code {proc.returncode}, no results"
+        # Record the attempt.
+        seconds = time.monotonic() - run["started"]
+        entry.update(
+            {
+                "end": now(),
+                "exit_code": proc.returncode,
+                "classification": classification,
+                "error": error,
+                "folder": None if folder is None else str(folder),
+                "checksums": checksums(folder) if classification == "completed" else {},
+            }
+        )
+        entry["history"].append(
+            {
+                "attempt": entry["attempts"],
+                "pid": proc.pid,
+                "start": entry["start"],
+                "end": entry["end"],
+                "seconds": seconds,
+                "exit_code": proc.returncode,
+                "classification": classification,
+                "error": error,
+            }
+        )
+        print(
+            f"{now()} {classification} {name} after {seconds / 3600:.2f} h" + (f": {error}" if error else ""),
+            flush=True,
+        )
+        # The analysis hooks, on a completed cell only.
+        if classification == "completed":
+            entry["analysis"] = self.analyse(self.manifest.analysis["after_cell"], {"run": str(folder), "cell": name})
+        # Written.
+        self.save()
+        return classification
+
+    def analyse(self, commands: list[str], values: dict) -> list[dict]:
+        """Run analysis commands with `{run}`, `{cell}` and `{results}` filled in; a failing hook never fails the cell."""
+        # What each returned.
+        outcomes = []
+        # Each command, logged to the manifest's analysis log.
+        for template in commands:
+            # Each value shell-quoted first, so a path with a space stays one word after the split.
+            filled = {key: shlex.quote(str(value)) for key, value in {"results": self.results, **values}.items()}
+            command = shlex.split(template.format(**filled))
+            # Run it, appending to the analysis log.
+            with (self.results / f"{self.manifest.name}.analysis.log").open("a") as log:
+                log.write(f"=== {now()} {shlex.join(command)}\n")
+                log.flush()
+                code = subprocess.run(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT).returncode
+            outcomes.append({"command": command, "exit_code": code})
+        # Done.
+        return outcomes
+
+    def poll(self) -> None:
+        """Look at every running cell: reap the finished ones, terminate the ones past the watchdog, retry if allowed."""
+        # The watchdog limit in seconds, if any.
+        limit = self.manifest.budget["max_hours_per_cell"]
+        # Each running cell (a copy: finish() removes entries).
+        for name, run in list(self.running.items()):
+            # Past the limit: terminate its group and mark it stalled.
+            if limit is not None and run["killed"] is None and time.monotonic() - run["started"] > limit * 3600:
+                run["killed"] = "stalled"
+                terminate_group(run["proc"])
+            # Still running.
+            if run["proc"].poll() is None:
+                continue
+            # Finished: classify.
+            classification = self.finish(name)
+            # A disk refusal stops the queue: every later cell would be refused too.
+            if classification == "refused":
+                self.stop = "refused"
+            # One retry when the policy allows it.
+            if (
+                classification in ("failed", "stalled")
+                and self.manifest.retry[classification]
+                and self.attempts_here[name] < 2
+            ):
+                print(f"{now()} retry {name}", flush=True)
+                self.pending.insert(0, run["cell"])
+
+    def ready(self, cell: Cell) -> str:
+        """Whether a cell may start.
+
+        "ready" when every dependency is done, "wait" while one is queued or running, "blocked" when one is neither
+        (it failed for good, or was left out of this invocation).
+        """
+        # Each dependency.
+        verdict = "ready"
+        for dependency in [c for c in self.manifest.cells if c.name in cell.depends_on]:
+            # Done is what we want.
+            if self.state(dependency) == "done":
+                continue
+            # Still to come: wait for it.
+            if dependency.name in self.running or dependency in self.pending:
+                verdict = "wait"
+            # Not coming: this cell cannot run.
+            else:
+                return "blocked"
+        # Done.
+        return verdict
+
+    def take_lock(self) -> None:
+        """Create the lock file atomically with this pid in it, or refuse when a live pid already holds it."""
+        # Two tries: the first may meet a stale lock, which is removed; the second must succeed.
+        for _attempt in range(2):
+            try:
+                # O_EXCL makes create-if-absent one step, so two orchestrators started together cannot both win.
+                descriptor = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            except FileExistsError:
+                # Someone holds it: read the pid, treating anything that is not an integer as a dead holder.
+                text = self.lock_path.read_text().strip()
+                try:
+                    holder = int(text)
+                except ValueError:
+                    holder = 0
+                if pid_alive(holder):
+                    raise SystemExit(f"{self.lock_path} says pid {text} is running {self.manifest.name}") from None
+                # Stale: remove it and try the create again.
+                self.lock_path.unlink(missing_ok=True)
+                continue
+            # Ours: write the pid and stop.
+            with os.fdopen(descriptor, "w") as handle:
+                handle.write(str(os.getpid()))
+            return
+        # Lost the race twice (another orchestrator took it between the removal and the retry).
+        raise SystemExit(f"{self.lock_path} could not be taken for {self.manifest.name}")
+
+    def run(self, cells: list[Cell]) -> int:
+        """Run the queue until every selected cell is done, blocked or failed; the exit code says which."""
+        # The folder the logs, the ledger and the runs go to.
+        self.results.mkdir(parents=True, exist_ok=True)
+        # One orchestrator per manifest: a lock naming a live pid means another invocation owns these cells.
+        self.take_lock()
+        # With the lock held, a cell started by an earlier invocation that never ended died with its orchestrator.
+        for entry in self.ledger["cells"].values():
+            if entry.get("start") and not entry.get("end"):
+                entry.update({"end": entry["start"], "classification": "interrupted", "error": "orchestrator died"})
+        # The cells still to run, in dependency order, minus the complete ones.
+        self.pending = []
+        for cell in cells:
+            if self.state(cell) == "done":
+                print(f"skip {cell.name}: complete", flush=True)
+            else:
+                self.pending.append(cell)
+        # Ctrl-C and SIGTERM set a flag; the loop terminates the cells and writes the ledger before exiting.
+        previous = {
+            sig: signal.signal(sig, lambda signum, _frame: setattr(self, "signalled", signum))
+            for sig in (signal.SIGINT, signal.SIGTERM)
+        }
+        # The loop.
+        try:
+            while self.pending or self.running:
+                # The user asked to stop.
+                if self.signalled is not None:
+                    self.interrupt()
+                    raise SystemExit(130)
+                # Launch what fits, unless the queue has been stopped.
+                self.launch_ready()
+                # Nothing running and nothing launchable: the rest waits on cells that will never run.
+                if not self.running and (self.stop or not self.pending):
+                    break
+                # Look at the running cells.
+                self.poll()
+                # Rest.
+                time.sleep(POLL_SECONDS)
+        finally:
+            # The previous handlers back, and the lock released.
+            for sig, handler in previous.items():
+                signal.signal(sig, handler)
+            self.lock_path.unlink(missing_ok=True)
+        # The manifest's own hooks, once: the first invocation in which everything is complete.
+        if self.ledger.get("analysis") is None and all(self.state(cell) == "done" for cell in self.manifest.cells):
+            self.ledger["analysis"] = self.analyse(
+                self.manifest.analysis["after_manifest"], {"run": str(self.results), "cell": ""}
+            )
+        self.save()
+        # The outcome.
+        print(self.report(), flush=True)
+        if self.stop == "refused":
+            return 3
+        return 0 if all(self.state(cell) == "done" for cell in cells) else 1
+
+    def launch_ready(self) -> None:
+        """Start pending cells whose dependencies are done, up to the concurrency limit, in order."""
+        # Each pending cell, in order (a copy: launching removes entries).
+        for cell in list(self.pending):
+            # The queue is full or stopped.
+            if self.stop or len(self.running) >= self.max_concurrent:
+                return
+            # Its dependencies.
+            readiness = self.ready(cell)
+            # A dependency failed for good: this cell cannot run.
+            if readiness == "blocked":
+                self.pending.remove(cell)
+                entry = self.record(cell)
+                entry.update({"classification": "blocked", "error": "a dependency did not complete", "end": now()})
+                print(f"{now()} blocked {cell.name}", flush=True)
+                self.save()
+                continue
+            # Waiting on a running dependency.
+            if readiness == "wait":
+                continue
+            # The orchestrator's own disk check, before the runner's.
+            minimum = self.manifest.budget["min_free_gb"]
+            if minimum is not None and shutil.disk_usage(self.results).free / 1e9 < minimum:
+                self.pending.remove(cell)
+                entry = self.record(cell)
+                entry.update({"classification": "refused", "error": f"under {minimum} GB free", "end": now()})
+                self.stop = "refused"
+                print(f"{now()} refused {cell.name}: under {minimum} GB free", flush=True)
+                self.save()
+                return
+            # Go.
+            self.pending.remove(cell)
+            self.launch(cell)
+
+    def interrupt(self) -> None:
+        """Terminate every running cell's process group, record them as interrupted, write the ledger."""
+        print(f"{now()} interrupted: stopping {len(self.running)} running cell(s)", flush=True)
+        # Each running cell.
+        for name, run in list(self.running.items()):
+            run["killed"] = "interrupted"
+            terminate_group(run["proc"])
+            self.finish(name)
+        # Written by finish(); once more in case nothing was running.
+        self.save()
+
+
+def dry_run(orchestrator: Orchestrator, cells: list[Cell]) -> float:
+    """Print the cells, their commands, the order and the estimates; return the total estimated hours."""
+    # The manifest.
+    manifest = orchestrator.manifest
+    print(f"{manifest.name}: {len(cells)} cell(s), status {manifest.status}, sha256 {manifest.sha256[:12]}")
+    # The total.
+    total = 0.0
+    # Each cell in dependency order.
+    for index, cell in enumerate(cells, 1):
+        hours = estimate_hours(cell, orchestrator.seconds_per_iteration)
+        state = orchestrator.state(cell)
+        # A complete cell costs nothing more, so a resume is never refused for work already finished.
+        total += 0.0 if state == "done" else hours
+        after = f" after {', '.join(cell.depends_on)}" if cell.depends_on else ""
+        print(f"\n{index}. {cell.name} [{cell.group} {cell.role}] {hours:.2f} h{after} ({state})")
+        print("   " + shlex.join([*orchestrator.runner, *cell.args]))
+    # The total against the budget.
+    budget = manifest.budget["max_hours"]
+    print(f"\nEstimated total {total:.2f} h to run" + (f" of budget {budget:g} h" if budget is not None else ""))
+    return total
+
+
+def select(manifest: Manifest, only: list[str], skip: list[str]) -> list[Cell]:
+    """The cells --only and --skip leave (either may name a cell or a group); unknown names are an error."""
+    # Every name that exists.
+    known = {c.name for c in manifest.cells} | {c.group for c in manifest.cells}
+    for name in [*only, *skip]:
+        if name not in known:
+            raise SystemExit(f"{name!r} is neither a cell nor a group of {manifest.name}")
+    # Filter.
+    chosen = [c for c in manifest.cells if not only or c.name in only or c.group in only]
+    return [c for c in chosen if c.name not in skip and c.group not in skip]
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Parse the flags, load the manifest, then report, dry-run or run."""
+    # The flags.
+    parser = argparse.ArgumentParser(description="Run an experiment manifest as a queue of run_comparison.py cells")
+    parser.add_argument("manifest", help="the manifest YAML file")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the cells, commands, order and estimates; run nothing"
+    )
+    parser.add_argument(
+        "--status", action="store_true", help="print the progress report and write it next to the ledger"
+    )
+    parser.add_argument("--only", nargs="+", default=[], metavar="NAME", help="run only these cells or groups")
+    parser.add_argument("--skip", nargs="+", default=[], metavar="NAME", help="leave these cells or groups out")
+    parser.add_argument(
+        "--max-concurrent", type=int, default=None, help="cells at once (default: the manifest's budget)"
+    )
+    parser.add_argument("--results", default="results", help="where runs, logs, the ledger and the report go")
+    parser.add_argument(
+        "--seconds-per-iteration",
+        type=float,
+        default=None,
+        help="cost model: estimate each cell as this times its iterations plus its extension cap (the profiler's warm "
+        "median, e.g. 4.41 for 64 games on 6 workers) instead of the manifest's estimated_hours",
+    )
+    parser.add_argument(
+        "--runner", default=DEFAULT_RUNNER, help=f"the command before each cell's flags (default: {DEFAULT_RUNNER!r})"
+    )
+    args = parser.parse_args(argv)
+    # The manifest, validated and expanded.
+    manifest = load_manifest(args.manifest)
+    # Where everything goes (absolute, because the cells run from the repository root).
+    results = Path(args.results).resolve()
+    # The queue.
+    concurrent = manifest.budget["max_concurrent"] if args.max_concurrent is None else args.max_concurrent
+    # Zero or fewer cells at once would spin forever launching nothing.
+    if concurrent < 1:
+        raise SystemExit("--max-concurrent must be at least 1")
+    orchestrator = Orchestrator(manifest, results, args.runner, concurrent, args.seconds_per_iteration)
+    # The report alone.
+    if args.status:
+        orchestrator.results.mkdir(parents=True, exist_ok=True)
+        orchestrator.status_path.write_text(orchestrator.report())
+        print(orchestrator.report())
+        return 0
+    # A confirmatory manifest is frozen once its ledger exists: a changed file is refused, not silently run.
+    recorded = orchestrator.ledger.get("manifest", {}).get("sha256")
+    if recorded is not None and recorded != manifest.sha256:
+        if manifest.status == "confirmatory":
+            raise SystemExit(
+                f"{manifest.path} is confirmatory and has changed since its ledger recorded sha256 {recorded[:12]} "
+                f"(now {manifest.sha256[:12]}); a confirmatory manifest is frozen once it has started"
+            )
+        orchestrator.ledger["manifest_changed_from"] = recorded
+    # The cells asked for.
+    cells = select(manifest, args.only, args.skip)
+    # The plan and its cost.
+    total = dry_run(orchestrator, cells)
+    budget = manifest.budget["max_hours"]
+    if budget is not None and total > budget:
+        raise SystemExit(f"refused: the estimate {total:.2f} h exceeds budget.max_hours {budget:g}")
+    # A dry run stops here.
+    if args.dry_run:
+        return 0
+    # Run.
+    return orchestrator.run(cells)
+
+
+# The script's entry point.
+if __name__ == "__main__":
+    raise SystemExit(main())

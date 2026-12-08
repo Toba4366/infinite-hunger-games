@@ -5,6 +5,17 @@ the owner's explicit guidance are marked **lead** so the owner can revisit them.
 
 ## 2026-12-07
 
+- **Lead.** The experiment-6 design (`designs/EXP6_DESIGN.md`) passed its independent design review with two
+  medium corrections to section 1.6 (the 6D interaction contrast has four times a main effect's variance and
+  detects about 7.1 to 7.5 wins at the Holm-adjusted level, not 6.1; the ladder-climb detectable differences by the
+  exact method are about 879 and 654 iterations, not 770 and 600), both applied; the reviewer confirmed every other
+  figure, every flag and the methodology. Verdict: proceed to the pilot; the confirmatory stages 6D and 6E keep the
+  corrected figures.
+- **Lead.** The orchestrator lane's pilot manifest was replaced at integration by the reviewed design's pilot
+  (150 + 150 iterations, a 30-game solo tournament and no population tournament, a KL monitor at target_kl 10.0
+  for calibration, cosine to 1e-4 over 300, lesson decay 0.005, 0.40 h an arm, 1.6 h in all), because the lane's
+  150 + 300 shape did not fit the two-machine-hour cap by the benchmark's own arithmetic and the design's KL monitor
+  is what sets 6A's levels. The lane's test was adjusted to the new names and estimates.
 - **Owner.** The standing research mandate ([RESEARCH_CHARTER.md](RESEARCH_CHARTER.md)): the project is a research
   laboratory; releases serve it; the lead directs a multi-agent team with independent reviews; two machine-hours
   for new pilots until a larger budget is approved; no paid compute; no remote publication beyond what is

@@ -1,6 +1,6 @@
 [project]
 name = "hunger_games"
-version = "0.12.0"
+version = "0.12.1"
 description = "A Hunger Games simulator, dashboard and research toolkit based on the Infinite Hunger Games video"
 requires-python = ">=3.10"
 dependencies = [
@@ -11,6 +11,7 @@ dependencies = [
     "dearpygui>=1.11",
     "pyobjc-framework-Quartz>=9; sys_platform == 'darwin'",
     "psutil>=5",
+    "pyyaml>=6",
 ]
 
 [tool.ruff]

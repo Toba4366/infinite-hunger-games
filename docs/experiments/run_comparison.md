@@ -1,7 +1,7 @@
 # `run_comparison.py`
 
 **Source:** [experiments/run_comparison.py](../../experiments/run_comparison.py)
-**Depends on:** `argparse`, `sys`, `pathlib` (standard library); [hunger_games/config.py](../config.md) (`SimulationConfig`); [research/comparison.py](../research/comparison.md) (`ComparisonConfig`, `MethodComparison`, `Variant`)
+**Depends on:** `argparse`, `ast`, `faulthandler`, `json`, `shutil`, `sys`, `pathlib` (standard library); [hunger_games/config.py](../config.md) (`SimulationConfig`); [research/artifacts.py](../research/artifacts.md) (`is_complete`); [research/comparison.py](../research/comparison.md) (`ComparisonConfig`, `MethodComparison`, `Variant`)
 **Used by:** nobody imports it. It is run from the command line.
 
 ## Purpose
@@ -61,6 +61,14 @@ Then the two package imports with `# noqa: E402`, because they must come after t
 
 Since 0.11.0 the parser and the `ComparisonConfig` construction are functions of their own, so a test can run a command line through exactly the path `main` uses (`runner.comparison_config(runner.build_parser().parse_args([...]))`; see [../tests/test_criterion.md](../tests/test_criterion.md)). `build_parser` declares every flag in the table below; `comparison_config` maps the parsed flags onto the config's fields: a negative `--until-win` becomes `None`, `--alpha 0` becomes `None`, `--extend-hours` becomes seconds, `--lesson-bar` goes through `parse_lesson_bars`, and `--margin`, `--target-rate` and `--no-spend-alpha` land on `margin`, `target_rate` and `spend_alpha`.
 
+### `differences(recorded, current, path="") -> list[str]`
+
+The dotted paths at which two JSON-shaped values differ (since 0.12.1). Two dictionaries are compared key by key (the union of both key sets, so a key present on one side only is a difference), two lists of the same length element by element with `[i]` in the path, and anything else as a leaf: equal, or one difference at `path`. Lists of different lengths are one difference at the list itself.
+
+### `resume_differences(folder, config, comparison, variants) -> list[str]`
+
+Where the current command's settings differ from the ones recorded in a run folder's `config.json` (since 0.12.1). The current `base_config`, `comparison` and `variants` are put into the same shape the run wrote them in and passed through a JSON round trip (`default=str`, as `MethodComparison.run` writes them), so a tuple compares equal to the list it was saved as. Only those three blocks are compared; `code`, `win_bars`, `criteria` and the resume fields are the run's own record. An empty list means the run would be rebuilt exactly as it was launched. `tests/test_artifacts.py` checks both answers on a real killed run.
+
 ### `main() -> None`
 
 **Flags** (declared in `build_parser`).
@@ -103,6 +111,7 @@ Since 0.11.0 the parser and the `ComparisonConfig` construction are functions of
 | `--days` | `24` (`SimulationConfig.max_days`) | `SimulationConfig.max_days` | Day cutoff |
 | `--name` | `comparison` | `ComparisonConfig.name` | Run folder prefix |
 | `--results` | `results` | `ComparisonConfig.results_dir` | Where the folder goes |
+| `--resume RUN_FOLDER` | `None` | `MethodComparison.run(resume_from=...)` | Continue the killed run in this folder with the same flags: every variant whose `runs/` folder is complete is loaded, not retrained; the rest train; then the tournament and the report cover every variant. Refused when any other flag differs from the run's `config.json`, naming the keys; a complete folder is left alone (since 0.12.1) |
 
 **Base config.** `SimulationConfig(width=size, height=size, max_days=days)`. Everything else is the default: 24 tributes, the voting brain as opponents at chaos 0.5, a 64 by 32 tanh network with the Xavier uniform initializer.
 
@@ -130,6 +139,8 @@ ppo: tournament 5/5
 ```
 
 **Print.** `comparison.table().to_string(index=False)`, then `saved to results/comparison_<timestamp>`.
+
+**Resume** (since 0.12.1). With `--resume <folder>`, after the variants are built and before anything runs: `resume_differences` compares the current settings with the folder's `config.json` and the script stops with `--resume <folder>: the current flags differ from the run's config.json at comparison.iterations, variants[1].settings.learning_rate; pass the same flags the run was launched with` when anything differs. A folder that `is_complete` prints `<folder> is complete: nothing to do` and the script returns. Otherwise `MethodComparison.run(..., resume_from=folder)` loads every complete variant (one `restored from its complete run folder: not trained again` line each), trains the missing ones, plays the tournaments for all and writes the report; the run's `config.json` then carries `resumed_from` and `resumed_variants`. The disk check runs on a resume too. What each stage of a kill loses and what the resume recovers is tabled in [../research/comparison.md](../research/comparison.md).
 
 ### The guard
 
@@ -246,11 +257,12 @@ python experiments/run_comparison.py --methods imitation,ppo --curriculum lesson
 
 | Path | Contents |
 | --- | --- |
-| `config.json` | The base config, the comparison settings (including `until_win_rate`, `win_window`, `margin`, `spend_alpha` and `lesson_bars`), `win_bars` (each variant's window bar as a rate), `criteria` (each variant's criterion with its null rate and margin, since 0.11.0), every variant and its settings |
+| `config.json` | The base config, the comparison settings (including `until_win_rate`, `win_window`, `margin`, `spend_alpha` and `lesson_bars`), `win_bars` (each variant's window bar as a rate), `criteria` (each variant's criterion with its null rate and margin, since 0.11.0), every variant and its settings; since 0.12.1 also `resumed_from` (the folder continued, or null), `resumed_variants` and `finished_at` (null until the report is written) |
 | `results.csv` | One row per variant: `variant`, `method`, `iterations`, `train_seconds`, `final_mean_score`, `best_val_score`, `reached_criterion`, `iterations_to_criterion`, `seconds_to_criterion`, `extended_iterations`, `failed_lessons`, `final_val_win_rate`, `tournament_score`, `tournament_win_rate`, `tournament_survival`, `tournament_kills`, `lines_of_code` |
 | `summary.json` | The table rows, the tournament dictionary, and every learning curve row |
 | `results_table.tex` | The same table for a paper |
 | `report.md` | The generated ranking (by tournament win rate, then score), the best, simplest and fastest, the criterion table, the warm-versus-cold table when there are pairs, the method notes, the chart list |
+| `complete.json` | Written last (since 0.12.1): the commit, the finish time, and the size and SHA-256 of the five record files above. Its absence means the run never finished; `experiments/check_runs.py` reads it |
 | `plots/score_by_method.png` | Mean score per iteration, one line per variant |
 | `plots/score_by_time.png` | Mean score against training seconds |
 | `plots/validation_by_method.png` | Validation score per iteration |
@@ -261,10 +273,13 @@ python experiments/run_comparison.py --methods imitation,ppo --curriculum lesson
 | `plots/length_by_method.png` | Average game length per iteration |
 | `plots/tournament_mean_score.png`, `tournament_win_rate.png`, `tournament_mean_survival.png`, `tournament_mean_kills.png` | Tournament bars |
 | `plots/lines_of_code.png`, `plots/train_seconds.png` | Implementation size and training time bars |
-| `runs/<variant>_<timestamp>/` | Each variant's own `save_run` folder: `config.json`, `history.json`, `learning.json`, `events.txt`, `champion.json`, `plots/` |
+| `runs/<variant>_<timestamp>/` | Each variant's own `save_run` folder: `config.json`, `history.json`, `learning.json`, `events.txt`, `champion.json`, `plots/`, and since 0.12.1 `verdict.json` (the comparison's judgement of the variant: criterion, seconds, extension, failed lessons, stall, confirmation batches, learners) and `complete.json` (the variant's own marker, which `--resume` requires before reusing the folder) |
 
 ## Gotchas
 - `--save-replays-every N` writes a `.replay` of every Nth iteration's training game per variant under `results/<run>/replays/<variant>/`, so a run can be watched afterwards in the dashboard (Play tab, Load replay). Off by default because a 120-cell game is a few megabytes per replay.
+- **`--resume` needs every other flag repeated.** The settings are compared, not restored: `--resume results/x` alone is refused because the defaults differ from the recorded flags, and the message names the keys. Copy the command from the launcher or the log and append `--resume`.
+- **`--resume` reuses `runs/` folders only.** A variant killed in its extension has a `runs_first_budget/` snapshot and no `runs/` folder, so it trains again from the start; the tournament is replayed for every variant, restored or not, because its numbers are not saved before the report.
+- **Folders written before 0.12.1 cannot be resumed**: their variant folders have no `complete.json` and no `verdict.json`, so every variant would train again. `experiments/tournament_from_champions.py` remains the tool for those.
 
 - **The default stops early.** `--until-win 0.5` is on unless you pass a negative value, so the `iterations` column differs between rows and `--iterations` is only a ceiling. Pass `--until-win -1` for the old fixed-budget behaviour.
 - **`--pairs` needs `imitation` in `--methods`.** Without it every method falls through to a single plain variant and the report has no pair table.

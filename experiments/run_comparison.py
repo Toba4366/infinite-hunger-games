@@ -4,6 +4,7 @@ python experiments/run_comparison.py --iterations 20 --workers 4
 python experiments/run_comparison.py --methods imitation,ppo,neat --iterations 30 --games 75
 python experiments/run_comparison.py --sizes 16,64x32 --methods ppo        # network size comparison
 python experiments/run_comparison.py --initializers xavier_uniform,he_uniform,zeros --methods ppo
+python experiments/run_comparison.py <the same flags> --resume results/<run>   # continue a killed run
 """
 
 # Command-line parsing.
@@ -12,6 +13,9 @@ import ast
 
 # Tracebacks on fatal signals, so a crash leaves a record.
 import faulthandler
+
+# The recorded settings of a run being resumed.
+import json
 
 # Free disk space before a run starts.
 import shutil
@@ -25,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Settings, the comparison.
 from hunger_games.config import SimulationConfig  # noqa: E402
+from hunger_games.research.artifacts import is_complete  # noqa: E402
 from hunger_games.research.comparison import METHODS, ComparisonConfig, MethodComparison, Variant  # noqa: E402
 
 
@@ -158,6 +163,55 @@ def free_gigabytes(path: str) -> float:
     Path(path).mkdir(parents=True, exist_ok=True)
     # Bytes free, as gigabytes.
     return shutil.disk_usage(path).free / 1e9
+
+
+def differences(recorded, current, path: str = "") -> list[str]:
+    """The dotted paths at which two JSON-shaped values differ (dictionaries by key, lists by index)."""
+    # Two dictionaries: every key of either, recursed into.
+    if isinstance(recorded, dict) and isinstance(current, dict):
+        return [
+            where
+            for key in sorted(set(recorded) | set(current))
+            for where in differences(recorded.get(key), current.get(key), f"{path}.{key}" if path else str(key))
+        ]
+    # Two lists of the same length: element by element; different lengths are one difference at the list itself.
+    if isinstance(recorded, list) and isinstance(current, list) and len(recorded) == len(current):
+        return [
+            where
+            for i, (a, b) in enumerate(zip(recorded, current, strict=True))
+            for where in differences(a, b, f"{path}[{i}]")
+        ]
+    # Two leaves (or a shape mismatch): equal or not.
+    return [] if recorded == current else [path]
+
+
+def resume_differences(
+    folder: str | Path, config: SimulationConfig, comparison: ComparisonConfig, variants: list[Variant]
+) -> list[str]:
+    """Where the current command's settings differ from the ones recorded in a run folder's config.json.
+
+    Both sides pass through JSON first (`default=str`, as the run wrote them), so a tuple and the list it was saved as
+    compare equal. An empty list means the resume is safe: the run would be rebuilt exactly as it was launched.
+    """
+    # The recorded settings.
+    recorded = json.loads((Path(folder) / "config.json").read_text())
+    # The current ones, in the same shape, through the same JSON round trip.
+    from dataclasses import asdict
+
+    current = json.loads(
+        json.dumps(
+            {
+                "base_config": config.to_dict(),
+                "comparison": asdict(comparison),
+                "variants": [
+                    {**asdict(v), "settings": asdict(v.settings) if v.settings is not None else None} for v in variants
+                ],
+            },
+            default=str,
+        )
+    )
+    # Only the three recorded blocks the command controls; the rest of config.json is the run's own record.
+    return differences({key: recorded.get(key) for key in current}, current)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -366,6 +420,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--days", type=int, default=SimulationConfig.max_days)
     parser.add_argument("--name", default="comparison")
     parser.add_argument("--results", default="results")
+    # Continue a killed run (since 0.12.1): the same flags plus the folder.
+    parser.add_argument(
+        "--resume",
+        default=None,
+        metavar="RUN_FOLDER",
+        help="continue the killed run in this folder with the same flags: variants whose runs/ folder is complete are "
+        "loaded, not retrained; the rest train; then the tournament and the report cover every variant. Refused when "
+        "any other flag differs from the run's config.json; a complete folder is left alone",
+    )
     # Done.
     return parser
 
@@ -488,9 +551,21 @@ def main() -> None:
                 f"only {free:.1f} GB free on the disk holding {args.results!r}; this run needs {args.min_free_gb:g} GB "
                 "(pass --min-free-gb 0 to run anyway)"
             )
+    # A resume must rebuild the run exactly as it was launched: refuse when any setting differs, naming them.
+    if args.resume is not None:
+        differing = resume_differences(args.resume, config, comparison_config(args), variants)
+        if differing:
+            raise SystemExit(
+                f"--resume {args.resume}: the current flags differ from the run's config.json at "
+                f"{', '.join(differing)}; pass the same flags the run was launched with"
+            )
+        # A finished run has nothing left to do.
+        if is_complete(args.resume):
+            print(f"{args.resume} is complete: nothing to do")
+            return
     # Run.
     comparison = MethodComparison(config, comparison_config(args), variants)
-    folder = comparison.run(on_progress=lambda name, what: print(f"{name}: {what}"))
+    folder = comparison.run(on_progress=lambda name, what: print(f"{name}: {what}"), resume_from=args.resume)
     print(comparison.table().to_string(index=False))
     print(f"saved to {folder}")
 

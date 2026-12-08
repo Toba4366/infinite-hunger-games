@@ -42,8 +42,8 @@ GAMMA=${GAMMA:-0.995}
 SKIP_BLOCKS=${SKIP_BLOCKS:-""}
 # True when a block number is in SKIP_BLOCKS.
 skip() { case " $SKIP_BLOCKS " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
-# True when a cell of that name has saved its results.csv already (a rerun then skips it).
-saved() { ls results/"$1"_*/results.csv >/dev/null 2>&1; }
+# True when a cell of that name has finished: its complete.json (since 0.12.1) or, for an older run, its results.csv.
+saved() { ls results/"$1"_*/complete.json >/dev/null 2>&1 || ls results/"$1"_*/results.csv >/dev/null 2>&1; }
 # The runner refuses to start below this many free gigabytes on the results disk.
 MIN_FREE_GB=${MIN_FREE_GB:-30}
 # What every block shares: the criterion (significant wins at one percent, 5 of 30 window games then 8 of 60 fresh

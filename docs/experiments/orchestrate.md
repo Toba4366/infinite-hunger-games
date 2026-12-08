@@ -1,0 +1,126 @@
+# `orchestrate.py`
+
+**Source:** [experiments/orchestrate.py](../../experiments/orchestrate.py)
+**Depends on:** `argparse`, `datetime`, `hashlib`, `json`, `os`, `platform`, `re`, `shlex`, `shutil`, `signal`, `subprocess`, `sys`, `time`, `pathlib` (standard library); `psutil`; [../research/manifest.md](../research/manifest.md)
+**Runs:** [run_comparison.md](run_comparison.md) once per cell, and the manifest's analysis hooks (for example [analyze_promotions.md](analyze_promotions.md))
+**Used by:** `tests/test_orchestrator.py`; a person at the terminal
+
+## Purpose
+
+The launchers under [scripts.md](scripts.md) run their cells one after another, skip a cell whose `results.csv` exists, and append to a log. That is enough to run an experiment and not enough to know how it is going: nothing records which commit a cell ran on, a hung cell blocks the queue until someone notices, a crash is one line in a three-day log, and the only progress report is `ls results/`. This script runs a manifest ([../research/manifest.md](../research/manifest.md)) instead. Each cell is a subprocess of `run_comparison.py` in its own process group, its output in `results/<cell>.log`. A watchdog terminates a cell past the budget's `max_hours_per_cell`. A failed or stalled cell is retried once when the manifest allows. A disk refusal stops the queue. Ctrl-C terminates the running cells cleanly and writes the ledger before exiting, and a rerun resumes from the ledger and the folders. The ledger, `results/<manifest>.ledger.json`, records per cell the command, the merged configuration, the seed, the commit and whether the tree was dirty, the hardware, the start and end, the exit code, the classification, the attempts, the output folder and its checksums, and the log path. `--status` prints the same knowledge as a markdown table a person can read, also written to `results/<manifest>.status.md`.
+
+It is one machine and subprocesses. There is no scheduler, no network, no database; the ledger is a JSON file and the queue is a list.
+
+## Concepts you need
+
+**Complete.** A cell is complete when its newest `results/<cell>_<stamp>/` folder holds `complete.json` (the marker the runner writes from 0.12.1) or, for runs from before the marker, both `results.csv` and `summary.json`. Completeness is read from disk every time, so a cell run by hand or by a launcher is recognised and skipped.
+
+**Process group.** `subprocess.Popen(..., start_new_session=True)` puts the runner and every worker it spawns in a group whose id is the runner's pid. `os.killpg` then stops all of them at once, and nothing else: a hung cell is terminated without touching the orchestrator, the other running cells, or anything else on the machine.
+
+**Classification.** Every finished attempt gets one word: `completed` (exit 0 and the folder is complete), `failed` (any other exit; the last line of the log, which after a traceback is the exception, is recorded as the error), `refused` (the runner's own disk check stopped it, recognised by its message `free on the disk holding`; or the orchestrator's `min_free_gb` check before launch), `stalled` (terminated by the watchdog), `interrupted` (terminated because the user stopped the orchestrator, or started by an orchestrator that died before recording an end), `blocked` (never started: a dependency did not complete, or was left out of this invocation with `--only` or `--skip`).
+
+**Retry policy.** `retry.failed` and `retry.stalled` in the manifest each allow one second attempt in the same invocation (two attempts in all). A rerun of the orchestrator starts counting again, so a cell that failed twice yesterday is tried again today; the ledger's `attempts` keeps the total.
+
+**Provenance.** `git rev-parse HEAD` and `git status --porcelain` on the repository (read-only; `dirty` is true when the porcelain listing is non-empty), the platform string, the machine, the Python version, the CPU count and the memory in gigabytes. Recorded at every launch, because a tree can change between attempts.
+
+**Budget.** The estimate of the selected cells that are not yet complete (the manifest's `estimated_hours`, or the cost model) is compared with `budget.max_hours` before anything runs, in a dry run as in a real one; above it the script refuses. A complete cell counts zero, so a resume is never refused for work already finished. `hours_used` in the ledger is the wall-clock sum of every attempt.
+
+**Lock.** `results/<manifest>.lock` holds the pid of the orchestrator running the manifest. It is created with `O_CREAT | O_EXCL`, which makes create-if-absent a single step, so two orchestrators started in the same instant cannot both take it. A second invocation that finds a live pid in it is refused, so two queues never launch the same cells. The lock is removed when the run ends, by exit, Ctrl-C or an error; after a SIGKILL or a reboot a stale lock names a dead pid (or holds no integer at all, after a truncated write) and is removed and taken over.
+
+## Flags
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `manifest` | required | The YAML file |
+| `--dry-run` | off | Print the cells, their commands, the dependency order, the estimate per cell and the total; run nothing |
+| `--status` | off | Print the progress report and write `results/<manifest>.status.md`; run nothing |
+| `--only NAME...` | all | Run only these cells or groups (a dependency left out is treated as blocked unless it is already complete) |
+| `--skip NAME...` | none | Leave these cells or groups out |
+| `--max-concurrent N` | the manifest's `budget.max_concurrent` | Cells running at once; at least 1, anything less is refused |
+| `--results DIR` | `results` | Where the runs, the logs, the ledger and the report go; passed to each cell as `--results` |
+| `--seconds-per-iteration S` | none | Cost model: estimate each cell as S x (iterations + extend_iterations) / 3600 instead of its `estimated_hours`. The profiler's warm medians (0.12.0 CHANGELOG): 1.65 at 16 games on 6 workers, 4.41 at 64, 8.05 at 128 |
+| `--runner CMD` | `python3 -u experiments/run_comparison.py` | The command before each cell's flags; the tests pass a fake |
+
+Exit code: 0 when every selected cell is complete, 1 when some are not, 3 when the queue stopped on a disk refusal, 130 when the user interrupted it.
+
+Starting a long run, with the sleep guard bound to it, as the launchers did:
+
+```bash
+nohup python3 experiments/orchestrate.py experiments/manifests/exp6_pilot.yaml > results/exp6_pilot_log.txt 2>&1 &  caffeinate -s -i -w $! &
+```
+
+## Walkthrough
+
+### Constants
+
+`REPO` is the repository root (the cells run from it, so `experiments/run_comparison.py` resolves). `DEFAULT_RUNNER`, `POLL_SECONDS` (0.2), `GRACE_SECONDS` (5, between SIGTERM and SIGKILL), `STAMP` (the `_YYYYmmdd_HHMMSS` suffix `make_run_dir` gives a folder), `MARKER` and `RESULT_FILES` (what makes a folder complete), `DISK_REFUSAL` (the runner's message).
+
+### `now()`
+
+An ISO timestamp to the second, for every date in the ledger.
+
+### `find_folder(results, name)`, `is_complete(folder)`, `checksums(folder)`
+
+The newest folder named `<name>_<stamp>` (the stamp sorts, so the last name is the newest; the whole remainder after the name must be one stamp, so `control` never claims `control_long_20250101_120000`, and the loader refuses a manifest where one cell's name is another's plus `_...`); whether it is complete; the sha256 of its `complete.json`, `results.csv` and `summary.json` where present, recorded so a later reader can tell the files were not replaced after the run.
+
+### `git(*args)`, `provenance()`
+
+One read-only git query, `None` when git or `.git` is unavailable; the provenance record described above.
+
+### `signal_group(pid, signum)`, `terminate_group(proc)`
+
+Send one signal to a group, ignoring a group that is gone (macOS answers `EPERM` rather than `ESRCH` for a group of zombies, so both errors are ignored). `pid_alive(pid)` probes one process with signal 0 for the lock check. Terminate: SIGTERM to the group, wait up to the grace period for the leader, SIGKILL the group if it did not exit, then SIGKILL once more for any worker that outlived its parent.
+
+### `log_tail(path, size)`, `last_error_line(tail)`
+
+The last 4,000 bytes of a log, and its last non-empty line, which is the exception line after a Python traceback.
+
+### `Orchestrator`
+
+Holds the manifest, the results folder, the runner words, the concurrency, the cost model, the lock path, the ledger (read from disk, or started), the running cells, the pending list, the signal flag and the per-invocation attempt counts.
+
+- `record(cell)`: the cell's ledger entry, created on first use with its counters at zero (`command`, `attempts`, `history`, `classification`); the manifest's facts (args, config, seed, group, role, dependencies, estimate) are written on every call, so after an exploratory or pilot manifest is edited and rerun, the entry's `config` and `command` describe the same run.
+- `save()`: writes the manifest's facts (name, path, sha256, status, metadata, time), the budget with `hours_used`, then the ledger to a temporary file renamed into place (a kill mid-write leaves the old ledger whole), then the status report. Called after every event.
+- `hours_used()`: the wall-clock sum over every recorded attempt plus the running ones.
+- `state(cell)`: `running` (in this process, or started and unfinished in the ledger, which `--status` and `--dry-run` see while another orchestrator holds the lock), `done` (complete on disk), `pending` (no entry) or the entry's classification.
+- `report()`: the markdown table (cell, group, role, state, attempts, hours, estimate, note) and the totals line: done, running, pending, failed with names, hours used against the budget, and the ETA, which is the remaining estimate (an estimate less the time a running cell has already spent) divided by the concurrency.
+- `launch(cell)`: increments the attempts, appends a header line and starts the runner into `results/<cell>.log` with `--results` added, records the command, pid, start, log and provenance, saves.
+- `finish(name)`: sends SIGKILL to the cell's process group first, so a worker pool a crashed runner left behind is gone before any retry; classifies as described above, records the end, exit code, error, folder and checksums, appends the attempt (with its pid) to `history`, runs the `after_cell` hooks on a completed cell (their exit codes are recorded under `analysis`; a failing hook never fails the cell), saves.
+- `analyse(commands, values)`: runs each hook with `{run}`, `{cell}` and `{results}` filled in, output appended to `results/<manifest>.analysis.log`. The values are shell-quoted before the template is split into words, so a path with a space (this repository lives in one) is one word to the hook.
+- `poll()`: for each running cell, terminates it when past `max_hours_per_cell` (then classed `stalled`), reaps it when it has exited, stops the queue on `refused`, and re-queues it at the front when the retry policy allows a second attempt.
+- `ready(cell)`: `ready` when every dependency is done, `wait` while one is queued or running, `blocked` otherwise.
+- `launch_ready()`: walks the pending list in order, up to the concurrency limit, recording blocked cells, skipping waiting ones, refusing when the results disk is under `min_free_gb` (and stopping the queue), launching the rest.
+- `take_lock()`: the atomic create described under Lock; on `FileExistsError` it reads the pid (anything that is not an integer counts as dead), refuses when the holder is alive, otherwise removes the stale file and tries the create once more.
+- `run(cells)`: makes the results folder, takes the lock with `take_lock()`, marks every ledger entry with a start and no end `interrupted` with the error `orchestrator died` (it belonged to an orchestrator that was killed), drops the complete cells with a `skip` line, installs SIGINT and SIGTERM handlers that set a flag, loops (interrupt, launch, poll, sleep) until nothing is pending or running, restores the handlers and removes the lock, runs the `after_manifest` hooks once (the first invocation in which every cell of the manifest is complete and the ledger has no `analysis` yet), saves, prints the report and returns the exit code.
+- `interrupt()`: terminates every running cell's group, records each as `interrupted`, saves.
+
+### `dry_run(orchestrator, cells)`
+
+Prints the plan: for each cell in dependency order its name, group, role, estimate, dependencies and current state, then the full command, then the total still to run (complete cells count zero) against the budget; returns that total. The real run prints the same plan first.
+
+### `select(manifest, only, skip)`
+
+The cells left by `--only` and `--skip`, either of which may name a cell or a group; an unknown name is an error.
+
+### `main(argv)`
+
+Parses the flags (refusing a `--max-concurrent` under 1), loads the manifest, builds the orchestrator. `--status` reports and returns. Otherwise the confirmatory check: when the ledger has recorded a sha256 and the file's differs, a confirmatory manifest is refused with both digests; any other status records the old digest under `manifest_changed_from`. Then the selection, the plan and the budget check, and either the dry run ends or the queue runs.
+
+## The watchdog, in one paragraph
+
+`budget.max_hours_per_cell` is in hours; `poll()` compares each running cell's wall clock against it every 0.2 seconds. Past it, `terminate_group` sends SIGTERM to the cell's group (the runner and its worker processes), waits up to five seconds for the runner, and sends SIGKILL if it is still there. The cell is classed `stalled`, its folder (made at start by `make_run_dir`) stays incomplete, so a rerun treats the cell as not done. Set the limit to about twice the estimate: a stall is a run that should have finished long ago, not one that is merely slow.
+
+## How a confirmatory manifest is frozen
+
+A pre-registered experiment must run the file that was registered. Set `metadata.status: confirmatory`. The first run writes the file's sha256 into the ledger. Every later invocation (a resume, a rerun of failed cells) compares the file's digest with the recorded one and refuses when they differ, before anything is selected or started. `--status` still works on a changed file, because reporting changes nothing. To change a confirmatory experiment, write a new manifest under a new name, which gets its own ledger.
+
+## Gotchas
+
+- The orchestrator must stay running: the cells are its children. Use `nohup` and `caffeinate` as above, or a terminal multiplexer. If the orchestrator is killed outright (SIGKILL, a reboot), its cells keep running on their own; the lock then names a dead pid, so the next invocation proceeds, marks their ledger entries `interrupted` and, since their folders are incomplete, starts them again. Check `ps` for a surviving runner before resuming.
+- One orchestrator per manifest. A second invocation on the same manifest and results folder is refused while the first is alive; `--status` and `--dry-run` work meanwhile and show the other invocation's cells as `running`.
+- Concurrency multiplies workers: two cells at `--workers 6` want twelve cores. `max_concurrent` 1 is the default for a reason on an eight-core machine.
+- The budget check uses the estimate, not the hours used so far: a rerun of a half-finished manifest compares the estimates of the cells still to run with the whole budget, so a manifest that overran can still be resumed.
+- Hooks run synchronously inside the poll loop, so at `--max-concurrent` above 1 a slow `after_cell` hook delays the watchdog and the reaping of the other running cells by its duration. At the default concurrency 1 nothing else is running during the hook, and the shipped hooks (`analyze_promotions.py`) take seconds.
+- The `after_manifest` hooks run once. Deleting a cell's folder and rerunning it runs that cell's `after_cell` hooks again but not the manifest's; remove `analysis` from the ledger to have them run once more.
+- The ledger's `config` is the manifest's merged fields, not the runner's `config.json`: the full simulation configuration of a run is in its folder, as before.
+- `--only` on a cell whose dependency is not complete blocks the cell; name the dependency too, or let it finish first.

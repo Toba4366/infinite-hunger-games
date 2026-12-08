@@ -59,6 +59,8 @@ you want to click before you read.
 | [research/plots.md](research/plots.md) | `research/plots.py` | One PNG per chart |
 | [research/experiments.md](research/experiments.md) | `research/experiments.py` | Parameter sweeps and run folders |
 | [research/comparison.md](research/comparison.md) | `research/comparison.py` | Training methods compared, with a tournament |
+| [research/artifacts.md](research/artifacts.md) | `research/artifacts.py` | Atomic file writes and the `complete.json` marker that says a run folder finished |
+| [research/manifest.md](research/manifest.md) | `research/manifest.py` | Experiment manifests: shared flags, control and treatment groups, seeds, dependencies, budget and metadata expanded into runner commands |
 | [ui/init.md](ui/init.md) | `ui/__init__.py` | The dashboard package |
 | [ui/painter.md](ui/painter.md) | `ui/painter.py` | The paintable terrain grid |
 | [ui/session.md](ui/session.md) | `ui/session.py` | The dashboard's state |
@@ -91,6 +93,9 @@ you want to click before you read.
 | [experiments/pick_discount.md](experiments/pick_discount.md) | `experiments/pick_discount.py` | Which discount the horizon sweep favoured, so `run_growth.sh` can run the reward sweeps on it unattended |
 | [experiments/capture_golden.md](experiments/capture_golden.md) | `experiments/capture_golden.py` | The golden baseline: fingerprints of 117 seeded games and three PPO runs that every later change must reproduce bit for bit |
 | [experiments/profile_training.md](experiments/profile_training.md) | `experiments/profile_training.py` | The benchmark instrument: seconds per PPO iteration by phase, games and environment steps per second, memory and CPU per cell of games x workers, cold and warm, with a cProfile breakdown |
+| [experiments/cleanup_workers.md](experiments/cleanup_workers.md) | `experiments/cleanup_workers.py` | Terminates the worker processes a dead launcher left behind, by the pids `run_jobs` recorded and nothing else |
+| [experiments/check_runs.md](experiments/check_runs.md) | `experiments/check_runs.py` | Every run folder classified as complete, incomplete or corrupt by its marker; `--legacy` for pre-0.12.1 folders |
+| [experiments/orchestrate.md](experiments/orchestrate.md) | `experiments/orchestrate.py`, `experiments/manifests/*.yaml` | Runs a manifest as a queue of comparison cells: dry run with cost estimates, concurrency limit, per-cell watchdog, retries, failure classes, a provenance ledger and a status report |
 
 ## Tests: `tests/`
 
@@ -136,9 +141,11 @@ you want to click before you read.
 | [tests/test_validation_seeds.md](tests/test_validation_seeds.md) | `test_validation_seeds.py` | Rotating validation seeds in every trainer and the imitation teacher's genes |
 | [tests/test_analyze_promotions.md](tests/test_analyze_promotions.md) | `test_analyze_promotions.py` | The promotion ledger: candidate windows, confirmations, expected lucky passes, every column exact |
 | [tests/test_golden.md](tests/test_golden.md) | `test_golden.py` | The golden baseline replayed: a subset every run, the full matrix with `HG_GOLDEN_FULL=1` |
-| [tests/test_worker_pool.md](tests/test_worker_pool.md) | `test_worker_pool.py` | The persistent worker pool: order, identical results per worker count, one retry, no stale policy |
+| [tests/test_worker_pool.md](tests/test_worker_pool.md) | `test_worker_pool.py` | The persistent worker pool: order, identical results per worker count, one retry, no stale policy, stall report and retry, cancellation, one pool across threads, a thread discards only its own pool, no orphans after a dead launcher, bounded shutdown on a call and at exit, the cleanup script |
 | [tests/test_ppo_options.md](tests/test_ppo_options.md) | `test_ppo_options.py` | PPO target-KL early stopping and the learning-rate schedules; stored genome hashes prove the defaults unchanged |
 | [tests/test_profile_training.md](tests/test_profile_training.md) | `test_profile_training.py` | The benchmark instrument's `--quick` run: its files, columns and time |
+| [tests/test_artifacts.md](tests/test_artifacts.md) | `test_artifacts.py` | Atomic writes, the completion marker, `check_runs.py`, and a killed comparison resumed from its finished variant |
+| [tests/test_orchestrator.md](tests/test_orchestrator.md) | `test_orchestrator.py` | Manifests expanded, inherited and refused; experiment 5b's nineteen commands reproduced; the queue with a fake runner: completed, retried, stalled, blocked, resumed, and a frozen confirmatory manifest refused when edited |
 
 ## Results: `output/`
 

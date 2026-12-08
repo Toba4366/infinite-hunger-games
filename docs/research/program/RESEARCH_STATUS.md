@@ -14,6 +14,9 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
   baseline (3.1× at 16 games and 6 workers, 2.1× at 64 games; every outcome bit-identical to 0.11.1 by the golden
   baseline).
 - The research charter, decisions log, roadmap, status and handoff pages (this folder).
+- 0.12.1: stall detection and parent-death handling in the worker pool, atomic run artefacts with a
+  `--resume` and a run-folder health check, the golden baseline widened to 149 games and twelve trainer
+  records, and the experiment-manifest orchestrator.
 
 ## Learned, with confidence
 
@@ -41,7 +44,6 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 
 - The research audit: five auditors, a synthesizer and an independent critic rebuilding the history and the
   registries; a literature reviewer; the experiment-6 design and resource plan.
-- The 0.12.1 reliability build: four lanes with independent reviewers.
 
 ## Next
 

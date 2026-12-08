@@ -11,8 +11,25 @@ for CPU and memory, and the description of a learner brain that worker
 processes can rebuild.
 """
 
-# Shutting the worker pools down when the interpreter exits.
+# A worker removes its unused traceback file when it exits cleanly.
 import atexit
+
+# A traceback on demand (SIGUSR1) from a stuck worker, even one stuck inside C code.
+import faulthandler
+
+# The error `faulthandler.register` raises for a stderr with no file descriptor.
+import io
+
+# The worker registry file for cleanup_workers.py.
+import json
+
+# Process ids, signals and the hard exit a worker takes when its parent is gone.
+import os
+import signal
+import sys
+
+# The lock around pool creation and the parent-death watcher thread in every worker.
+import threading
 
 # Settings and stats.
 # Timestamps for events.
@@ -21,13 +38,16 @@ import time
 # The type of a progress callback.
 from collections.abc import Callable
 
-# The worker pool class and the error a dead worker raises.
-from concurrent.futures import ProcessPoolExecutor
+# The worker pool class, the wait that notices a stall, and the error a dead worker raises.
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, field
 
 # Exact binomial coefficients for the significance test.
 from math import comb
+
+# The diagnostics and registry paths.
+from pathlib import Path
 
 # Type hints.
 from typing import Any
@@ -1036,53 +1056,251 @@ def validation_seeds(base: int, games: int, iteration: int, rotate: bool) -> lis
 # training iteration. Now a pool is made on first use and kept for the life of the process.
 _POOLS: dict[int, ProcessPoolExecutor] = {}
 
+# One lock around making and discarding pools: the dashboard runs training and a sweep on two threads, and two
+# threads asking for the same worker count at the same moment must share one pool, not start two.
+_LOCK = threading.Lock()
+
+# The folder every diagnostics file and the worker registry live under. Tests point it at a temporary folder.
+RESULTS_DIR = Path("results")
+
+# How long `run_jobs` waits with no job finishing before it calls the batch stalled. A game takes seconds, and
+# a 128-game batch on one worker takes under a minute per game, so ten minutes with nothing finishing is not a
+# slow game: it is a worker that will never answer.
+STALL_SECONDS = 600.0
+
+# The worker pids already written to the registry, so the file is rewritten only when a pool changes.
+_RECORDED: set[int] = set()
+
+# The traceback file descriptor a worker keeps open for the life of the process (see `_worker_setup`).
+_TRACE_FD = -1
+
+
+class StalledBatchError(RuntimeError):
+    """A batch stalled twice: no job finished for `stall_seconds` on two pools in a row. Names the diagnostics file."""
+
+
+# The name callers catch; the class carries the suffix the linter asks for.
+StalledBatch = StalledBatchError
+
+
+class _StallError(Exception):
+    """The internal signal that one attempt stalled; never leaves `run_jobs`."""
+
+
+def _watch_parent(parent: int) -> None:
+    """Exit this worker when its parent is gone (runs on a daemon thread in every worker)."""
+    # Forever, half a second at a time.
+    while True:
+        time.sleep(0.5)
+        # A worker whose parent died is reparented, so its parent pid changes; nothing will ever collect it.
+        if os.getppid() != parent:
+            os._exit(0)
+
+
+def _remove_if_empty(path: Path) -> None:
+    """Delete `path` when it exists and holds nothing (a worker's unused traceback file)."""
+    # Only an empty file; a traceback that was written stays for the reader.
+    if path.exists() and path.stat().st_size == 0:
+        path.unlink()
+
+
+def _worker_setup(trace_dir: str, parent: int) -> None:
+    """Runs once in every new worker: the parent-death watcher, and a traceback dump on SIGUSR1."""
+    # The descriptor is kept on the module so it stays open for the life of the worker.
+    global _TRACE_FD
+    # Watch the parent from a daemon thread, so a launcher killed by SIGTERM or SIGKILL leaves no workers behind.
+    # The parent's pid comes from the parent, not from `os.getppid()` here: a worker still importing the package
+    # when its parent dies would otherwise read the pid it was reparented to and guard that one forever.
+    threading.Thread(target=_watch_parent, args=(parent,), daemon=True).start()
+    # SIGUSR1 writes this worker's Python traceback to its own file, even when it is stuck inside C code.
+    if hasattr(signal, "SIGUSR1"):
+        Path(trace_dir).mkdir(parents=True, exist_ok=True)
+        trace = Path(trace_dir) / f"worker_{os.getpid()}.txt"
+        _TRACE_FD = os.open(trace, os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
+        faulthandler.register(signal.SIGUSR1, file=_TRACE_FD, all_threads=True)
+        # A worker that exits cleanly and was never asked for a traceback takes its empty file with it.
+        atexit.register(_remove_if_empty, trace)
+
+
+# The parent answers SIGUSR1 with its own traceback on stderr (`kill -USR1 <pid>` from a terminal). Where stderr has
+# no file descriptor (pythonw, some embedded or captured environments) the register fails; importing must not.
+if hasattr(signal, "SIGUSR1"):
+    try:
+        faulthandler.register(signal.SIGUSR1, file=sys.stderr, all_threads=True)
+    except (AttributeError, OSError, ValueError, io.UnsupportedOperation):
+        pass
+
 
 def _pool(workers: int) -> ProcessPoolExecutor:
     """The pool with `workers` processes, made on first use."""
-    # Already open.
-    pool = _POOLS.get(workers)
-    # Make it.
-    if pool is None:
-        pool = _POOLS[workers] = ProcessPoolExecutor(max_workers=workers)
-    # Done.
-    return pool
+    # One thread at a time looks and makes.
+    with _LOCK:
+        pool = _POOLS.get(workers)
+        # Make it, with the worker setup above in every process.
+        if pool is None:
+            trace_dir = str(RESULTS_DIR / "diagnostics")
+            pool = _POOLS[workers] = ProcessPoolExecutor(
+                max_workers=workers, initializer=_worker_setup, initargs=(trace_dir, os.getpid())
+            )
+        return pool
 
 
-def _discard(workers: int) -> None:
-    """Forget the pool with `workers` processes, so the next call makes a fresh one."""
-    # Take it out of the table.
-    pool = _POOLS.pop(workers, None)
-    # Let its processes go.
-    if pool is not None:
-        pool.shutdown(wait=True)
+def _processes(pool: ProcessPoolExecutor) -> list:
+    """The pool's worker processes, from the executor's own table (empty once it has been shut down)."""
+    # The table is set to None by the executor after shutdown.
+    return list((pool._processes or {}).values())
 
 
-def shutdown_pools() -> None:
-    """Shut every pool down and forget it; harmless when none is open, and the next `run_jobs` starts afresh."""
+def _close(pool: ProcessPoolExecutor, wait_seconds: float) -> None:
+    """Cancel what is queued, give running jobs `wait_seconds` to finish, then terminate the workers still alive."""
+    # Snapshot the processes before the executor forgets them.
+    processes = _processes(pool)
+    # Nothing new starts; queued futures are cancelled; the call returns at once.
+    pool.shutdown(wait=False, cancel_futures=True)
+    # Up to `wait_seconds` in total for the workers to finish their current job and exit on their own.
+    deadline = time.monotonic() + wait_seconds
+    for process in processes:
+        process.join(max(0.0, deadline - time.monotonic()))
+    # Whatever is still running is killed.
+    for process in processes:
+        if process.is_alive():
+            process.terminate()
+    # A worker that was killed (here, by the executor, or by its own `os._exit`) cannot tidy its traceback file.
+    for process in processes:
+        _remove_if_empty(RESULTS_DIR / "diagnostics" / f"worker_{process.pid}.txt")
+
+
+def _record_workers() -> None:
+    """Write every pool's worker pids to results/.workers/<parent pid>.json, so cleanup_workers.py can find them."""
+    # Under the lock: another thread's `_discard` may be changing the table, and two threads must not interleave
+    # their rewrites of `_RECORDED` and the file. Neither caller holds the lock when it gets here.
+    with _LOCK:
+        # Every live worker pid, over every pool.
+        pids = {process.pid for pool in _POOLS.values() for process in _processes(pool)}
+        # Already on disk.
+        if pids == _RECORDED:
+            return
+        _RECORDED.clear()
+        _RECORDED.update(pids)
+        # Where the file goes.
+        path = RESULTS_DIR / ".workers" / f"{os.getpid()}.json"
+        # No pools left: no file.
+        if not pids:
+            path.unlink(missing_ok=True)
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"parent": os.getpid(), "workers": sorted(pids)}))
+
+
+def _discard(workers: int, pool: ProcessPoolExecutor, wait_seconds: float = 10.0) -> None:
+    """Forget `pool` (the one made for `workers`) and close it, so the next call makes a fresh one."""
+    # Take it out of the table only while it is still the entry: another thread sharing the pool may already have
+    # discarded it and made a fresh one, and that fresh pool belongs to its own batch, not to this failure.
+    with _LOCK:
+        if _POOLS.get(workers) is pool:
+            del _POOLS[workers]
+    # Let its processes go, by force after `wait_seconds`.
+    _close(pool, wait_seconds)
+    _record_workers()
+
+
+def shutdown_pools(wait_seconds: float = 10.0) -> None:
+    """Close every pool and forget it: queued jobs are cancelled, running ones get `wait_seconds`, the rest are killed.
+
+    Harmless when none is open, so a second call does nothing; the next `run_jobs` starts afresh. Runs at interpreter
+    exit through `threading`'s exit hooks (see below), and the registry file is removed once the last pool is gone.
+    """
     # Each count's pool.
-    for workers in list(_POOLS):
-        _discard(workers)
+    for workers, pool in list(_POOLS.items()):
+        _discard(workers, pool, wait_seconds)
 
 
-# Shut the pools down at exit (a worker process importing this module registers the same no-op: no pools there).
-atexit.register(shutdown_pools)
+# Shut the pools down at exit. Not `atexit.register`: CPython runs `threading._shutdown` before the `atexit` handlers,
+# and `concurrent.futures` has registered its own hook there that joins every pool's manager thread, which waits for
+# every in-flight job to return, so an `atexit` handler would only run after a hung job finished (never, for a worker
+# stuck in C code). The threading hooks run in reverse registration order, and `concurrent.futures.process` registered
+# its hook when it was imported above, so this one runs first and the bound holds. A worker process importing this
+# module registers the same no-op: no pools there.
+threading._register_atexit(shutdown_pools)
+
+
+def _stall_report(pool: ProcessPoolExecutor, futures: list, workers: int) -> Path:
+    """Write results/diagnostics/stall_<timestamp>.txt: the batch, the stuck jobs, and every worker's traceback."""
+    # Where the report and the workers' own traceback files live.
+    folder = RESULTS_DIR / "diagnostics"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"stall_{time.strftime('%Y%m%d_%H%M%S')}.txt"
+    # Which jobs never came back.
+    stuck = [index for index, future in enumerate(futures) if not future.done()]
+    processes = _processes(pool)
+    # Ask every worker for its traceback (the SIGUSR1 handler registered in `_worker_setup`), then give it a moment.
+    if hasattr(signal, "SIGUSR1"):
+        for process in processes:
+            if process.is_alive():
+                # A worker can die between the check and the signal; a dead one has no traceback to give.
+                try:
+                    os.kill(process.pid, signal.SIGUSR1)
+                except ProcessLookupError:
+                    pass
+        time.sleep(0.5)
+    # The report.
+    lines = [
+        f"stalled batch: {len(futures)} jobs on {workers} workers, nothing finished for the stall window",
+        f"stuck job indices: {stuck}",
+        f"worker pids: {[process.pid for process in processes]}",
+    ]
+    for process in processes:
+        trace = folder / f"worker_{process.pid}.txt"
+        lines.append(f"\n--- worker {process.pid} ({'alive' if process.is_alive() else 'dead'}) ---")
+        lines.append(trace.read_text() if trace.exists() else "(no traceback file)")
+    # Appended, so two stalls in the same second do not lose one.
+    with open(path, "a") as handle:
+        handle.write("\n".join(lines) + "\n")
+    return path
+
+
+def _collect(futures: list, on_progress: Callable[[int, int], None] | None, stall_seconds: float | None) -> None:
+    """Wait for every future; report progress as jobs finish; raise `_StallError` when none finishes for `stall_seconds`."""
+    # What is still out.
+    pending = set(futures)
+    done_count = 0
+    while pending:
+        # Back as soon as one job finishes, or when the stall window passes with none (None waits forever).
+        done, pending = wait(pending, timeout=stall_seconds, return_when=FIRST_COMPLETED)
+        if not done:
+            raise _StallError()
+        # Each finished job: a job's own exception, or BrokenProcessPool, comes out of `result()` here.
+        for future in done:
+            future.result()
+            done_count += 1
+            if on_progress is not None:
+                on_progress(done_count, len(futures))
 
 
 def run_jobs(
-    function: Callable[[Any], Any], jobs: list, workers: int, on_progress: Callable[[int, int], None] | None = None
+    function: Callable[[Any], Any],
+    jobs: list,
+    workers: int,
+    on_progress: Callable[[int, int], None] | None = None,
+    stall_seconds: float | None = STALL_SECONDS,
 ) -> list:
     """Call `function` on every job and return the results in job order, through the persistent pool when asked.
 
-    A plain loop when `workers` is one (or there is one job); otherwise `workers` processes share the batch and the
-    results come back in job order, exactly as `ProcessPoolExecutor.map` returns them. `on_progress(done, total)`
-    is called as each result arrives. Every job must be a self-contained tuple (its config, genome, masks and
-    seed), because a worker lives across batches and holds no state of its own, so results never depend on which
-    worker ran a job or on how many there were.
+    A plain loop when `workers` is one (or there is one job); otherwise `workers` processes share the batch, one
+    future per job, and the results come back in job order. `on_progress(done, total)` is called as each job
+    finishes. Every job must be a self-contained tuple (its config, genome, masks and seed), because a worker lives
+    across batches and holds no state of its own, so results never depend on which worker ran a job or on how many
+    there were.
 
-    Failure rules: when a worker dies (`BrokenProcessPool`) the pool is discarded and the whole batch is retried
-    once on a fresh pool, so nothing is duplicated or dropped (results leave this function only when a whole batch
-    succeeds); a second death raises `BrokenProcessPool` naming the batch size. An ordinary exception raised by a
-    job propagates unchanged the first time, with no retry.
+    Failure rules, none of which waits forever or loops. A worker that dies (`BrokenProcessPool`, whether it died
+    mid-batch or idle between batches) discards the pool and the whole batch is retried once on a fresh pool, so nothing is duplicated or dropped (results leave this
+    function only when a whole batch succeeds); a second death raises `BrokenProcessPool` naming the batch size. A
+    batch where no job finishes for `stall_seconds` (default `STALL_SECONDS`, 600: a game is seconds, and a
+    128-game batch on one worker takes under a minute per game) is stalled: a report goes to
+    results/diagnostics/stall_<timestamp>.txt with the stuck job indices and every worker's traceback, the workers
+    are terminated, and the batch is retried once on a fresh pool; a second stall raises `StalledBatch` naming the
+    report. `stall_seconds=None` turns the check off. An ordinary exception raised by a job propagates unchanged
+    the first time, with no retry, and cancels the batch's queued jobs so they do not run on.
     """
     # Everything in a list, so it can be counted and replayed.
     jobs = list(jobs)
@@ -1096,18 +1314,33 @@ def run_jobs(
         return results
     # Parallel: at most two attempts, never a loop on failure.
     for attempt in range(2):
+        # Nothing submitted yet, so the cancel below has something to iterate even when `submit` itself fails.
+        futures = []
         try:
-            results = []
-            for index, result in enumerate(_pool(workers).map(function, jobs)):
-                results.append(result)
-                if on_progress is not None:
-                    on_progress(index + 1, len(jobs))
-            return results
+            pool = _pool(workers)
+            # One future per job keeps the results in job order whatever order they finish in. `submit` is inside
+            # the `try` because a worker that died while idle between batches makes it raise `BrokenProcessPool`.
+            futures = [pool.submit(function, job) for job in jobs]
+            # The workers exist once jobs are submitted: record them for cleanup_workers.py.
+            _record_workers()
+            _collect(futures, on_progress, stall_seconds)
+            return [future.result() for future in futures]
         except BrokenProcessPool:
             # A worker died: the pool is unusable from here on, so replace it.
-            _discard(workers)
+            _discard(workers, pool)
             # The second death is the caller's problem.
             if attempt == 1:
                 raise BrokenProcessPool(f"a worker died twice running a batch of {len(jobs)} jobs") from None
+        except _StallError:
+            # Nothing finished for the whole window: write the report, kill the workers, and try once more.
+            report = _stall_report(pool, futures, workers)
+            _discard(workers, pool, wait_seconds=0.0)
+            if attempt == 1:
+                raise StalledBatch(f"a batch of {len(jobs)} jobs stalled twice; see {report}") from None
+        except BaseException:
+            # A job's own error (or the caller's interrupt): the jobs still queued must not run on.
+            for future in futures:
+                future.cancel()
+            raise
     # Unreachable: the loop above returns or raises.
     raise AssertionError("run_jobs left its retry loop")

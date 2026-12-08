@@ -1,0 +1,65 @@
+# Experiment 6 pilot: run every PPO lever 0.12.0 added (all off by default) end to end through the runner before the
+# real thing, calibrate the target-KL levels, and check that 0.12.0 reproduces the archived 5b control. Four arms at
+# one seed; the design and its five yes-or-no checks are docs/research/program/designs/EXP6_DESIGN.md, section 5.
+name: exp6_pilot
+description: >
+  Cold PPO at 64 games per update on the combat lessons, 150 iterations then up to 150 more, seed 16, a 30-game
+  solo tournament and no population tournament, four arms: the control at the defaults; a KL monitor (target_kl
+  10.0 never stops a pass, so the arm logs the KL scale the real 6A levels are chosen from); the cosine schedule
+  over the 300-iteration horizon down to 1e-4; the per-lesson schedule decaying at 0.005 per iteration since the
+  last promotion. Cost arithmetic (EXP6_DESIGN.md section 5): 300 iterations at the benchmark's 4.41 s per warm
+  64-game iteration are 22 minutes, plus about 15 confirmation batches, the 30-game tournament and the report,
+  about 24 minutes an arm and 96 for the four; the estimate below is 0.40 h an arm, 1.6 h in all, inside the
+  two-machine-hour cap with room for one cold start and one watchdog kill at 40 minutes.
+
+base:
+  methods: ppo
+  curriculum: lessons_combat
+  iterations: 150
+  extend_iterations: 150
+  games: 30
+  workers: 6
+  lesson_patience: 1000
+  cold_set: {episodes_per_epoch: 64, entropy_bonus: 0.001, retention_games: 5}
+  config: {reward.discount: 0.995}
+  flags: --until-win 0.5 --window 5 --min-free-gb 5 --population-learners 0
+
+# One seed for every arm.
+seeds: [16]
+
+groups:
+  control:
+    role: control
+    estimated_hours: 0.40
+  klmonitor:
+    role: treatment
+    cold_set: {target_kl: 10.0}
+    estimated_hours: 0.40
+  cosine:
+    role: treatment
+    cold_set: {lr_schedule: cosine, lr_min: 1e-4, lr_horizon: 300}
+    estimated_hours: 0.40
+  lesson:
+    role: treatment
+    cold_set: {lr_schedule: lesson, lr_lesson_decay: 0.005}
+    estimated_hours: 0.40
+
+budget:
+  max_hours: 2.0
+  max_concurrent: 1
+  max_hours_per_cell: 0.67
+  min_free_gb: 5
+
+retry:
+  failed: true
+  stalled: false
+
+analysis:
+  after_cell:
+    - python3 experiments/analyze_promotions.py {run}
+
+metadata:
+  experiment: EXP-6-pilot
+  questions: [RQ-048]
+  registered: 2026-12-07
+  status: pilot
