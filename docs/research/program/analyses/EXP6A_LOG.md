@@ -12,7 +12,9 @@ reported against `control_s22` only.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | control_s22 | 12-07 23:31 | 12-08 01:55 | 2.40 | 3,150 | beat 23 | beat 7 | no | 4 | 0.213 | no monitor | parallel-track agents shared the CPU until 01:00 |
 | k_strong_s16 | 12-08 01:55 | 12-08 04:03 | 2.12 | 3,150 | beat 7 | hunt 1 passive, beat 1, beat 3 | no | 8 | 0.240 | 0.83, 2.5 of 4 | 0.12.2 lane tests shared the CPU 02:10 to 03:40 (niced) |
-| k_strong_s19 | 12-08 04:03 | | | | | | | | | | |
+| k_strong_s19 | 12-08 04:03 | 12-08 05:43 | 1.67 | 3,150 | beat 3 | hunt 1 passive, beat 1 | no | 10 | 0.160 | 0.66, 2.7 of 4 | review agents shared the CPU (light) |
+| k_strong_s20 | 12-08 05:43 | 12-08 07:23 | 1.67 | 3,150 | beat 3 | hunt 1 passive, beat 1, beat 3 | no | 2 | 0.200 | 0.62, 2.9 of 4 | |
+| k_strong_s21 | 12-08 07:23 | | | | | | | | | | |
 
 Perturbations: the machine also ran the session's review agents throughout; their CPU use is light and not
 logged. `check_runs.py` in the manifest's `after_manifest` hook will list the four archived controls as incomplete
