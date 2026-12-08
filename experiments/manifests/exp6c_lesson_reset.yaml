@@ -1,0 +1,61 @@
+# Experiment 6C: the promotion-aware schedule, the rate restarting at every lesson.
+name: exp6c_lesson_reset
+description: >
+  The same control and conditions as 6A. Arms: lr_schedule lesson with lr_lesson_decay 0.005 and 0.001 (half-lives of 139 and 693 iterations since the last promotion), the rate restarting at 1e-3 at each promotion. The per-lesson analysis (time from each promotion to the next passed window) is primary within this stage; EXP6_DESIGN.md 2.3.
+
+base:
+  methods: ppo
+  curriculum: lessons_combat
+  iterations: 150
+  extend_iterations: 3000
+  games: 75
+  workers: 6
+  lesson_patience: 1000
+  cold_set: {episodes_per_epoch: 64, entropy_bonus: 0.001, retention_games: 5}
+  config: {reward.discount: 0.995}
+  flags: --until-win 0.5 --window 5 --min-free-gb 5
+
+# S1, the screening seeds of experiment 6 (designs/EXP6_DESIGN.md 1.2): the four 5b seeds and the fifth-seed 22.
+seeds: [16, 19, 20, 21, 22]
+
+groups:
+  control:
+    role: control
+    # The four archived 5b batch64 cells stand in for seeds 16, 19, 20 and 21 (the pilot's reproduction check, F-077);
+    # only seed 22 is new. The archived folders are named batch64_s<seed>, so they are listed as done by hand in the
+    # ledger or the orchestrator is pointed at them with --results; the control cell here is the fifth seed.
+    seeds: [22]
+    estimated_hours: 4.5
+  decay_fast:
+    role: treatment
+    cold_set: {lr_schedule: lesson, lr_lesson_decay: 0.005}
+    estimated_hours: 4.5
+  decay_slow:
+    role: treatment
+    cold_set: {lr_schedule: lesson, lr_lesson_decay: 0.001}
+    estimated_hours: 4.5
+
+budget:
+  max_hours: 60
+  max_concurrent: 1
+  max_hours_per_cell: 12
+  min_free_gb: 5
+
+retry:
+  failed: true
+  stalled: true
+
+analysis:
+  after_cell:
+    - python3 experiments/analyze_promotions.py {run}
+    - python3 experiments/analyze_retention.py {run}
+  after_manifest:
+    - python3 experiments/check_runs.py {results}
+
+metadata:
+  experiment: EXP6C-LESSON-RESET
+  questions: [RQ-048, RQ-032]
+  registered: 2026-12-07
+  # Screening stage with pre-registered arms (EXP6_DESIGN.md section 2): the file is frozen by its hash once the
+  # ledger records it, so the arms cannot change after the first run.
+  status: confirmatory

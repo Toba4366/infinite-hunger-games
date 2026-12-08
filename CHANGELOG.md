@@ -8,6 +8,12 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+### Added
+- The experiment-6 stage manifests `exp6a_target_kl.yaml`, `exp6b_lr_schedule.yaml` and `exp6c_lesson_reset.yaml`
+  under `experiments/manifests/`, written from the reviewed design after the pilot set 6A's levels (0.011 and
+  0.0145 from the KL monitor's percentiles); eleven cells each at seeds 16, 19, 20, 21 and 22 with a shared
+  control; they wait for the owner's approval of the compute plan.
+
 ## 0.12.1 - 2026-12-07 (reliability: stall detection, parent-death handling, atomic artefacts and resume, wider goldens, the experiment orchestrator)
 
 A reliability release: four lanes, each reviewed independently and two of them through a second and third round

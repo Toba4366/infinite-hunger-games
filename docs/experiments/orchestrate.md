@@ -124,3 +124,18 @@ A pre-registered experiment must run the file that was registered. Set `metadata
 - The `after_manifest` hooks run once. Deleting a cell's folder and rerunning it runs that cell's `after_cell` hooks again but not the manifest's; remove `analysis` from the ledger to have them run once more.
 - The ledger's `config` is the manifest's merged fields, not the runner's `config.json`: the full simulation configuration of a run is in its folder, as before.
 - `--only` on a cell whose dependency is not complete blocks the cell; name the dependency too, or let it finish first.
+
+## Manifests shipped
+
+| Manifest | What it runs | Status |
+| --- | --- | --- |
+| `experiments/manifests/experiment5b.yaml` | Experiment 5b's nineteen cells, reproducing the launcher's commands (a regression manifest; its cells are already saved) | exploratory |
+| `experiments/manifests/exp6_pilot.yaml` | The experiment-6 pilot: four arms of cold PPO at 64 games, 150 + 150 iterations, seed 16 (run 2026-12-07; `docs/research/program/designs/EXP6_DESIGN.md` 5.1) | pilot |
+| `experiments/manifests/exp6a_target_kl.yaml` | Stage 6A: target_kl at 0.011 and 0.0145 against the four-pass control, seeds 16, 19, 20, 21, 22 | confirmatory (frozen once its ledger exists) |
+| `experiments/manifests/exp6b_lr_schedule.yaml` | Stage 6B: linear and cosine schedules to 1e-4 over the 3,150-iteration budget | confirmatory |
+| `experiments/manifests/exp6c_lesson_reset.yaml` | Stage 6C: the lesson schedule at decay 0.005 and 0.001 | confirmatory |
+
+The three stage manifests share the control group by name (`control_s22`, with the archived `batch64_s16` to `_s21`
+cells standing in for the other seeds after the pilot's reproduction check), so a control cell finished by one stage
+is found complete by the next. None of them runs before the owner approves `docs/research/program/COMPUTE_BUDGET.md`.
+
