@@ -782,19 +782,11 @@ debt:
   proposed_resolution: "The 0.12.1 reliability lanes (RESEARCH_ROADMAP.md)."
   alternatives: []
   owner: unassigned
-  status: partially resolved (0.12.1)
+  status: resolved
   target: unassigned
   age: 1
-  reason_deferred: "three of five sub-items are resolved, two are not, verified in hunger_games/training/common.py
-    and experiments/tournament_from_champions.py: (1) pool-creation lock - resolved, a module `_LOCK` guards
-    `_pool`/`_discard` (test: eight threads asking for six workers share one pool object); (2) SIGTERM orphans -
-    resolved, the parent-death watcher thread plus the worker registry (TD-017); (3) extra_kl written as
-    non-standard JSON NaN - still open, hunger_games/training/ppo.py:71 sets `update_extras[\"kl\"] = float(\"nan\")`
-    and hunger_games/training/runs.py's `json.dumps(..., default=str)` has no `allow_nan=False`, so the field is
-    still the JSON token NaN rather than null; (4) tournament_from_champions.py's column set still diverges from a
-    live comparison's `table()` - still open, the file is untouched in the 0.12.1 diff (confirmed absent from
-    `git status --short`); (5) the one unexplained stall - mitigated, not explained: see TD-063, which replaces
-    this sub-item as its own tracked risk now that detection exists"
+  reason_deferred: "closed in two steps: items 1 (pool lock) and 2 (parent-death watcher) in 0.12.1; items 3 (NaN extras written as null) and 4 (tournament_from_champions.py writes table()'s columns through result_row) in 0.12.2"
+  resolution: "0.12.1 and 0.12.2, see reason_deferred for the split"
 - id: TD-046
   description: "Goldens cover PPO on the default arena and a subset of lessons only; genetic, NEAT, imitation, self-play, five combat lessons, the fine curriculum and six-worker pools are not fingerprinted."
   introduced: 2026-12-06
@@ -971,7 +963,8 @@ debt:
   proposed_resolution: "Make render_champions.load_spec a one-line alias of hunger_games.research.comparison.load_champion_spec and update tournament_from_champions.py's import; the identity test in tests/test_artifacts.py already covers the package copy."
   alternatives: []
   owner: unassigned
-  status: open
+  status: resolved
+  resolution: "0.12.2: render_champions.py's load_spec is an alias of load_champion_spec; tournament_from_champions.py imports it"
   target: unassigned
   age: 0
   reason_deferred: "the scripts are not owned by the lane that added the package copy"
@@ -1022,7 +1015,8 @@ debt:
   proposed_resolution: "A single per-file-ignores entry for E402 on tests/* in pyproject.toml retires all twelve at once; a release-manager decision since it changes the lint configuration rather than one file."
   alternatives: [a tiny experiments/_path.py imported first so the rest of each file's imports are ordinary, not worth it for a handful of scripts]
   owner: unassigned
-  status: open
+  status: resolved
+  resolution: "0.12.2: pyproject.toml ignores E402 under tests/*, the thirty markers are gone"
   target: unassigned
   age: 0
   reason_deferred: "accepted as following established repository convention; the configuration change needs the user's sign-off per the project's lint rule"
@@ -1141,7 +1135,8 @@ debt:
   proposed_resolution: "Record the log file's size at launch and read the tail from that offset, so classification sees only the current attempt's output."
   alternatives: []
   owner: unassigned
-  status: open
+  status: resolved
+  resolution: "0.12.2: the orchestrator records the log size per attempt and classifies from that offset"
   target: unassigned
   age: 0
   reason_deferred: "needs a disk refusal followed by a rerun that fails with little output; never loses a result, only misnames the cause"
@@ -1175,7 +1170,8 @@ debt:
   proposed_resolution: "In the orchestrator, poll the cell log's mtime every minute; a silence longer than a manifest-set progress_timeout (default 900 s) triggers the stall diagnostics and the kill; keep max_hours_per_cell as the outer bound. Register progress_timeout in the manifest schema; the frozen 6A to 6C manifests keep the time-based limit, 6D and 6E adopt the new field."
   alternatives: [a heartbeat file written by the runner each iteration, which the orchestrator reads; same effect with a code change in the runner too]
   owner: engineering excellence
-  status: open
+  status: resolved
+  resolution: "0.12.2: budget.progress_timeout (900 s) with SIGUSR1 then SIGTERM; max_hours_per_cell stays the outer bound"
   target: 0.12.2
   age: 0
   reason_deferred: "6A runs under the frozen manifests; the change enters only before an unstarted stage"
@@ -1264,3 +1260,20 @@ debt:
   target: unassigned
   age: 0
   reason_deferred: "written during 6A; the package's standard applies to shipped tools, these are the evidence behind two exploratory pages"
+- id: TD-073
+  description: "About sixty `# noqa: E402` markers under experiments/ are redundant: pyproject.toml's per-file-ignores already exempts experiments/* from E402, and ruff's RUF100 (unused noqa) is off, so nothing reports them; docs/experiments/run_comparison.md described two such imports where there are three."
+  introduced: 2026-12-08
+  files: [experiments, pyproject.toml, docs/experiments/run_comparison.md]
+  category: maintainability
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: none, maintainability: "dead lint markers that readers take for live exemptions"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Enable RUF100 and remove the markers in one commit, or remove them by hand with `ruff check --select RUF100 --fix`; keep the per-file-ignores entry."
+  alternatives: [leave them]
+  owner: engineering excellence
+  status: open
+  target: 0.12.3
+  age: 0
+  reason_deferred: "found by the 0.12.2 integration review; cosmetic"

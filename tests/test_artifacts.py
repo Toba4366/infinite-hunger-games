@@ -15,22 +15,22 @@ import pytest
 # The scripts, imported by name.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments"))
 
-import check_runs  # noqa: E402
-import run_comparison as runner  # noqa: E402
+import check_runs
+import run_comparison as runner
 
 # The package under test.
-from hunger_games.config import SimulationConfig  # noqa: E402
-from hunger_games.research import artifacts  # noqa: E402
-from hunger_games.research.comparison import (  # noqa: E402
+from hunger_games.config import SimulationConfig
+from hunger_games.research import artifacts
+from hunger_games.research.comparison import (
     ComparisonConfig,
     MethodComparison,
     Variant,
     load_champion_spec,
 )
-from hunger_games.training import ImitationConfig, RLConfig  # noqa: E402
-from hunger_games.training.common import learner_ids  # noqa: E402
-from hunger_games.training.reinforce import ReinforceTrainer, play_rl_episode  # noqa: E402
-from hunger_games.training.runs import save_run  # noqa: E402
+from hunger_games.training import ImitationConfig, RLConfig
+from hunger_games.training.common import learner_ids
+from hunger_games.training.reinforce import ReinforceTrainer, play_rl_episode
+from hunger_games.training.runs import save_run
 
 # The tiny simulation every real-training test here uses (the same one tests/test_comparison.py uses).
 TINY = SimulationConfig(seed=3, width=40, height=40, max_days=3)

@@ -297,6 +297,67 @@ def count_lines(method: str) -> int:
     return sum(len((base / f).read_text().splitlines()) for f in files)
 
 
+def result_row(
+    name: str,
+    method: str,
+    learning: list[dict],
+    tournament: dict,
+    population: dict,
+    train_seconds: float = 0.0,
+    criterion: tuple[int | None, float | None] = (None, None),
+    extended: int = 0,
+    failed_lessons: list[str] | None = None,
+    stalled: int | None = None,
+    win_bar: float | None = None,
+) -> dict:
+    """One row of results.csv for a variant: the training and tournament numbers in the table's column order.
+
+    `MethodComparison.table` builds every row through this function, and so does
+    `experiments/tournament_from_champions.py` when it rebuilds a dead run's table, so the two write the same columns
+    (experiment 7 joins tournaments across runs on them). `learning` is the variant's learning rows, `tournament` and
+    `population` the two tournaments' summaries (empty when not played), `criterion` the (iterations, seconds) the win
+    criterion was met at, `failed_lessons` the lessons promoted by patience alone and `stalled` the iteration the
+    stall rule ended the variant at (None: it did not).
+    """
+    return {
+        # Who: the variant's name and its training method.
+        "variant": name,
+        "method": method,
+        # How long it trained: iterations (the learning rows) and wall-clock seconds, rounded to a tenth.
+        "iterations": len(learning),
+        "train_seconds": round(train_seconds, 1),
+        # The last iteration's training score and the best validation score ever seen (NaN with no rows).
+        "final_mean_score": learning[-1]["mean_score"] if learning else float("nan"),
+        "best_val_score": max((r["val_score"] for r in learning), default=float("nan")),
+        # The win criterion: whether it was met, and at which iteration and second; then how many iterations the
+        # extension phase added after the first budget.
+        "reached_criterion": criterion[0] is not None,
+        "iterations_to_criterion": criterion[0],
+        "seconds_to_criterion": criterion[1],
+        "extended_iterations": extended,
+        # Lessons promoted by the patience cap rather than earned, space-separated ("" when none).
+        "failed_lessons": " ".join(failed_lessons or []),
+        # The iteration at which the stall rule ended the variant on its final lesson (None: it did not).
+        "stopped_on_final_lesson": stalled,
+        # The win bar the criterion judged against, and the validation win rate at the last iteration.
+        "win_bar": win_bar,
+        "final_val_win_rate": learning[-1]["val_win_rate"] if learning else float("nan"),
+        # The solo tournament (one champion among voting tributes): score, win rate, survival, kills made and taken.
+        "tournament_score": tournament.get("mean_score", float("nan")),
+        "tournament_win_rate": tournament.get("win_rate", float("nan")),
+        "tournament_survival": tournament.get("mean_survival", float("nan")),
+        "tournament_kills": tournament.get("mean_kills", float("nan")),
+        "tournament_opponent_kills": tournament.get("mean_opponent_kills", float("nan")),
+        # The population tournament (several copies per game), for comparison with earlier runs.
+        "population_win_rate": population.get("win_rate", float("nan")),
+        "population_survival": population.get("mean_survival", float("nan")),
+        "population_kills": population.get("mean_kills", float("nan")),
+        "population_opponent_kills": population.get("mean_opponent_kills", float("nan")),
+        # The size of the method's own source files, the "how much code did this take" column.
+        "lines_of_code": count_lines(method),
+    }
+
+
 class MethodComparison:
     """Trains every variant and runs the tournament."""
 
@@ -841,39 +902,20 @@ class MethodComparison:
         rows = []
         for variant in self.variants:
             name = variant.name
-            learning = self.learning.get(name, [])
-            tournament = self.tournament.get(name, {})
-            population = self.population_tournament.get(name, {})
             rows.append(
-                {
-                    "variant": name,
-                    "method": variant.method,
-                    "iterations": len(learning),
-                    "train_seconds": round(self.train_seconds.get(name, 0.0), 1),
-                    "final_mean_score": learning[-1]["mean_score"] if learning else float("nan"),
-                    "best_val_score": max((r["val_score"] for r in learning), default=float("nan")),
-                    "reached_criterion": self.criterion.get(name, (None, None))[0] is not None,
-                    "iterations_to_criterion": self.criterion.get(name, (None, None))[0],
-                    "seconds_to_criterion": self.criterion.get(name, (None, None))[1],
-                    "extended_iterations": self.extended.get(name, 0),
-                    # Lessons promoted by the patience cap rather than earned, space-separated ("" when none).
-                    "failed_lessons": " ".join(self.failed_lessons.get(name, [])),
-                    # The iteration at which the stall rule ended the variant on its final lesson (None: it did not).
-                    "stopped_on_final_lesson": self.stalled.get(name),
-                    "win_bar": self.win_bars.get(name),
-                    "final_val_win_rate": learning[-1]["val_win_rate"] if learning else float("nan"),
-                    "tournament_score": tournament.get("mean_score", float("nan")),
-                    "tournament_win_rate": tournament.get("win_rate", float("nan")),
-                    "tournament_survival": tournament.get("mean_survival", float("nan")),
-                    "tournament_kills": tournament.get("mean_kills", float("nan")),
-                    "tournament_opponent_kills": tournament.get("mean_opponent_kills", float("nan")),
-                    # The population tournament (several copies per game), for comparison with earlier runs.
-                    "population_win_rate": population.get("win_rate", float("nan")),
-                    "population_survival": population.get("mean_survival", float("nan")),
-                    "population_kills": population.get("mean_kills", float("nan")),
-                    "population_opponent_kills": population.get("mean_opponent_kills", float("nan")),
-                    "lines_of_code": count_lines(variant.method),
-                }
+                result_row(
+                    name,
+                    variant.method,
+                    self.learning.get(name, []),
+                    self.tournament.get(name, {}),
+                    self.population_tournament.get(name, {}),
+                    train_seconds=self.train_seconds.get(name, 0.0),
+                    criterion=self.criterion.get(name, (None, None)),
+                    extended=self.extended.get(name, 0),
+                    failed_lessons=self.failed_lessons.get(name, []),
+                    stalled=self.stalled.get(name),
+                    win_bar=self.win_bars.get(name),
+                )
             )
         return pd.DataFrame(rows)
 

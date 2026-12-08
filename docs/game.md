@@ -154,10 +154,19 @@ def is_over(self) -> bool
 
 True when nobody is alive, when at most one tribute is alive of a field of several, or when the time limit is reached. A tribute alone in the arena (the survive lessons, which since 0.10.0 play one learner with no opponents) plays until it dies or the time limit: until 0.10.2 the rule was `len(alive_players) <= 1`, which ended a solo game at tick 0, so no lesson alone could be passed on merit.
 
+### `Game.field_summary`
+
+```python
+@staticmethod
+def field_summary(alive: list[Player]) -> tuple[int, list[int]] | None
+```
+
+The living field's training scores summed and sorted ascending, `(total, ascending)`. `step` computes it once per tick and hands it to every `field_knowledge` call, so the per-tribute work drops from a pass over the field (24 tributes times 24 others, about 4 to 5 percent of a profiled full-field game) to a few subtractions and one binary search. It returns `None` when any score is not a Python `int`; every producer in the code makes ints (`_generated_spec` clamps with `int(...)`, the editor's slider is an integer slider, `TributeSpec.training_score` is typed `int`), but `Scenario.from_dict` does not coerce, so a hand-edited scenario file could carry `7.5`, and float sums do not subtract exactly. In that case `field_knowledge` takes its direct form.
+
 ### `Game.field_knowledge`
 
 ```python
-def field_knowledge(self, player: Player, alive: list[Player]) -> tuple[bool, float, float, float]
+def field_knowledge(self, player: Player, alive: list[Player], summary: tuple[int, list[int]] | None = None) -> tuple[bool, float, float, float]
 ```
 
 What the cannon and the nightly sky tell this tribute. Returns `(known, mean_score, strongest, rank)`:
@@ -165,6 +174,10 @@ What the cannon and the nightly sky tell this tribute. Returns `(known, mean_sco
 - `cannon_and_sky` off: `(False, 0.0, 0.0, 0.5)`.
 - Nobody else alive: `(True, 0.0, 0.0, 1.0)`.
 - Otherwise `known` is `True`, `mean_score` is the mean training score of the other living tributes divided by 12, `strongest` is their maximum divided by 12, and `rank` is the fraction of them with a strictly lower score than this player.
+
+Without `summary` (the form every caller used until 0.12.2) it reads the field directly: `others = [p.training_score for p in alive if p is not player]`, then `sum(others) / len(others) / 12.0`, `max(others) / 12.0` and `sum(1 for s in others if s < mine) / len(others)`.
+
+With `summary = field_summary(alive)`, which requires `player` to be one of `alive`, it derives the same three numbers without the pass. The result is bit-identical because each division receives the same integers: the scores are ints, so `total - mine` is exactly `sum(others)`; the count of others is `len(alive) - 1`; the largest other score is the field's largest unless this tribute alone holds the top, in which case it is the second largest (`ascending[-2] if mine == ascending[-1] else ascending[-1]`: when the top is shared, `ascending[-2]` equals the top anyway, so the single test covers both cases); and `bisect_left(ascending, mine)` counts the living scores strictly below mine, which is the count among the others because no score is below itself. `tests/test_voting_exact.py` compares the two forms on 500 random fields with ties and dead tributes.
 
 `step` passes the result straight into `Player.perceive` as `field`.
 
@@ -186,10 +199,10 @@ One tick. The exact order of events:
 
 1. If `is_over`, call `_finish()` and return. Nothing else happens.
 2. If `tick > 0` and `tick % ticks_per_day == 0` (the start of every day after the first), `sponsors.daily_gifts(players, rng, game_id, day_number, tick)` runs and its gifts are appended to `self.gifts`.
-3. `alive = self.alive_players` is captured once. A shuffled copy is the acting order. `alive_fraction = len(alive) / len(players)` is fixed for the tick.
+3. `alive = self.alive_players` is captured once. A shuffled copy is the acting order. `alive_fraction = len(alive) / len(players)` and `summary = field_summary(alive)` are fixed for the tick.
 4. For each player in the shuffled order:
    1. Skip if already dead (someone earlier this tick may have killed them).
-   2. `perception = player.perceive(arena, players, gamemaker.is_lethal(x, y), day_fraction, alive_fraction, vision_radius, landmark_radius, gamemaker.hazard_distance(x, y), gamemaker.shrinking, field_knowledge(player, alive))`.
+   2. `perception = player.perceive(arena, players, gamemaker.is_lethal(x, y), day_fraction, alive_fraction, vision_radius, landmark_radius, gamemaker.hazard_distance(x, y), gamemaker.shrinking, field_knowledge(player, alive, summary))`.
    3. `action = player.decide(perception, rng)`.
    4. Every hook in `decision_hooks` is called as `hook(player, perception, action)`, before the action is carried out.
    5. `_resolve_action(player, action)`.
@@ -308,3 +321,4 @@ To step manually (the renderer and dashboard do this), call `game.step()` in a l
 - The NEAT branch uses `config.chaos` for the brain's temperature and ignores `config.neural`. A NEAT genome carries its own shape, so there is no architecture to mismatch, but it still expects the 50-number perception vector it was trained on.
 - A game that is over from the start (for example one player) still gets bookkeeping via `run` calling `_finish` explicitly.
 - `field_knowledge` compares training scores strictly (`<`), so tributes with equal scores do not count as weaker.
+- Pass `summary` to `field_knowledge` only for a tribute that is in `alive`. The summarised form subtracts the tribute's own score from the field's total; for a tribute outside the list (a dead one asking after the fact) call it without `summary`.

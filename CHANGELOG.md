@@ -9,10 +9,117 @@ that way: whenever code, docs or defaults change, add a line under
 ## Unreleased
 
 ### Added
+- A progress watchdog in `experiments/orchestrate.py` (TD-067): the manifest budget gains `progress_timeout`
+  (seconds of log silence, default 900, a positive number or null, validated in `manifest.py`), the orchestrator
+  compares each running cell's log modification time with the clock once a minute, and a cell silent that long
+  that has run at least that long gets SIGUSR1 to its process group (the runner's and workers' stack dumps),
+  five seconds, then the existing SIGTERM path, and is classed `stalled` with the error `no log output for N s`;
+  `max_hours_per_cell` stays as the outer bound. Asked for because a true stall under the 18-hour limit of the
+  experiment-6 manifests would cost the limit plus a rerun; the default applies to every manifest, the frozen
+  ones included (their text, and so their sha256, is unchanged), and the run log prints the value in use. The
+  report and `--status` end with a warning line when `hours_used` exceeds `budget.max_hours`. Measured with the
+  fake runner in `tests/test_orchestrator.py`: a silent cell is killed after a one-second timeout and a cell
+  writing every 0.2 s for three seconds is not; the fifteen tests run in 14 s.
+
 - The experiment-6 stage manifests `exp6a_target_kl.yaml`, `exp6b_lr_schedule.yaml` and `exp6c_lesson_reset.yaml`
   under `experiments/manifests/`, written from the reviewed design after the pilot set 6A's levels (0.011 and
   0.0145 from the KL monitor's percentiles); eleven cells each at seeds 16, 19, 20, 21 and 22 with a shared
-  control; they wait for the owner's approval of the compute plan.
+  control; plan A was approved on 2026-12-07 and 6A launched the same evening
+  (docs/research/program/COMPUTE_BUDGET.md).
+- `tests/test_voting_exact.py` (page `docs/tests/test_voting_exact.md`): the exactness pins for the three speedups
+  under Changed. The 0.12.1 formulations are kept inside the test as references: a million random ballots (1 to 16
+  candidates, chaos in (0, 1]) drawn through `rng.choice` and through the inlined arithmetic on lockstep generators,
+  with zero mismatches in the drawn index and in the generator's state after every draw; 50,000 more through
+  `Ballot.winner` itself; the interned actions equal and hash like fresh ones; `field_knowledge` from the per-tick
+  summary against the per-tribute pass on 500 random fields with ties and dead tributes.
+
+- `result_row` in `hunger_games/research/comparison.py`: the one builder of a `results.csv` row, used by
+  `MethodComparison.table` and by `experiments/tournament_from_champions.py`, so a rebuilt folder has exactly the
+  columns a live run writes (experiment 7's cross-tournament join needs that; TD-045 item 4).
+  `tests/test_tournament_rebuild.py` compares the rebuilt columns with a live `table()`'s, in order.
+  The rebuild fills `failed_lessons` and `stopped_on_final_lesson` from the variant's `verdict.json` (on disk since
+  0.12.1) and leaves them empty for older runs; the test writes a verdict for one variant and checks both cases.
+- `tests/test_solo.py::test_to_row_writes_a_nan_extra_as_null`: a NaN extra is `null` in JSON.
+
+
+### Changed
+- `Ballot.winner` (`hunger_games/brain/voting.py`) draws the chaos-path index with the arithmetic numpy 1.26.4's
+  `Generator.choice` performs after validating `p`: `cdf = probabilities.cumsum(); cdf /= cdf[-1]; u = rng.random();
+  idx = cdf.searchsorted(u, side="right")` (the `replace` branch of `choice` in `numpy/random/_generator.pyx`). The
+  validation it skips (a Kahan sum, finiteness and sign checks, an array conversion) never changed `p`, and
+  `rng.random()` consumes the same single double, so the index and the generator's state are bit-identical; the
+  probability vector itself is built by the same operations in the same order as before. The favourite is found once
+  with the `max(range(n), key=...)` the chaos-0 path already used (the first of equal totals, as `np.argmax` picks).
+  Asked for by the 0.12.2 maintenance plan (`docs/research/program/designs/MAINT_0122_PLAN.md`, rank 1 and the
+  argmax fold of rank 8): `choice`'s validation was 83 ms of a 500 ms profiled full-field game, about 16 percent.
+- `Ballot.votes` is keyed by the action's fields as a tuple, `(kind, dx, dy, target_id)`, instead of the `Action`
+  dataclass, whose generated `__hash__` ran about 79,000 times a game at 8 to 10 percent of the profile; the
+  winning `Action` is rebuilt once from its key. Insertion order, and so the candidate order the draw indexes, is
+  unchanged (plan rank 2).
+- `Action.move` and `Action.flee` (`hunger_games/actions.py`) hand out pre-built instances from the new
+  `MOVE_ACTIONS` and `FLEE_ACTIONS` tables (one per one-cell step, built at import) instead of constructing a
+  dataclass
+  per call; a step outside the table is still built the old way. Frozen dataclasses compare and hash by value, so
+  every caller sees the same equality (plan rank 2).
+- `Game.step` (`hunger_games/game.py`) summarises the living field's training scores once per tick with the new
+  `Game.field_summary` (total and sorted scores) and passes it to `field_knowledge`, whose signature gains an
+  optional `summary`; without it the method reads the field directly as before. The summarised form is bit-identical
+  because the scores are Python ints, so `total - mine` is exactly the old `sum(others)` and every division sees the
+  same integers; the maximum of the others is the field's second largest when the tribute alone holds the top; the
+  strict rank count over the field equals the count over the others. `field_summary` returns `None`, and the direct
+  form is used, if any score is not an `int` (a hand-edited scenario file is the only route for a float) (plan rank
+  3).
+- Measured, one in-process default game (seed 16, 24 tributes, 421 ticks), fresh interpreter per run, before and
+  after alternated, on a machine carrying a running experiment (load average about 50), so this is a single-game
+  figure and not the benchmark: CPU time (`process_time`) min of 10 runs 0.278 s before (0.278 to 0.323) and 0.203 s
+  after (0.203 to 0.250), about 27 percent less; wall clock min of 15 runs 0.270 s before (0.270 to 0.539) and
+  0.220 s after (0.220 to 0.809). `tests/golden/baseline.json` is untouched and the smoke subset replays bit for
+  bit; the profiler before-and-after is the integrator's.
+- `experiments/run_comparison.py` opens every progress line with the local wall-clock time (`14:02:11 ppo: iteration
+  7: ...`), so a cell log read after a stall says when the slowdown began and not only which iteration was last
+  (MAINT_0122_PLAN 2.3). The log only; nothing parses those lines (checked: the orchestrator reads the log's size and
+  mtime, the tests collect the callback's text directly). No result changes.
+- `experiments/tournament_from_champions.py` no longer adds a `champion_from` column to `results.csv`; the
+  provenance (`runs`, `runs_first_budget`, `none`) moves to `summary.json` and is listed in `REBUILT.md`. It reads
+  champions through the package's `load_champion_spec`, and `experiments/render_champions.py`'s `load_spec` is now a
+  one-line alias of the same function instead of an identical copy (TD-055).
+- `IterationStats.to_row` in `hunger_games/training/common.py` writes a NaN extra as `None`, so `learning.json`,
+  `history.json` and `summary.json` carry the standard `null` instead of Python's non-standard `NaN` token for
+  PPO's `extra_kl` before its first update (TD-045 item 3). Checked first: `tests/golden/baseline.json` holds no
+  `extra_kl` token and the capture reads the records' fields, not their JSON, so no golden fingerprint moves; the
+  smoke subset passes against the unchanged file. pandas reads `null` as missing; no reader of `extra_kl` exists.
+  The same applies to REINFORCE's `extra_morph_kl`, NaN on every iteration without a growth event: the one reader,
+  `tests/test_grow.py::test_growth_on_plateau_records_a_small_kl`, now skips `None` rows instead of calling
+  `np.isfinite` on the row (found by the independent review; the test had been left out of the first run).
+- `pyproject.toml` ignores E402 for `tests/*`, since a test of an `experiments/` script must put that folder on
+  `sys.path` before importing it; the thirty `# noqa: E402` markers in eleven test files are removed (TD-058).
+  `experiments/*` already had the same entry. `ruff check .` is clean.
+
+
+### Fixed
+- The orchestrator classifies an attempt from the log text written after that attempt began (TD-065): the
+  log's size is recorded at launch and `log_tail` reads from that offset, so a rerun's short failure below an
+  earlier attempt's disk refusal is `failed`, not `refused`. A stale lock (a dead or unreadable pid) is renamed
+  to `<manifest>.lock.stale.<timestamp>` with `os.rename` and the rename printed, never deleted. Both covered
+  by `tests/test_orchestrator.py`.
+- `experiments/orchestrate.py` classifies a cell whose folder carries the completion marker as `completed` before
+  it looks at a kill or the exit code, so a watchdog kill that lands during the final report (the one silent minute
+  of a run) cannot turn a whole run into a `stalled` one (integration review). The runner's progress lines are
+  printed with `flush=True`, so a runner started without `python -u` still moves the log's modification time every
+  iteration and the progress watchdog cannot mistake a block-buffered healthy cell for a stalled one (integration
+  review; the default runner already used `-u`).
+- The orchestrator's watchdog skips a cell whose log was moved or deleted mid-run instead of crashing the queue
+  on `FileNotFoundError`; `manifest.py` refuses a boolean `progress_timeout` (YAML `yes` would have loaded as a
+  one-second limit) and any `retry` value that is not a real true or false (the string "no" is truthy). All three
+  from the release's security and quality review, with tests in `tests/test_orchestrator.py`.
+
+### Measured
+- Integration gates on the `release-0.12.2` worktree, niced beside the running experiment 6A: `ruff format --check .`
+  and `ruff check .` clean; `MPLBACKEND=Agg python3 -m pytest tests -q`, 264 passed, 1 skipped (the full golden
+  subset), 439 s; `HG_GOLDEN_FULL=1 python3 -m pytest tests/test_golden.py -q`, 6 passed, 176 s, with
+  `tests/golden/baseline.json` byte-identical to 0.12.1 (not recaptured) and the three frozen experiment-6 manifests
+  unchanged. The speed lane's in-process single-game timing is under Changed; the profiler before-and-after at 16 and
+  64 games is still owed, to be run only when no experiment cell shares the machine.
 
 ## 0.12.1 - 2026-12-07 (reliability: stall detection, parent-death handling, atomic artefacts and resume, wider goldens, the experiment orchestrator)
 

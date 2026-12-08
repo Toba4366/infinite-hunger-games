@@ -38,8 +38,9 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# Tests are documented by their docs pages; helper functions may skip docstrings.
-"tests/*" = ["D103", "D100"]
+# Tests are documented by their docs pages; helper functions may skip docstrings. Tests of the experiments/ scripts
+# put that folder on sys.path before importing them (it is not a package), so an import after code is allowed.
+"tests/*" = ["D103", "D100", "E402"]
 # Experiment scripts insert the repo root before importing the package.
 "experiments/*" = ["E402"]
 

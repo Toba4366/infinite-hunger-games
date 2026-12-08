@@ -22,7 +22,7 @@ from hunger_games.research.comparison import Variant
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments"))
 
 # The runner under test (nothing runs at import time; main() is behind a guard).
-import run_comparison as runner  # noqa: E402
+import run_comparison as runner
 
 
 def test_parse_settings_reads_literals_and_strings():

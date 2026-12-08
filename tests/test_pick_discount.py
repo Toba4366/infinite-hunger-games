@@ -11,7 +11,7 @@ import pandas as pd
 
 # The script under test.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments"))
-import pick_discount  # noqa: E402
+import pick_discount
 
 
 def _run(results: Path, name: str, rows: list[tuple[str, float]]) -> None:

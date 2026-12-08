@@ -1,7 +1,7 @@
 # `tournament_from_champions.py`
 
 **Source:** [experiments/tournament_from_champions.py](../../experiments/tournament_from_champions.py)
-**Depends on:** `argparse`, `json`, `sys`, `pathlib`, `concurrent.futures` (standard library); `numpy`, `pandas`; [../config.md](../config.md) (`SimulationConfig`); [../research/comparison.md](../research/comparison.md) (`count_lines`); [../training/common.md](../training/common.md) (`Curriculum`, `CurriculumConfig`, `learner_ids`); [../training/reinforce.md](../training/reinforce.md) (`_run_episode_job`); [render_champions.md](render_champions.md) (`load_spec`)
+**Depends on:** `argparse`, `json`, `sys`, `pathlib`, `concurrent.futures` (standard library); `numpy`, `pandas`; [../config.md](../config.md) (`SimulationConfig`); [../research/comparison.md](../research/comparison.md) (`load_champion_spec`, `result_row`, `summarise_tournament`); [../training/common.md](../training/common.md) (`Curriculum`, `CurriculumConfig`, `learner_ids`, `run_jobs`); [../training/reinforce.md](../training/reinforce.md) (`_run_episode_job`)
 **Used by:** the results pages under [../results/README.md](../results/README.md) when a run died before its tournament
 
 ## Purpose
@@ -39,8 +39,8 @@ The comparison's `_play_tournament` for one champion: the same job tuples, the s
 ### `rebuild(run_folder, workers=1, games=None)`
 
 1. Reads `config.json` for the base config, the comparison settings and the variant list.
-2. For each variant: its rows (final folder first), the criterion judged on them against the variant's bar (written to the `win_bar` column), the extension length (final rows minus first-budget rows), and the tournament if there is a champion. A variant with no champion is listed with empty tournament numbers, not dropped.
-3. Writes `results.csv` with the comparison's columns plus `champion_from` (`runs`, `runs_first_budget` or `none`), `summary.json` with `table`, `tournament` and `learning`, and a `REBUILT.md` note saying the files were rebuilt and which variants never had their extension.
+2. For each variant: its rows (final folder first), the criterion judged on them against the variant's bar (written to the `win_bar` column), the extension length (final rows minus first-budget rows), and the tournament if there is a champion (read through the comparison's own `load_champion_spec`, since 0.12.2). A variant with no champion is listed with empty tournament numbers, not dropped. The row itself comes from the comparison's `result_row`, so the columns are exactly the ones a live `MethodComparison.table()` writes, in the same order; `failed_lessons` and `stopped_on_final_lesson` come from the comparison's `verdict.json` beside the champion (written since 0.12.1), and take the builder's empty defaults for older runs that have no verdict.
+3. Writes `results.csv` with the comparison's columns and nothing else (until 0.12.2 it added a `champion_from` column, which experiment 7's cross-run join would have tripped on), `summary.json` with `table`, `tournament`, `population_tournament`, `learning` and `champion_from` (per variant: `runs`, `runs_first_budget` or `none`), and a `REBUILT.md` note saying the files were rebuilt and listing where each champion came from.
 
 ### `main()`
 
@@ -54,7 +54,7 @@ python experiments/analyze_comparison.py results/lessons_methods_20260903_201917
 ```
 
 - Eight champions at 75 games each take a couple of minutes on six workers.
-- `train_seconds` for a `runs_first_budget` variant counts only its first budget; the paper must say so, which is why the column and the note exist.
+- `train_seconds` for a `runs_first_budget` variant counts only its first budget; the paper must say so, which is why `summary.json`'s `champion_from` and the `REBUILT.md` note exist.
 
 ## Gotchas
 

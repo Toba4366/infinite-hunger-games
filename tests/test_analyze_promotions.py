@@ -12,7 +12,7 @@ import pandas as pd
 
 # The script under test.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments"))
-import analyze_promotions as promotions  # noqa: E402 - after the path insert
+import analyze_promotions as promotions
 
 
 def _row(iteration: int, stage: int, lesson: str, opponents: int, judged: float, bar: float, batch: dict | None):

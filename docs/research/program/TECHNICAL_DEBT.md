@@ -84,7 +84,7 @@ See [ENGINEERING_HEALTH.md](ENGINEERING_HEALTH.md) for the checkpoint's full ass
 | TD-046 | Goldens gained twelve trainer records and five lessons in 0.12.1; REINFORCE's own update, curriculum promotions, generalise, multiple learners, scenarios, other presets and other platforms remain uncovered | testing (partially resolved 0.12.1) |
 | TD-059 | --resume cannot restart a variant killed mid-training (weights only, no optimizer/RNG/curriculum state); retrains from scratch | reliability |
 | TD-063 | The one 0.12.0 stall has not recurred in 27 invocations across two releases; root cause still unknown, detection is the mitigation | reliability |
-| TD-067 | The orchestrator's watchdog is time-based (18 h per cell); a progress-based one (cell-log mtime) is planned for 0.12.2 and the 6D and 6E manifests; the 6A to 6C manifests cite it as TD-0122-watchdog | reliability |
+| TD-067 | Resolved in 0.12.2 (`budget.progress_timeout`, 900 s of log silence, SIGUSR1 then SIGTERM); the 6A to 6C manifests, frozen, cite it as TD-0122-watchdog and pick up the default | reliability (resolved 0.12.2) |
 | TD-068 | No 0.12.x replay of the archived controls' later lessons, criterion or tournaments; their wall clock is incomparable with 0.12.x cells (EXP6_CONTROL_REUSE.md conditions 1 and 2) | validation |
 | TD-070 | The frontier's promotion ledger tables pool duplicated trajectories: six of eleven reward settings share one byte-identical trajectory per seed through the survival lessons, so ledger counts and timing statistics on those lessons count one event up to six times | scientific validity |
 | TD-071 | The population tournament's chance line is 6/24 = 0.25 by the code (`_play_tournament`, `learner_ids`), while every published page documents 6/29 = 0.207 ("six copies among 23 voters"); an erratum is pending the owner | scientific validity |
@@ -109,10 +109,10 @@ See [ENGINEERING_HEALTH.md](ENGINEERING_HEALTH.md) for the checkpoint's full ass
 TD-005, TD-006, TD-007, TD-015, TD-016, TD-020, TD-032, TD-040, TD-047, TD-048, TD-049, TD-050, TD-062
 (documentation); TD-009 (documentation, the aborted lessons_sizes folder); TD-012, TD-043, TD-044 (scientific
 validity, confounded cells); TD-024 (scientific validity, resolved forward in 0.10.0); TD-013 (performance,
-resolved in 0.10.0); TD-017 (reliability, resolved 0.12.1); TD-029, TD-051, TD-056, TD-061, TD-064 (reliability); TD-069 (operations, the check_runs hook without --legacy in the frozen 6A to 6C manifests); TD-072 (maintainability, the retrospective analysis scripts kept under analyses/scripts without the package's comment standard); TD-021 (reproducibility); TD-022
-(architectural, partially resolved 0.12.1); TD-031, TD-033, TD-065 (correctness); TD-034 (testing, partially
-resolved 0.12.1); TD-042 (operational); TD-052, TD-053, TD-054, TD-055, TD-066 (architectural/dependency,
-0.12.1); TD-057, TD-058 (testing, 0.12.1); TD-060 (performance, 0.12.1).
+resolved in 0.10.0); TD-017 (reliability, resolved 0.12.1); TD-029, TD-051, TD-056, TD-061, TD-064 (reliability); TD-069 (operations, the check_runs hook without --legacy in the frozen 6A to 6C manifests); TD-055, TD-058, TD-065 (resolved 0.12.2); TD-073 (maintainability, redundant E402 markers under experiments/); TD-072 (maintainability, the retrospective analysis scripts kept under analyses/scripts without the package's comment standard); TD-021 (reproducibility); TD-022
+(architectural, partially resolved 0.12.1); TD-031, TD-033 (correctness); TD-034 (testing, partially
+resolved 0.12.1); TD-042 (operational); TD-052, TD-053, TD-054, TD-066 (architectural/dependency,
+0.12.1); TD-057 (testing, 0.12.1); TD-060 (performance, 0.12.1).
 
 ## What the registry does not contain
 

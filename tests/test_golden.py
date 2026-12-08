@@ -23,7 +23,7 @@ import pytest
 
 # The script under test.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments"))
-import capture_golden as golden  # noqa: E402 - after the path insert
+import capture_golden as golden
 
 # The baseline captured from the untouched code.
 BASELINE = Path(__file__).resolve().parent / "golden" / "baseline.json"

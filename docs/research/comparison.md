@@ -2,7 +2,7 @@
 
 **Source:** [hunger_games/research/comparison.py](../../hunger_games/research/comparison.py)
 **Depends on:** `copy`, `json`, `re`, `time`, `warnings`, `dataclasses`, `pathlib`, `typing` (standard library); `numpy`; `pandas`; [config.py](../config.md) (`NeuralConfig`, `SimulationConfig`); [research/plots.py](plots.md) (`overlay_curves`, `bars`); [research/artifacts.py](artifacts.md) (`atomic_to_csv`, `atomic_write_text`, `is_complete`, `write_complete_marker`); [research/experiments.py](experiments.md) (`make_run_dir`); [training/common.py](../training/common.md) (`Curriculum`, `CurriculumConfig`, `IterationStats`, `LearnerSpec`, `binomial_tail`, `games_for_power`, `learner_ids`, `luck_chance`, `significant_wins`, `spent_alpha`); [training/genetic.py](../training/genetic.md) (`GeneticTrainer`, `TrainingConfig`); [training/imitation.py](../training/imitation.md) (`ImitationConfig`, `ImitationTrainer`); [training/neat.py](../training/neat.md) (`NeatTrainer`, `NeatTrainerConfig`); [training/ppo.py](../training/ppo.md) (`PPOConfig`, `PPOTrainer`); [training/reinforce.py](../training/reinforce.md) (`ReinforceTrainer`, `RLConfig`, `_run_episode_job`); [training/runs.py](../training/runs.md) (`save_run`)
-**Used by:** [experiments/run_comparison.py](../experiments/run_comparison.md); `tests/test_comparison.py` ([test_comparison.md](../tests/test_comparison.md)); `tests/test_artifacts.py` ([test_artifacts.md](../tests/test_artifacts.md), the resume and `load_champion_spec`)
+**Used by:** [experiments/run_comparison.py](../experiments/run_comparison.md); [experiments/tournament_from_champions.py](../experiments/tournament_from_champions.md) and [experiments/render_champions.py](../experiments/render_champions.md) (`result_row`, `load_champion_spec`, `summarise_tournament`); `tests/test_comparison.py` ([test_comparison.md](../tests/test_comparison.md)); `tests/test_artifacts.py` ([test_artifacts.md](../tests/test_artifacts.md), the resume and `load_champion_spec`)
 
 ## Purpose
 
@@ -158,6 +158,10 @@ Sums `len(read_text().splitlines())` over the files a method needs, relative to 
 
 PPO inherits from REINFORCE, so it counts both files. NEAT needs its own genome module, so it counts that too. The numbers change whenever the files do; the table above is a snapshot (the 2026-09-03 experiment recorded 525, 759, 981, 753 and 894, before the lesson curriculum and stage-aware champions were added).
 
+### `result_row(name, method, learning, tournament, population, train_seconds=0.0, criterion=(None, None), extended=0, failed_lessons=None, stalled=None, win_bar=None) -> dict`
+
+One row of `results.csv` for a variant, as a dictionary whose keys are the table's columns in order (since 0.12.2). `MethodComparison.table` builds every row through it, and so does `experiments/tournament_from_champions.py` when it rebuilds the table of a run that died before its tournament, so the two files have the same columns by construction rather than by two copies kept in step; experiment 7's cross-tournament analysis joins run folders on those columns. The arguments are the per-variant values the comparison keeps in its dictionaries: the learning rows, the two tournament summaries (empty dictionaries when not played, which gives `NaN` in those columns), the training seconds, the criterion's `(iterations, seconds)`, the extension length, the lessons left on patience, the stall iteration and the win bar. The rebuild reads `failed_lessons` and `stalled` from the variant's `verdict.json` (written by `_finish_variant` since 0.12.1) and leaves them at their empty defaults for older runs that have no verdict. The column table under `table` below lists every key.
+
 ### `MethodComparison`
 
 ```python
@@ -283,7 +287,7 @@ Sets `_stop`, so training stops after the current step and the tournament after 
 
 #### `table(self) -> pd.DataFrame`
 
-One row per variant, in variant order:
+One row per variant, in variant order, each built by `result_row` from the comparison's own dictionaries (`learning`, `tournament`, `population_tournament`, `train_seconds`, `criterion`, `extended`, `failed_lessons`, `stalled`, `win_bars`):
 
 | Column | Source |
 | --- | --- |

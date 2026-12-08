@@ -131,8 +131,6 @@ def test_trainer_grows_on_promotion_and_keeps_the_champion_shape():
 
 def test_growth_on_plateau_records_a_small_kl():
     """With `grow_patience`, a stalled learner is widened; the morph's KL on the panel is tiny, and it is recorded."""
-    import numpy as np
-
     from hunger_games.config import NeuralConfig, SimulationConfig
     from hunger_games.training.reinforce import ReinforceTrainer, RLConfig
 
@@ -147,10 +145,12 @@ def test_growth_on_plateau_records_a_small_kl():
     stats = trainer.step()
     assert tuple(trainer.policy.layer_sizes[1:-1]) >= (10,)
     assert any("plateau" in event for event in trainer.events.events)
+    # `to_row` writes the NaN placeholder (no growth that iteration) as None, so skip None rows; a value that is
+    # present is a real, finite KL by construction.
     kls = [
         row["extra_morph_kl"]
         for row in (s.to_row() for s in trainer.learning_history)
-        if np.isfinite(row["extra_morph_kl"])
+        if row["extra_morph_kl"] is not None
     ]
     assert kls and all(0.0 <= kl < 1e-2 for kl in kls)
     assert stats.extra["hidden_layers"].startswith("(")

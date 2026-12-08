@@ -35,7 +35,7 @@ from hunger_games.training.reinforce import ReinforceTrainer
 
 # The experiments folder is not a package; import the rebuild script by path.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments"))
-from tournament_from_champions import criterion  # noqa: E402 - after the path insert
+from tournament_from_champions import criterion
 
 # A small, fast arena.
 TINY = SimulationConfig(seed=0, width=40, height=40, max_days=1, neural=NeuralConfig(hidden_layers=(8,)))

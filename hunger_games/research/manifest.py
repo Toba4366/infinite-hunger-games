@@ -43,8 +43,18 @@ CELL_KEYS = BASE_KEYS | {"name", "group", "seed", "description", "estimated_hour
 MANIFEST_KEYS = frozenset(
     ("name", "description", "base", "groups", "seeds", "cells", "budget", "retry", "analysis", "metadata")
 )
-# The budget's keys and their defaults (None means no limit; one cell at a time).
-BUDGET_DEFAULTS = {"max_hours": None, "max_concurrent": 1, "max_hours_per_cell": None, "min_free_gb": None}
+# The budget's keys and their defaults (None means no limit; one cell at a time). progress_timeout is the seconds
+# of log silence after which the orchestrator treats a cell as stalled: a 64-game iteration with its confirmation
+# batch is under 30 s even on a shared machine (COMPUTE_BUDGET.md 6.1: 1.5 to 5.3 s a learning iteration), the final
+# report about a minute, and the longest single iteration on record is 449 s under swap thrash (the lessons_methods
+# paper), so 900 leaves a two-fold margin over the worst case and a hundred-fold over normal operation.
+BUDGET_DEFAULTS = {
+    "max_hours": None,
+    "max_concurrent": 1,
+    "max_hours_per_cell": None,
+    "min_free_gb": None,
+    "progress_timeout": 900,
+}
 # The retry policy: whether a failed or a stalled cell is run a second time.
 RETRY_DEFAULTS = {"failed": False, "stalled": False}
 # Analysis hooks: commands after each completed cell and after the whole manifest completes.
@@ -97,7 +107,7 @@ class Manifest:
     description: str
     # The cells, in an order where every dependency comes before the cell that needs it.
     cells: list[Cell]
-    # max_hours, max_concurrent, max_hours_per_cell, min_free_gb.
+    # max_hours, max_concurrent, max_hours_per_cell, min_free_gb, progress_timeout.
     budget: dict[str, Any]
     # failed, stalled.
     retry: dict[str, bool]
@@ -406,9 +416,16 @@ def load_manifest(path: str | Path) -> Manifest:
     # At least one cell at a time.
     if not isinstance(budget["max_concurrent"], int) or budget["max_concurrent"] < 1:
         raise ManifestError("budget.max_concurrent must be an integer of at least 1")
-    # The retry policy, with defaults.
+    # The progress watchdog's silence limit: a positive number of seconds, or null to turn it off.
+    timeout = budget["progress_timeout"]
+    # A YAML `yes` would otherwise pass as the integer 1 (bool is a subclass of int) and kill every cell after a minute.
+    if timeout is not None and (isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0):
+        raise ManifestError("budget.progress_timeout must be a positive number of seconds, or null")
+    # The retry policy, with defaults; every value must be a real true or false, since a string like "no" is truthy.
     retry = {**RETRY_DEFAULTS, **(data.get("retry") or {})}
     check_keys(retry, frozenset(RETRY_DEFAULTS), "retry")
+    if not all(isinstance(value, bool) for value in retry.values()):
+        raise ManifestError("retry values must be true or false")
     # The analysis hooks.
     analysis = data.get("analysis") or {}
     check_keys(analysis, ANALYSIS_KEYS, "analysis")

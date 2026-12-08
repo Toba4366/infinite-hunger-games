@@ -49,24 +49,27 @@ The eight gene names in genome order.
 
 ### `class Ballot`
 
-A ballot box: a dictionary from `Action` to a running vote total.
+A ballot box: a dictionary from a candidate action to a running vote total.
 
 #### `__init__(self) -> None`
 
-Starts with `self.votes = {}`.
+Starts with `self.votes = {}`. Since 0.12.2 the keys are the action's fields as a plain tuple, `(kind, dx, dy, target_id)`, not the `Action` itself. The two key forms are interchangeable for counting (equal actions give equal tuples) but a tuple hashes in C, while hashing a frozen dataclass runs a generated Python `__hash__` and, underneath, the enum's; the profile of one game counted about 79,000 of those calls at 8 to 10 percent of the run. Python dictionaries keep insertion order, so the candidates are still listed in first-cast order, which matters because the draw below indexes them by position.
 
 #### `cast(self, action: Action, votes: float) -> None`
 
-Adds `votes` to the action's total. Zero or negative votes are ignored, so an instinct's formula can dip below zero without subtracting.
+Adds `votes` to the action's total under its tuple key. Zero or negative votes are ignored, so an instinct's formula can dip below zero without subtracting.
 
 #### `winner(self, rng: np.random.Generator, chaos: float) -> Action`
 
 1. An empty ballot returns `Action(REST)`.
-2. List the candidate actions and their totals, in dictionary order.
-3. `chaos <= 0`: return the action with the largest total, the first one if several tie (`max(range(n), key=totals.__getitem__)` picks the same index `np.argmax` did, without building an array).
-4. Otherwise turn the totals into an array, `best` is the argmax, `proportional = counts / counts.sum()`, `certain` is a one-hot on `best`, and `probabilities = (1 - chaos) * certain + chaos * proportional`. Draw one index with `rng.choice(len(actions), p=probabilities)`. This call and its inputs are untouched by the 0.12.0 speedups: changing how `probabilities` is built, even to equal values, risks a last-bit difference that would change the draw.
+2. List the candidate keys and their totals, in dictionary order.
+3. `best = max(range(n), key=totals.__getitem__)`: the index of the largest total, the first one if several tie. Python's `max` only replaces its current best on a strictly greater value, so this is the index `np.argmax` returns; until 0.12.2 the chaos path called `np.argmax` on the array and the chaos-0 path used this expression, and now both use it.
+4. `chaos <= 0`: rebuild and return the favourite, `Action(*keys[best])`.
+5. Otherwise turn the totals into an array, `proportional = counts / counts.sum()`, `certain` is a one-hot on `best`, and `probabilities = (1 - chaos) * certain + chaos * proportional`. These four lines are kept exactly as they were, operation for operation, because the draw reads their bits.
+6. Draw one index: `cdf = probabilities.cumsum(); cdf /= cdf[-1]; u = rng.random(); choice = int(cdf.searchsorted(u, side="right"))`. Until 0.12.2 this was `rng.choice(len(actions), p=probabilities)`. The four lines are what numpy 1.26.4's `Generator.choice` does in its `replace` branch when `p` is given and `size` is `None` (`numpy/random/_generator.pyx`: `cdf = p.cumsum(); cdf /= cdf[-1]; uniform_samples = self.random(shape); idx = cdf.searchsorted(uniform_samples, side='right')`), after validation that never changes `p` (a Kahan sum to check it adds to 1, a sign check, a conversion to a contiguous double array that `probabilities` already is). `self.random(None)` draws one double from the bit generator, exactly as `rng.random()` does, so the generator leaves the call in the same state. The point of inlining is that the validation was most of the call's cost: 83 ms of a 500 ms profiled game, about 16 percent of a full-field game, for a check that `probabilities` passes by construction. The proof of exactness is the source reading above plus `tests/test_voting_exact.py`, which draws a million random ballots through both forms and finds no difference in the index or in the generator's state; the golden baseline then pins it game by game. The equivalence is with numpy 1.26.4's implementation, the version installed here; `pyproject.toml` requires only `numpy>=1.24`, and on another version the goldens are the guarantee.
+7. Rebuild the drawn action from its key, `Action(*keys[choice])`.
 
-With totals `{A: 6, B: 3, C: 1}` and chaos 0.4: `proportional = [0.6, 0.3, 0.1]`, `certain = [1, 0, 0]`, blend `= [0.84, 0.12, 0.04]`.
+With totals `{A: 6, B: 3, C: 1}` and chaos 0.4: `proportional = [0.6, 0.3, 0.1]`, `certain = [1, 0, 0]`, blend `= [0.84, 0.12, 0.04]`, `cdf = [0.84, 0.96, 1.0]`; a draw of 0.9 lands in the second slot, B.
 
 ### `class VotingBrain(Brain)`
 
@@ -262,6 +265,8 @@ Ballot.cast = original
 - `_vote_thirst` returns early above 0.85 and `_vote_hunger` above 0.8, so the survival instinct is the only thing topping up a nearly full bar.
 - `_vote_hunger` can cast for both `HUNT` and a move in the same tick (hunt here, walk to grass). They compete on the ballot.
 - `Ballot.cast` ignores non-positive votes. A gene set to a negative value silences that instinct rather than reversing it.
+- `Ballot.votes` is keyed by `(kind, dx, dy, target_id)` tuples, not `Action` objects. Code that inspects a ballot (the "see the votes" example above wraps `cast`, which still receives the `Action`) should read the tuple or rebuild the action with `Action(*key)`.
+- The chaos draw is bit-identical to numpy 1.26.4's `Generator.choice`. If numpy ever changed `choice`'s internals, this code would keep the old behaviour and the goldens would still pass; that is the intended direction of the dependency now.
 - `chaos` here is a linear blend, not a temperature. Chaos 1.0 is "proportional to votes", which is still far from uniform when one action has 50 votes.
 - Genes are read by name from `_gene_by_name`, a dictionary rebuilt by `__init__` and `set_genome`. Writing `brain.genes[5] = 1.0` directly changes the array but not the dictionary, so the instincts keep voting with the old value. Go through `set_genome`.
 - `random_step` draws from the game's `rng`, so a decision that wanders consumes randomness and changes every later draw in a seeded game. Adding or removing an instinct that wanders changes replays.

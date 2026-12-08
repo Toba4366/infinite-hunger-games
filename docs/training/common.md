@@ -90,7 +90,7 @@ What goes in `extra` depends on the trainer:
 def to_row(self) -> dict:
 ```
 
-A JSON-friendly dictionary without the big arrays. It walks `self.__dict__` and skips `learner`, `telemetry`, `showcase`, `scores` and `extra`. Then it flattens the extras in with an `extra_` prefix, so a NEAT row has `extra_species` and `extra_hidden_nodes`, and an RL row has `extra_policy_loss`. `val_win_rate` is a plain field, so it is in every row. `save_run` writes these rows to `learning.json`, `learning_curve_plots` reads them, and the method comparison reads `val_win_rate` from them for its win criterion and its win-rate charts.
+A JSON-friendly dictionary without the big arrays. It walks `self.__dict__` and skips `learner`, `telemetry`, `showcase`, `scores` and `extra`. Then it flattens the extras in with an `extra_` prefix, so a NEAT row has `extra_species` and `extra_hidden_nodes`, and an RL row has `extra_policy_loss`. A NaN extra (PPO's `kl` before its first update) becomes `None` (since 0.12.2), so `json.dumps` writes the standard `null` instead of the non-standard `NaN` token; pandas reads either as missing. `val_win_rate` is a plain field, so it is in every row. `save_run` writes these rows to `learning.json`, `learning_curve_plots` reads them, and the method comparison reads `val_win_rate` from them for its win criterion and its win-rate charts.
 
 ### `memory_mb() -> float`
 
@@ -526,6 +526,7 @@ print(brain.describe())
 ## Gotchas
 
 - `to_row()` drops `scores` and `extra` as fields but adds the extras back as `extra_*` keys. The per-episode scores are only in memory; `learning.json` has their mean and best.
+- An `extra_*` column that is `null` in every row of `learning.json` comes back from pandas as object dtype holding `None`, not as floats; test it with `pd.isna`, not `np.isnan`. A mixed column (PPO's `extra_kl`: `null` on the first row, numbers after) is floats with NaN as before.
 - Every trainer that applies the curriculum (genetic, neat, reinforce, ppo) passes the validation win rate to `observe` when it plays validation games, so all of them can be promoted by winning; with `validation_games=0` the training-game win rate is used instead.
 - With the default `max_iterations_per_stage=0` there is no timeout at all. A learner that never wins half of its validation games stays on stage 0 for the whole run, and `finished` stays `False`. The method comparison's win criterion is only tested at the final stage, so such a variant runs its full iteration budget.
 - The judged win rate comes from validation games when the trainer has any (`validation_games > 0`), else from training games. With `validation_games=2` a single win moves the window's mean by 0.1 (one of two games, averaged over five iterations), so the win rate is coarse. Raise `validation_games` for a steadier signal.
