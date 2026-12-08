@@ -170,3 +170,11 @@ Pilot launch: `exp6_pilot.yaml` started 2026-12-07 21:07 on commit 78b57dd (0.12
 Spent against the authorised pilot budget: 0.64 h; remaining under the cap: 1.36 h. Plan A's control seeds: the reproduction check
 passed, so the four archived `batch64` cells serve as S1 control seeds and the plan's total falls by about 16 hours (to about 296 h at the cap figure).
 
+## 6. Authorisation (2026-12-07, the owner)
+
+Plan A approved with an initial allocation of **296 aggregate machine-hours** for experiment 6; stage budgets as reviewed;
+the 0.75x to 1.5x band is uncertainty, not permission to exceed; redistribution between stages is allowed when it does not
+compromise a confirmatory design; exceeding the allocation is escalated with the work done, the findings, the cells left,
+updated estimates, the consequences of stopping or shrinking, and a recommended addition. Spent against it: 0 h at approval
+(the pilot's 0.64 h was under the separate two-hour pilot cap). The orchestrator's ledgers are the source of the running total.
+

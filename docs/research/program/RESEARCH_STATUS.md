@@ -56,7 +56,7 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 
 ## Compute
 
-- Authorised: two aggregate machine-hours for new pilots, no paid compute. Spent: 0.64 h (the pilot). Remaining under the cap: 1.36 h.
+- Authorised: plan A, 296 aggregate machine-hours for experiment 6 (2026-12-07); the pilot's 0.64 h sat under the earlier two-hour pilot cap. Spent against the 296 h: see COMPUTE_BUDGET.md section 6 and the stage ledgers.
 - Machine: Apple M1, 8 cores, 16 GB; about 13 GB of disk free (results/ holds 163 run folders).
 
 ## Blockers and decisions for the owner

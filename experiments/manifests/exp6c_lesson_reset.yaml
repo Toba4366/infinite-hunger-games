@@ -38,7 +38,10 @@ groups:
 budget:
   max_hours: 60
   max_concurrent: 1
-  max_hours_per_cell: 12
+  # Three times the archived 64-game cells' median wall clock (about 6 h) and above the slowest one (12.8 h on a
+  # shared machine): a time-based limit, so a kill here marks the cell stalled and the retry policy reruns it once; a
+  # progress-based watchdog is maintenance item TD-0122-watchdog (ENGINEERING_HEALTH.md). It never changes a result.
+  max_hours_per_cell: 18
   min_free_gb: 5
 
 retry:

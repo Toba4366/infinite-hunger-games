@@ -43,8 +43,8 @@ python experiments/profile_training.py --quick --out results/profile_quick  # th
 
 ## Budget
 
-- Two aggregate machine-hours for new pilot experiments, no paid compute, until the owner approves the
-  experiment-6 plan in [COMPUTE_BUDGET.md](COMPUTE_BUDGET.md). Spent: 0.64 h; remaining 1.36 h.
+- Experiment 6: plan A approved, 296 aggregate machine-hours ([COMPUTE_BUDGET.md](COMPUTE_BUDGET.md) section 6); no paid
+  compute; stage ledgers under results/ hold the running total.
 
 ## Next prioritised actions
 
