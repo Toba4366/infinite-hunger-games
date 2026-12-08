@@ -3,6 +3,43 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-08
+
+- **Lead (proposal recorded during 6A, after the control arm's five outcomes were known and before any treatment
+  cell was analysed).** The statistics re-evaluation (`designs/EXP6_STATS_REVIEW.md`) proposes additions to the
+  stage analysis of EXP6_DESIGN.md 1.7, none of them pre-registered and none changing a frozen element: report the
+  five-control solo-win sd (3.56; 11, 9, 5, 12, 4 of 75) beside the design's 3.1 and the detectable differences it
+  implies (7.2 wins at alpha 0.05 and 8.3 at the Holm level for five paired seeds); state the stages' primary
+  contrasts as correlated 0.50 through the shared controls and make no campaign-wide family-wise claim across 6A
+  to 6C; use the restricted mean and the exact test on the censored ladder-climb outcome (three of five controls
+  censored); add the confirmation batch's share as a secondary progression measure beside the validation window
+  (H-083). The pre-registered primary outcome and its test are unchanged.
+- **Lead.** The 6D and 6E stage plan (`designs/EXP6_DE_PLAN.md`) is a proposal: the arms `d_control`, `d_kl`,
+  `d_sched`, `d_both` on seeds 23 to 30 and 6E's `b128` against the 64-game control at equal updates and at equal
+  games are named now, before any S2 run; the forced-promotion tie-breaker in its selection rule is new and needs
+  approval; the manifests are drafts inside the document, not files, until the version for 6B onward is decided.
+- **Lead.** The erratum package (`designs/ERRATUM_POPULATION_CHANCE.md`) is prepared and not applied: the 0.207 line
+  came from the six-copy beat-23 lesson (six copies against 23 opponents, where it is correct and F-020 stands) and
+  was carried by hand onto the tournament pages; against the code's 0.25 line only three of 188 champion teams sit at
+  or above it (0.28, each one-sided p 0.31) and the batch64 pooled teams are exactly at it (75 of 300). The owner
+  decides whether the published pages are corrected.
+
+- **Lead.** The 0.12.2 maintenance release is built now, during 6A, in three isolated worktrees (the progress
+  watchdog; the exact voting-brain and field_knowledge speedups; timestamps, tournament columns and lint cleanup),
+  each with an independent reviewer loop and a QA gate, because the engineering-excellence mandate runs concurrently
+  and the plan's return (about 1.2 to 1.8 machine-hours per engineering hour, plus a bounded stall cost) is highest
+  if the release is ready before 6B. Nothing enters the main tree while 6A runs: the lanes' patches are integrated on
+  a release branch and merged after 6A's last cell, and the owner decides whether 6B runs on 0.12.2 (after the
+  goldens and a 300-iteration reproduction of batch64_s16). The lanes' targeted tests run niced on the shared CPU;
+  the perturbation to 6A's wall clock is recorded in COMPUTE_BUDGET.md 6.1, and wall clock is a secondary outcome
+  reported against control_s22 only.
+- **Lead.** Experiment 7's prerequisite tools (the per-game outcome file, the cross-tournament script, the opponent
+  pool) are not started until the owner answers the milestone summary's third question; the design and the
+  prerequisite graph are complete and reviewed.
+- **Lead.** The manifest's 4.5 h per cell stands as 6A's upper bound in the ledger; the measured 2.40 h of
+  control_s22 revises the projection to 24 to 30 h for the stage (COMPUTE_BUDGET.md 6.1). No stage budget or
+  sample size changes; the saving is banked, not spent, until the owner says otherwise.
+
 ## 2026-12-07 (late, during 6A)
 
 - **Owner decision needed (erratum).** The experiment-7 design review found, and the lead confirmed in

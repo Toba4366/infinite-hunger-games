@@ -1,0 +1,19 @@
+# Experiment 6A operations log
+
+Evidence grade: operations record, written as cells finish; no inference is drawn here. The stage analysis follows
+the pre-registered plan in [../designs/EXP6_DESIGN.md](../designs/EXP6_DESIGN.md) section 1.7 after the last cell,
+with the additions proposed in [../designs/EXP6_STATS_REVIEW.md](../designs/EXP6_STATS_REVIEW.md) recorded in
+RESEARCH_DECISIONS.md (2026-12-08). Manifest `experiments/manifests/exp6a_target_kl.yaml` on commit 02d787b
+(0.12.1); ledger `results/exp6a_target_kl.ledger.json`. The control arm's seeds 16, 19, 20 and 21 are the archived
+0.11.1 `batch64` cells ([../designs/EXP6_CONTROL_REUSE.md](../designs/EXP6_CONTROL_REUSE.md)); wall clock is
+reported against `control_s22` only.
+
+| Cell | Started | Finished | Hours | Iterations | Final lesson | Forced lessons | Criterion | Solo of 75 | Population | KL stop share, epochs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| control_s22 | 12-07 23:31 | 12-08 01:55 | 2.40 | 3,150 | beat 23 | beat 7 | no | 4 | 0.213 | no monitor | parallel-track agents shared the CPU until 01:00 |
+| k_strong_s16 | 12-08 01:55 | 12-08 04:03 | 2.12 | 3,150 | beat 7 | hunt 1 passive, beat 1, beat 3 | no | 8 | 0.240 | 0.83, 2.5 of 4 | 0.12.2 lane tests shared the CPU 02:10 to 03:40 (niced) |
+| k_strong_s19 | 12-08 04:03 | | | | | | | | | | |
+
+Perturbations: the machine also ran the session's review agents throughout; their CPU use is light and not
+logged. `check_runs.py` in the manifest's `after_manifest` hook will list the four archived controls as incomplete
+(TD-069); that report is cosmetic.

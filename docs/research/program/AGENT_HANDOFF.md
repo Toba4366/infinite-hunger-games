@@ -32,6 +32,9 @@ python experiments/profile_training.py --quick --out results/profile_quick  # th
 - Active: experiment 6A since 2026-12-07 23:31 (orchestrator pid 67125 on `exp6a_target_kl.yaml`, eleven cells,
   49.5 h estimated; `python experiments/orchestrate.py experiments/manifests/exp6a_target_kl.yaml --status`). The
   parallel tracks F, B, C, D, E are writing their first outputs under designs/ and analyses/ (see RESEARCH_STATUS.md).
+- Branch `release-0.12.2` (9953a1e) holds the 0.12.2 candidate in the worktree `/private/tmp/claude-501/hg-release`
+  (recreate with `git worktree add /private/tmp/claude-501/hg-release release-0.12.2`); merge into main only after 6A's
+  last cell, then the profiler, the reproduction, the version bump and the tag.
 - Pending: 6A's stage analysis; 6B and 6C (manifests committed, frozen by hash); 6D and 6E designs on seeds 23 to
   30; the 0.12.2 maintenance decision; experiment 7's design and prerequisites.
 

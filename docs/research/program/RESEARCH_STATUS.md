@@ -50,7 +50,12 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
   `results/exp6a_orchestrator.log`, ledger `results/exp6a_target_kl.ledger.json`, `--status` for the table). Eleven
   cells, 49.5 h estimated of the stage's 60 h budget; first cell `control_s22`. The four archived 5b `batch64` cells
   stand in as control seeds 16, 19, 20, 21 pending the track-F validation (designs/EXP6_CONTROL_REUSE.md).
-- Parallel tracks, launched 23:35: F control-reuse validation; B engineering-excellence plan for 0.12.2
+- Release 0.12.2 candidate committed on branch `release-0.12.2` (9953a1e, worktree /private/tmp/claude-501/hg-release,
+  2026-12-08 03:50) after three reviewed lanes, an integration review, a verifier pass and a security and quality
+  review; gates green (264 passed, full goldens byte-identical). Not merged, tagged or pushed: main stays at 5989356
+  while 6A runs from it. Owed before release: the profiler before-and-after at a quiet moment, the 300-iteration
+  reproduction of batch64_s16 on the new tree, the version bump and tag, the owner's decision on 6B's version.
+- Parallel tracks, launched 23:35 (done 01:00, reviewed, committed 5989356): F control-reuse validation; B engineering-excellence plan for 0.12.2
   (designs/MAINT_0122_PLAN.md); C experiment-7 design (designs/EXP7_DESIGN.md, designs/PREREQUISITE_GRAPH.md);
   D retrospective analyses (analyses/RETRO_LEARNING_DYNAMICS.md, analyses/RETRO_BEHAVIOUR.md); E literature
   addendum and theory notes. Each output gets an independent review before it is committed.
@@ -66,7 +71,7 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 
 ## Compute
 
-- Authorised: plan A, 296 aggregate machine-hours for experiment 6 (2026-12-07); the pilot's 0.64 h sat under the earlier two-hour pilot cap. Spent against the 296 h: see COMPUTE_BUDGET.md section 6 and the stage ledgers.
+- Authorised: plan A, 296 aggregate machine-hours for experiment 6 (2026-12-07); the pilot's 0.64 h sat under the earlier two-hour pilot cap. Spent against the 296 h at 2026-12-08 02:00: 2.40 h (control_s22, done in 2.40 h against the 4.5 h estimate; 6A now projects to 24 to 30 h); see COMPUTE_BUDGET.md section 6.1 and the stage ledgers.
 - Machine: Apple M1, 8 cores, 16 GB; about 11 GB of disk free (results/ holds 163 run folders).
 
 ## Blockers and decisions for the owner

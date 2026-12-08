@@ -109,7 +109,7 @@ See [ENGINEERING_HEALTH.md](ENGINEERING_HEALTH.md) for the checkpoint's full ass
 TD-005, TD-006, TD-007, TD-015, TD-016, TD-020, TD-032, TD-040, TD-047, TD-048, TD-049, TD-050, TD-062
 (documentation); TD-009 (documentation, the aborted lessons_sizes folder); TD-012, TD-043, TD-044 (scientific
 validity, confounded cells); TD-024 (scientific validity, resolved forward in 0.10.0); TD-013 (performance,
-resolved in 0.10.0); TD-017 (reliability, resolved 0.12.1); TD-029, TD-051, TD-056, TD-061, TD-064 (reliability); TD-069 (operations, the check_runs hook without --legacy in the frozen 6A to 6C manifests); TD-072 (maintainability, the retrospective analysis scripts kept under analyses/scripts without the package's comment standard); TD-021 (reproducibility); TD-022
+resolved in 0.10.0); TD-017 (reliability, resolved 0.12.1); TD-029, TD-051, TD-056, TD-061, TD-064 (reliability); TD-069 (operations, the check_runs hook without --legacy in the frozen 6A to 6C manifests); TD-074 (documentation, the frozen 6A to 6C manifests' metadata.questions ids); TD-072 (maintainability, the retrospective analysis scripts kept under analyses/scripts without the package's comment standard); TD-021 (reproducibility); TD-022
 (architectural, partially resolved 0.12.1); TD-031, TD-033, TD-065 (correctness); TD-034 (testing, partially
 resolved 0.12.1); TD-042 (operational); TD-052, TD-053, TD-054, TD-055, TD-066 (architectural/dependency,
 0.12.1); TD-057, TD-058 (testing, 0.12.1); TD-060 (performance, 0.12.1).

@@ -1264,3 +1264,20 @@ debt:
   target: unassigned
   age: 0
   reason_deferred: "written during 6A; the package's standard applies to shipped tools, these are the evidence behind two exploratory pages"
+- id: TD-074
+  description: "The frozen 6A to 6C manifests' metadata.questions lists (RQ-048, RQ-007, RQ-026, RQ-032) do not match the registry's assignment of those stages (RQ-048 and RQ-057 for the levers' interaction, RQ-006 for the batch size); the ids were copied from the pilot manifest. The manifests cannot be edited while their stages run (frozen by hash), so the registry entry EXP-6A carries the correct ids and the 6D and 6E manifests get them."
+  introduced: 2026-12-08
+  files: [experiments/manifests/exp6a_target_kl.yaml, experiments/manifests/exp6b_lr_schedule.yaml, experiments/manifests/exp6c_lesson_reset.yaml, docs/research/program/EXPERIMENT_REGISTRY.yaml]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: none, maintainability: "a reader following the manifest's ids lands on the wrong questions"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Correct the ids in the 6D and 6E manifests before they are frozen; note the mismatch in the stage pages; leave the frozen files alone."
+  alternatives: [none]
+  owner: lead
+  status: open
+  target: 6D manifest
+  age: 0
+  reason_deferred: "confirmatory manifests are frozen while their stage runs"
