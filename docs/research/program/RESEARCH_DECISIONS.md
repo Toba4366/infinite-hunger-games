@@ -5,6 +5,16 @@ the owner's explicit guidance are marked **lead** so the owner can revisit them.
 
 ## 2026-12-08
 
+- **Lead (reading of a pre-registered rule, flagged for the owner).** The 6A stage-analysis script
+  (`analyses/scripts/exp6a/stage_analysis.py`, frozen by commit before the treatment outcomes are analysed) reads
+  EXP6_DESIGN.md 1.7 item 5's fail rule as "the arm's run-level interval for the win difference lies entirely below
+  +5" (`win_ci_hi < 5`), not as "the interval excludes +5" taken literally, which would label an arm whose whole
+  interval lies above +5 as failed; the independent reviewer proposed the reading and the lead adopted it. The
+  success rule is unchanged (Holm-adjusted Welch p below 0.05, difference at least 5, restricted mean criterion
+  time not worse). Holm covers the pre-registered Welch tests only; the paired sign-flip and paired t are displayed
+  beside them, as the statistics review proposed. At the time of writing one treatment cell's raw outcome
+  (k_strong_s16) had been logged; no rule was set after looking at it.
+
 - **Lead (proposal recorded during 6A, after the control arm's five outcomes were known and before any treatment
   cell was analysed).** The statistics re-evaluation (`designs/EXP6_STATS_REVIEW.md`) proposes additions to the
   stage analysis of EXP6_DESIGN.md 1.7, none of them pre-registered and none changing a frozen element: report the
