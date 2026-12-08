@@ -1,0 +1,17 @@
+data,variant,y,rho_with_kills,p,n,rho_surv_wins
+"exp4 sweeps (six-copy, seed 0)",ppo_cold,wins,0.3940293517960514,0.00893845396584764,43,
+"exp4 sweeps (six-copy, seed 0)",ppo_cold,surv,0.09782831993174422,0.532562034603508,43,
+"exp4 sweeps (six-copy, seed 0)",ppo_cold,wins,,3.267773930172606e-05,43,0.5888791738564858
+"exp4 sweeps (six-copy, seed 0), kills > 0.1 only",ppo_cold,wins,-0.2742640448046567,0.4751222323290655,9,
+"exp4 sweeps (six-copy, seed 0)",reinforce_warm,wins,0.7076035259344702,1.1217713107845353e-07,43,
+"exp4 sweeps (six-copy, seed 0)",reinforce_warm,surv,0.27952608669744505,0.0694717704969375,43,
+"exp4 sweeps (six-copy, seed 0)",reinforce_warm,wins,,0.000360750411664891,43,0.5191708672056785
+"exp4 sweeps (six-copy, seed 0), kills > 0.1 only",reinforce_warm,wins,0.6465766037525887,6.5645724985871435e-06,40,
+"frontier cells (one-learner, 4 seeds)",ppo_cold,wins,0.7250004125586815,2.6147377303285762e-08,44,
+"frontier cells (one-learner, 4 seeds)",ppo_cold,surv,0.8076988056018137,3.4564803390747315e-11,44,
+"frontier cells (one-learner, 4 seeds)",ppo_cold,wins,,9.197688501598874e-11,44,0.7974952917497228
+"frontier cells (one-learner, 4 seeds), kills > 0.1 only",ppo_cold,wins,0.5216466907369992,0.00185003530095567,33,
+"frontier cells (one-learner, 4 seeds)",ppo_warm,wins,0.5888386817843049,2.6161897783505218e-05,44,
+"frontier cells (one-learner, 4 seeds)",ppo_warm,surv,0.5609653520868647,7.466560992854421e-05,44,
+"frontier cells (one-learner, 4 seeds)",ppo_warm,wins,,3.2269438748759565e-05,44,0.5834616470930504
+"frontier cells (one-learner, 4 seeds), kills > 0.1 only",ppo_warm,wins,0.47458815477265087,0.0022689259914269507,39,

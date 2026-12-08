@@ -3,6 +3,46 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-07 (late, during 6A)
+
+- **Owner decision needed (erratum).** The experiment-7 design review found, and the lead confirmed in
+  `hunger_games/research/comparison.py` (`_play_tournament`: `learner_ids(config.num_players, learners)` with
+  `num_players` 24), that the population tournament seats six copies in a 24-tribute field with 18 voters, not six
+  copies against 23 voters in a 29-tribute field. The chance line for a copy's team is therefore 6/24 = 0.25, not
+  6/29 = 0.207. Every published page that states 0.207 or "six copies among 29" (frontier README and paper, batch64,
+  batch_size, bar_ablation, legal_mask, rewards2, baseline_lessons, archetypes, README.md claims row, F-062, F-063)
+  carries the wrong chance line. Consequences: the finding "every six-copy team at or under the population chance
+  line" strengthens (0.25 is higher); the batch64 page's "first teams at or above the line" (75 of 300 = 0.25 against
+  0.207, p 0.04) becomes exactly at chance; no solo result changes; no promotion or criterion is affected (they use
+  one learner). The lead has NOT edited the published pages: an erratum to published results is the owner's call. The
+  proposed erratum is a dated correction note on each page, a corrected claims row, F-062 and F-063 regraded, and a
+  changelog line; the program documents meanwhile label 0.207 as "documented" and 0.25 as the code's line.
+- **Lead.** `designs/EXP6_DESIGN.md` section 4 receives a dated erratum note rather than a silent rewrite: the
+  tournament's game seeds are 50000 to 50074 for every run (the run seed does not reach them), so the by-seed pairing
+  of tournament wins pairs training seeds on a common test panel, a stronger design than the text described. The
+  frozen manifests are unaffected.
+- **Lead.** The historical control reuse is approved with conditions by the independent validation
+  (`designs/EXP6_CONTROL_REUSE.md`): no hours-based outcome of 6A to 6C is compared against the four archived 0.11.1
+  cells (the 0.12.0 speedup and a 12.8-h shared-machine run would be attributed to the lever); wall clock is reported
+  against `control_s22` alone or as iterations at the launch-week per-iteration cost; the archived tournaments are
+  replayed through the 0.12.1 path (`tournament_from_champions.py` on scratch copies) before the first stage analysis
+  is reported; every stage page and registry entry states the reuse and the scope of the reproduction evidence. The
+  replay is deferred until 6A's last cell finishes so it does not share the CPU with a running cell; the recommended
+  belt-and-braces rerun of `batch64_s20` is not scheduled (identity is expected by determinism; condition 2 covers
+  the competence outcome).
+- **Lead.** The 6A to 6C manifests are not edited to fix their `TD-0122-watchdog` note or the `check_runs.py` hook's
+  missing `--legacy` flag: a confirmatory manifest is frozen by hash and 6A is running under it. Both are recorded as
+  debt (the watchdog item becomes TD-067) and fixed in the 6D and 6E manifests, which are not yet written.
+- **Lead.** No software change enters the campaign while 6A runs. The 0.12.2 maintenance plan
+  (`designs/MAINT_0122_PLAN.md`) is built on a branch and may serve only unstarted cells of a later stage after the
+  goldens pass unchanged and a 300-iteration reproduction of `batch64_s16` through the new runner; the owner decides
+  the version mix before 6B starts.
+- **Lead.** The retrospective analyses are exploratory and change no registered finding by themselves; their proposed
+  hypotheses are registered as proposals (H-083 to H-088; the experiment-7 design's follow at H-089 to H-099) and their corrections to F-028 and to the design's seed
+  variance go to the registries only after the independent review confirms them. If confirmed, the duplicated
+  trajectories in the frontier (six reward settings identical through the survival lessons) lower the design's
+  solo-win standard deviation rather than raise it, so no frozen 6A to 6C sample size changes.
+
 ## 2026-12-07
 
 - **Lead.** Experiment 6's 6A levels are set from the pilot's KL monitor (the 25th and 75th percentiles of the k3

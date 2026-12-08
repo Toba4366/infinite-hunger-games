@@ -360,6 +360,12 @@ cell, resumable by rerunning) until the 0.12.1 orchestrator exists
 - The solo and population tournaments of S2 runs are the confirmatory test panel; no setting is tuned against
   them. The runner draws the tournament's game seeds from the run seed (the same for every arm at a seed), which
   is what makes the by-seed pairing meaningful for the tournament even when it is not for training.
+  *Erratum, 2026-12-07 (control-reuse validation, condition 4):* the runner plays the tournament's games at seeds
+  50000 to 50074 for every run (`comparison.py`, `_play_tournament`); the run seed does not reach them. Every
+  champion of every arm and seed therefore meets the same 75 solo and 75 population games. The by-seed pairing of
+  tournament wins pairs training seeds on a common test panel, which is stronger than the text above describes. The
+  population tournament seats six copies in the 24-tribute field (18 voters), chance 0.25, not 0.207 as the
+  published pages state; see RESEARCH_DECISIONS.md (erratum pending the owner).
 - S1's tournaments are selection data and are reported as such.
 - Within a run, the rotating validation seeds (training-time selection and the criterion) and the tournament
   (test) are already distinct by the 0.11 rules; the design keeps the confirmation batches as the criterion's

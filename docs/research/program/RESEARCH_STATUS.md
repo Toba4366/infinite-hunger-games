@@ -3,7 +3,7 @@
 The current state of the program in one page, for the owner and for whoever resumes it. Rewritten at every
 milestone; the history of changes is in git. For how to resume, see [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
 
-**As of 2026-12-07 night: release 0.12.1 (commit 78b57dd, tag v0.12.1, local and unpushed); the experiment-6 pilot complete; experiment 6 awaits the owner's budget approval.**
+**As of 2026-12-07 night: release 0.12.1 (commit 78b57dd, tag v0.12.1, local and unpushed); the experiment-6 pilot complete; plan A approved (296 h) and experiment 6A running.**
 
 ## Done
 
@@ -11,7 +11,7 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
   the README names its evidence; experiment 5 and 5b pages were cross-checked against their CSVs.
 - The 0.10 rules (one learner per game, promotions and the criterion tested against luck and confirmed on fresh
   games), the 0.11 rules (alpha spending, rotating validation seeds, the 0.03 margin), and the 0.12.0 speed
-  baseline (3.1× at 16 games and 6 workers, 2.1× at 64 games; every outcome bit-identical to 0.11.1 by the golden
+  baseline (3.13x at 16 games and 6 workers, 2.10x at 64 games and 6 workers, 1.62x at 128 games and one worker; every outcome bit-identical to 0.11.1 by the golden
   baseline).
 - The research charter, decisions log, roadmap, status and handoff pages (this folder).
 - 0.12.1: stall detection and parent-death handling in the worker pool, atomic run artefacts with a
@@ -34,7 +34,8 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 ## Uncertain
 
 - Whether cold PPO at 64 games per update is the project's best cold setting: 37 of 300 at four seeds, two criterion
-  passes, six-copy teams at 0.25 against the 0.207 line; but the p 0.0011 against the imitation control sits at the
+  passes, six-copy teams at 0.25 against the documented 0.207 line (designs/EXP7_DESIGN.md 2.1 finds the roster
+  held at 24, so 0.25 is chance; erratum pending); but the p 0.0011 against the imitation control sits at the
   experiment-wide correction line, pools games as independent (TD-036), and the control was measured under the
   0.10 rules with no 16-game cell at the same seeds (TD-039); RQ-013 is inconclusive and RQ-048 preliminary.
 - Whether any learner can beat the imitation control by a margin that survives correction (none has).
@@ -44,22 +45,31 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 
 ## Running
 
-- Nothing. The experiment-6 pilot finished at 21:46 (four of four cells, 0.64 machine-hours, all five checks passed; F-077).
+- Experiment 6A (target-KL) since 2026-12-07 23:31 on 02d787b through `experiments/orchestrate.py
+  experiments/manifests/exp6a_target_kl.yaml` (orchestrator pid 67125, caffeinate bound; log
+  `results/exp6a_orchestrator.log`, ledger `results/exp6a_target_kl.ledger.json`, `--status` for the table). Eleven
+  cells, 49.5 h estimated of the stage's 60 h budget; first cell `control_s22`. The four archived 5b `batch64` cells
+  stand in as control seeds 16, 19, 20, 21 pending the track-F validation (designs/EXP6_CONTROL_REUSE.md).
+- Parallel tracks, launched 23:35: F control-reuse validation; B engineering-excellence plan for 0.12.2
+  (designs/MAINT_0122_PLAN.md); C experiment-7 design (designs/EXP7_DESIGN.md, designs/PREREQUISITE_GRAPH.md);
+  D retrospective analyses (analyses/RETRO_LEARNING_DYNAMICS.md, analyses/RETRO_BEHAVIOUR.md); E literature
+  addendum and theory notes. Each output gets an independent review before it is committed.
 
 ## Next
 
-1. Integrate and release 0.12.1 (engineering-excellence checkpoint included), then the two-machine-hour
-   experiment-6 pilot.
-2. Present the experiment-6 resource plan for approval; on approval, run 6A to 6E through the orchestrator at the
-   designed sample size.
+1. Finish 6A; the stage analysis (KL by lesson, post-promotion KL, early-stop frequency, completed epochs, their
+   relation to stability, progression, samples and wall clock), independent review, FINDINGS update; then 6B, 6C;
+   then 6D and 6E on seeds 23 to 30 with the arms named in RESEARCH_DECISIONS.md before any run.
+2. Review and commit the parallel tracks' outputs; decide 0.12.2 from the engineering plan (new code only for
+   unstarted cells, after golden and reproduction evidence).
 3. Experiment 7 (copy counts, self-play, opponent pools, cross-tournament) on the 0.13/0.14 infrastructure.
 
 ## Compute
 
 - Authorised: plan A, 296 aggregate machine-hours for experiment 6 (2026-12-07); the pilot's 0.64 h sat under the earlier two-hour pilot cap. Spent against the 296 h: see COMPUTE_BUDGET.md section 6 and the stage ledgers.
-- Machine: Apple M1, 8 cores, 16 GB; about 13 GB of disk free (results/ holds 163 run folders).
+- Machine: Apple M1, 8 cores, 16 GB; about 11 GB of disk free (results/ holds 163 run folders).
 
 ## Blockers and decisions for the owner
 
-- The experiment-6 resource plan, once written and reviewed, needs approval before the matrix launches.
-- None else.
+- None. Plan A is approved (296 h); 6A runs under it. Escalations follow the charter (overruns, frozen-design
+  changes, remote publication beyond 02d787b and v0.12.1).

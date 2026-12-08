@@ -6,8 +6,9 @@ How to resume the research program from the repository alone. Read in this order
 
 ## Repository state
 
-- Branch `main`: release 0.12.1 at commit `78b57dd` (tag `v0.12.1`) and the program folder at `1eb2701`, both local;
-  origin is at 0.12.0 (`15deb68`). The owner reviews before any push.
+- Branch `main` and `origin/main` are both at `02d787b` (release 0.12.1, tag `v0.12.1`, the program folder, the
+  experiment-6 manifests), pushed 2026-12-07 with the owner's authorisation. Later releases need their own
+  authorisation before any push.
 - The folder name contains spaces; the commit gate needs the symlink path `/private/tmp/claude-501/hg-repo`
   (`.claude/rules/git-workflow.md`). The security-review marker is set in its own command before each commit.
 - `results/` (git-ignored) holds every finished run; `docs/results/` holds the published copies. Never modify,
@@ -28,9 +29,11 @@ python experiments/profile_training.py --quick --out results/profile_quick  # th
 
 - Completed: experiments 1 to 5b and their write-ups; releases 0.7.0 to 0.12.0; the charter, decisions, roadmap,
   status.
-- Active: nothing running. The experiment-6 pilot is complete and synthesised (F-077, design section 5.1).
-- Pending: the pilot's synthesis; the owner's approval of COMPUTE_BUDGET.md (plan A 75 runs, about 312 h; plan B 60
-  runs, about 242 h); experiment 6 proper through confirmatory manifests; experiment 7.
+- Active: experiment 6A since 2026-12-07 23:31 (orchestrator pid 67125 on `exp6a_target_kl.yaml`, eleven cells,
+  49.5 h estimated; `python experiments/orchestrate.py experiments/manifests/exp6a_target_kl.yaml --status`). The
+  parallel tracks F, B, C, D, E are writing their first outputs under designs/ and analyses/ (see RESEARCH_STATUS.md).
+- Pending: 6A's stage analysis; 6B and 6C (manifests committed, frozen by hash); 6D and 6E designs on seeds 23 to
+  30; the 0.12.2 maintenance decision; experiment 7's design and prerequisites.
 
 ## Resumption commands
 
@@ -48,15 +51,17 @@ python experiments/profile_training.py --quick --out results/profile_quick  # th
 
 ## Next prioritised actions
 
-1. Present COMPUTE_BUDGET.md (plan A against plan B) to the owner with the pilot's outcome; do not launch 6A to 6E
-   before approval.
-2. On approval, write the 6A, 6B and 6C manifests (status confirmatory for the primary outcome, seeds S1), run them
-   through the orchestrator one at a time, synthesise after each, then 6D and 6E on the fresh seeds S2 with the
-   arms named in RESEARCH_DECISIONS.md before any S2 run.
+1. If 6A's orchestrator is not running (`ps -p 67125`), rerun the same command: finished cells are skipped by the
+   ledger, a cell that stopped mid-run resumes through `run_comparison.py --resume`. A suspended cell is an
+   operational event, not a scientific outcome.
+2. After 6A: the stage analysis, an independent review, FINDINGS.md and the registries, then 6B, then 6C, each
+   through its manifest; then 6D and 6E on the fresh seeds S2 with the arms named in RESEARCH_DECISIONS.md before
+   any S2 run. Record machine-hours per stage in COMPUTE_BUDGET.md section 6 against the 296 h.
 3. Keep the engineering-excellence cycle: ENGINEERING_HEALTH.md's five priorities (mid-variant checkpointing, the
    rest of TD-045, the stall watch, the `noqa` lint configuration, migrating the shell launchers to manifests).
 
 ## Unresolved decisions for the owner
 
-- Approval of the experiment-6 resource plan and sample sizes.
 - Whether later releases may be pushed without a report (the charter says no).
+- Whether 0.12.2, if built, may be used for the unstarted cells of 6B onward (the lead will present the
+  equivalence evidence first).

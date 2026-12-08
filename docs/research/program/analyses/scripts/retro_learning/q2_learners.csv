@@ -1,0 +1,108 @@
+learner,family,run,setting,seed,variant,wins,crit,iters,train_seconds,forced,pop_wins,final_lesson,group,enter_beat1,final_stage,t_pass_huntp_or_cap,log_wins1
+frontier_decay1_kill2_s16/ppo_cold,frontier,frontier_decay1_kill2_s16,decay1_kill2,16,ppo_cold,5,False,3150,11793.2,hunt 1 passive beat 1,14,beat 3,frontier cold,1560.0,5,1555.0,1.791759469228055
+frontier_decay1_kill2_s16/ppo_warm,frontier,frontier_decay1_kill2_s16,decay1_kill2,16,ppo_warm,2,False,3150,13756.0,,7,beat 7,frontier warm,1210.0,6,1204.0,1.0986122886681098
+frontier_decay1_kill2_s19/ppo_cold,frontier,frontier_decay1_kill2_s19,decay1_kill2,19,ppo_cold,4,False,3150,11013.9,hunt 1 passive beat 1,4,beat 3,frontier cold,1317.0,5,1312.0,1.6094379124341003
+frontier_decay1_kill2_s19/ppo_warm,frontier,frontier_decay1_kill2_s19,decay1_kill2,19,ppo_warm,7,False,3150,12961.3,beat 3,9,beat 11,frontier warm,1080.0,7,1074.0,2.0794415416798357
+frontier_decay1_kill2_s20/ppo_cold,frontier,frontier_decay1_kill2_s20,decay1_kill2,20,ppo_cold,1,False,3150,11550.2,survive,4,beat 1,frontier cold,2155.0,4,2149.0,0.6931471805599453
+frontier_decay1_kill2_s20/ppo_warm,frontier,frontier_decay1_kill2_s20,decay1_kill2,20,ppo_warm,6,False,3150,13811.1,beat 7,8,beat 23,frontier warm,573.0,8,567.0,1.9459101490553132
+frontier_decay1_kill2_s21/ppo_cold,frontier,frontier_decay1_kill2_s21,decay1_kill2,21,ppo_cold,4,False,3150,11388.0,hunt 1 passive beat 1,8,beat 3,frontier cold,1506.0,5,1501.0,1.6094379124341003
+frontier_decay1_kill2_s21/ppo_warm,frontier,frontier_decay1_kill2_s21,decay1_kill2,21,ppo_warm,5,False,3150,13344.8,beat 3,4,beat 7,frontier warm,1722.0,6,1716.0,1.791759469228055
+frontier_decay2_kill2_g0.98_s16/ppo_cold,frontier,frontier_decay2_kill2_g0.98_s16,decay2_kill2_g0.98,16,ppo_cold,2,False,3150,11252.9,hunt 1 passive beat 1,5,beat 3,frontier cold,1418.0,5,1379.0,1.0986122886681098
+frontier_decay2_kill2_g0.98_s16/ppo_warm,frontier,frontier_decay2_kill2_g0.98_s16,decay2_kill2_g0.98,16,ppo_warm,1,False,3150,12805.4,beat 1 beat 3,6,beat 7,frontier warm,731.0,6,725.0,0.6931471805599453
+frontier_decay2_kill2_g0.98_s19/ppo_cold,frontier,frontier_decay2_kill2_g0.98_s19,decay2_kill2_g0.98,19,ppo_cold,3,False,3150,10887.4,hunt 1 passive beat 1,5,beat 3,frontier cold,1407.0,5,1402.0,1.3862943611198906
+frontier_decay2_kill2_g0.98_s19/ppo_warm,frontier,frontier_decay2_kill2_g0.98_s19,decay2_kill2_g0.98,19,ppo_warm,3,False,3150,12811.6,beat 1 beat 3,6,beat 7,frontier warm,259.0,6,253.0,1.3862943611198906
+frontier_decay2_kill2_g0.98_s20/ppo_cold,frontier,frontier_decay2_kill2_g0.98_s20,decay2_kill2_g0.98,20,ppo_cold,6,False,3150,10879.7,hunt 1 passive beat 1,9,beat 3,frontier cold,1693.0,5,1400.0,1.9459101490553132
+frontier_decay2_kill2_g0.98_s20/ppo_warm,frontier,frontier_decay2_kill2_g0.98_s20,decay2_kill2_g0.98,20,ppo_warm,2,False,3150,12594.9,beat 1 beat 3,4,beat 7,frontier warm,948.0,6,942.0,1.0986122886681098
+frontier_decay2_kill2_g0.98_s21/ppo_cold,frontier,frontier_decay2_kill2_g0.98_s21,decay2_kill2_g0.98,21,ppo_cold,2,False,3150,11418.0,beat 1 beat 3,5,beat 7,frontier cold,1142.0,6,1136.0,1.0986122886681098
+frontier_decay2_kill2_g0.98_s21/ppo_warm,frontier,frontier_decay2_kill2_g0.98_s21,decay2_kill2_g0.98,21,ppo_warm,2,False,3150,12633.6,beat 1 beat 3,5,beat 7,frontier warm,1084.0,6,1078.0,1.0986122886681098
+frontier_decay2_kill2_g0.995_s16/ppo_cold,frontier,frontier_decay2_kill2_g0.995_s16,decay2_kill2_g0.995,16,ppo_cold,10,False,3150,11784.8,hunt 1 passive beat 7,12,beat 11,frontier cold,1560.0,7,1555.0,2.3978952727983707
+frontier_decay2_kill2_g0.995_s16/ppo_warm,frontier,frontier_decay2_kill2_g0.995_s16,decay2_kill2_g0.995,16,ppo_warm,5,False,3150,13543.0,beat 7,6,beat 11,frontier warm,1122.0,7,1116.0,1.791759469228055
+frontier_decay2_kill2_g0.995_s19/ppo_cold,frontier,frontier_decay2_kill2_g0.995_s19,decay2_kill2_g0.995,19,ppo_cold,5,False,3150,11879.1,beat 7,12,beat 11,frontier cold,1017.0,7,1011.0,1.791759469228055
+frontier_decay2_kill2_g0.995_s19/ppo_warm,frontier,frontier_decay2_kill2_g0.995_s19,decay2_kill2_g0.995,19,ppo_warm,8,False,3150,13526.9,beat 3,6,beat 11,frontier warm,1003.0,7,997.0,2.1972245773362196
+frontier_decay2_kill2_g0.995_s20/ppo_cold,frontier,frontier_decay2_kill2_g0.995_s20,decay2_kill2_g0.995,20,ppo_cold,2,False,3150,11723.4,survive hunt 1 passive,7,beat 3,frontier cold,2163.0,5,2158.0,1.0986122886681098
+frontier_decay2_kill2_g0.995_s20/ppo_warm,frontier,frontier_decay2_kill2_g0.995_s20,decay2_kill2_g0.995,20,ppo_warm,7,False,3150,14048.5,beat 3 beat 7,10,beat 11,frontier warm,626.0,7,620.0,2.0794415416798357
+frontier_decay2_kill2_g0.995_s21/ppo_cold,frontier,frontier_decay2_kill2_g0.995_s21,decay2_kill2_g0.995,21,ppo_cold,4,False,3150,11837.1,hunt 1 passive beat 1,8,generalise,frontier cold,1515.0,9,1501.0,1.6094379124341003
+frontier_decay2_kill2_g0.995_s21/ppo_warm,frontier,frontier_decay2_kill2_g0.995_s21,decay2_kill2_g0.995,21,ppo_warm,7,False,3150,13542.1,,4,beat 7,frontier warm,1681.0,6,1675.0,2.0794415416798357
+frontier_decay2_kill2_g0.9975_s16/ppo_cold,frontier,frontier_decay2_kill2_g0.9975_s16,decay2_kill2_g0.9975,16,ppo_cold,0,False,3150,11469.4,survive hunt 1 passive beat 1,7,beat 3,frontier cold,2095.0,5,2090.0,0.0
+frontier_decay2_kill2_g0.9975_s16/ppo_warm,frontier,frontier_decay2_kill2_g0.9975_s16,decay2_kill2_g0.9975,16,ppo_warm,3,False,3150,12939.1,beat 1,2,beat 7,frontier warm,1601.0,6,1595.0,1.3862943611198906
+frontier_decay2_kill2_g0.9975_s19/ppo_cold,frontier,frontier_decay2_kill2_g0.9975_s19,decay2_kill2_g0.9975,19,ppo_cold,4,False,3150,11292.6,hunt 1 passive beat 1,10,beat 3,frontier cold,1565.0,5,1560.0,1.6094379124341003
+frontier_decay2_kill2_g0.9975_s19/ppo_warm,frontier,frontier_decay2_kill2_g0.9975_s19,decay2_kill2_g0.9975,19,ppo_warm,4,False,3150,12811.6,beat 1 beat 3,6,beat 7,frontier warm,735.0,6,729.0,1.6094379124341003
+frontier_decay2_kill2_g0.9975_s20/ppo_cold,frontier,frontier_decay2_kill2_g0.9975_s20,decay2_kill2_g0.9975,20,ppo_cold,1,False,3150,11550.1,hunt 1 passive,6,beat 3,frontier cold,1914.0,5,1909.0,0.6931471805599453
+frontier_decay2_kill2_g0.9975_s20/ppo_warm,frontier,frontier_decay2_kill2_g0.9975_s20,decay2_kill2_g0.9975,20,ppo_warm,4,False,3150,13415.7,beat 3 beat 7,6,beat 11,frontier warm,838.0,7,832.0,1.6094379124341003
+frontier_decay2_kill2_g0.9975_s21/ppo_cold,frontier,frontier_decay2_kill2_g0.9975_s21,decay2_kill2_g0.9975,21,ppo_cold,0,False,3150,11869.7,survive hunt 1 passive,2,beat 1,frontier cold,2580.0,4,2565.0,0.0
+frontier_decay2_kill2_g0.9975_s21/ppo_warm,frontier,frontier_decay2_kill2_g0.9975_s21,decay2_kill2_g0.9975,21,ppo_warm,4,False,3150,12936.9,survive,6,beat 3,frontier warm,1992.0,5,1986.0,1.6094379124341003
+frontier_kill_k2_s16/ppo_cold,frontier,frontier_kill_k2_s16,kill_k2,16,ppo_cold,4,False,3150,11544.5,hunt 1 passive beat 1,7,beat 7,frontier cold,1560.0,6,1555.0,1.6094379124341003
+frontier_kill_k2_s16/ppo_warm,frontier,frontier_kill_k2_s16,kill_k2,16,ppo_warm,7,False,3150,13149.6,beat 3,11,beat 7,frontier warm,1376.0,6,1370.0,2.0794415416798357
+frontier_kill_k2_s19/ppo_cold,frontier,frontier_kill_k2_s19,kill_k2,19,ppo_cold,7,False,3150,11343.7,beat 3,8,beat 7,frontier cold,1057.0,6,1051.0,2.0794415416798357
+frontier_kill_k2_s19/ppo_warm,frontier,frontier_kill_k2_s19,kill_k2,19,ppo_warm,4,False,3150,14390.1,beat 7,13,beat 11,frontier warm,923.0,7,917.0,1.6094379124341003
+frontier_kill_k2_s20/ppo_cold,frontier,frontier_kill_k2_s20,kill_k2,20,ppo_cold,1,False,3150,11612.9,survive hunt 1 passive,5,beat 1,frontier cold,2163.0,4,2158.0,0.6931471805599453
+frontier_kill_k2_s20/ppo_warm,frontier,frontier_kill_k2_s20,kill_k2,20,ppo_warm,4,False,3150,13005.1,beat 1,15,beat 7,frontier warm,614.0,6,608.0,1.6094379124341003
+frontier_kill_k2_s21/ppo_cold,frontier,frontier_kill_k2_s21,kill_k2,21,ppo_cold,10,True,2578,9695.9,hunt 1 passive,14,generalise,frontier cold,1506.0,9,1501.0,2.3978952727983707
+frontier_kill_k2_s21/ppo_warm,frontier,frontier_kill_k2_s21,kill_k2,21,ppo_warm,2,False,3150,13291.1,beat 1,10,beat 3,frontier warm,1703.0,5,1697.0,1.0986122886681098
+frontier_kill_k3_s16/ppo_cold,frontier,frontier_kill_k3_s16,kill_k3,16,ppo_cold,2,False,3150,11927.6,hunt 1 passive beat 1,4,beat 3,frontier cold,1560.0,5,1555.0,1.0986122886681098
+frontier_kill_k3_s16/ppo_warm,frontier,frontier_kill_k3_s16,kill_k3,16,ppo_warm,5,False,3150,20095.6,beat 23,11,generalise,frontier warm,1253.0,9,1247.0,1.791759469228055
+frontier_kill_k3_s19/ppo_cold,frontier,frontier_kill_k3_s19,kill_k3,19,ppo_cold,3,False,3150,11484.8,beat 1 beat 3,6,beat 7,frontier cold,1119.0,6,1113.0,1.3862943611198906
+frontier_kill_k3_s19/ppo_warm,frontier,frontier_kill_k3_s19,kill_k3,19,ppo_warm,3,False,3150,13324.2,beat 7,5,beat 11,frontier warm,962.0,7,956.0,1.3862943611198906
+frontier_kill_k3_s20/ppo_cold,frontier,frontier_kill_k3_s20,kill_k3,20,ppo_cold,4,False,3150,11666.7,survive hunt 1 passive,6,beat 3,frontier cold,2163.0,5,2158.0,1.6094379124341003
+frontier_kill_k3_s20/ppo_warm,frontier,frontier_kill_k3_s20,kill_k3,20,ppo_warm,9,False,3150,13442.0,beat 7,10,beat 11,frontier warm,552.0,7,546.0,2.302585092994046
+frontier_kill_k3_s21/ppo_cold,frontier,frontier_kill_k3_s21,kill_k3,21,ppo_cold,4,False,3150,11437.1,hunt 1 passive beat 1,8,beat 3,frontier cold,1506.0,5,1501.0,1.6094379124341003
+frontier_kill_k3_s21/ppo_warm,frontier,frontier_kill_k3_s21,kill_k3,21,ppo_warm,3,False,3150,13688.0,,13,beat 7,frontier warm,1629.0,6,1623.0,1.3862943611198906
+frontier_no_damage_s16/ppo_cold,frontier,frontier_no_damage_s16,no_damage,16,ppo_cold,7,False,3150,11010.4,hunt 1 passive beat 1,11,beat 3,frontier cold,1741.0,5,1555.0,2.0794415416798357
+frontier_no_damage_s16/ppo_warm,frontier,frontier_no_damage_s16,no_damage,16,ppo_warm,5,False,3150,13462.6,beat 3,12,generalise,frontier warm,1326.0,9,1320.0,1.791759469228055
+frontier_no_damage_s19/ppo_cold,frontier,frontier_no_damage_s19,no_damage,19,ppo_cold,9,False,3150,12249.9,,7,beat 23,frontier cold,1012.0,8,1006.0,2.302585092994046
+frontier_no_damage_s19/ppo_warm,frontier,frontier_no_damage_s19,no_damage,19,ppo_warm,3,False,3150,13161.8,beat 3,12,beat 7,frontier warm,1102.0,6,1096.0,1.3862943611198906
+frontier_no_damage_s20/ppo_cold,frontier,frontier_no_damage_s20,no_damage,20,ppo_cold,5,False,3150,11709.6,survive,7,beat 3,frontier cold,1887.0,5,1881.0,1.791759469228055
+frontier_no_damage_s20/ppo_warm,frontier,frontier_no_damage_s20,no_damage,20,ppo_warm,3,False,3150,13765.3,beat 11,14,beat 23,frontier warm,678.0,8,672.0,1.3862943611198906
+frontier_no_damage_s21/ppo_cold,frontier,frontier_no_damage_s21,no_damage,21,ppo_cold,4,False,3150,11457.3,hunt 1 passive beat 1,8,beat 3,frontier cold,1588.0,5,1501.0,1.6094379124341003
+frontier_no_damage_s21/ppo_warm,frontier,frontier_no_damage_s21,no_damage,21,ppo_warm,7,False,3150,13366.1,,18,beat 3,frontier warm,1896.0,5,1890.0,2.0794415416798357
+frontier_no_placement_s16/ppo_cold,frontier,frontier_no_placement_s16,no_placement,16,ppo_cold,0,False,3150,10432.4,hunt 1 passive hunt 1 aggressive,0,beat 1,frontier cold,2555.0,4,1555.0,0.0
+frontier_no_placement_s16/ppo_warm,frontier,frontier_no_placement_s16,no_placement,16,ppo_warm,4,False,3150,12430.2,beat 1,11,beat 3,frontier warm,1456.0,5,1450.0,1.6094379124341003
+frontier_no_placement_s19/ppo_cold,frontier,frontier_no_placement_s19,no_placement,19,ppo_cold,1,False,3150,11570.5,beat 3,11,beat 7,frontier cold,955.0,6,949.0,0.6931471805599453
+frontier_no_placement_s19/ppo_warm,frontier,frontier_no_placement_s19,no_placement,19,ppo_warm,8,False,3150,12852.2,beat 3,10,beat 7,frontier warm,1248.0,6,1242.0,2.1972245773362196
+frontier_no_placement_s20/ppo_cold,frontier,frontier_no_placement_s20,no_placement,20,ppo_cold,5,False,3150,11733.7,survive,12,beat 7,frontier cold,1896.0,6,1890.0,1.791759469228055
+frontier_no_placement_s20/ppo_warm,frontier,frontier_no_placement_s20,no_placement,20,ppo_warm,9,False,3150,12782.4,beat 1 beat 3,8,beat 7,frontier warm,700.0,6,694.0,2.302585092994046
+frontier_no_placement_s21/ppo_cold,frontier,frontier_no_placement_s21,no_placement,21,ppo_cold,7,False,3150,12511.0,hunt 1 passive beat 1,4,beat 3,frontier cold,1506.0,5,1501.0,2.0794415416798357
+frontier_no_placement_s21/ppo_warm,frontier,frontier_no_placement_s21,no_placement,21,ppo_warm,7,False,3150,15104.0,beat 3,8,beat 7,frontier warm,1749.0,6,1743.0,2.0794415416798357
+frontier_pareto_s0_w10_s16/ppo_cold,frontier,frontier_pareto_s0_w10_s16,pareto_s0_w10,16,ppo_cold,1,False,3150,11147.9,beat 1,5,beat 3,frontier cold,1370.0,5,1364.0,0.6931471805599453
+frontier_pareto_s0_w10_s16/ppo_warm,frontier,frontier_pareto_s0_w10_s16,pareto_s0_w10,16,ppo_warm,0,False,3150,12607.8,beat 1 beat 3,3,beat 7,frontier warm,984.0,6,978.0,0.0
+frontier_pareto_s0_w10_s19/ppo_cold,frontier,frontier_pareto_s0_w10_s19,pareto_s0_w10,19,ppo_cold,0,False,3150,11175.6,hunt 1 passive,0,beat 1,frontier cold,2527.0,4,2138.0,0.0
+frontier_pareto_s0_w10_s19/ppo_warm,frontier,frontier_pareto_s0_w10_s19,pareto_s0_w10,19,ppo_warm,3,False,3150,12678.6,beat 1 beat 3,2,beat 7,frontier warm,877.0,6,871.0,1.3862943611198906
+frontier_pareto_s0_w10_s20/ppo_cold,frontier,frontier_pareto_s0_w10_s20,pareto_s0_w10,20,ppo_cold,4,False,3150,11166.4,beat 1,11,beat 3,frontier cold,1303.0,5,1297.0,1.6094379124341003
+frontier_pareto_s0_w10_s20/ppo_warm,frontier,frontier_pareto_s0_w10_s20,pareto_s0_w10,20,ppo_warm,1,False,3150,13363.7,beat 3 beat 7,0,beat 11,frontier warm,694.0,7,688.0,0.6931471805599453
+frontier_pareto_s0_w10_s21/ppo_cold,frontier,frontier_pareto_s0_w10_s21,pareto_s0_w10,21,ppo_cold,1,False,3150,11450.0,beat 1 beat 3,10,beat 7,frontier cold,1130.0,6,1124.0,0.6931471805599453
+frontier_pareto_s0_w10_s21/ppo_warm,frontier,frontier_pareto_s0_w10_s21,pareto_s0_w10,21,ppo_warm,4,False,3150,13401.0,beat 1 beat 3,3,beat 7,frontier warm,303.0,6,297.0,1.6094379124341003
+frontier_pareto_s0_w20_s16/ppo_cold,frontier,frontier_pareto_s0_w20_s16,pareto_s0_w20,16,ppo_cold,6,False,3150,10929.8,hunt 1 passive beat 1,9,beat 3,frontier cold,1487.0,5,1474.0,1.9459101490553132
+frontier_pareto_s0_w20_s16/ppo_warm,frontier,frontier_pareto_s0_w20_s16,pareto_s0_w20,16,ppo_warm,3,False,3150,13354.3,beat 3 beat 7,13,beat 11,frontier warm,665.0,7,659.0,1.3862943611198906
+frontier_pareto_s0_w20_s19/ppo_cold,frontier,frontier_pareto_s0_w20_s19,pareto_s0_w20,19,ppo_cold,4,False,3150,11229.5,hunt 1 passive beat 1,7,beat 3,frontier cold,1726.0,5,1721.0,1.6094379124341003
+frontier_pareto_s0_w20_s19/ppo_warm,frontier,frontier_pareto_s0_w20_s19,pareto_s0_w20,19,ppo_warm,2,False,3150,12669.4,beat 3,9,beat 7,frontier warm,994.0,6,988.0,1.0986122886681098
+frontier_pareto_s0_w20_s20/ppo_cold,frontier,frontier_pareto_s0_w20_s20,pareto_s0_w20,20,ppo_cold,0,False,3150,11391.6,hunt 1 passive,0,beat 1,frontier cold,2192.0,4,2055.0,0.0
+frontier_pareto_s0_w20_s20/ppo_warm,frontier,frontier_pareto_s0_w20_s20,pareto_s0_w20,20,ppo_warm,5,False,3150,13392.2,,15,beat 7,frontier warm,1493.0,6,1487.0,1.791759469228055
+frontier_pareto_s0_w20_s21/ppo_cold,frontier,frontier_pareto_s0_w20_s21,pareto_s0_w20,21,ppo_cold,1,False,3150,11720.3,survive hunt 1 passive,0,beat 1,frontier cold,2280.0,4,2275.0,0.6931471805599453
+frontier_pareto_s0_w20_s21/ppo_warm,frontier,frontier_pareto_s0_w20_s21,pareto_s0_w20,21,ppo_warm,2,False,3150,13623.3,survive survive the rules,6,beat 1,frontier warm,2665.0,4,2659.0,1.0986122886681098
+frontier_potential_s16/ppo_cold,frontier,frontier_potential_s16,potential,16,ppo_cold,0,False,3150,12183.8,survive survive the rules hunt 1 passive,0,hunt 1 aggressive,frontier cold,3150.0,3,3000.0,0.0
+frontier_potential_s16/ppo_warm,frontier,frontier_potential_s16,potential,16,ppo_warm,0,False,3150,13263.8,survive survive the rules,2,beat 1,frontier warm,2648.0,4,2642.0,0.0
+frontier_potential_s19/ppo_cold,frontier,frontier_potential_s19,potential,19,ppo_cold,0,False,3150,14105.5,survive survive the rules hunt 1 passive,0,hunt 1 aggressive,frontier cold,3150.0,3,3000.0,0.0
+frontier_potential_s19/ppo_warm,frontier,frontier_potential_s19,potential,19,ppo_warm,0,False,3150,13034.0,survive survive the rules,5,beat 1,frontier warm,2987.0,4,2981.0,0.0
+frontier_potential_s20/ppo_cold,frontier,frontier_potential_s20,potential,20,ppo_cold,0,False,3150,12211.9,survive survive the rules hunt 1 passive,0,hunt 1 aggressive,frontier cold,3150.0,3,3000.0,0.0
+frontier_potential_s20/ppo_warm,frontier,frontier_potential_s20,potential,20,ppo_warm,0,False,3150,13287.4,survive survive the rules,2,beat 1,frontier warm,2838.0,4,2832.0,0.0
+frontier_potential_s21/ppo_cold,frontier,frontier_potential_s21,potential,21,ppo_cold,0,False,3150,12483.0,survive survive the rules hunt 1 passive,0,beat 1,frontier cold,3022.0,4,3000.0,0.0
+frontier_potential_s21/ppo_warm,frontier,frontier_potential_s21,potential,21,ppo_warm,0,False,3150,14007.1,survive survive the rules,2,beat 1,frontier warm,2737.0,4,2731.0,0.0
+batch64_s16/ppo,batch64,batch64_s16,batch64,16,ppo,11,False,3150,45909.9,beat 7,21,beat 23,batch64,775.0,8,769.0,2.4849066497880004
+batch64_s19/ppo,batch64,batch64_s19,batch64,19,ppo,9,False,3150,21832.8,beat 1 beat 7,15,beat 23,batch64,430.0,8,424.0,2.302585092994046
+batch64_s20/ppo,batch64,batch64_s20,batch64,20,ppo,5,True,1808,10904.4,beat 3,18,generalise,batch64,467.0,9,461.0,1.791759469228055
+batch64_s21/ppo,batch64,batch64_s21,batch64,21,ppo,12,True,2836,21066.0,beat 23,21,generalise,batch64,601.0,9,595.0,2.5649493574615367
+bar_beat1_0.55/ppo,bar,bar_beat1_0.55,bar_beat1_0.55,0,ppo,7,False,3150,12315.1,hunt 1 passive beat 3,15,beat 7,bar,1560.0,6,1555.0,2.0794415416798357
+bar_beat1_0.60/ppo,bar,bar_beat1_0.60,bar_beat1_0.60,0,ppo,3,False,3150,32485.8,hunt 1 passive,3,beat 3,bar,1560.0,5,1555.0,1.3862943611198906
+bar_beat1_0.67/ppo,bar,bar_beat1_0.67,bar_beat1_0.67,0,ppo,3,False,3150,11182.9,hunt 1 passive beat 1,7,beat 3,bar,1560.0,5,1555.0,1.3862943611198906
+bar_beat1_0.73/ppo,bar,bar_beat1_0.73,bar_beat1_0.73,0,ppo,3,False,3150,11210.9,hunt 1 passive beat 1,7,beat 3,bar,1560.0,5,1555.0,1.3862943611198906
+bar_beat1_0.80/ppo,bar,bar_beat1_0.80,bar_beat1_0.80,0,ppo,3,False,3150,21740.1,hunt 1 passive beat 1,7,beat 3,bar,1560.0,5,1555.0,1.3862943611198906
+legal_off/ppo,legal,legal_off,legal_off,0,ppo,2,False,3150,11629.6,hunt 1 passive,4,beat 3,legal off,1295.0,5,1290.0,1.0986122886681098
+legal_off_s16/ppo,legal,legal_off_s16,legal_off,16,ppo,0,False,3150,11315.1,hunt 1 passive beat 1,5,beat 3,legal off,1295.0,5,1290.0,0.0
+legal_off_s19/ppo,legal,legal_off_s19,legal_off,19,ppo,5,False,3150,11264.2,beat 1,11,beat 3,legal off,1435.0,5,1429.0,1.791759469228055
+legal_off_s20/ppo,legal,legal_off_s20,legal_off,20,ppo,9,False,3150,11318.1,hunt 1 passive beat 1,11,beat 3,legal off,1507.0,5,1468.0,2.302585092994046
+legal_off_s21/ppo,legal,legal_off_s21,legal_off,21,ppo,2,False,3150,11208.4,hunt 1 passive beat 1,8,beat 3,legal off,1254.0,5,1249.0,1.0986122886681098
+legal_on/ppo,legal,legal_on,legal_on,0,ppo,11,False,3150,12132.5,hunt 1 passive beat 1,13,generalise,legal on,1704.0,9,1694.0,2.4849066497880004
+legal_on_s16/ppo,legal,legal_on_s16,legal_on,16,ppo,10,False,3150,11605.1,hunt 1 passive beat 1,13,beat 3,legal on,1704.0,5,1694.0,2.3978952727983707
+legal_on_s19/ppo,legal,legal_on_s19,legal_on,19,ppo,12,False,3150,12987.4,,18,beat 23,legal on,777.0,8,771.0,2.5649493574615367
+legal_on_s20/ppo,legal,legal_on_s20,legal_on,20,ppo,2,False,3150,11497.7,hunt 1 passive beat 1,5,beat 3,legal on,1969.0,5,1936.0,1.0986122886681098
+legal_on_s21/ppo,legal,legal_on_s21,legal_on,21,ppo,2,False,3150,11781.8,hunt 1 passive,6,beat 3,legal on,2118.0,5,2113.0,1.0986122886681098

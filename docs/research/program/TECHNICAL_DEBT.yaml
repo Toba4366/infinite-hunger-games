@@ -1162,3 +1162,105 @@ debt:
   target: unassigned
   age: 0
   reason_deferred: "named as a follow-up outside the lane's ownership, not a defect in what shipped"
+- id: TD-067
+  description: "The orchestrator's per-cell watchdog is time-based (max_hours_per_cell, 18 h in the experiment-6 manifests, which cite this item as TD-0122-watchdog): a legitimately slow cell and a stalled one look the same to it until the limit, so a true stall can cost the limit plus a rerun (up to 22.5 h), and a slow cell can be killed while progressing. A progress-based watchdog would read the cell log's mtime (one line per iteration; the longest legitimate silence is the confirmation batch, one to two minutes at six workers) and intervene only when progress stops."
+  introduced: 2026-12-07
+  files: [experiments/orchestrate.py, hunger_games/research/manifest.py, experiments/manifests/exp6a_target_kl.yaml]
+  category: reliability
+  severity: medium
+  likelihood: low
+  consequences: {scientific: "none directly; a killed slow cell is an operational suspension, not an outcome, and resumes", computational: "up to 17 h of the 296 h lost per undetected stall; a killed slow cell repeats its work from the variant start (TD-059)", maintainability: "the manifests reference an item id that did not exist in the registry until this entry"}
+  effort: medium
+  dependencies: [TD-059]
+  proposed_resolution: "In the orchestrator, poll the cell log's mtime every minute; a silence longer than a manifest-set progress_timeout (default 900 s) triggers the stall diagnostics and the kill; keep max_hours_per_cell as the outer bound. Register progress_timeout in the manifest schema; the frozen 6A to 6C manifests keep the time-based limit, 6D and 6E adopt the new field."
+  alternatives: [a heartbeat file written by the runner each iteration, which the orchestrator reads; same effect with a code change in the runner too]
+  owner: engineering excellence
+  status: open
+  target: 0.12.2
+  age: 0
+  reason_deferred: "6A runs under the frozen manifests; the change enters only before an unstarted stage"
+- id: TD-068
+  description: "No 0.12.x run has replayed the archived controls' later lessons (beat 1 to beat 23), forced promotions, the runner's criterion or the 75-game solo and six-copy tournaments; the pilot's reproduction covers 300 iterations of one seed on the first three lessons, and the goldens exclude the curriculum machinery and the tournament loop. The archived cells' wall clock is also incomparable with 0.12.x cells (the 0.12.0 speedup, a 12.8-h shared-machine run)."
+  introduced: 2026-12-07
+  files: [experiments/tournament_from_champions.py, tests/test_golden.py, docs/research/program/designs/EXP6_CONTROL_REUSE.md]
+  category: validation
+  severity: medium
+  likelihood: low
+  consequences: {scientific: "a silent change in the tournament or promotion path between 0.11.1 and 0.12.1 would bias every contrast that reuses an archived control (24 of 30 paired contrasts in 6A to 6C); hours-based outcomes against archived cells would attribute the release speedup to the lever", computational: "the replay costs minutes; a full rerun of one seed 3 to 6 h", maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Discharge condition 2 of EXP6_CONTROL_REUSE.md after 6A's last cell: replay the four archived tournaments through tournament_from_champions.py on scratch copies and compare the win rates and criterion columns; report wall clock against control_s22 only. Add a golden record that covers one forced promotion and a short tournament through the runner."
+  alternatives: [rerun batch64_s20 at full length on 0.12.1 after 6C (about 3 h) as a replication of F-077]
+  owner: validation
+  status: open
+  target: before the 6A analysis
+  age: 0
+  reason_deferred: "the replay must not share the CPU with a running cell"
+- id: TD-069
+  description: "The experiment-6 manifests' after_manifest hook runs experiments/check_runs.py without --legacy, so when pointed at results/ it lists the four archived 0.11.1 controls (no complete.json) as incomplete."
+  introduced: 2026-12-07
+  files: [experiments/manifests/exp6a_target_kl.yaml, experiments/manifests/exp6b_lr_schedule.yaml, experiments/manifests/exp6c_lesson_reset.yaml, experiments/check_runs.py]
+  category: operations
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: "an operator could rerun a 'missing' control, 4.5 h each", maintainability: "a misleading status line in the stage log"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "The 6D and 6E manifests pass --legacy; the frozen 6A to 6C manifests stay as they are and the stage operations log notes the cosmetic report."
+  alternatives: [check_runs.py could treat a results.csv older than 0.12.1 as legacy on its own]
+  owner: lead
+  status: open
+  target: 6D manifest
+  age: 0
+  reason_deferred: "confirmatory manifests are frozen by hash while their stage runs"
+- id: TD-070
+  description: "The frontier's promotion ledger tables pool duplicated trajectories: six of the eleven reward settings (decay1_kill2, decay2_kill2_g0.995, kill_k2, kill_k3, no_damage, no_placement) need an opponent to fire any of their terms, so each shares one byte-identical trajectory per seed through the survival lessons and into hunt 1 passive (diverging at iterations 312 to 1,437). Ledger counts, KM medians and log-rank tests on those lessons count one event up to six times."
+  introduced: 2026-12-07
+  files: [docs/results/frontier/README.md, docs/results/frontier/paper.md, docs/research/program/analyses/RETRO_LEARNING_DYNAMICS.md]
+  category: scientific validity
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "F-028's reported seed effect on the earliest survival lesson is mostly duplication (eight distinct trajectories of 24 failed, not thirteen of 44); any future reward experiment that varies only opponent-dependent terms has an effective sample of one per seed on the survival lessons", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Recompute the frontier's ladder-timing tables (RQ-054 reanalysis) at the distinct-trajectory level (six per seed per start, not eleven); add a note to docs/results/frontier/README.md line 114 and paper.md 3.3."
+  alternatives: []
+  owner: "owner decision pending (RESEARCH_DECISIONS.md 2026-12-07 late)"
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "exploratory finding; the reanalysis is RQ-054's, not a maintenance item"
+- id: TD-071
+  description: "The population tournament is played with six copies seated in the 24-tribute field (18 voters), per _play_tournament and learner_ids(config.num_players, learners) in hunger_games/research/comparison.py, so the chance line is 6/24 = 0.25. Every published page states the chance line as 6/29 = 0.207, 'six copies among 23 voters': docs/results/frontier/README.md lines 12 and 91, frontier/paper.md line 25, batch64/README.md lines 19 and 25, and the batch_size, bar_ablation, legal_mask, rewards2, baseline_lessons and archetypes READMEs, README.md line 227, and FINDINGS.md F-062 and F-063."
+  introduced: 2026-12-07
+  files: [hunger_games/research/comparison.py, docs/results/frontier/README.md, docs/results/frontier/paper.md, docs/results/batch64/README.md, docs/results/batch_size/README.md, docs/results/bar_ablation/README.md, docs/results/legal_mask/README.md, docs/results/rewards2/README.md, docs/results/baseline_lessons/README.md, docs/results/archetypes/README.md, README.md, docs/research/program/FINDINGS.md]
+  category: scientific validity
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "the project's 'every team at or under chance' finding strengthens once the correct line is used; the batch64 README's 'teams at or above the line' sentence becomes 'exactly at chance' (0.25); F-062 and F-063 need regrading against 0.25, not 0.207", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "A dated erratum note on each named page; a row in the project's claims table; F-062 and F-063 regraded against the 0.25 line; a CHANGELOG line recording the correction."
+  alternatives: []
+  owner: "owner decision pending (RESEARCH_DECISIONS.md 2026-12-07 late)"
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "escalated with designs/EXP7_DESIGN.md section 2.1; no 7D claim cites the legacy population numbers until the erratum lands"
+- id: TD-072
+  description: "The retrospective analysis scripts under docs/research/program/analyses/scripts/ (learning dynamics, behaviour) were written by analyst agents in a session scratchpad and copied in for reproducibility; they carry ordinary comments rather than the package's line-by-line standard, have no docs page and no test, and hard-code result folder names."
+  introduced: 2026-12-08
+  files: [docs/research/program/analyses/scripts/retro_learning, docs/research/program/analyses/scripts/retro_behaviour]
+  category: maintainability
+  severity: low
+  likelihood: high
+  consequences: {scientific: "the quoted numbers stay reproducible from results/", computational: none, maintainability: "two folders of uncommented analysis code outside experiments/"}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "When an analysis becomes standard (the transition and window-against-batch tables, the champion clustering), rewrite it as a commented experiments/ script with a docs page and a test, and delete the scratch copy."
+  alternatives: [keep them as research notebooks under analyses/ and say so in the folder's README]
+  owner: lead
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "written during 6A; the package's standard applies to shipped tools, these are the evidence behind two exploratory pages"

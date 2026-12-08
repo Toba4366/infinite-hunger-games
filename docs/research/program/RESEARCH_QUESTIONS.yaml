@@ -1522,7 +1522,7 @@ questions:
   related_experiments: [EXP-5.0, EXP-5b.2]
   hypotheses: [H-076]
   alternative_hypotheses: [The window-at-the-bar, batch-failing pattern persists under rotation (legal_mask ledgers show 124 to 160 windows and 3 to 4 batches)]
-  existing_evidence: [CHANGELOG.md lines 322-323, docs/results/baseline_lessons/README.md (95, 84, 15, 14 windows; the 53 untraceable), docs/results/legal_mask/README.md]
+  existing_evidence: [CHANGELOG.md lines 322-323, docs/results/baseline_lessons/README.md (95, 84, 15, 14 windows; the 53 untraceable), docs/results/legal_mask/README.md, "analyses/RETRO_LEARNING_DYNAMICS.md section 6 (exploratory): the window over-reads the batch by a median 0.32 on survive (fixed panel, duplicates pooled; 0.42 with the shared trajectory counted once), 0.21 rotating, 0.23 to 0.28 on the other lessons; rotating the panel narrows the survive gap (0.21 against 0.32 per batch, 0.26 against 0.37 per learner) but not the gap on hunt 1 passive, beat 1 or beat 3"]
   evidence_gaps: [no rotate-on against rotate-off pair]
   proposed_designs: [A paired cell at one seed under the two-hour pilot budget]
   independent_variables: [rotate_validation]
@@ -1551,7 +1551,7 @@ questions:
   related_experiments: [EXP-4.3, EXP-5.3, EXP-5b.1]
   hypotheses: [H-077]
   alternative_hypotheses: []
-  existing_evidence: [docs/results/frontier/README.md line 114 (thirteen cold learners forced through the first survival lesson; ten of them at seeds 20 and 21: a seed effect on the earliest lesson), docs/results/frontier/pooled_tests.csv, docs/results/frontier/README.md (within-setting spread 4, 7, 1, 10 as large as between settings), RESEARCH_CHARTER.md Standards]
+  existing_evidence: [docs/results/frontier/README.md line 114 (thirteen cold learners forced through the first survival lesson; ten of them at seeds 20 and 21: a seed effect on the earliest lesson), docs/results/frontier/pooled_tests.csv, docs/results/frontier/README.md (within-setting spread 4, 7, 1, 10 as large as between settings), RESEARCH_CHARTER.md Standards, "analyses/RETRO_LEARNING_DYNAMICS.md (exploratory): six of the eleven frontier reward settings share byte-identical trajectories through the survival lessons per seed, so F-028's seed effect is mostly duplication; after divergence no lesson shows a seed effect (log-rank p 0.16 to 0.996), and the residual sd of cold solo wins is about 2.5 at 30 df with the seed variance component 0"]
   evidence_gaps: [no seed-level or random-effects analysis anywhere]
   proposed_designs: [Reanalyse the frontier and batch64 cells with the seed as unit (exact tests on per-seed rates; a beta-binomial)]
   independent_variables: []
@@ -1743,4 +1743,207 @@ questions:
   uncertainties: []
   follow_ups: []
   domain: H
+  audit_category: proposed_untested
+
+- id: RQ-061
+  question: At an equal budget of learner episodes, does the number of current-policy copies per game (1, 3, 6) change the standardised solo win rate, the ladder climb and the time to the criterion of cold PPO?
+  motivation: The copy-count brief's block A; RQ-015 was deferred because 0.10.0 changed the design before the measurement was taken.
+  significance: Decides whether six-copy training (experiments 1 to 4) was a sample-efficiency gain or a different objective; fixes the training distribution for every later domain.
+  theoretical_background: K copies of one policy in one game give K correlated trajectories, change the field the policy faces, let copies kill copies (the +1 kill and -3 death land on the same network), and inflate any-copy win statistics by K. Parameter sharing helps in cooperative teams (Terry 2020, Christianos 2021); competing copies are unstudied (LITERATURE_REVIEW.md 15.4).
+  literature: LITERATURE_REVIEW.md section 7 (Gupta 2017, Terry 2020, Christianos 2021, Leibo 2017)
+  related_experiments: [EXP-7A, EXP-7B]
+  hypotheses: [H-089, H-090]
+  alternative_hypotheses: [the copies help by acting as hard self-play (the brief's own alternative); the difference is a batch-size effect because games per update change with K]
+  existing_evidence: [F-063, F-065, docs/results/frontier/README.md (population tournament, documented under a 6-in-29 line but played at 6 in 24; erratum pending, section 2.1)]
+  evidence_gaps: [no within-game correlation has been measured; no learner-transition counter exists]
+  proposed_designs: [EXP7_DESIGN.md stage 7A]
+  independent_variables: [copies per game K in 1, 3, 6, field held at 24]
+  dependent_variables: [standardised solo wins on the held-out bank, iterations and episodes to the criterion, ladder climb, team wins at K]
+  controls_and_confounders: [games per update is 64/K so the per-update game count is confounded with K by design; lower lessons' field sizes change with K; validation held solo]
+  statistics: run-level Welch and paired-by-seed bootstrap, Holm over two contrasts; Kaplan-Meier on time to criterion
+  engineering_prerequisites: [P2 per-game outcomes, P4 copy and field options, P5 transition counter]
+  compute: about 33 h at eight seeds (section 5)
+  depends_on: [RQ-048 for the control's batch size]
+  priority: 1
+  status: designed
+  artefacts: []
+  findings: []
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: F
+  audit_category: proposed_untested
+
+- id: RQ-062
+  question: At equal wall clock, which copy count buys the most competence for cold PPO?
+  motivation: The brief asks for the comparison repeated under a fixed wall-clock budget, because games with six copies yield six episodes for one game's cost.
+  significance: Computational efficiency is a different question from sample efficiency; the charter asks for both bases when they answer different questions.
+  theoretical_background: A 64-game iteration costs 0.66 s + 0.058 s a game at six workers (COMPUTE_BUDGET.md section 1), so eleven games cost 1.3 s against 4.4 s; six copies get about 3.4 times the updates in the same hours.
+  literature: LITERATURE_REVIEW.md section 3 (Shallue 2019 on updates against wall clock)
+  related_experiments: [EXP-7A]
+  hypotheses: [H-091]
+  alternative_hypotheses: [more updates of correlated data overfit the current opponents and the wall-clock advantage does not reach the tournament]
+  existing_evidence: [docs/results/batch_size/README.md (equal wall clock, one seed, batch size), F-017]
+  evidence_gaps: [none measured at K above 1 under the 0.10 rules]
+  proposed_designs: [EXP7_DESIGN.md stage 7A, wall-clock arm]
+  independent_variables: [K in 3, 6 at the control's wall clock]
+  dependent_variables: [as RQ-061]
+  controls_and_confounders: [the machine's speed on the day; the launch-day profiler figure is recorded]
+  statistics: as RQ-061, screening grade at five seeds
+  engineering_prerequisites: [P4]
+  compute: about 45 h at five seeds
+  depends_on: [RQ-061]
+  priority: 2
+  status: designed
+  artefacts: []
+  findings: []
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: F
+  audit_category: proposed_untested
+
+- id: RQ-063
+  question: If six copies in one arena learn worse than one copy in six arenas at equal episodes, is the mechanism fratricide, resource competition, or correlated experience (a low effective sample count)?
+  motivation: The brief's block B and its gradient-cosine diagnostic.
+  significance: Separates sample reuse, correlation, self-play and deployment shift, which the six-copy design entangled.
+  theoretical_background: With N games of m copies and within-game correlation rho, the effective count is Nm / (1 + (m - 1) rho) (the brief, clustered sampling); the policy gradient of two copies in similar states with opposite outcomes conflicts (GradPS, the brief).
+  literature: LITERATURE_REVIEW.md section 7 (Leibo 2017 on scarcity and aggression)
+  related_experiments: [EXP-7B]
+  hypotheses: [H-092, H-093]
+  alternative_hypotheses: [no deficit exists at equal episodes and the question is moot]
+  existing_evidence: [the copy_kills field of IterationStats (hunger_games/training/common.py line 107) is printed but no run page tabulates it]
+  evidence_gaps: [no per-game record of copy kills, encounters or nearest-copy distance; no per-trajectory gradients]
+  proposed_designs: [EXP7_DESIGN.md stage 7B]
+  independent_variables: [friendly fire on or off at K 6; K from 7A]
+  dependent_variables: [solo wins, copy kills a game, within-game ICC of survival and return, gradient cosine within against between games]
+  controls_and_confounders: [no-friendly-fire is a diagnostic condition and never a training default]
+  statistics: ICC with a bootstrap over runs; paired cosine comparison
+  engineering_prerequisites: [P2, P23 copy-aware telemetry, P4 friendly-fire flag, P7 gradient logging (optional)]
+  compute: about 15 h
+  depends_on: [RQ-061]
+  priority: 2
+  status: designed
+  artefacts: []
+  findings: []
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: F
+  audit_category: proposed_untested
+
+- id: RQ-064
+  question: Does one learner per arena trained against a field that includes frozen recent checkpoints, a historical league, or block-program archetypes reach a higher standardised solo win rate than one trained against 23 voting brains?
+  motivation: The brief's block C and its league proposal; the autocurriculum literature's case for a changing field.
+  significance: Opens the opponent-pool programme that domains G and J build on.
+  theoretical_background: Fictitious self-play (Heinrich 2015), PSRO (Lanctot 2017) and the AlphaStar league (Vinyals 2019) train against past or diverse strategies to avoid cycling against the current self; the voting brain is a fixed field that a learner may exploit rather than beat (Gleave 2020).
+  literature: LITERATURE_REVIEW.md section 7
+  related_experiments: [EXP-7C]
+  hypotheses: [H-094, H-095, H-096]
+  alternative_hypotheses: [a mixed field is harder and slows the ladder without raising the final rate; the gain appears only against held-out co-players (RQ-065), not against voters]
+  existing_evidence: [F-064 (cowards can be hunted, brawlers cannot), one seed]
+  evidence_gaps: [no pool exists]
+  proposed_designs: [EXP7_DESIGN.md stage 7C]
+  independent_variables: [pool composition: 23 voters; 18 voters + 5 recent checkpoints; 18 + 5 league; 18 + 5 archetypes]
+  dependent_variables: [standardised solo wins, ladder, time to criterion, held-out co-player wins]
+  controls_and_confounders: [the criterion and validation stay against 23 voters for every arm so the bar does not move with the field; frozen opponents play greedy]
+  statistics: run-level, Holm over three contrasts
+  engineering_prerequisites: [P1 opponent pool, P6 checkpoints, P2]
+  compute: about 120 h at eight seeds, 74 h at five (both with the 10 percent surcharge for five neural opponents)
+  depends_on: [RQ-061]
+  priority: 1
+  status: designed
+  artefacts: []
+  findings: []
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: F
+  audit_category: proposed_untested
+
+- id: RQ-065
+  question: Do champions trained against an opponent pool generalise better than voter-trained champions to co-player fields they never met (cowards, brawlers, tuned voters, league members outside their pool)?
+  motivation: The charter's domain G names opponents as a held-out axis; Melting Pot (Leibo 2021) is the template.
+  significance: Separates "beats the voting brain" from "plays the Hunger Games".
+  theoretical_background: A policy trained against one fixed opponent can be an exploit of that opponent (Gleave 2020); performance against held-out co-players measures what survives the field change.
+  literature: LITERATURE_REVIEW.md sections 7 and 8
+  related_experiments: [EXP-7E]
+  hypotheses: [H-097]
+  alternative_hypotheses: [every champion collapses against brawlers (F-064) and the fields do not discriminate]
+  existing_evidence: [F-064]
+  evidence_gaps: [no champion has been played against a field other than the one it trained against]
+  proposed_designs: [EXP7_DESIGN.md stage 7E]
+  independent_variables: [training arm (from 7A and 7C); held-out field]
+  dependent_variables: [solo wins per field; the in-distribution to out-of-distribution drop]
+  controls_and_confounders: [the archetype arm of 7C sees cowards and brawlers in training, so its held-out field is the tuned voter only]
+  statistics: run-level drop per arm with a bootstrap interval; mixed-effects on run by field as a check
+  engineering_prerequisites: [P3 cross-tournament, P8 held-out bank]
+  compute: about 3 h, tournaments only
+  depends_on: [RQ-064]
+  priority: 2
+  status: designed
+  artefacts: []
+  findings: []
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: G
+  audit_category: proposed_untested
+
+- id: RQ-066
+  question: Is the empirical game among the saved champions transitive (one strength axis) or does it carry cycles, and where do the 64-game champions and the archetype champion sit? (the same question as PREREQUISITE_GRAPH.md's RQ-066)
+  motivation: RQ-050 asks for the ranking; the spinning-top model (Czarnecki 2020) predicts cycles at intermediate strength.
+  significance: A ranking against the voting brain alone cannot show either.
+  theoretical_background: Empirical game-theoretic analysis (Wellman 2006); alpha-rank for n-player general-sum games (Omidshafiei 2019); Nash averaging against redundant opponents (Balduzzi 2018).
+  literature: LITERATURE_REVIEW.md section 7
+  related_experiments: [EXP-7D]
+  hypotheses: [H-098, H-071]
+  alternative_hypotheses: [the champions are too close to chance for any structure to show at 75 games a pairing]
+  existing_evidence: [docs/results/batch64/README.md "How they play"; F-052; F-070]
+  evidence_gaps: [no cross-play game has been played]
+  proposed_designs: [EXP7_DESIGN.md stage 7D]
+  independent_variables: [champion pairing]
+  dependent_variables: [pairwise outlast probability; alpha-rank mass; mean finishing rank]
+  controls_and_confounders: [one copy of each evaluated policy per game; the panel excludes the evaluated champion]
+  statistics: paired by seed (sign test on who outlasts whom); bootstrap over seeds of the ranking
+  engineering_prerequisites: [P3]
+  compute: about 3 to 6 h
+  depends_on: []
+  priority: 1
+  status: designed
+  artefacts: []
+  findings: []
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: F
+  audit_category: proposed_untested
+
+- id: RQ-067
+  question: How much of a champion's solo win rate does a fresh learner trained against it remove (exploitability), and does pool training reduce the loss?
+  motivation: Gleave 2020; LITERATURE_REVIEW.md item 14.11.
+  significance: The measurement that separates competence from an exploit of the voting brain's eight genes.
+  theoretical_background: An adversarial policy trained against a fixed victim finds off-distribution observations the victim mishandles; the victim's loss is a lower bound on its exploitability.
+  literature: LITERATURE_REVIEW.md section 7 (Gleave 2020; Lanctot 2017 for exploitability as the PSRO measurable)
+  related_experiments: [EXP-7F]
+  hypotheses: [H-099]
+  alternative_hypotheses: [a cold learner cannot learn to target one tribute in 3,150 iterations and the measurement is censored]
+  existing_evidence: []
+  evidence_gaps: [everything]
+  proposed_designs: [EXP7_DESIGN.md stage 7F (optional, pilot grade)]
+  independent_variables: [victim champion (two); exploiter seed (two)]
+  dependent_variables: [victim's solo wins with the exploiter in the field against without]
+  controls_and_confounders: [the exploiter's reward is the project's default; a targeted reward is a reward-design question for domain D]
+  statistics: paired by seed, descriptive at four cells
+  engineering_prerequisites: [P1 (a frozen champion as a pool member)]
+  compute: about 18 h
+  depends_on: [RQ-064]
+  priority: 3
+  status: proposed
+  artefacts: []
+  findings: []
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  domain: G
   audit_category: proposed_untested

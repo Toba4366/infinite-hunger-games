@@ -1,0 +1,9 @@
+variant,seed,wins_mean,wins_sd,enter_b1_mean,n
+ppo_cold,16,3.4,3.3,1823.3,11
+ppo_cold,19,3.6,2.8,1532.0,11
+ppo_cold,20,2.6,2.2,2061.7,11
+ppo_cold,21,3.4,3.1,1752.8,11
+ppo_warm,16,3.2,2.3,1306.5,11
+ppo_warm,19,4.1,2.5,1106.4,11
+ppo_warm,20,4.5,3.0,959.5,11
+ppo_warm,21,3.9,2.4,1741.9,11

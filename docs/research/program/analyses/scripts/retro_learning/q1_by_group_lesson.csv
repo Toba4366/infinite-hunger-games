@@ -1,0 +1,54 @@
+group,lesson,n,passed,forced,cap,median_t_window,km_median_t_batch,ci_lo,ci_hi,median_gap,q25_t_batch_passed,q75_t_batch_passed
+frontier cold,survive,44,31,13,0,137.5,511.0,394.0,675.0,258.0,383.5,511.0
+frontier cold,survive the rules,44,40,4,0,4.0,89.0,42.0,105.0,58.0,22.25,138.25
+frontier cold,hunt 1 passive,44,12,32,0,620.0,,,,144.5,697.75,788.25
+frontier cold,hunt 1 aggressive,44,40,1,3,4.0,4.0,,,0.0,4.0,6.0
+frontier cold,beat 1,41,11,22,8,354.0,,,,454.0,507.0,918.5
+frontier cold,beat 3,33,7,5,21,379.0,,804.0,inf,17.0,236.0,571.5
+frontier cold,beat 7,12,3,2,7,49.0,,90.0,inf,124.0,209.5,388.0
+frontier cold,beat 11,5,3,0,2,8.0,41.0,5.0,inf,5.0,19.0,37.0
+frontier cold,beat 23,3,2,0,1,32.0,130.0,59.0,130.0,55.5,76.75,112.25
+frontier cold,generalise,2,0,0,2,,,,,,,
+frontier warm,survive,44,38,6,0,28.0,572.0,362.0,582.0,365.0,182.75,582.0
+frontier warm,survive the rules,44,39,5,0,4.0,213.0,9.0,666.0,169.0,4.5,666.0
+frontier warm,hunt 1 passive,44,44,0,0,215.0,325.0,260.0,402.0,97.5,239.5,464.0
+frontier warm,hunt 1 aggressive,44,44,0,0,4.0,4.0,,,0.0,4.0,4.0
+frontier warm,beat 1,44,26,13,5,80.0,659.0,330.0,inf,254.5,212.0,519.75
+frontier warm,beat 3,39,13,22,4,292.5,,932.0,inf,160.0,353.0,834.0
+frontier warm,beat 7,35,5,9,21,292.5,,,,0.0,174.0,314.0
+frontier warm,beat 11,14,3,1,10,35.0,,234.0,inf,211.0,134.5,318.0
+frontier warm,beat 23,4,1,1,2,105.0,,9.0,inf,0.0,9.0,9.0
+frontier warm,generalise,2,0,0,2,,,,,,,
+batch64,survive,4,4,0,0,51.0,113.0,92.0,188.0,60.5,98.75,131.75
+batch64,survive the rules,4,4,0,0,4.0,39.0,4.0,72.0,20.0,7.75,47.25
+batch64,hunt 1 passive,4,4,0,0,275.5,420.0,195.0,645.0,77.0,321.0,476.25
+batch64,hunt 1 aggressive,4,4,0,0,4.0,4.0,,,0.0,4.0,4.0
+batch64,beat 1,4,3,1,0,50.0,498.0,84.0,inf,289.0,194.0,401.0
+batch64,beat 3,4,3,1,0,30.0,644.0,46.0,inf,80.0,75.0,374.0
+batch64,beat 7,4,2,2,0,25.0,,75.0,inf,77.0,88.5,115.5
+batch64,beat 11,4,4,0,0,23.5,40.0,27.0,117.0,15.0,29.25,59.25
+batch64,beat 23,4,1,1,2,52.5,,59.0,inf,0.0,59.0,59.0
+batch64,generalise,2,0,0,2,,,,,,,
+legal on,survive,5,5,0,0,101.0,677.0,381.0,943.0,612.0,677.0,927.0
+legal on,survive the rules,5,5,0,0,4.0,15.0,4.0,168.0,11.0,7.0,15.0
+legal on,hunt 1 passive,5,1,4,0,264.0,,384.0,inf,120.0,384.0,384.0
+legal on,hunt 1 aggressive,5,5,0,0,4.0,9.0,4.0,32.0,5.0,4.0,9.0
+legal on,beat 1,5,2,3,0,446.0,,584.0,inf,259.5,619.25,689.75
+legal on,beat 3,5,2,0,3,76.0,,301.0,inf,288.0,321.5,362.5
+legal on,beat 7,2,2,0,0,22.0,493.0,14.0,493.0,231.5,133.75,373.25
+legal on,beat 11,2,2,0,0,12.5,26.0,23.0,26.0,12.0,23.75,25.25
+legal on,beat 23,2,1,0,1,6.5,,51.0,inf,47.0,51.0,51.0
+legal on,generalise,1,0,0,1,,,,,,,
+legal off,survive,5,5,0,0,61.0,243.0,161.0,468.0,190.0,161.0,400.0
+legal off,survive the rules,5,5,0,0,4.0,66.0,4.0,127.0,62.0,14.0,127.0
+legal off,hunt 1 passive,5,1,4,0,660.0,,945.0,inf,286.0,945.0,945.0
+legal off,hunt 1 aggressive,5,5,0,0,4.0,4.0,4.0,38.0,0.0,4.0,4.0
+legal off,beat 1,5,1,4,0,374.0,,928.0,inf,436.0,928.0,928.0
+legal off,beat 3,5,0,0,5,175.0,,,,,,
+bar,survive,5,5,0,0,99.0,511.0,,,412.0,511.0,511.0
+bar,survive the rules,5,5,0,0,12.0,42.0,,,30.0,42.0,42.0
+bar,hunt 1 passive,5,0,5,0,523.0,,,,,,
+bar,hunt 1 aggressive,5,5,0,0,4.0,4.0,,,0.0,4.0,4.0
+bar,beat 1,5,2,3,0,209.0,,283.0,inf,350.5,383.75,585.25
+bar,beat 3,5,0,1,4,720.5,,,,,,
+bar,beat 7,1,0,0,1,191.0,,,,,,

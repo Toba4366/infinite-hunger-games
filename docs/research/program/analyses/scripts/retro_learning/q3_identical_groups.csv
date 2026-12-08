@@ -1,0 +1,9 @@
+variant,seed,identical_settings,n,first_diverging_iteration,lesson_then
+ppo_cold,16,decay1_kill2|decay2_kill2_g0.995|kill_k2|kill_k3|no_damage|no_placement,6,555,hunt 1 passive
+ppo_cold,19,decay1_kill2|decay2_kill2_g0.995|kill_k2|kill_k3|no_damage|no_placement,6,312,hunt 1 passive
+ppo_cold,20,decay1_kill2|decay2_kill2_g0.995|kill_k2|kill_k3|no_damage|no_placement,6,1158,hunt 1 passive
+ppo_cold,21,decay1_kill2|decay2_kill2_g0.995|kill_k2|kill_k3|no_damage|no_placement,6,501,hunt 1 passive
+ppo_warm,16,decay1_kill2|decay2_kill2_g0.995|kill_k2|kill_k3|no_damage|no_placement,6,894,hunt 1 passive
+ppo_warm,19,decay1_kill2|decay2_kill2_g0.995|kill_k2|kill_k3|no_damage|no_placement,6,672,hunt 1 passive
+ppo_warm,20,decay1_kill2|decay2_kill2_g0.995|kill_k2|kill_k3|no_damage|no_placement,6,368,hunt 1 passive
+ppo_warm,21,decay1_kill2|decay2_kill2_g0.995|kill_k2|kill_k3|no_damage|no_placement,6,1437,hunt 1 passive

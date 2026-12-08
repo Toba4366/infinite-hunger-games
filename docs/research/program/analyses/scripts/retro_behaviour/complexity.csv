@@ -1,0 +1,20 @@
+experiment,variant,method,net_shape,params,wins,survival,kills,iterations,note
+sizes,imitation_16,imitation,16,1088,0,122.89555555555556,0.2022222222222222,80,"six-copy tournament, seed 0"
+sizes,imitation_64x32,imitation,64x32,5872,12,174.49333333333334,0.64,70,"six-copy tournament, seed 0"
+sizes,imitation_128x64,imitation,128x64,15824,9,172.04444444444445,0.6111111111111112,60,"six-copy tournament, seed 0"
+sizes,ppo_16,ppo,16,1088,18,214.65777777777777,0.2977777777777777,80,"six-copy tournament, seed 0"
+sizes,ppo_64x32,ppo,64x32,5872,13,216.9755555555556,0.3688888888888889,80,"six-copy tournament, seed 0"
+sizes,ppo_128x64,ppo,128x64,15824,10,157.4,0.6733333333333333,80,"six-copy tournament, seed 0"
+lessons_sizes,imitation_16,imitation,16,1088,8,154.78444444444443,0.5466666666666666,842,"six-copy tournament, seed 0"
+lessons_sizes,imitation_64x32,imitation,64x32,5872,12,174.49333333333334,0.64,70,"six-copy tournament, seed 0"
+lessons_sizes,imitation_128x64,imitation,128x64,15824,9,172.04444444444445,0.6111111111111112,60,"six-copy tournament, seed 0"
+lessons_sizes,reinforce_16,reinforce,16,1088,18,237.0888888888889,0.3577777777777777,301,"six-copy tournament, seed 0"
+lessons_sizes,reinforce_64x32,reinforce,64x32,5872,22,251.31333333333333,0.6422222222222222,52,"six-copy tournament, seed 0"
+lessons_sizes,reinforce_128x64,reinforce,128x64,15824,11,219.9333333333333,0.7688888888888888,102,"six-copy tournament, seed 0"
+growth_grow,reinforce,reinforce,128 (grown from 16),8592,7,237.48666666666668,0.04,4385,"six-copy tournament, seed 0, Net2Wider"
+growth_grow,ppo,ppo,96 (grown from 16),6448,12,289.05333333333334,0.0622222222222222,1354,"six-copy tournament, seed 0, Net2Wider"
+growth_fixed,reinforce_cold,reinforce,64x32,5872,17,264.4866666666667,0.0377777777777777,2680,"six-copy tournament, seed 0, fixed control for growth_grow"
+growth_fixed,ppo_cold,ppo,64x32,5872,8,272.1977777777778,0.0266666666666666,1429,"six-copy tournament, seed 0, fixed control for growth_grow"
+growth_neat/plain,neat,neat,185 hidden nodes,423,0,81.99111111111111,0.0066666666666666,8150,enabled connections as the parameter count; six-copy tournament
+growth_neat/interface,neat,neat,235 hidden nodes,483,0,79.12666666666667,0.02,8150,enabled connections as the parameter count; six-copy tournament
+growth_neat/cascade,neat,neat,138 hidden nodes,1823,0,102.71333333333334,0.0133333333333333,8150,enabled connections as the parameter count; six-copy tournament

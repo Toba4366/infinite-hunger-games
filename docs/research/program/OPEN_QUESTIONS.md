@@ -89,3 +89,19 @@ here, including "needs infrastructure". Forty questions. Priorities (1 highest t
 | Id | Question | Priority | What it would take |
 | --- | --- | --- | --- |
 | RQ-022 | Simulator parameter sweeps (status deferred) | 4 | open the two results/chaos_* folders; a page if they hold a result; otherwise roadmap v0.19.x |
+
+## Raised by the 2026-12-07 reviews, not yet in a status above
+
+- The population tournament's chance line is 0.25 by the code, not the 0.207 every page documents; an erratum is
+  pending the owner's decision. Source: designs/EXP7_DESIGN.md section 2.1; TECHNICAL_DEBT.yaml TD-071.
+- Whether an adaptive or lesson-dependent target-KL threshold (rather than 6A's fixed one) improves on the fixed
+  threshold is registered but not added to the frozen 6A manifest. Source: LITERATURE_REVIEW_ADDENDUM.md section 1.
+- Whether release 0.12.2 lands, and whether it enters before experiment 6B, is undecided. Source:
+  designs/MAINT_0122_PLAN.md section 5.
+- What mechanism explains the window over-reading the fresh-seed confirmation batch (a running maximum of six-game
+  means, or panel overfitting, or both) is open; H-083 proposes a test. Source:
+  analyses/RETRO_LEARNING_DYNAMICS.md section 6.
+- Whether the K1 and K4 behavioural kinds (the frontier's cold-REINFORCE-like hiders and the many-copy, rarely-strike
+  kind that batch64 seeds 19 and 21 share with experiment 4's six-copy PPO) are set by the rule set, the code
+  version or the number of learner trajectories per update is open; H-085 proposes a test. Source:
+  analyses/RETRO_BEHAVIOUR.md question 1.

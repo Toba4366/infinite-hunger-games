@@ -1,0 +1,5 @@
+champion,kind,neighbours
+batch64_s16/ppo,K6,frontier_decay2_kill2_g0.995_s16/ppo_warm (1.57); frontier_no_damage_s19/ppo_warm (2.04); batch64_s21/ppo (2.09)
+batch64_s19/ppo,K4,batch_e64/ppo_episodes_per_epoch_64 (2.07); batch64_s21/ppo (2.19); batch64_s16/ppo (2.19)
+batch64_s20/ppo,K6,archetype_coward/ppo (1.52); bar_beat1_0.67/ppo (1.60); frontier_no_damage_s22/ppo_warm (1.70)
+batch64_s21/ppo,K4,batch64_s16/ppo (2.09); schedule_decay1_kill2_s0/ppo_cold (2.10); batch64_s19/ppo (2.19)

@@ -303,6 +303,11 @@ learners produced four under the new.
   seed effect on the earliest lesson under the voting-brain bars, which bears on experiment 6's sample size (RQ-054).
 - Limitations: descriptive; no mechanism analysed.
 - Bears on: RQ-046, RQ-055, RQ-054, H-078.
+  - Annotation (2026-12-07, exploratory, pending review of the owner where stated): a retrospective found that six of
+    the eleven frontier reward settings share one byte-identical trajectory per seed through the survival lessons,
+    so this finding's count of thirteen cold learners forced through the first survival lesson is eight distinct
+    trajectories of 24, not thirteen of 44, and the seed effect it reports on the earliest lesson is mostly
+    duplication of those shared trajectories; see analyses/RETRO_LEARNING_DYNAMICS.md section 3.
 
 ### F-029 A criterion pass under the 0.10 rules certifies beating luck, worth about one win in nine
 - Type: measurement. Grade: supported.
@@ -615,6 +620,10 @@ learners produced four under the new.
   (Wilson 0.104 to 0.274); experiment 2's best 0.293 (0.202 to 0.404).
 - Limitations: a reading against a theoretical line, not a reported test.
 - Bears on: RQ-013, H-022.
+  - Annotation (2026-12-07, exploratory, pending review of the owner where stated): the population tournament's
+    chance line is 0.25 (six copies seated in the 24-tribute field, 18 voters) by `_play_tournament`/`learner_ids`,
+    not the 0.207 documented ("six among 29"); an erratum is pending the owner's decision. See TD-071 and
+    designs/EXP7_DESIGN.md section 2.1.
 
 ### F-063 Six copies of no solo champion beat the voting brain, with the batch64 teams at the line
 - Type: measurement. Grade: preliminary (for the batch64 exception).
@@ -623,6 +632,9 @@ learners produced four under the new.
   32 games 0.213; batch64 teams 75 of 300, 0.25, p 0.04 uncorrected.
 - Limitations: one uncorrected p; the crowding explanation is speculation.
 - Bears on: RQ-059, RQ-015, H-082.
+  - Annotation (2026-12-07, exploratory, pending review of the owner where stated): the chance line the code plays
+    is 0.25, not the documented 0.207, so the batch64 teams' 0.25 is exactly chance rather than "at or above the
+    line"; an erratum is pending the owner's decision. See TD-071 and designs/EXP7_DESIGN.md section 2.1.
 
 ### F-064 A field of cowards let cold PPO meet the criterion; a field of brawlers never let it hunt
 - Type: measurement. Grade: preliminary.
@@ -678,6 +690,10 @@ learners produced four under the new.
   combat decisions against 147 to 683 for seven frontier champions; seed 20 is the frontier's kind.
 - Limitations: 30 replayed games each; no cross-tournament.
 - Bears on: RQ-050, H-071.
+  - Annotation (2026-12-07, exploratory, pending review of the owner where stated): a retrospective clustering of
+    247 champions places batch64 seeds 19 and 21 in the kind of experiment 4's six-copy PPO champions (K4) and seed
+    20 in the frontier's one-learner kind (K6), refining rather than contradicting this finding. See
+    analyses/RETRO_BEHAVIOUR.md question 1.
 
 ## J. Evolutionary dynamics
 
@@ -748,4 +764,8 @@ learners produced four under the new.
   experiment 6 (section 1.1 of the design), which removes about 16 hours from plan A; 6A's levels are set from the percentiles,
   k_strong 0.011 and k_mild 0.0145, with 10.0 as the monitor.
 - Bears on: RQ-048, RQ-007, RQ-026, RQ-032; H-011.
+  - Annotation (2026-12-07, exploratory, pending review of the owner where stated): an independent validation
+    approved the four archived 0.11.1 `batch64` cells as experiment 6's control seeds 16, 19, 20 and 21, with
+    conditions (no wall-clock comparison against them; a tournament replay through the 0.12.1 path before the
+    first stage analysis). See designs/EXP6_CONTROL_REUSE.md and TD-068.
 
