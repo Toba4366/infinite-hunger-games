@@ -3,6 +3,14 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-09
+
+- **Escalation (blocker).** 6B is suspended at 04:48 after six of ten cells: the results disk fell to 3 GB free (a
+  staged macOS update of 12.7 GB and a 6.3 GB browser cache, none of it the project's) and the frozen manifest's
+  5 GB guard refused the next cell. The lead freed what was its own (scratch files, the pip cache) and did not touch
+  the owner's caches or the update. The stage resumes with the same orchestrator command once the owner frees space;
+  the suspension is operational, not a scientific outcome (analyses/EXP6B_LOG.md).
+
 ## 2026-12-08 (evening, 6A complete)
 
 - **Lead (operational, reversible).** At 6B's launch the orchestrator skipped its cell `cosine_s16` as complete

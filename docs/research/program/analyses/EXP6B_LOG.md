@@ -18,4 +18,16 @@ ten.
 | linear_s16 | 12-08 22:28 | 12-08 23:25 | 0.94 | 1,880 | generalise | none | yes at 1880 | 10 | 0.267 | learning rate 0.001 to 0.00046 |
 | linear_s19 | 12-08 23:25 | 12-09 00:59 | 1.58 | 2,326 | generalise | beat 1 | yes at 2326 | 13 | 0.227 | learning rate 0.001 to 0.00034 |
 | linear_s20 | 12-09 00:59 | 12-09 02:44 | 1.75 | 2,405 | generalise | none | yes at 2405 | 11 | 0.160 | learning rate 0.001 to 0.00031 |
-| linear_s21 | 12-09 02:44 | | | | | | | | | |
+| linear_s21 | 12-09 02:44 | 12-09 03:40 | 0.93 | 1,570 | generalise | none | yes at 1570 | 10 | 0.253 | learning rate 0.001 to 0.00055 |
+| linear_s22 | 12-09 03:40 | 12-09 04:48 | 1.13 | 1,679 | generalise | none | yes at 1679 | 10 | 0.187 | learning rate 0.001 to 0.00052 |
+| cosine_s19 | refused 12-09 04:48 (under 5 GB free) | | | | | | | | | resumes with the stage |
+
+Operational suspension, 2026-12-09 04:48: the runner refused `cosine_s19` with under 5 GB free on the results disk
+and the orchestrator halted the queue (six cells done, 6.32 h; four cosine cells pending plus the `cosine_s16`
+rerun). The disk went from 14 GB free at 02:44 to 3 GB at 04:50 because macOS staged a system update
+(`/System/Volumes/Update`, 12.7 GB) and Chrome's cache holds 6.3 GB; the project's own data did not grow (results/
+8.7 GB, the session scratchpad under 0.5 GB, the pip cache purged, 76 MB of scratch CSVs deleted). Neither the
+update staging nor the browser cache is the lead's to delete, so the stage waits for the owner to free space (install
+the update or clear the cache); it resumes with the same command, `python3 experiments/orchestrate.py
+experiments/manifests/exp6b_lr_schedule.yaml`, which treats the refusal as not run. This is an operational event,
+not a scientific outcome: no cell was lost, nothing in the design changes.
