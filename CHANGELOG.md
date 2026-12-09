@@ -118,8 +118,17 @@ that way: whenever code, docs or defaults change, add a line under
   and `ruff check .` clean; `MPLBACKEND=Agg python3 -m pytest tests -q`, 264 passed, 1 skipped (the full golden
   subset), 439 s; `HG_GOLDEN_FULL=1 python3 -m pytest tests/test_golden.py -q`, 6 passed, 176 s, with
   `tests/golden/baseline.json` byte-identical to 0.12.1 (not recaptured) and the three frozen experiment-6 manifests
-  unchanged. The speed lane's in-process single-game timing is under Changed; the profiler before-and-after at 16 and
-  64 games is still owed, to be run only when no experiment cell shares the machine.
+  unchanged. The speed lane's in-process single-game timing is under Changed.
+- Profiler before-and-after (`experiments/profile_training.py --games 16 64 --workers 6 --reps 3 --iterations 3`,
+  2026-12-08 22:10, the machine idle between 6A and 6B, 0.12.1 main tree then this branch back to back): warm
+  iteration medians 16 games 1.59 s (1.38 to 2.06) to 1.21 s (1.15 to 1.36), 1.31x; 64 games 4.41 s (4.03 to 4.54)
+  to 3.53 s (3.41 to 3.96), 1.25x; rollout 3.64 to 2.88 s and validation 0.448 to 0.356 s at 64 games; update
+  unchanged within its spread; peak RSS 225 to 230 MB; no stall in six reps. Against the plan's estimate of 1.2 to
+  1.3x per full-field iteration (MAINT_0122_PLAN.md 4.3). The pilot-style 300-iteration reproduction of
+  `batch64_s16` through this tree (the pilot control's command, 150 + 150 iterations at 64 games, seed 16, run at
+  22:20 on the idle machine) reproduced the archived learning rows exactly: 300 rows, 25 keys, zero mismatches,
+  NaN-aware. With the byte-identical goldens this discharges the version-mixing rule of MAINT_0122_PLAN.md section 6;
+  whether a stage runs on this tree is the owner's decision.
 
 ## 0.12.1 - 2026-12-07 (reliability: stall detection, parent-death handling, atomic artefacts and resume, wider goldens, the experiment orchestrator)
 
