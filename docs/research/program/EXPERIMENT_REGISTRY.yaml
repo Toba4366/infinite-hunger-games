@@ -263,7 +263,7 @@ experiments:
   dates: 2026-12-07 21:07 to 21:46
   launcher: experiments/orchestrate.py experiments/manifests/exp6_pilot.yaml
   code: release 0.12.1 (commit 78b57dd, tag v0.12.1)
-  runs: [results/control_s16_20261207_210722, results/klmonitor_s16_20261207_211609, results/cosine_s16_20261207_212528, results/lesson_s16_20261207_213412]
+  runs: [results/exp6_pilot/control_s16_20261207_210722, results/exp6_pilot/klmonitor_s16_20261207_211609, results/exp6_pilot/cosine_s16_20261207_212528, results/exp6_pilot/lesson_s16_20261207_213412]
   seeds: [16]
   budget_basis: 150 + 150 iterations at 64 games per update; a 30-game solo tournament; 0.64 machine-hours
   pages: []

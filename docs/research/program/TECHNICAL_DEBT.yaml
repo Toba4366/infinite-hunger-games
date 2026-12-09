@@ -1281,3 +1281,20 @@ debt:
   target: 6D manifest
   age: 0
   reason_deferred: "confirmatory manifests are frozen while their stage runs"
+- id: TD-075
+  description: "experiments/orchestrate.py treats any results/<cell>_<stamp> folder with a completion marker as the cell's finished run, whatever manifest produced it; the pilot's cosine_s16 (300 iterations) was taken as 6B's cosine_s16 cell at launch on 2026-12-08 and skipped. Pilot and stage manifests reuse bare arm names."
+  introduced: 2026-12-08
+  files: [experiments/orchestrate.py, experiments/manifests/exp6_pilot.yaml, experiments/manifests/exp6b_lr_schedule.yaml]
+  category: correctness
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "a stage could silently lack a cell, or worse, count a differently configured run as its own; caught at launch this time because the lead read the skip line", computational: "one cell rerun", maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "complete.json records the manifest name and hash (0.12.1 writes complete.json; add the fields); find_folder / state() accept a folder as done only when its complete.json names this manifest, else report a name collision and refuse to start; manifests get a cell-name prefix option. Until then, pilots use prefixed names (the design's own exp6_pilot_* names were not used by the pilot manifest)."
+  alternatives: [keep pilot folders in a subfolder by convention, as done here]
+  owner: engineering excellence
+  status: open
+  target: 0.12.2 or 0.12.3
+  age: 0
+  reason_deferred: "no software change while a stage runs; the workaround is the subfolder"

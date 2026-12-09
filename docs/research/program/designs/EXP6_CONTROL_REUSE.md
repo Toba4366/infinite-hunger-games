@@ -19,7 +19,7 @@ archived cells at all. The conditions in section 6 close those gaps at a cost of
 | Source | Role |
 | --- | --- |
 | `results/batch64_s<seed>_*/config.json`, four files | the archived cells |
-| `results/control_s16_20261207_210722/config.json` | the pilot's control (F-077, check 2) |
+| `results/exp6_pilot/control_s16_20261207_210722/config.json` | the pilot's control (F-077, check 2) |
 | `results/control_s22_20261207_233152/config.json` | stage 6A's new control, started 23:31 on `02d787b` |
 | `experiments/manifests/exp6a_target_kl.yaml`, `exp6b_lr_schedule.yaml`, `exp6c_lesson_reset.yaml`, expanded with `python3 experiments/orchestrate.py <manifest> --dry-run --results <scratch>` | the commands the stages run |
 | `experiments/run_experiment5b.sh`, block 1 | the command the archived cells ran |

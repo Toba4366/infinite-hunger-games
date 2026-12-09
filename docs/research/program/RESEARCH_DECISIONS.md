@@ -5,6 +5,15 @@ the owner's explicit guidance are marked **lead** so the owner can revisit them.
 
 ## 2026-12-08 (evening, 6A complete)
 
+- **Lead (operational, reversible).** At 6B's launch the orchestrator skipped its cell `cosine_s16` as complete
+  because the pilot's 300-iteration run `results/cosine_s16_20261207_212528` matched the cell's folder pattern
+  (`find_folder` matches `<cell>_<stamp>` under results/ and takes a completion marker as done, whatever manifest
+  produced it). The four pilot run folders were moved, unchanged, into `results/exp6_pilot/` (no content touched,
+  nothing deleted; the pilot's ledger still names the old paths and this note records the move), so a rerun of the
+  frozen 6B manifest after its queue finishes runs `cosine_s16` properly. The nine other 6B cells are unaffected.
+  Registered as TD-075 (a stage cell and a pilot cell must not share a name; the orchestrator should check the
+  manifest recorded in `complete.json` before treating a folder as this manifest's cell). No frozen file changed.
+
 - **Lead.** Stage 6A is complete (eleven cells, 22.33 h) and written up in `analyses/EXP6A_RESULTS.md` after an
   independent review; the frozen script's verdicts stand: k_strong fails, k_mild inconclusive; neither target-KL
   level improved on the control at five seeds (F-078, supported as a screening null).

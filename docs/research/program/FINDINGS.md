@@ -776,7 +776,7 @@ learners produced four under the new.
 ### F-077 The experiment-6 pilot: every 0.12.0 PPO lever runs end to end, 0.12.1 reproduces the archived control row for row, and the KL scale is about 0.01
 - Type: measurement. Grade: supported (an instrument check, not an outcome comparison; one seed by design).
 - `experiments/manifests/exp6_pilot.yaml` run through `experiments/orchestrate.py` on commit 78b57dd (0.12.1), 2026-12-07
-  21:07 to 21:46; folders `results/control_s16_20261207_210722`, `klmonitor_s16_20261207_211609`, `cosine_s16_20261207_212528`,
+  21:07 to 21:46; folders `results/exp6_pilot/control_s16_20261207_210722`, `klmonitor_s16_20261207_211609`, `cosine_s16_20261207_212528`,
   `lesson_s16_20261207_213412`; ledger `results/exp6_pilot.ledger.json`; the five checks of `designs/EXP6_DESIGN.md` section 5.
 - Numbers: four cells completed at the first attempt in 0.15, 0.16, 0.15 and 0.19 hours (0.64 machine-hours of the 2.0 authorised;
   the estimate was 0.40 an arm because the early lessons field 2 to 8 tributes, not 24). Check 1: every learning row carries
