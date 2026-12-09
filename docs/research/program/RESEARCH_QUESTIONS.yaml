@@ -188,8 +188,8 @@ questions:
   related_experiments: [EXP-2.1, EXP-2.3, EXP-4.1, EXP-5.0]
   hypotheses: [H-014]
   alternative_hypotheses: [The graduation was the point-bar criterion passing by luck (P at least 5 of 10 at a 0.207 rate is 0.038 per window, checked every iteration)]
-  existing_evidence: [docs/results/lessons_methods/paper.md 3.2 (cold REINFORCE seven lessons, 7 of 75), docs/results/lessons_ppo/results.csv (cold PPO criterion 1,761, 12 of 75), docs/results/growth_fixed/README.md (cold PPO criterion 1,429), docs/results/baseline_lessons/README.md (under 0.10 rules nothing met the criterion at seed 16)]
-  evidence_gaps: [one seed per regime; the 0.7 to 0.9 passes are luck-passable; the 0.10 result is one seed]
+  existing_evidence: [docs/results/lessons_methods/paper.md 3.2 (cold REINFORCE seven lessons, 7 of 75), docs/results/lessons_ppo/results.csv (cold PPO criterion 1,761, 12 of 75), docs/results/growth_fixed/README.md (cold PPO criterion 1,429), docs/results/baseline_lessons/README.md (under 0.10 rules nothing met the criterion at seed 16), analyses/EXP6A_RESULTS.md (five cold-PPO-at-64-games curriculum cells at seeds 16, 19, 20, 21, 22 under 0.11.1: median entry to beat 1 at 601 iterations, 2 of 5 met the criterion; no no-curriculum control in this stage, so RQ-007's proposed design is still not run, F-078)]
+  evidence_gaps: [one seed per regime; the 0.7 to 0.9 passes are luck-passable; the 0.10 result is one seed; no no-curriculum control exists even after 6A]
   proposed_designs: [Cold PPO at 64 games per update on the full lessons at five seeds under 0.11 rules against a no-curriculum (straight to the field) control at the same sample budget]
   independent_variables: [curriculum (lessons, ladder, none)]
   dependent_variables: [lessons earned against forced, criterion pass, tournament wins]
@@ -201,7 +201,7 @@ questions:
   priority: 1
   status: inconclusive
   artefacts: [results/lessons_methods_20260903_201917, results/lessons_ppo_20260906_100937, results/baseline_s16_20261002_211230]
-  findings: [F-020, F-034, F-068, F-076]
+  findings: [F-020, F-034, F-068, F-076, F-078]
   limitations: [graduate is a criterion-dependent claim; the README rows for experiments 1 to 4 carry the 'earlier rules' caveat only in the preamble]
   uncertainties: [whether any cold learner graduates under honest bars at the default reward and 16 games per update]
   follow_ups: [RQ-046, RQ-051, RQ-055]
@@ -1377,7 +1377,7 @@ questions:
   related_experiments: [EXP-5.2, EXP-5b.1]
   hypotheses: [H-068, H-069]
   alternative_hypotheses: [The 64-against-16 gap at four seeds crosses the 0.10/0.11 rule change and eleven reward settings]
-  existing_evidence: [docs/results/batch_size/README.md (0, 2, 1, 6, 8 of 75; 64 games criterion at 812 updates in 1.47 h; REINFORCE 0 at every size), docs/results/batch64/cells_batch64.csv (11, 9, 5, 12; criterion at seeds 20 and 21)]
+  existing_evidence: [docs/results/batch_size/README.md (0, 2, 1, 6, 8 of 75; 64 games criterion at 812 updates in 1.47 h; REINFORCE 0 at every size), docs/results/batch64/cells_batch64.csv (11, 9, 5, 12; criterion at seeds 20 and 21), analyses/EXP6A_RESULTS.md (five more 64-game cold PPO control cells at seeds 16, 19, 20, 21, 22, mean 8.2 solo wins of 75, sd 3.56; the stage bears on the batch size only through these controls, nothing on the batch lever itself, F-078)]
   evidence_gaps: [the only direct batch comparisons are single-seed (seed 0 at equal iterations; seed 16 at equal wall clock); no 16-game default-reward cold PPO cell at seeds 19 to 21 under 0.11; batch_e4 ran under load; entropy 0.02 in the batch block against 0.001 in batch64]
   proposed_designs: [Experiment 6E, larger rollout batches at five seeds, samples and wall clock both reported]
   independent_variables: [games per update]
@@ -1390,7 +1390,7 @@ questions:
   priority: 1
   status: supported
   artefacts: [five results/batch_e*_* folders, four results/batch64_s* folders]
-  findings: [F-017, F-018, F-010, F-012]
+  findings: [F-017, F-018, F-010, F-012, F-078]
   limitations: []
   uncertainties: []
   follow_ups: [RQ-050, RQ-057]
@@ -1551,7 +1551,7 @@ questions:
   related_experiments: [EXP-4.3, EXP-5.3, EXP-5b.1]
   hypotheses: [H-077]
   alternative_hypotheses: []
-  existing_evidence: [docs/results/frontier/README.md line 114 (thirteen cold learners forced through the first survival lesson; ten of them at seeds 20 and 21: a seed effect on the earliest lesson), docs/results/frontier/pooled_tests.csv, docs/results/frontier/README.md (within-setting spread 4, 7, 1, 10 as large as between settings), RESEARCH_CHARTER.md Standards, "analyses/RETRO_LEARNING_DYNAMICS.md (exploratory): six of the eleven frontier reward settings share byte-identical trajectories through the survival lessons per seed, so F-028's seed effect is mostly duplication; after divergence no lesson shows a seed effect (log-rank p 0.16 to 0.996), and the residual sd of cold solo wins is about 2.5 at 30 df with the seed variance component 0"]
+  existing_evidence: [docs/results/frontier/README.md line 114 (thirteen cold learners forced through the first survival lesson; ten of them at seeds 20 and 21: a seed effect on the earliest lesson), docs/results/frontier/pooled_tests.csv, docs/results/frontier/README.md (within-setting spread 4, 7, 1, 10 as large as between settings), RESEARCH_CHARTER.md Standards, "analyses/RETRO_LEARNING_DYNAMICS.md (exploratory): six of the eleven frontier reward settings share byte-identical trajectories through the survival lessons per seed, so F-028's seed effect is mostly duplication; after divergence no lesson shows a seed effect (log-rank p 0.16 to 0.996), and the residual sd of cold solo wins is about 2.5 at 30 df with the seed variance component 0", "analyses/EXP6A_RESULTS.md (the run is the unit for the primary tests, section 1.5; pooled-rate figures are kept as a panel-level description only, not a second test; the control's own solo-win sd re-estimates at 3.56 over five runs, pooled within-arm residual sd 3.58 over twelve df, both under the 4.0 that would escalate 6D's seed count, F-078)"]
   evidence_gaps: [no seed-level or random-effects analysis anywhere]
   proposed_designs: [Reanalyse the frontier and batch64 cells with the seed as unit (exact tests on per-seed rates; a beta-binomial)]
   independent_variables: []
@@ -1564,7 +1564,7 @@ questions:
   priority: 1
   status: proposed
   artefacts: [docs/results/frontier/cells_frontier.csv, docs/results/batch64/cells_batch64.csv]
-  findings: [F-069, F-028]
+  findings: [F-069, F-028, F-078]
   limitations: []
   uncertainties: []
   follow_ups: []
@@ -1636,10 +1636,10 @@ questions:
   theoretical_background: A target-KL stop bounds the policy change per update; schedules lower the step as the policy sharpens or reset it at promotions.
   literature: LITERATURE_REVIEW.md, PPO and trust regions (pending)
   related_experiments: []
-  hypotheses: [H-080]
+  hypotheses: [H-080, H-100]
   alternative_hypotheses: []
-  existing_evidence: [CHANGELOG.md 0.12.0 Added; RESEARCH_ROADMAP.md; RESEARCH_DECISIONS.md 2026-12-07 (one lever per stage, five seeds as a starting design)]
-  evidence_gaps: [no pilot; no reviewed design document in the repository yet]
+  existing_evidence: [CHANGELOG.md 0.12.0 Added; RESEARCH_ROADMAP.md; RESEARCH_DECISIONS.md 2026-12-07 (one lever per stage, five seeds as a starting design), analyses/EXP6A_RESULTS.md (the target-KL half screened at five seeds: k_strong fails at -2.8 wins, Holm p 0.58; k_mild inconclusive at +1.8, Holm p 0.58; F-078). The learning-rate-schedule half is still untested, pending 6B (cosine) and 6C (lesson reset)]
+  evidence_gaps: [the schedule half has no pilot-scale screening yet; the target-KL half's screening detects about 7 wins of 75 at five seeds, so a small gain is neither shown nor excluded]
   proposed_designs: [Experiment 6 pilot (four arms at seed 16 within two machine-hours), then 6A to 6E at five seeds]
   independent_variables: [target_kl, lr_schedule, lesson reset, batch]
   dependent_variables: [samples to criterion, wall clock, wins]
@@ -1649,14 +1649,14 @@ questions:
   compute: owner approval needed beyond the two-hour pilot
   depends_on: [RQ-048, RQ-054]
   priority: 1
-  status: designed
-  artefacts: []
-  findings: []
+  status: analyzed
+  artefacts: [results/exp6a_target_kl.ledger.json, docs/research/program/analyses/scripts/exp6a/stage_analysis.py]
+  findings: [F-078]
   limitations: []
-  uncertainties: []
+  uncertainties: [the learning-rate-schedule half, pending 6B and 6C]
   follow_ups: []
   domain: B
-  audit_category: proposed_untested
+  audit_category: preliminary
 
 - id: RQ-058
   question: Does the project need a stronger control than the imitation champion, which sits at chance?

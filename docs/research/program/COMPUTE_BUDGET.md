@@ -192,6 +192,7 @@ updated estimates, the consequences of stopping or shrinking, and a recommended 
 | k_mild_s19 | 2026-12-08 13:34 | 1.79 | 2,691 | criterion yes at 2691; forced: none; generalise at the end; 12 of 75 solo, 0.307 population | KL stop on 43 percent of updates, 3.2 of 4 epochs |
 | k_mild_s20 | 2026-12-08 15:22 | 2.33 | 3,150 | criterion no; forced: hunt 1 passive, beat 1; beat 23 at the end; 11 of 75 solo, 0.213 population | KL stop on 51 percent of updates, 3.1 of 4 epochs |
 | k_mild_s21 | 2026-12-08 17:41 | 2.55 | 3,150 | criterion no; forced: none; generalise at the end; 11 of 75 solo, 0.200 population | KL stop on 39 percent of updates, 3.5 of 4 epochs |
+| k_mild_s22 | 2026-12-08 20:15 | 1.61 | 3,150 | criterion no; forced: hunt 1 passive; beat 3 at the end; 11 of 75 solo, 0.160 population | KL stop on 58 percent of updates, 2.8 of 4 epochs |
 
 Cost per iteration by lesson in `control_s22` (seconds, six workers, 64 games per update; the session's own agents
 shared the CPU for the first two hours): survive 2.42, survive the rules 3.12, hunt 1 passive 1.46, hunt 1 aggressive
@@ -208,4 +209,4 @@ CPU sharing during 6A: the parallel-track agents (2026-12-07 23:35 to 2026-12-08
 targeted tests (from 02:10, niced) share the machine with the running cell, so 6A's per-cell hours carry that
 perturbation; the stage pages report wall clock as a secondary outcome against control_s22 and say so.
 
-Spent against the 296 h authorisation at 2026-12-08 05:45: pilot 0.64 h (under the earlier two-hour cap) and 6A 20.71 h (ten of eleven cells; mean 2.07 h a cell, so the stage projects to about 23 h).
+Spent against the 296 h authorisation at 2026-12-08 05:45: pilot 0.64 h (under the earlier two-hour cap) and 6A 22.33 h, complete (eleven cells, mean 2.03 h a cell against the planned 4.5 h; the stage used 45 percent of its 49.5 h estimate). Remaining of the 296 h: 273.0 h.

@@ -3,7 +3,7 @@
 The current state of the program in one page, for the owner and for whoever resumes it. Rewritten at every
 milestone; the history of changes is in git. For how to resume, see [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
 
-**As of 2026-12-07 night: release 0.12.1 (commit 78b57dd, tag v0.12.1, local and unpushed); the experiment-6 pilot complete; plan A approved (296 h) and experiment 6A running.**
+**As of 2026-12-08 night: release 0.12.1 (commit 78b57dd, tag v0.12.1, local and unpushed); the experiment-6 pilot and 6A both complete; plan A approved (296 h) and experiment 6B next.**
 
 ## Done
 
@@ -30,6 +30,10 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 - Luck is small on the ladder: 8.0 lucky batches expected in 362 passed (2.2 per hundred, above the paper's
   pre-stated one per hundred, so H2 as stated failed); the retention panel shows learners at the level of the early
   bars rather than losing skill.
+- Neither target-KL level helped cold PPO at five seeds (supported as a screening null): k_strong fails (-2.8 wins
+  of 75, 95 percent interval -8.5 to +2.9, Holm p 0.58) and k_mild is inconclusive (+1.8, -2.9 to +6.5, Holm p 0.58);
+  the strong level stalled the ladder, forced through hunt 1 passive and beat 1 in four of five runs where the
+  controls were forced through neither in four of five (F-078, analyses/EXP6A_RESULTS.md).
 
 ## Uncertain
 
@@ -45,11 +49,11 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 
 ## Running
 
-- Experiment 6A (target-KL) since 2026-12-07 23:31 on 02d787b through `experiments/orchestrate.py
-  experiments/manifests/exp6a_target_kl.yaml` (orchestrator pid 67125, caffeinate bound; log
-  `results/exp6a_orchestrator.log`, ledger `results/exp6a_target_kl.ledger.json`, `--status` for the table). Eleven
-  cells, 49.5 h estimated of the stage's 60 h budget; first cell `control_s22`. The four archived 5b `batch64` cells
-  stand in as control seeds 16, 19, 20, 21 pending the track-F validation (designs/EXP6_CONTROL_REUSE.md).
+- Experiment 6A (target-KL) complete 2026-12-08 21:51: 11 of 11 cells, 22.33 h against the 49.5 h estimate, no
+  failure, stall or retry (EXP6A_LOG.md). The control-reuse conditions (designs/EXP6_CONTROL_REUSE.md) are
+  discharged, including the tournament replay (condition 2, four of four exact). Verdict: k_strong fails, k_mild
+  inconclusive (F-078, analyses/EXP6A_RESULTS.md). Experiment 6B (learning-rate schedules) is next, under its frozen
+  manifest.
 - Release 0.12.2 candidate committed on branch `release-0.12.2` (9953a1e, worktree /private/tmp/claude-501/hg-release,
   2026-12-08 03:50) after three reviewed lanes, an integration review, a verifier pass and a security and quality
   review; gates green (264 passed, full goldens byte-identical). Not merged, tagged or pushed: main stays at 5989356
@@ -62,16 +66,21 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 
 ## Next
 
-1. Finish 6A; the stage analysis (KL by lesson, post-promotion KL, early-stop frequency, completed epochs, their
-   relation to stability, progression, samples and wall clock), independent review, FINDINGS update; then 6B, 6C;
-   then 6D and 6E on seeds 23 to 30 with the arms named in RESEARCH_DECISIONS.md before any run.
+1. 6A's stage analysis, independent review and FINDINGS update are done (F-078). Next: 6B, then 6C, each under its
+   frozen manifest; then 6D and 6E on seeds 23 to 30 with the arms named in RESEARCH_DECISIONS.md before any run.
+   6D's selection rule (designs/EXP6_DE_PLAN.md section 1) names k_mild as A* on the registered point-estimate rule
+   (10.0 against the control's 8.2), even though its verdict is inconclusive; whether to apply the rule as written
+   or treat 6A as null is the owner's decision, to be recorded in RESEARCH_DECISIONS.md by the lead before any S2
+   cell (EXP6A_RESULTS.md section 6.3).
 2. Review and commit the parallel tracks' outputs; decide 0.12.2 from the engineering plan (new code only for
    unstarted cells, after golden and reproduction evidence).
 3. Experiment 7 (copy counts, self-play, opponent pools, cross-tournament) on the 0.13/0.14 infrastructure.
 
 ## Compute
 
-- Authorised: plan A, 296 aggregate machine-hours for experiment 6 (2026-12-07); the pilot's 0.64 h sat under the earlier two-hour pilot cap. Spent against the 296 h at 2026-12-08 02:00: 2.40 h (control_s22, done in 2.40 h against the 4.5 h estimate; 6A now projects to 24 to 30 h); see COMPUTE_BUDGET.md section 6.1 and the stage ledgers.
+- Authorised: plan A, 296 aggregate machine-hours for experiment 6 (2026-12-07); the pilot's 0.64 h sat under the
+  earlier two-hour pilot cap. Spent against the 296 h at 2026-12-08 21:51: 22.97 h (pilot 0.64 h plus 6A's 22.33 h,
+  45 percent of 6A's own 49.5 h estimate); 273.0 h remain. See COMPUTE_BUDGET.md section 6.1 and the stage ledgers.
 - Machine: Apple M1, 8 cores, 16 GB; about 11 GB of disk free (results/ holds 163 run folders).
 
 ## Blockers and decisions for the owner

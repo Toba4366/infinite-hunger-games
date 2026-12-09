@@ -5,7 +5,7 @@ grouped by category, each with what it would take to close it. The task named ca
 categories were not numbered in the material that reached the synthesizer, so every non-answered category is listed
 here, including "needs infrastructure". Forty questions. Priorities (1 highest to 4) and statuses are the registry's.
 
-## Preliminary answer needing confirmation (17)
+## Preliminary answer needing confirmation (18)
 
 | Id | Question | Priority | What it would take |
 | --- | --- | --- | --- |
@@ -26,6 +26,7 @@ here, including "needs infrastructure". Forty questions. Priorities (1 highest t
 | RQ-042 | Potential shaping (status not supported) | 4 | a two-seed check with need_gain kept, to remove the confound; otherwise closed negative |
 | RQ-049 | Field temperament | 3 | archetype fields at seeds with the champion also tested among voters (needs RQ-050's tooling) |
 | RQ-051 | Beat-1 gate height and patience | 2 | patience 250, 500, 1,000 at beat 1, three seeds (a per-lesson patience option) |
+| RQ-057 | Target-KL screened (fails/inconclusive at five seeds, F-078); learning-rate schedules still untested | 1 | 6B (cosine) and 6C (lesson reset) at five seeds on the frozen manifests |
 
 ## Investigated inconclusively (5)
 
@@ -37,7 +38,7 @@ here, including "needs infrastructure". Forty questions. Priorities (1 highest t
 | RQ-031 | Interface masks | 4 | masked against unmasked at five seeds |
 | RQ-043 | Legality mask | 3 | keep as the paired control in experiment 6; the four-seed non-significance is absence of evidence |
 
-## Proposed but not tested (5)
+## Proposed but not tested (4)
 
 | Id | Question | Priority | What it would take |
 | --- | --- | --- | --- |
@@ -45,7 +46,6 @@ here, including "needs infrastructure". Forty questions. Priorities (1 highest t
 | RQ-041 | Frozen structure or smaller mutation for the warm GA | 4 | a frozen-weight mask for the GA; as RQ-023 |
 | RQ-044 | The loot-and-recovery lesson | 4 | golden coverage first, then a pilot under the two-hour budget |
 | RQ-050 | Cross-tournament of champions; are the 64-game champions a new kind | 2 | a cross-tournament script on common seeds (roadmap experiment 7) |
-| RQ-057 | Target-KL and learning-rate schedules | 1 | the experiment-6 pilot (four arms, seed 16, two machine-hours), then 6A to 6E at five seeds on owner approval |
 
 ## Claim made without sufficient evidence (2)
 
@@ -105,3 +105,18 @@ here, including "needs infrastructure". Forty questions. Priorities (1 highest t
   kind that batch64 seeds 19 and 21 share with experiment 4's six-copy PPO) are set by the rule set, the code
   version or the number of learner trajectories per update is open; H-085 proposes a test. Source:
   analyses/RETRO_BEHAVIOUR.md question 1.
+
+## Raised by 6A (2026-12-08), not yet in a status above
+
+- Whether a lesson-dependent or adaptive target-KL threshold improves on the fixed one 6A used: 6A found a fixed
+  threshold skips a different share of updates by lesson (about half on the survival lessons, a fifth to a quarter
+  on the first combat lessons, half again on the large fields), the mechanism this question named before any data
+  existed. Not scheduled. Source: analyses/EXP6A_RESULTS.md section 6.4 (and section 2.9 for the measurement);
+  LITERATURE_REVIEW_ADDENDUM.md section 1 (no cross-task rule for the target's level in the published adaptive
+  device); the pre-6A form of this question is above, "Raised by the 2026-12-07 reviews".
+- Whether 6D's selection rule should be applied as written: on 6A's numbers the registered point-estimate rule
+  (designs/EXP6_DE_PLAN.md section 1) names k_mild as A* (10.0 solo wins against the control's 8.2) even though
+  6A's own verdict for k_mild is inconclusive and its restricted mean time to the criterion is worse than the
+  control's by 239 iterations. The plan anticipates exactly this case; the choice between applying the rule as
+  written and declaring 6A null is the owner's, to be made once after 6C and recorded in RESEARCH_DECISIONS.md.
+  Source: analyses/EXP6A_RESULTS.md section 6.3.

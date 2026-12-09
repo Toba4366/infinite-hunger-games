@@ -3,6 +3,32 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-08 (evening, 6A complete)
+
+- **Lead.** Stage 6A is complete (eleven cells, 22.33 h) and written up in `analyses/EXP6A_RESULTS.md` after an
+  independent review; the frozen script's verdicts stand: k_strong fails, k_mild inconclusive; neither target-KL
+  level improved on the control at five seeds (F-078, supported as a screening null).
+- **Lead (default, pending the owner's version decision).** Stage 6B launches on 0.12.1 under its frozen manifest
+  `exp6b_lr_schedule.yaml`, the path plan A approved, although the 0.12.2 candidate has passed every gate of the
+  version-mixing rule (goldens byte-identical, full suite, the 300-iteration reproduction exact, the profiler 1.25x at
+  64 games). Reason: the owner listed the version mix as their decision and has not answered; running the approved
+  path forecloses nothing (6C, 6D and 6E can still move to 0.12.2), while launching an unapproved version into a
+  confirmatory stage would. The machine-hour cost of the default is about 4 to 5 h on 6B's expected 20 h.
+- **Owner decision needed (frozen rule, post-hoc).** By the registered 6D selection rule (EXP6_DESIGN.md 2.4: the
+  level with the better ranking statistic provided its point estimate beats the control's), k_mild is A* (mean
+  solo wins 10.0 against the control's 8.2) although its verdict is inconclusive and its restricted mean criterion
+  time is 239 iterations worse. Declaring 6A null would change a frozen rule after seeing the results, which the
+  charter reserves to the owner. The lead recommends neither option here; 6D is not reached before 6B and 6C finish
+  (about two days), so the decision is not urgent.
+- **Lead (attestation).** Two 6A cells (k_strong_s19, k_strong_s21) were launched while the main working tree had
+  uncommitted changes, which the runner recorded as `-dirty`. Those changes were the program folder's documents
+  (round-2 pages and the operations log, committed later as 751d600 and b34cd32); no file under `hunger_games/` or
+  `experiments/` was edited on main during 6A, and `git diff 02d787b..da17470 -- hunger_games experiments` is
+  empty. A 300-iteration replay of k_strong_s19 from the clean tree is recorded in `analyses/EXP6A_LOG.md`.
+- **Lead.** The 0.12.2 candidate (branch `release-0.12.2`, a6afdb1) is release-ready except for the version bump,
+  the changelog heading and the tag, which wait for the owner's decision on where it is used; it is not merged
+  into main while 6B runs from main.
+
 ## 2026-12-08
 
 - **Lead (reading of a pre-registered rule, flagged for the owner).** The 6A stage-analysis script

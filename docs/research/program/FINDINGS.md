@@ -215,6 +215,34 @@ learners produced four under the new.
 - Limitations: descriptive bookkeeping; whether those learners were above 0.072 is unknown (tournaments 11 and 9 of 75).
 - Bears on: RQ-052, H-074.
 
+### F-078 Target-KL early stopping at the pilot's 25th and 75th percentiles did not improve the 64-game cold PPO learner at five seeds; the strong level stalled the ladder
+- Type: measurement. Grade: supported as a screening null (one experiment, five training seeds per arm, pre-registered
+  analysis; it bounds the effect above by about +3 to +6 wins and does not show the effect is zero).
+- Experiment 6A (`experiments/manifests/exp6a_target_kl.yaml`, commit 02d787b, release 0.12.1; ledger
+  `results/exp6a_target_kl.ledger.json`); folders `results/k_strong_s{16,19,20,21,22}_*`, `results/k_mild_s{16,19,20,21,22}_*`,
+  `results/control_s22_20261207_233152` and the archived `results/batch64_s{16,19,20,21}_*`; analysis
+  `docs/research/program/analyses/scripts/exp6a/stage_analysis.py` (a66e7b3) and `analyses/EXP6A_RESULTS.md`.
+- Numbers: solo wins of 75, control 11, 9, 5, 12, 4 (mean 8.2, sd 3.56); k_strong (target 0.011) 8, 10, 2, 0, 7
+  (5.4), difference -2.8, 95 percent interval -8.5 to +2.9, Holm-adjusted Welch p 0.58, verdict "fails"; k_mild
+  (0.0145) 5, 12, 11, 11, 11 (10.0), +1.8, -2.9 to +6.5, Holm p 0.58, "inconclusive". Paired differences by seed
+  (16, 19, 20, 21, 22; arm minus control): k_strong -3, +1, -3, -12, +3; k_mild -6, +3, +6, -1, +7. Criterion met: 2
+  of 5 controls, 1 of 5 in each arm; restricted mean iterations to the criterion at 3,150: 2,819 control, 2,940
+  strong (+122, bootstrap -419 to +721), 3,058 mild (+239, -184 to +776). Iterations to enter beat 23: +543 (strong,
+  four of five never) and +238 (mild), Holm p 0.57. Population rate: 0.243 control, 0.189 strong, 0.211 mild. The
+  strong arm was forced through hunt 1 passive and beat 1 in four of five runs (controls 0 and 1 of 5), skipped a
+  pass in 59 percent of updates (mild 35 percent) and ended at entropy 0.40 to 0.45 in those four runs against the
+  control's 0.81 to 0.87. Machine-hours: 22.33 h for the eleven new cells (mean 2.03 h a cell, range 1.62 to 2.65).
+- Scope: cold PPO, 64 games per update, the combat lessons under the 0.11.1 rules, seeds 16 to 22, 3,150 iterations.
+- Limitations: five seeds detect about 7 wins, so a gain of a few wins is neither shown nor excluded; the control arm
+  is shared with 6B and 6C; four controls are archived 0.11.1 runs replayed through 0.12.1 for the tournaments; the
+  KL percentiles that set the levels came from the first three lessons, and a fixed target stops a different share of
+  updates on each lesson (0.20 to 0.68 on the lessons every run reached; 0.82 in the one strong run on beat 23).
+- Reading: the clipped objective with four passes is not leaving a sample-efficiency gain on the table that a fixed
+  KL stop recovers; a stop that bites on most updates costs ladder progress. The lesson dependence of the stop share is
+  the finding the design said to record, and it motivates the registered follow-up on adaptive or lesson-dependent
+  targets, which is not scheduled.
+- Bears on: RQ-057, RQ-048, RQ-007; H-080 (target-KL half), H-083 (consistent, exploratory).
+
 ## C. Curriculum learning and scaffolding
 
 ### F-020 A curriculum of lessons let a cold policy-gradient learner graduate from random weights under the 0.7 and 0.8 rules
@@ -772,4 +800,6 @@ learners produced four under the new.
     approved the four archived 0.11.1 `batch64` cells as experiment 6's control seeds 16, 19, 20 and 21, with
     conditions (no wall-clock comparison against them; a tournament replay through the 0.12.1 path before the
     first stage analysis). See designs/EXP6_CONTROL_REUSE.md and TD-068.
+  - Annotation (2026-12-08): the pilot's two percentile levels were tested at five seeds in experiment 6A; neither
+    improved on the control (k_strong 0.011 fails, k_mild 0.0145 inconclusive). See F-078 and analyses/EXP6A_RESULTS.md.
 

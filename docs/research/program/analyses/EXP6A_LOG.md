@@ -20,8 +20,21 @@ reported against `control_s22` only.
 | k_mild_s19 | 12-08 13:34 | 12-08 15:22 | 1.79 | 2,691 | generalise | none | yes at 2691 | 12 | 0.307 | 0.43, 3.2 of 4 | |
 | k_mild_s20 | 12-08 15:22 | 12-08 17:41 | 2.33 | 3,150 | beat 23 | hunt 1 passive, beat 1 | no | 11 | 0.213 | 0.51, 3.1 of 4 | |
 | k_mild_s21 | 12-08 17:41 | 12-08 20:14 | 2.55 | 3,150 | generalise | none | no | 11 | 0.200 | 0.39, 3.5 of 4 | |
-| k_mild_s22 | 12-08 20:15 | | | | | | | | | | |
+| k_mild_s22 | 12-08 20:15 | 12-08 21:51 | 1.61 | 3,150 | beat 3 | hunt 1 passive | no | 11 | 0.160 | 0.58, 2.8 of 4 | |
 
 Perturbations: the machine also ran the session's review agents throughout; their CPU use is light and not
 logged. `check_runs.py` in the manifest's `after_manifest` hook will list the four archived controls as incomplete
 (TD-069); that report is cosmetic.
+
+Stage complete 2026-12-08 21:51: 11 of 11 cells, 22.33 h against the manifest's 49.5 h estimate; no failure, stall
+or retry; the orchestrator exited clean and `results/.workers` is empty. Condition 2 of the control-reuse
+validation was discharged at 22:05: the four archived controls' tournaments, replayed through the 0.12.1 path on
+scratch copies, reproduce the archived solo and population rates and the criterion columns exactly (scratchpad
+`exp6a/replay/replay_comparison.csv`, four of four match). The frozen analysis script (commit a66e7b3) ran on the
+complete stage at 22:00; the results page is [EXP6A_RESULTS.md](EXP6A_RESULTS.md).
+
+Dirty-launch check (2026-12-08 23:05): `k_strong_s19` and `k_strong_s21` were launched while the main tree carried
+uncommitted docs-only changes (the runner recorded `-dirty`). The first 300 iterations of `k_strong_s19` were
+replayed from the clean tree at da17470 with the cell's own flags (extension and tournament shortened, which the
+pilot showed does not touch the learning rows): 300 rows, 25 keys, zero mismatches, NaN-aware
+(scratchpad `repro_dirty/`). The code the dirty cells ran is therefore the committed 0.12.1 code.

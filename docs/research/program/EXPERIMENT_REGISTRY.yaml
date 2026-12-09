@@ -275,23 +275,25 @@ experiments:
 
 - id: EXP-6A
   name: Target-KL early stopping for cold PPO
-  dates: launched 2026-12-07T23:31:52, running
+  dates: launched 2026-12-07T23:31:52, finished 2026-12-08T21:51:55 (22.33 hours)
   launcher: experiments/orchestrate.py experiments/manifests/exp6a_target_kl.yaml
-  code: commit 02d787b, release 0.12.1
+  code: "release 0.12.1; eleven complete.json files record nine distinct HEAD commits at finish (5989356 through da17470) and the config.json code.commit fields ten distinct commits at launch (02d787b through 216d433); git diff --stat 02d787b..da17470 -- hunger_games experiments is empty, so every launch ran the same code under hunger_games/ and experiments/. Caveat: k_strong_s19 and k_strong_s21 launched with dirty: True (uncommitted changes to tracked files); the lead attests those changes were the same docs-only edits as the surrounding commits, but the diff cannot confirm it directly, and a 300-iteration replay of k_strong_s19 from the clean tree reproduced its learning rows exactly (analyses/EXP6A_LOG.md, 2026-12-08 23:05), so the dirty cells ran the committed 0.12.1 code"
   manifest: experiments/manifests/exp6a_target_kl.yaml
   ledger: results/exp6a_target_kl.ledger.json
-  cells: 11
+  cells: 11 of 11
   seeds: [16, 19, 20, 21, 22]
   arms: control, k_strong (target_kl 0.011), k_mild (target_kl 0.0145)
-  budget_basis: iterations (3,150 cap); estimated 49.5 machine-hours against a 60-hour budget
-  control_reuse: "four 0.11.1 archived batch64 cells at seeds 16, 19, 20 and 21 plus control_s22 on 0.12.1; approved with conditions, designs/EXP6_CONTROL_REUSE.md; reproduction evidence is one seed, 300 of 3,150 iterations, the first three lessons, equal on 25 keys; tournament replay (condition 2) pending after the last cell; wall clock reported against control_s22 only"
+  budget_basis: iterations (3,150 cap); estimated 49.5 machine-hours against a 60-hour budget; used 22.33 h
+  outcome: "k_strong fails: -2.8 wins against control (95 percent interval -8.5 to +2.9), Holm-adjusted Welch p 0.58, restricted mean time to criterion +122 iterations. k_mild inconclusive: +1.8 wins (-2.9 to +6.5), Holm p 0.58, restricted mean time to criterion +239 iterations. Neither level improved on the control; see F-078 and analyses/EXP6A_RESULTS.md section 1.5."
+  control_reuse: "four 0.11.1 archived batch64 cells at seeds 16, 19, 20 and 21 plus control_s22 on 0.12.1; designs/EXP6_CONTROL_REUSE.md conditions 1 to 3 discharged 2026-12-08: condition 1, no wall-clock figure compares an arm against the archived cells, hours reported against control_s22 only; condition 2, the tournament replay of the four archived champions through the 0.12.1 path matches the archived solo, population and criterion columns exactly, four of four (scratch exp6a/replay/replay_comparison.csv); condition 3, the control's outcomes were known when the arms were frozen, stated as a limitation. Condition 5 (archived rows carry no extra_kl) also holds."
   version_relationship: "per designs/MAINT_0122_PLAN.md section 6, results from the two code versions (0.11.1 archived, 0.12.1 new) may be pooled because both hold: the golden baseline is byte-identical between the versions, and the pilot-style reproduction passes (the archived run's learning rows equal the 0.12.1 replay column by column except timing); the registry records that they held"
-  pages: []
+  pages: [analyses/EXP6A_RESULTS.md]
   papers: []
-  status: running
+  status: completed
   rules: 0.11.1 (margin 0.03, alpha spending, rotating validation seeds), one learner per game
   serves: [RQ-057, RQ-048, RQ-054]
-  notes: Started under the frozen manifests while this integration pass was written; nothing under results/ was touched by this pass. See designs/EXP6_CONTROL_REUSE.md for the control-reuse conditions and designs/MAINT_0122_PLAN.md for the orchestrator's watchdog and the cross-version rule.
+  findings: [F-078]
+  notes: Stage complete 2026-12-08 21:51, 11 of 11 cells, no failure, stall or retry (EXP6A_LOG.md). See designs/EXP6_CONTROL_REUSE.md for the control-reuse conditions and designs/MAINT_0122_PLAN.md for the orchestrator's watchdog and the cross-version rule.
 
 releases:
 - {version: 0.7.0, date: 2026-09-03, commit: f7fa886, changelog_lines: 904-1017, headline: train until it wins}

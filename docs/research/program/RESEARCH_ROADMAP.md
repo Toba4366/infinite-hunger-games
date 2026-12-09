@@ -23,7 +23,7 @@ confirmation batches (2.2 per hundred, above the paper's pre-stated one per hund
 | Audit | Reconstructed history, question and hypothesis registries, findings, debt, open questions; independent critique; literature review | critic's findings resolved | done |
 | Exp 6 design | Statistical design with sample sizes from measured variance, held-out policy, resource plan, two-machine-hour pilot | independent design review | reviewed |
 | Exp 6 pilot | Four arms of cold PPO at 64 games, 150 + 300 iterations, seed 16: control, target-KL, cosine, lesson | within the two-hour cap | done, F-077 |
-| Exp 6 | 6A target-KL; 6B schedules; 6C promotion reset; 6D interactions; 6E larger rollout batches; one lever per stage, samples and wall clock both reported | owner approves the resource plan | running, 6A since 2026-12-07 23:31 |
+| Exp 6 | 6A target-KL; 6B schedules; 6C promotion reset; 6D interactions; 6E larger rollout batches; one lever per stage, samples and wall clock both reported | owner approves the resource plan | 6A complete (screening null), 6B running next |
 | v0.12.2, maintenance | Orchestrator progress watchdog, `Ballot.winner` and `field_knowledge` speedups under the equivalence proof, `tournament_from_champions.py` column fix | gates in designs/MAINT_0122_PLAN.md section 5.2 | planned, decision before 6B |
 | Exp 7 design | Copy counts, self-play compositions, opponent pools, the cross-tournament | independent design review | drafted, reviewed; prerequisites P2, P3, P1 first |
 | v0.13.x | Whatever experiment 6 needs that the pilot shows missing (anytime-valid confirmation, rotating held-out panels, per-lesson patience) | reviews | planned |
