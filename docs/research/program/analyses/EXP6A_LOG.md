@@ -19,7 +19,8 @@ reported against `control_s22` only.
 | k_mild_s16 | 12-08 10:55 | 12-08 13:34 | 2.65 | 3,150 | generalise | beat 3 | no | 5 | 0.173 | 0.43, 3.4 of 4 | |
 | k_mild_s19 | 12-08 13:34 | 12-08 15:22 | 1.79 | 2,691 | generalise | none | yes at 2691 | 12 | 0.307 | 0.43, 3.2 of 4 | |
 | k_mild_s20 | 12-08 15:22 | 12-08 17:41 | 2.33 | 3,150 | beat 23 | hunt 1 passive, beat 1 | no | 11 | 0.213 | 0.51, 3.1 of 4 | |
-| k_mild_s21 | 12-08 17:41 | | | | | | | | | | |
+| k_mild_s21 | 12-08 17:41 | 12-08 20:14 | 2.55 | 3,150 | generalise | none | no | 11 | 0.200 | 0.39, 3.5 of 4 | |
+| k_mild_s22 | 12-08 20:15 | | | | | | | | | | |
 
 Perturbations: the machine also ran the session's review agents throughout; their CPU use is light and not
 logged. `check_runs.py` in the manifest's `after_manifest` hook will list the four archived controls as incomplete
