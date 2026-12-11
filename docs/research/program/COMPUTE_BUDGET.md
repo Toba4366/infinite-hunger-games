@@ -210,3 +210,46 @@ targeted tests (from 02:10, niced) share the machine with the running cell, so 6
 perturbation; the stage pages report wall clock as a secondary outcome against control_s22 and say so.
 
 Spent against the 296 h authorisation at 2026-12-08 05:45: pilot 0.64 h (under the earlier two-hour cap) and 6A 22.33 h, complete (eleven cells, mean 2.03 h a cell against the planned 4.5 h; the stage used 45 percent of its 49.5 h estimate). Remaining of the 296 h: 273.0 h.
+
+### 6.2 Revised projections (2026-12-11)
+
+Revised after the owner's approvals of 2026-12-11 ([RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md), item 3: "the
+compute projections are revised"). Two kinds of per-cell figure appear below and are labelled on every row:
+
+- **Measured on 0.12.1.** From the orchestrator ledgers: 6A's eleven cells took 22.33 h, mean 2.03 h a cell
+  (`results/exp6a_target_kl.ledger.json`; section 6.1); 6B's five complete cells (the linear cells) took 6.32 h
+  (`results/exp6b_lr_schedule.ledger.json`; [analyses/EXP6B_LOG.md](analyses/EXP6B_LOG.md)). The 1.9 h a cell used
+  for the cells still to run on 0.12.1 is the planning mean adopted in this revision: 6A's ten treatment cells
+  averaged 1.99 h and 6B's five linear cells 1.27 h (every linear run met the criterion and stopped early), and a
+  cosine or lesson-reset cell that misses the criterion runs to the cap and costs about what a 6A cell did, so
+  1.9 h sits near the 6A figure and above the linear one.
+- **Standardised estimate on 0.12.2.** The 0.12.1 measurement divided by 1.25, the speedup the release candidate
+  measured on one workload: a warm full-field 64-game iteration at six workers, three repetitions, the idle machine,
+  2026-12-08 22:10, 4.41 s to 3.53 s (the release branch's `CHANGELOG.md`, 0.12.2 Measured;
+  [ENGINEERING_HEALTH.md](ENGINEERING_HEALTH.md) section 11). Early-ladder iterations and the tournament were not
+  measured, and the plan's workload-weighted expectation was 1.13 to 1.15x a run
+  ([designs/MAINT_0122_PLAN.md](designs/MAINT_0122_PLAN.md) 4.3), so the 0.12.2 rows may understate hours by up to
+  about a tenth (6D 57 h and 6E 28 h at 1.14x). Nothing has yet run on 0.12.2; these rows become measurements when
+  it does.
+
+| Stage | Cells | Per-cell basis | Hours | Status (2026-12-11) |
+| --- | --- | --- | --- | --- |
+| 6A | 11 | measured on 0.12.1 | **22.33** actual | complete 2026-12-08 21:51 |
+| 6B | 10 | five cells complete and measured on 0.12.1 (the linear cells, 6.32 h); five cosine cells (cosine_s16 running) at 1.9 h | **about 16** (6.32 spent, 9.5 projected) | running; resumed 2026-12-11 13:09 after the disk suspension |
+| 6C | 10 | 1.9 h a cell on 0.12.1 | **about 19** | next, on 0.12.1 under its frozen manifest |
+| 0.12.2 verification and merge | 0 | profiler and reproduction checks, minutes to an hour, with nothing running | not campaign hours | between 6C and 6D |
+| 7D cross-tournament | tournaments only | the owner's separate authorisation (item 8) | **up to 4**, tracked apart, not in the total | between 6C and 6D, after P2, P3 and P8 are validated and the design is frozen and reviewed |
+| 6D | 32 | 2.03 h / 1.25 = 1.62 h, standardised estimate on 0.12.2 | **about 52** | after the merge, on 0.12.2 with fresh controls at seeds 23 to 30 |
+| 6E | 8 | a 128-game cell at about twice a 64-game cell (the 0.12.0 fit gives 8.05 / 4.41 = 1.83 per iteration, section 1), 3.25 h, standardised estimate on 0.12.2 | **about 26** | after 6D, on 0.12.2 |
+| **Remaining, 6B to 6E** | 60 | | **about 113** | of the 273.0 h that remained after 6A |
+
+Arithmetic: 6.32 + 5 x 1.9 = 15.8; 10 x 1.9 = 19; 32 x 2.03 / 1.25 = 52.0; 8 x 2 x 2.03 / 1.25 = 26.0; 15.8 + 19 +
+52 + 26 = 112.8. Against plan A's remaining stage caps (6B 40, 6C 40, 6D 128, 6E 58; 266 h) the projection is
+42 percent. Spent against the 296 h at 2026-12-11 13:09: 22.97 h at 6A's close plus 6B's 6.32 h, 29.29 h;
+266.7 h unspent. If the projection holds and nothing reruns, about 160 h of the authorisation stay unspent. The
+section 3.3 band still applies to the projection itself (0.75x to 1.5x: 85 to 170 h).
+
+**The owner's rule on savings** (RESEARCH_DECISIONS.md 2026-12-11, items 3 and 12): machine-hours saved against the
+authorisation are not authorisation for new campaigns. Every new campaign needs its own authorisation; the 7D
+cross-tournament's four hours are the only addition approved, and they are tracked separately from the 296 h.
+Unspent hours are reported, not spent.

@@ -2,21 +2,28 @@
 
 How to resume the research program from the repository alone. Read in this order: this page,
 [RESEARCH_STATUS.md](RESEARCH_STATUS.md), [RESEARCH_CHARTER.md](RESEARCH_CHARTER.md),
-[RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md), then the registries. Updated at every milestone.
+[RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md), the 2026-12-11 entry of [RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md),
+then the registries. Updated at every milestone; this revision is 2026-12-11.
 
 ## Repository state
 
-- Branch `main` and `origin/main` are both at `02d787b` (release 0.12.1, tag `v0.12.1`, the program folder, the
-  experiment-6 manifests), pushed 2026-12-07 with the owner's authorisation. Later releases need their own
-  authorisation before any push.
+- `origin/main` is at `02d787b` (release 0.12.1: the tag `v0.12.1` points at `78b57dd`, and `02d787b` is the chore
+  commit after the tag that recorded the 296 h authorisation), pushed 2026-12-07 with the owner's authorisation. Local `main` is at `f4d2d63`, sixteen commits ahead, all documentation under
+  `docs/research/program/`; `hunger_games/` and `experiments/` are identical to `02d787b`, which is why 6B's frozen
+  manifest runs from this checkout.
+- Branch `release-0.12.2` is at `a6afdb1` in the worktree `/private/tmp/claude-501/hg-release` (recreate with
+  `git worktree add /private/tmp/claude-501/hg-release release-0.12.2`). Gates green (264 passed, 1 skipped; full
+  goldens byte-identical); profiler before-and-after and the 300-iteration reproduction recorded in its
+  `CHANGELOG.md` 0.12.2 Measured. Not merged, tagged or pushed.
 - The folder name contains spaces; the commit gate needs the symlink path `/private/tmp/claude-501/hg-repo`
-  (`.claude/rules/git-workflow.md`). The security-review marker is set in its own command before each commit.
+  (`.claude/rules/git-workflow.md`). The security-review marker is set in its own command before each commit. A
+  machine restart clears `/private/tmp/claude-501/`; recreate the symlink and the worktrees first.
 - `results/` (git-ignored) holds every finished run; `docs/results/` holds the published copies. Never modify,
-  restart or delete a finished run; `experiments/check_runs.py --legacy results` (from 0.12.1) lists them.
-- A read-only checkout of the pre-0.12.0 baseline (commit c640ef0) lives at `/private/tmp/claude-501/hg-baseline`
+  restart or delete a finished run; `experiments/check_runs.py --legacy results` lists them.
+- A read-only checkout of the pre-0.12.0 baseline (commit c640ef0) can live at `/private/tmp/claude-501/hg-baseline`
   for benchmark comparisons; recreate it with `git worktree add /private/tmp/claude-501/hg-baseline c640ef0`.
 
-## Gates to run before anything else
+## Gates to run before anything else (not while a stage is running)
 
 ```
 ruff format --check . && ruff check .
@@ -25,53 +32,89 @@ HG_GOLDEN_FULL=1 MPLBACKEND=Agg python -m pytest tests/test_golden.py -q   # the
 python experiments/profile_training.py --quick --out results/profile_quick  # the machine's speed today
 ```
 
-## Completed, active, pending (2026-12-08)
+While 6B runs, no training, benchmark or full suite from this checkout: a single short test file, niced, is the most
+that may share the machine.
 
-- Completed: experiments 1 to 5b and their write-ups; releases 0.7.0 to 0.12.0; the charter, decisions, roadmap,
-  status; experiment 6A (target-KL), complete 2026-12-08 21:51 and written up (F-078, analyses/EXP6A_RESULTS.md):
-  eleven cells, 22.33 h, no failure, stall or retry; k_strong fails, k_mild inconclusive.
-- Active: the parallel tracks F, B, C, D, E are writing their first outputs under designs/ and analyses/ (see
-  RESEARCH_STATUS.md).
-- Branch `release-0.12.2` (9953a1e) holds the 0.12.2 candidate in the worktree `/private/tmp/claude-501/hg-release`
-  (recreate with `git worktree add /private/tmp/claude-501/hg-release release-0.12.2`); its gates all passed (264
-  passed, full goldens byte-identical). Not merged, tagged or pushed. Whether to run a stage on it, starting with
-  6B, is the owner's decision (the lead presents the equivalence evidence first).
-- Pending: 6B (learning-rate schedules). Resume it with
-  `python experiments/orchestrate.py experiments/manifests/exp6b_lr_schedule.yaml` (the lead launches it); the
-  manifest is committed and frozen by hash. Then 6C; then 6D and 6E designs on seeds 23 to 30 (6D's selection rule
-  names k_mild as A* on 6A's numbers, EXP6A_RESULTS.md section 6.3, an owner decision for RESEARCH_DECISIONS.md);
-  the 0.12.2 maintenance decision; experiment 7's design and prerequisites.
+## What is running (2026-12-11)
+
+- Experiment 6B (learning-rate schedules), frozen manifest `experiments/manifests/exp6b_lr_schedule.yaml`, 0.12.1
+  code. Five of ten cells complete in 6.32 h (the five linear cells and nothing else; `cosine_s16` was first skipped
+  by the TD-075 collision, which is where an earlier count of six came from, and is now the running cell). Suspended 2026-12-09 04:48 by the 5 GB disk guard (an
+  operational event, not a scientific one); resumed 2026-12-11 13:09 after the owner's restart freed 79 GB. About
+  10 h remain: `cosine_s16` running, `cosine_s19` to `cosine_s22` to follow. Log `results/exp6b_orchestrator.log`, ledger
+  `results/exp6b_lr_schedule.ledger.json`, operations record [analyses/EXP6B_LOG.md](analyses/EXP6B_LOG.md).
+- The erratum agent is applying the chance-line erratum and the run-level regrades to FINDINGS.md and the
+  docs/results pages; the knowledge-management agent (this revision) owns the registries and status pages. Neither
+  touches the other's files. Other parallel agents have left untracked drafts, none reviewed or committed yet:
+  `docs/results/ERRATUM_2026-12.md`, `analyses/EXP6A_FAIL_RULE.md`, `designs/EXP6D_STATS_REVIEW.md`,
+  `designs/CHANCE_BENCHMARKS.md`, `designs/P2_P8_P3_SPEC.md`, `designs/OPPONENT_POOL_ARCHITECTURE.md`, plus edits
+  to `CHANGELOG.md`, `README.md` and ten docs/results pages (`git status --short`). Each needs its independent
+  review before it is committed; this page does not vouch for their content.
+
+## The owner's approvals of 2026-12-11 (RESEARCH_DECISIONS.md, 2026-12-11)
+
+1. 6D's pre-registered selection rule stands: k_mild (target_kl 0.0145) goes into the 2 x 2 on seeds 23 to 30
+   provided the other registered conditions hold; selection for investigation is not evidence of efficacy; a
+   statistics review precedes the freeze; the weak proviso is documented, not rewritten; stronger prospective
+   screening rules are developed for experiment 7.
+2. Nine exploratory questions registered as RQ-068 to RQ-076 (H-101 for the one directional phrase); retrospective
+   investigation where practical; no frozen manifest changes.
+3. Release plan: 6C on 0.12.1; then, with nothing running, an independent verification of the 0.12.2 candidate and
+   the merge; 6D and 6E entirely on 0.12.2 with fresh controls; cross-version comparisons report observed wall
+   clock, iterations, environment steps, games, source versions and a labelled standardised estimate; projections
+   revised in [COMPUTE_BUDGET.md](COMPUTE_BUDGET.md) 6.2 (about 113 h remain for 6B to 6E of the 273 h left after
+   6A); savings are not authorisation for new campaigns.
+4. The correction package (chance-line erratum, run-level regrades) is approved: applied by an independent agent,
+   reviewed separately, committed, and **the reviewed package may be pushed to origin after the usual checks**. That
+   is the only push authorised. Nothing else is: not the sixteen docs commits on their own account, not the 0.12.2
+   release, not any later release without its own authorisation. Practical point for the lead: the package will sit
+   on `main` ahead of the sixteen docs commits, so a push of `main` carries them too; confirm that reading with the
+   owner, or push the package from a branch, before pushing.
+5. TD-036 becomes a research-wide statistical audit by an independent methodology agent.
+6. Chance benchmarks derived from configuration and propagated programmatically, with regression tests; no silent
+   change to promotion rules.
+7. P2, P8 and P3 built now on an isolated branch toward 0.13.0, with the owner's field lists.
+8. Experiment 7D at up to four additional machine-hours, tracked separately, between 6C and 6D, once P2, P3 and P8
+   are validated and the design is frozen and reviewed.
+9. P1's architecture designed now; implementation after 6E.
+10. **The 6A fail rule** (an arm fails when its entire interval lies below +5 wins) is accepted and **must be
+    documented with its timing** (when the rule was fixed relative to the data) **and a sensitivity analysis**. This
+    is owed on the 6A results page and in FINDINGS.md's F-078 row. An untracked draft exists,
+    `analyses/EXP6A_FAIL_RULE.md`, written by a parallel agent and not yet reviewed or committed.
+11. Engineering excellence continues: reprofile on 0.12.2, next bottlenecks, the overhead of P2 and P3.
+12. No new campaigns beyond the existing authorisation. 13. Concise milestone reports.
 
 ## Resumption commands
 
-- A stopped launcher resumes by rerunning it; every cell is behind a `saved` guard
-  (`experiments/run_experiment5b.sh`); from 0.12.1 a manifest resumes with
-  `python experiments/orchestrate.py experiments/manifests/<name>.yaml` and reports with `--status`. 6B's command is
-  `python experiments/orchestrate.py experiments/manifests/exp6b_lr_schedule.yaml`.
-- A killed comparison run resumes with `python experiments/run_comparison.py --resume results/<run folder>`
-  (0.12.1).
-- Orphaned worker processes after a kill: `python experiments/cleanup_workers.py` (0.12.1); never `pkill` by name.
+- 6B: `python3 experiments/orchestrate.py experiments/manifests/exp6b_lr_schedule.yaml`; finished cells are skipped
+  by the ledger; `--status` reports. A cell that stopped mid-run resumes through
+  `python experiments/run_comparison.py --resume results/<run folder>`.
+- 6C: `python3 experiments/orchestrate.py experiments/manifests/exp6c_lesson_reset.yaml` once 6B's ten cells are
+  complete and its write-up is reviewed; the manifest is committed and frozen by hash.
+- Orphaned worker processes after a kill: `python experiments/cleanup_workers.py`; never `pkill` by name.
+- A stopped shell launcher (the pre-0.12.1 scripts) resumes by rerunning it; every cell is behind a `saved` guard.
 
 ## Budget
 
-- Experiment 6: plan A approved, 296 aggregate machine-hours ([COMPUTE_BUDGET.md](COMPUTE_BUDGET.md) section 6); no paid
-  compute; stage ledgers under results/ hold the running total.
+- Experiment 6: plan A, 296 aggregate machine-hours; spent 29.29 h at 2026-12-11 13:09 (pilot 0.64 h under the
+  earlier two-hour cap, 6A 22.33 h, 6B 6.32 h so far); projections in COMPUTE_BUDGET.md 6.2. 7D: up to 4 h under
+  its own authorisation, tracked apart. No paid compute.
 
 ## Next prioritised actions
 
-1. 6A's stage analysis, independent review, FINDINGS.md and the registries are done (F-078). Launch 6B with
-   `python experiments/orchestrate.py experiments/manifests/exp6b_lr_schedule.yaml` (the lead's call); finished
-   cells are skipped by the ledger, a cell that stopped mid-run resumes through `run_comparison.py --resume`. A
-   suspended cell is an operational event, not a scientific outcome.
-2. After 6B: then 6C, each through its manifest; then 6D and 6E on the fresh seeds S2 with the arms named in
-   RESEARCH_DECISIONS.md before any S2 run (6D's selection rule names k_mild as A* on 6A's numbers; the owner
-   decides whether to apply it as written before that run). Record machine-hours per stage in COMPUTE_BUDGET.md
-   section 6 against the 296 h.
-3. Keep the engineering-excellence cycle: ENGINEERING_HEALTH.md's five priorities (mid-variant checkpointing, the
-   rest of TD-045, the stall watch, the `noqa` lint configuration, migrating the shell launchers to manifests).
+1. Let 6B finish; stage analysis under its frozen plan, independent review, FINDINGS entry, registries.
+2. Launch 6C on 0.12.1; same cycle.
+3. With nothing running: the independent verification of the 0.12.2 candidate, the merge, bump, tag; reprofile.
+4. 7D (after P2, P3, P8 validation and a frozen, reviewed design), then 6D's statistics review and freeze, then 6D
+   and 6E on 0.12.2.
+5. In parallel and without touching the running checkout's code: the correction package (the erratum agent), the
+   statistical audit, the chance-benchmark derivation, the 0.13.0 branch (P2, P8, P3), P1's architecture, and the
+   6A fail-rule documentation with its sensitivity analysis.
+6. The retrospective reads of RQ-068 to RQ-076 over 6A to 6C once 6C is complete, pre-stated before 6C is read.
 
-## Unresolved decisions for the owner
+## Unresolved for the owner
 
-- Whether later releases may be pushed without a report (the charter says no).
-- Whether 0.12.2, if built, may be used for the unstarted cells of 6B onward (the lead will present the
-  equivalence evidence first).
+- Whether a push of `main` that carries the correction package may also carry the sixteen docs-only commits (see
+  item 4 above).
+- Which schedule 6D's second factor uses is settled by 6B and 6C's registered rules, not by the owner; the lead
+  records the choice in RESEARCH_DECISIONS.md before any S2 cell.

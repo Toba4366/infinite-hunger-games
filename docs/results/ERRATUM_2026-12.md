@@ -207,7 +207,7 @@ program-wide statement.
 | --- | --- | --- |
 | c860e18 | 2026-10-29 | `docs(results): experiment 5 written up, the fifth paper and six run pages`: first appearance of 0.207 on a results page |
 | c640ef0 | 2026-11-23 | `docs(results): experiment 5b written up, the follow-ups on the 0.11 rules`: the line repeated on the batch64, bar_ablation and legal_mask pages and in the README claims row |
-| (to be filled by the lead) | 2026-12-11 | this correction, after independent review |
+| 08be68c | 2026-12-11 | this correction, after independent review (the record itself and the round-3 designs follow in the next commit) |
 
 ## 10. Reproduction
 

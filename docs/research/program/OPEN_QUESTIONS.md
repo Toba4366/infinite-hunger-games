@@ -3,7 +3,9 @@
 The research questions of [RESEARCH_QUESTIONS.yaml](RESEARCH_QUESTIONS.yaml) whose audit category is not "answered",
 grouped by category, each with what it would take to close it. The task named categories 2 to 8 and 10; the ten
 categories were not numbered in the material that reached the synthesizer, so every non-answered category is listed
-here, including "needs infrastructure". Forty questions. Priorities (1 highest to 4) and statuses are the registry's.
+here, including "needs infrastructure". Forty questions from the audit, plus the nine exploratory questions the owner
+registered on 2026-12-11 (RQ-068 to RQ-076), listed in their own section at the end. Priorities (1 highest to 4) and
+statuses are the registry's.
 
 ## Preliminary answer needing confirmation (18)
 
@@ -92,12 +94,16 @@ here, including "needs infrastructure". Forty questions. Priorities (1 highest t
 
 ## Raised by the 2026-12-07 reviews, not yet in a status above
 
-- The population tournament's chance line is 0.25 by the code, not the 0.207 every page documents; an erratum is
-  pending the owner's decision. Source: designs/EXP7_DESIGN.md section 2.1; TECHNICAL_DEBT.yaml TD-071.
+- The population tournament's chance line is 0.25 by the code, not the 0.207 every page documents. Decided
+  2026-12-11: the erratum and the run-level regrades are approved and are being applied by an independent agent
+  (RESEARCH_DECISIONS.md, item 4); chance benchmarks are to be derived from configuration (item 6). Source:
+  designs/EXP7_DESIGN.md section 2.1; TECHNICAL_DEBT.yaml TD-071.
 - Whether an adaptive or lesson-dependent target-KL threshold (rather than 6A's fixed one) improves on the fixed
-  threshold is registered but not added to the frozen 6A manifest. Source: LITERATURE_REVIEW_ADDENDUM.md section 1.
-- Whether release 0.12.2 lands, and whether it enters before experiment 6B, is undecided. Source:
-  designs/MAINT_0122_PLAN.md section 5.
+  threshold is registered but not added to the frozen 6A manifest. Now RQ-071 (2026-12-11). Source:
+  LITERATURE_REVIEW_ADDENDUM.md section 1.
+- Whether release 0.12.2 lands, and when. Decided 2026-12-11: 6C finishes on 0.12.1; the candidate is verified
+  independently and merged with nothing running; 6D and 6E run entirely on 0.12.2 (RESEARCH_DECISIONS.md, item 3).
+  Source: designs/MAINT_0122_PLAN.md section 5.
 - What mechanism explains the window over-reading the fresh-seed confirmation batch (a running maximum of six-game
   means, or panel overfitting, or both) is open; H-083 proposes a test. Source:
   analyses/RETRO_LEARNING_DYNAMICS.md section 6.
@@ -111,12 +117,37 @@ here, including "needs infrastructure". Forty questions. Priorities (1 highest t
 - Whether a lesson-dependent or adaptive target-KL threshold improves on the fixed one 6A used: 6A found a fixed
   threshold skips a different share of updates by lesson (about half on the survival lessons, a fifth to a quarter
   on the first combat lessons, half again on the large fields), the mechanism this question named before any data
-  existed. Not scheduled. Source: analyses/EXP6A_RESULTS.md section 6.4 (and section 2.9 for the measurement);
+  existed. Now RQ-071 (2026-12-11); retrospective investigation only, no cells scheduled. Source:
+  analyses/EXP6A_RESULTS.md section 6.4 (and section 2.9 for the measurement);
   LITERATURE_REVIEW_ADDENDUM.md section 1 (no cross-task rule for the target's level in the published adaptive
   device); the pre-6A form of this question is above, "Raised by the 2026-12-07 reviews".
 - Whether 6D's selection rule should be applied as written: on 6A's numbers the registered point-estimate rule
   (designs/EXP6_DE_PLAN.md section 1) names k_mild as A* (10.0 solo wins against the control's 8.2) even though
   6A's own verdict for k_mild is inconclusive and its restricted mean time to the criterion is worse than the
   control's by 239 iterations. The plan anticipates exactly this case; the choice between applying the rule as
-  written and declaring 6A null is the owner's, to be made once after 6C and recorded in RESEARCH_DECISIONS.md.
-  Source: analyses/EXP6A_RESULTS.md section 6.3.
+  written and declaring 6A null is the owner's. Decided 2026-12-11: the pre-registered rule stands and k_mild is
+  carried into the 2 x 2 provided the other registered conditions hold; selection for investigation is
+  distinguished from evidence of efficacy; a statistics review precedes the freeze; the weak proviso is documented,
+  not rewritten (RESEARCH_DECISIONS.md, item 1). Source: analyses/EXP6A_RESULTS.md section 6.3.
+
+## Registered 2026-12-11: the owner's exploratory questions (RQ-068 to RQ-076)
+
+Nine questions on optimisation (domain B) and the curriculum (domain C) from the owner's approvals of 2026-12-11
+(RESEARCH_DECISIONS.md, item 2). All are status proposed, exploratory, to be investigated retrospectively over saved
+runs where practical; none changes a frozen manifest, and none is a finding. The registry entries carry the evidence
+pointers (analyses/EXP6A_RESULTS.md, screening grade). Only RQ-075 carries a new hypothesis (H-101), and that hypothesis is the
+lead's proposal, not the owner's wording: the owner named a relation (complementarity) without a sign, and H-101
+states a positive interaction term (the combined arm's gain exceeds the sum of the single-lever gains), opposing
+EXP6_DESIGN.md section 2.4's registered H2 (additivity). The other eight are questions without a stated direction.
+
+| Id | Question | Domain | What it would take |
+| --- | --- | --- | --- |
+| RQ-068 | Progression against final performance: does faster ladder progression predict a higher final solo rate, or can an arm progress more slowly and finish stronger (6A's mild arm did both) | C | a seed-blocked retrospective over the 6A to 6C runs, pre-stated before 6C is read |
+| RQ-069 | Speed against stability: do the fastest-climbing settings show the lowest entropy or the noisiest window, by lesson (6A's fewer-pass arms ended with lower entropy, and stalling confounds it) | B | entropy and KL aligned at lesson entry over 6A to 6C, merit exits apart from patience exits |
+| RQ-070 | Promotion criteria against final competence: how well do merit exits, forced exits and the window's value at exit predict solo wins, given the window over-reads the batch (H-083) | C | the registered pooled read of H-084 after 6C, extended to the exit record, Holm across predictors |
+| RQ-071 | Lesson-dependent target-KL: does a per-lesson or adaptive threshold improve on 6A's fixed one, which skipped about half the work on survival lessons, a fifth to a quarter on beat 1 and beat 3, and half again on the large fields | B | the per-lesson natural KL scale from the controls' unstopped updates; any cells need their own authorisation and a documented option |
+| RQ-072 | Between-seed variability: how much of the variation in wins, time to the criterion and lesson reached is the seed, and which early events carry it | B | variance components with seed as a random effect over 6A to 6C; feeds the 6D statistics review's seed blocking |
+| RQ-073 | Update stability against retention: do KL, entropy and the early-stop share relate to the retention panel every run records | C | a per-lesson retention statistic from the saved matrices (RQ-040) against the runs' stability summaries; five games a lesson bound the resolution |
+| RQ-074 | Curriculum-aware optimisation: should optimiser settings change at lesson boundaries (6C's lesson reset is the one registered instance) | C | read 6C as the first instance; the post-promotion KL record over 6A to 6C; new boundary rules belong to v0.15.x |
+| RQ-075 | Schedule-against-KL complementarity: are the two levers complementary, redundant or antagonistic (H-101, the lead's proposal: a positive interaction term, against EXP6_DESIGN.md 2.4's H2 of additivity) | B | 6D's interaction term with its power statement; nothing extra |
+| RQ-076 | Intermediate predictors: which training-time measurements predict the final solo rate, and how early | B | a pre-stated predictor list read after 6C with Holm; 6D's 32 runs as the out-of-sample check |

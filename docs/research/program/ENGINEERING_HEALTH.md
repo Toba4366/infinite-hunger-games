@@ -141,3 +141,34 @@ the last is process lifecycle — pools, workers, locks, launchers — generatin
 concurrency and automation the project adds; the manifest and orchestrator are a bet that paying down the
 launcher half of that pattern now (migrating the remaining scripts, item 5 above) is worth more than the next
 feature.
+
+## 11. Performance history (added 2026-12-11)
+
+The warm per-iteration medians at six workers, release by release, with the measurement each figure comes from.
+Figures taken on different days are not comparable to the hundredth of a second: the machine's load differs, and
+the 0.12.0 release benchmark's 16-game figure (1.65 s) and the 2026-12-08 measurement of the same 0.12.1 code
+(1.59 s) differ by that much on code the goldens say is identical. Compare within a row's own before-and-after run.
+
+| Code | 16 games x 6 workers | 64 games x 6 workers | Speedup | Measured | Source |
+| --- | --- | --- | --- | --- | --- |
+| 0.11.1 | 5.16 s [4.89 to 5.73] | 9.26 s [9.05 to 9.88] | baseline | the 0.12.0 release benchmark | `CHANGELOG.md` 0.12.0 Measured; COMPUTE_BUDGET.md 1 |
+| 0.12.0 | 1.65 s | 4.41 s [4.34 to 4.68] | 2.10x at 64 games, 3.13x at 16, against 0.11.1 | the 0.12.0 release benchmark | same |
+| 0.12.1 | 1.59 s [1.38 to 2.06] | 4.41 s [4.03 to 4.54] | none claimed: the pool wait loop costs about 0.25 ms a batch (section 4), noise against seconds | 2026-12-08 22:10, idle machine, three repetitions, the "before" half of the 0.12.2 run | release branch `CHANGELOG.md` 0.12.2 Measured |
+| 0.12.2 candidate (`release-0.12.2`, a6afdb1) | 1.21 s [1.15 to 1.36] | 3.53 s [3.41 to 3.96] | 1.31x at 16 games, 1.25x at 64, against 0.12.1 | the same run, back to back | same |
+
+Workload caveat on the 0.12.2 row: the 64-game figure is one full-field iteration (`profile_training.py --games 16
+64 --workers 6 --reps 3 --iterations 3`); the early-ladder iterations, which play smaller fields and cost less (the
+by-lesson costs in COMPUTE_BUDGET.md 6.1), and the tournament were not measured. The plan's workload-weighted
+expectation for a whole run was 1.13 to 1.15x (designs/MAINT_0122_PLAN.md 4.3); COMPUTE_BUDGET.md 6.2 uses the
+1.25x and says what the lower figure would do to the projections. Rollout went 3.64 to 2.88 s and validation 0.448 to
+0.356 s at 64 games; the update was unchanged within its spread; peak RSS 225 to 230 MB; no stall in six repetitions.
+The exactness side: the goldens are byte-identical to 0.12.1 and the 300-iteration reproduction of `batch64_s16`
+matched the archive in 300 rows and 25 keys with zero mismatches, which discharges the version-mixing rule of
+MAINT_0122_PLAN.md section 6 for the candidate.
+
+The 0.12.2 release awaits the merge. The owner placed it after 6C finishes on 0.12.1 and before 6D, with nothing
+running, after an independent verification of the candidate (RESEARCH_DECISIONS.md 2026-12-11, item 3); 6D and 6E
+then run entirely on 0.12.2 with fresh controls. Until then the candidate sits on its branch, gates green (264
+passed, 1 skipped; full goldens byte-identical), not merged, tagged or pushed. The owner's item 11 asks for a
+reprofile on the merged 0.12.2 tree, the next bottlenecks, and the overhead of P2 and P3 once they exist; those
+measurements belong in this table when they are taken.

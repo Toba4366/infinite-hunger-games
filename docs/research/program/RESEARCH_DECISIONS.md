@@ -3,6 +3,41 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-11
+
+- **Owner.** The four decisions of 2026-12-08 are approved with additional requirements (the owner's note of
+  2026-12-11, "Decisions Approved"): (1) the pre-registered 6D selection rule stands: k_mild (target_kl 0.0145) is
+  carried into the full 2 x 2 on seeds 23 to 30 provided the other registered conditions hold; selection for
+  investigation is distinguished from evidence of efficacy; a statistics review of 6D (main effects, interaction,
+  seed blocking, interaction power, minimum meaningful effects, interval precision, corrections, outcomes, the
+  superiority-against-no-benefit distinction) precedes the freeze; the weak proviso is documented, not rewritten,
+  and stronger screening rules are developed prospectively for experiment 7. (2) Nine exploratory research questions
+  on optimisation and curriculum (progression against final performance, speed against stability, promotion
+  criteria against final competence, lesson-dependent target-KL, between-seed variability, update stability against
+  retention, curriculum-aware optimisation, schedule-against-KL complementarity, intermediate predictors) are
+  registered and investigated retrospectively where practical; no frozen manifest changes. (3) 0.12.2: finish 6C on
+  0.12.1; then, with nothing running, verify the candidate independently and merge; 6D and 6E run entirely on 0.12.2
+  with their fresh controls; cross-version comparisons report observed wall clock, iterations, environment steps,
+  games, source versions and a labelled standardised estimate; the performance registry records the 1.25x at its
+  workload; the compute projections are revised; savings are not authorisation for new campaigns. (4) The
+  chance-line erratum and the run-level regrades are approved: applied by an independent agent, reviewed separately,
+  committed, and the reviewed package may be pushed to origin after the usual checks; the history stays transparent
+  (dated erratum, source of the error, affected documents, original and corrected claims, methodology, consequences,
+  commits, reproduction commands); the 24-tribute tournament against the 29-tribute beat-23 lesson is spelled out;
+  observed-above-chance, statistically-supported-above-chance and aggregate performance are distinguished.
+  (5) TD-036 becomes a research-wide statistical audit by an independent methodology agent, classifying every
+  finding (unchanged, strengthened, weakened, regraded, retracted, needs data, needs replication). (6) Chance
+  benchmarks are to be derived from configuration and propagated programmatically, with regression tests for other
+  field sizes and copy counts; no silent change to promotion rules. (7) P2 (per-game and per-copy outcome data), P8
+  (held-out seed bank) and P3 (cross-tournament with provenance) are built now on an isolated branch toward 0.13.0,
+  with the owner's field lists and requirements. (8) Experiment 7D (cross-tournament of existing champions) is
+  authorised at up to four additional machine-hours, tracked separately, to run between 6C and 6D once P2, P3 and P8
+  are independently validated and the design is frozen and reviewed. (9) P1's implementation waits for 6E, but its
+  architecture is designed now. (10) The 6A fail-rule reading (an arm fails when its entire interval lies below +5
+  wins) is accepted and must be documented with its timing and a sensitivity analysis. (11) Engineering excellence
+  continues (reprofile on 0.12.2, next bottlenecks, the overhead of P2 and P3). (12) The parallel workstreams
+  continue; no new campaigns beyond the existing authorisation. (13) Concise milestone reports.
+
 ## 2026-12-09
 
 - **Escalation (blocker).** 6B is suspended at 04:48 after six of ten cells: the results disk fell to 3 GB free (a
