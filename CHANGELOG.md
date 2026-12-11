@@ -14,6 +14,22 @@ that way: whenever code, docs or defaults change, add a line under
   0.0145 from the KL monitor's percentiles); eleven cells each at seeds 16, 19, 20, 21 and 22 with a shared
   control; they wait for the owner's approval of the compute plan.
 
+### Fixed
+- The population tournament's chance line on the results pages. The pages of experiments 5 and 5b, the README's
+  claims table and F-063 stated it as 6 in 29 (0.207), "six copies among 23 voters" (F-062 already read 0.25); the
+  tournament seats the six copies in the ordinary 24-tribute field (`_play_tournament`, `learner_ids(config.num_players, 6)`;
+  `num_players` 24 in every run), so they play 18 voters and the line is 6 in 24 (0.25). 0.207 is the line of the
+  six-copy beat-23 lesson of experiments 1 to 4 (23 opponents plus 6 copies), carried onto the tournament by hand.
+  Consequences, from the committed `cells_*.csv`: 185 of 188 teams are under the corrected line (the three at
+  0.28 each have p 0.31); the batch64 teams' pooled 75 of 300 is exactly the line rather than "the first at or
+  above it, p 0.04"; experiment 5 has one non-significant team above the line, not two. No population rate, solo
+  result, promotion, criterion or retention number changes. Found in the experiment-7 design review
+  (RESEARCH_DECISIONS.md 2026-12-07 late; TD-071); approved 2026-12-11; the dated erratum note sits at the top of each
+  corrected page and the full record is `docs/results/ERRATUM_2026-12.md`. In the same change F-018, F-047 and F-060
+  take the run-level regrades of `docs/research/program/analyses/RETRO_RUN_LEVEL_TESTS.md` (TD-036): the pooled
+  game-level p-values stay beside their run-level figures, "after Bonferroni" and "mask-on p 0.0004 against chance"
+  are qualified, and no grade moves to contradicted.
+
 ## 0.12.1 - 2026-12-07 (reliability: stall detection, parent-death handling, atomic artefacts and resume, wider goldens, the experiment orchestrator)
 
 A reliability release: four lanes, each reviewed independently and two of them through a second and third round

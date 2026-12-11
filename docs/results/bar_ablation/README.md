@@ -1,5 +1,7 @@
 # Results: the beat-1 bar ablation (experiment 5b, block 0)
 
+**Erratum, 2026-12-11.** This page first stated the population tournament's chance line as 6 in 29 (0.207), the "six copies among 23 voters" line. The tournament seats the six copies in the ordinary 24-tribute field, so they play 18 voters and a copy's team wins 6 in 24 (0.25) by luck (`hunger_games/research/comparison.py`, `_play_tournament`; `config.json`, `num_players` 24). The sentences below have been corrected to the 0.25 line; the population rates themselves, every solo result, every promotion and the criterion are unchanged. The correction is recorded in [ERRATUM_2026-12.md](../ERRATUM_2026-12.md), in `CHANGELOG.md` and in `docs/research/program/designs/ERRATUM_POPULATION_CHANCE.md`.
+
 **Runs:** five folders `results/bar_beat1_<rate>_<stamp>` for the rates 0.55, 0.60, 0.67, 0.73 and 0.80; each cell's artefacts are under [cells/](cells/) (`results.csv`, `config.json`, the report, the ladder chart, the statistics, the promotion ledger, the retention matrix and the behaviour vector), the table is [cells_bar_ablation.csv](cells_bar_ablation.csv).
 **Code:** git tag `exp5b-margin` (commit `ea579f6`, release 0.11.1), stamped in every `config.json`.
 **Command:** block 0 of `experiments/run_experiment5b.sh`: `run_comparison.py --methods ppo --curriculum lessons_combat --iterations 150 --until-win 0.5 --window 5 --lesson-patience 1000 --games 75 --workers 6 --seed 16 --extend-iterations 3000 --config reward.discount=0.995 --lesson-bar "beat 1=<rate>"`, with the cold settings `episodes_per_epoch=16`, `entropy_bonus=0.001` and the retention panel on five games. The 0.11 rules otherwise: alpha spending across confirmation attempts, validation seeds that rotate every iteration, and the criterion's margin of 0.03 (7 of 30 window games, then 10 of 60).
@@ -17,7 +19,7 @@
 | 0.73 (22 of 30, 44 of 60), the control | the same run as 0.67 | hunt 1 passive, beat 1 | beat 3 | 3 | 208 | 0.16 | 0.093 |
 | 0.80 (24 of 30, 48 of 60) | the same run as 0.67 | hunt 1 passive, beat 1 | beat 3 | 3 | 208 | 0.16 | 0.093 |
 
-Chance is 3 of 75 solo wins and 0.207 of the population games.
+Chance is 3 of 75 solo wins and 0.25 of the population games (six copies among 18 voters).
 
 ![Solo wins against the beat-1 bar](by_bar.png)
 

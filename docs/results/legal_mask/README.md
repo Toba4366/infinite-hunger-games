@@ -1,5 +1,7 @@
 # Results: the legality mask on the full lessons (experiment 5, block 4)
 
+**Erratum, 2026-12-11.** This page first stated the population tournament's chance line as 6 in 29 (0.207), the "six copies among 23 voters" line. The tournament seats the six copies in the ordinary 24-tribute field, so they play 18 voters and a copy's team wins 6 in 24 (0.25) by luck (`hunger_games/research/comparison.py`, `_play_tournament`; `config.json`, `num_players` 24). The sentences below have been corrected to the 0.25 line; the population rates themselves, every solo result, every promotion and the criterion are unchanged. The correction is recorded in [ERRATUM_2026-12.md](../ERRATUM_2026-12.md), in `CHANGELOG.md` and in `docs/research/program/designs/ERRATUM_POPULATION_CHANCE.md`.
+
 **Runs:** `results/legal_on_20261028_094330` and `results/legal_off_20261028_130644`; each run's artefacts are under [cells/](cells/) (`results.csv`, `config.json`, the report, the ladder chart, the statistics, the promotion ledger and the behaviour vector), the table is [cells_legal_mask.csv](cells_legal_mask.csv).
 **Code:** commit `d416034` (tag `exp5-honest-bars-resume`) with the launcher's uncommitted disk-margin fix, no source change; stamped in both `config.json`.
 **Command:** block 4 of `experiments/run_experiment5.sh`: `run_comparison.py --methods ppo --curriculum lessons_full --iterations 150 --until-win 0.5 --window 5 --lesson-patience 1000 --games 75 --workers 6 --seed 16 --extend-iterations 3000 --config reward.discount=0.995`, with `--config neural.legal_mask=True` for the first run; cold PPO only, the cold settings and the retention panel as in [the baseline](../baseline_lessons/README.md).
@@ -14,7 +16,7 @@
 | mask on | never (3 runner batches: 5, 7, 6 of 60; 8 needed) | seven earned, hunt 1 passive and beat 1 forced; generalise | **11** | 246 | 0.27 | 0.173, 160 | 0.17 |
 | mask off | never | four earned, hunt 1 passive forced; beat 3 | 2 | 189 | 0.24 | 0.053, 138 | 0.50 |
 
-Chance is 3 of 75 solo wins and 0.207 of the population games.
+Chance is 3 of 75 solo wins and 0.25 of the population games (six copies among 18 voters).
 
 **With the mask on, cold PPO climbed the whole ladder and came within one win of the criterion; without it, it stopped on beat 3.** The masked learner earned seven promotions (122 windows passed, 7 batches, 0.13 lucky expected), was forced through the first hunting lesson and beat 1, passed its beat-23 batch, and at the generalise stage passed three windows and failed three runner batches with 5, 7 and 6 of 60 against the 8 needed. It won 11 of 75 (0.147, interval 0.084 to 0.244; p 0.0003 against chance) to the unmasked learner's 2 (Fisher p 0.017), lived 246 ticks to 189, and its six copies won 0.173 of the population games to 0.053. The unmasked learner's 0.50 validation win rate at the cap is on beat 3, three voters; the masked learner's 0.17 is on the full field.
 

@@ -196,16 +196,34 @@ learners produced four under the new.
 - Bears on: RQ-048, RQ-006, H-068.
 
 ### F-018 Cold PPO at 64 games per update is the best cold setting of experiments 5 and 5b at four seeds
-- Type: measurement. Grade: supported.
+- Type: measurement. Grade: supported, for "best cold setting at four seeds" (run level: Mann-Whitney p 0.005 and Welch p 0.026
+  against the frontier's 44 cold runs; against the imitation control paired t p 0.019, Welch 0.026, Mann-Whitney 0.057, 4+4).
+  Regraded 2026-12-11 (`analyses/RETRO_RUN_LEVEL_TESTS.md` section 5; RESEARCH_DECISIONS.md 2026-12-11 item 4).
 - Experiment 5b (`results/batch64_s16_20261106_143422`, `batch64_s19_20261107_032040`, `batch64_s20_20261107_092533`,
   `batch64_s21_20261107_122812`, tag exp5b-margin); `docs/results/batch64/cells_batch64.csv` (verified), `docs/results/batch64/README.md`.
 - Numbers: 11, 9, 5, 12 of 75; 37 of 300 (0.123, interval 0.091 to 0.165); p 5e-9 against chance; p 0.001 against the 0.072
-  null; p 0.0011 by Fisher against the imitation control's 14 of 300; criterion at seeds 20 (1,808) and 21 (2,836).
+  null; p 0.0011 by Fisher against the imitation control's 14 of 300 (the three pooled p-values are game-level figures, see
+  Limitations; run level: against chance t p 0.029, against the 0.072 null t p 0.089, against the control paired t p 0.019);
+  criterion at seeds 20 (1,808) and 21 (2,836).
 - Scope: 0.11.1 rules, combat lessons, discount 0.995, entropy 0.001.
 - Limitations: p 0.0011 sits at, not under, the experiment-wide line of 0.00104; the control was measured under 0.10 rules; no
-  16-game cell at the same seeds under 0.11; games pooled as independent.
+  16-game cell at the same seeds under 0.11; the pooled p 0.0011 against the control and p 0.001 against the 0.072 null are
+  game-level figures; with the run as the unit they are 0.02 to 0.06 and 0.09 (`analyses/RETRO_RUN_LEVEL_TESTS.md` section 1), and no
+  run-level test at four runs can reach the experiment-wide line.
 - Bears on: RQ-048, RQ-013, RQ-006, H-068, H-022.
-  - Annotation (2026-12-08, exploratory run-level reanalysis, proposal pending the owner): a run-level reanalysis (analyses/RETRO_RUN_LEVEL_TESTS.md, TD-036) keeps "best cold setting" (9.25 against 3.25 mean wins over the frontier's 44 cold runs, Mann-Whitney p 0.005) but the published p 0.0011 against the control "at the experiment-wide line" is a game-level figure: at the run level the paired t gives p 0.019 and the exact sign-flip cannot go below 0.125 with four pairs; against the 0.072 null the run-level t gives p 0.089. Proposed regrade text in that page's section 5; the grade stays preliminary.
+  - Original (the 2026-11 claims as registered 2026-12-07, replaced 2026-12-11; kept so nothing is silently removed):
+    > ### F-018 Cold PPO at 64 games per update is the best cold setting of experiments 5 and 5b at four seeds
+    > - Type: measurement. Grade: supported.
+    > - Experiment 5b (`results/batch64_s16_20261106_143422`, `batch64_s19_20261107_032040`, `batch64_s20_20261107_092533`,
+    >   `batch64_s21_20261107_122812`, tag exp5b-margin); `docs/results/batch64/cells_batch64.csv` (verified), `docs/results/batch64/README.md`.
+    > - Numbers: 11, 9, 5, 12 of 75; 37 of 300 (0.123, interval 0.091 to 0.165); p 5e-9 against chance; p 0.001 against the 0.072
+    >   null; p 0.0011 by Fisher against the imitation control's 14 of 300; criterion at seeds 20 (1,808) and 21 (2,836).
+    > - Scope: 0.11.1 rules, combat lessons, discount 0.995, entropy 0.001.
+    > - Limitations: p 0.0011 sits at, not under, the experiment-wide line of 0.00104; the control was measured under 0.10 rules; no
+    >   16-game cell at the same seeds under 0.11; games pooled as independent.
+    > - Bears on: RQ-048, RQ-013, RQ-006, H-068, H-022.
+    >   - Annotation (2026-12-08, exploratory run-level reanalysis, proposal pending the owner): a run-level reanalysis (analyses/RETRO_RUN_LEVEL_TESTS.md, TD-036) keeps "best cold setting" (9.25 against 3.25 mean wins over the frontier's 44 cold runs, Mann-Whitney p 0.005) but the published p 0.0011 against the control "at the experiment-wide line" is a game-level figure: at the run level the paired t gives p 0.019 and the exact sign-flip cannot go below 0.125 with four pairs; against the 0.072 null the run-level t gives p 0.089. Proposed regrade text in that page's section 5; the grade stays preliminary.
+  - Annotation (2026-12-08, exploratory run-level reanalysis; regrade applied 2026-12-11): a run-level reanalysis (analyses/RETRO_RUN_LEVEL_TESTS.md, TD-036) keeps "best cold setting" (9.25 against 3.25 mean wins over the frontier's 44 cold runs, Mann-Whitney p 0.005) but the published p 0.0011 against the control "at the experiment-wide line" is a game-level figure: at the run level the paired t gives p 0.019 and the exact sign-flip cannot go below 0.125 with four pairs; against the 0.072 null the run-level t gives p 0.089. The regrade text of that page's section 5 is applied above.
 
 ### F-019 Alpha spending blocked certification by retrying
 - Type: measurement. Grade: supported.
@@ -514,15 +532,30 @@ learners produced four under the new.
 - Limitations: the frontier cell also sets need_gain 0 (`experiments/run_experiment5.sh` block 3).
 - Bears on: RQ-042, RQ-045, H-061.
 
-### F-047 Three of 22 setting-and-learner pairs beat chance after Bonferroni correction and none beats the imitation control
-- Type: measurement. Grade: supported.
+### F-047 Three of 22 pairs beat chance by the pooled binomial after Bonferroni; at the run level none clears the correction (t p x 22 0.23, 0.82, 1.0 over four runs) and none beats the imitation control (paired p 0.06 to 0.19)
+- Type: measurement. Grade: supported for the direction (all twelve champions above chance; run-level t p 0.010, 0.037, 0.067
+  uncorrected) and for "none beats the control" (paired p 0.06 to 0.19); the "after Bonferroni" clause holds only at the game
+  level. Regraded 2026-12-11 (`analyses/RETRO_RUN_LEVEL_TESTS.md` section 5; RESEARCH_DECISIONS.md 2026-12-11 item 4).
 - Experiment 5 frontier; `docs/results/frontier/pooled_tests.csv` rows 1-3 (verified).
 - Numbers: warm PPO no placement 28 of 300 (p_chance 7e-5), warm PPO endgame bonus at 0.995 27 (1.7e-4), cold PPO no injury
   penalty 25 (9.1e-4); Bonferroni line 0.0023; p_vs_imitation 0.036, 0.051, 0.097; the control 14 of 300 in every setting.
+  Run level (`analyses/RETRO_RUN_LEVEL_TESTS.md` section 3): wins by seed 4, 8, 9, 7; 5, 8, 7, 7; 7, 9, 5, 4; against the control's 4, 2, 3, 5
+  paired t p 0.10, 0.061, 0.19; the exact sign-flip floor with four pairs is 0.125.
 - Scope: seeds 16, 19, 20, 21; 0.10.3 rules; solo tournament.
-- Limitations: games pooled across seeds as independent; settings chosen on seed 0; within-setting spread as large as between.
+- Limitations: within-cell dispersion at or under binomial (phi 0.26 to 0.86, 3 df), so the pooled p is not refuted but rests on
+  four champions; settings chosen on seed 0; within-setting spread as large as between.
 - Bears on: RQ-045, RQ-013, RQ-034, H-064, H-065.
-  - Annotation (2026-12-08, exploratory run-level reanalysis, proposal pending the owner): at the run level the "after Bonferroni" clause does not hold (run-level t p times 22 = 0.23, 0.82 and 1.0; the permutation floor is 0.125), the direction stands (all twelve champions above chance; uncorrected p 0.010, 0.037, 0.067) and "none beats the imitation control" stands and is stronger (analyses/RETRO_RUN_LEVEL_TESTS.md, proposal).
+  - Original (the 2026-11 claims as registered 2026-12-07, replaced 2026-12-11; kept so nothing is silently removed):
+    > ### F-047 Three of 22 setting-and-learner pairs beat chance after Bonferroni correction and none beats the imitation control
+    > - Type: measurement. Grade: supported.
+    > - Experiment 5 frontier; `docs/results/frontier/pooled_tests.csv` rows 1-3 (verified).
+    > - Numbers: warm PPO no placement 28 of 300 (p_chance 7e-5), warm PPO endgame bonus at 0.995 27 (1.7e-4), cold PPO no injury
+    >   penalty 25 (9.1e-4); Bonferroni line 0.0023; p_vs_imitation 0.036, 0.051, 0.097; the control 14 of 300 in every setting.
+    > - Scope: seeds 16, 19, 20, 21; 0.10.3 rules; solo tournament.
+    > - Limitations: games pooled across seeds as independent; settings chosen on seed 0; within-setting spread as large as between.
+    > - Bears on: RQ-045, RQ-013, RQ-034, H-064, H-065.
+    >   - Annotation (2026-12-08, exploratory run-level reanalysis, proposal pending the owner): at the run level the "after Bonferroni" clause does not hold (run-level t p times 22 = 0.23, 0.82 and 1.0; the permutation floor is 0.125), the direction stands (all twelve champions above chance; uncorrected p 0.010, 0.037, 0.067) and "none beats the imitation control" stands and is stronger (analyses/RETRO_RUN_LEVEL_TESTS.md, proposal).
+  - Annotation (2026-12-08, exploratory run-level reanalysis; regrade applied 2026-12-11): at the run level the "after Bonferroni" clause does not hold (run-level t p times 22 = 0.23, 0.82 and 1.0; the permutation floor is 0.125), the direction stands (all twelve champions above chance; uncorrected p 0.010, 0.037, 0.067) and "none beats the imitation control" stands and is stronger (analyses/RETRO_RUN_LEVEL_TESTS.md). Applied above.
 
 ### F-048 The fourth paper's standout does not replicate at four seeds
 - Type: measurement. Grade: supported.
@@ -624,13 +657,26 @@ learners produced four under the new.
 - Bears on: RQ-043, H-062.
 
 ### F-060 The legality mask's one-seed gap was not confirmed at four seeds (same direction, not significant)
-- Type: measurement. Grade: supported.
+- Type: measurement. Grade: supported (unchanged; Numbers regraded 2026-12-11, `analyses/RETRO_RUN_LEVEL_TESTS.md` section 5;
+  RESEARCH_DECISIONS.md 2026-12-11 item 4).
 - Experiment 5b (eight `results/legal_on_s*`, `legal_off_s*`); `docs/results/legal_mask/cells_legal_mask_seeds.csv` (verified).
-- Numbers: on 10, 12, 2, 2; off 0, 5, 9, 2; 26 against 16 of 300, Fisher p 0.149; mask-on p 0.0004 against chance, mask-off p 0.19.
+- Numbers: on 10, 12, 2, 2; off 0, 5, 9, 2; 26 against 16 of 300, Fisher p 0.149; mask-on 26 of 300 is p 0.29 by t over four runs
+  and 0.035 to 0.13 with the observed dispersion (phi 4.7, p 0.003); mask-off p 0.19 pooled (run-level t p 0.69); on against
+  off paired t p 0.56, exact sign-flip p 0.75 (diffs +10, +7, -7, 0).
 - Limitations: non-significance on 300 games per arm is not evidence of no effect; ledgers show more windows at the bar with the
-  mask (124 to 160 against 54 to 97) and no more batches.
+  mask (124 to 160 against 54 to 97) and no more batches; the legality blocks are the one place in experiments 5 and 5b with
+  real between-run overdispersion (phi 4.66 and 4.05), so their pooled p-values are the ones most inflated.
 - Bears on: RQ-043, H-062.
-  - Annotation (2026-12-08, exploratory run-level reanalysis, proposal pending the owner): the legality blocks are the one place with real between-run overdispersion (phi 4.66 and 4.05); on against off at the run level: paired t p 0.56, sign-flip 0.75; the clause "mask-on p 0.0004 against chance" becomes p 0.035 to 0.13 once the overdispersion is allowed for (analyses/RETRO_RUN_LEVEL_TESTS.md, proposal). The finding's wording "not confirmed" stands.
+  - Original (the 2026-11 claims as registered 2026-12-07, replaced 2026-12-11; kept so nothing is silently removed):
+    > ### F-060 The legality mask's one-seed gap was not confirmed at four seeds (same direction, not significant)
+    > - Type: measurement. Grade: supported.
+    > - Experiment 5b (eight `results/legal_on_s*`, `legal_off_s*`); `docs/results/legal_mask/cells_legal_mask_seeds.csv` (verified).
+    > - Numbers: on 10, 12, 2, 2; off 0, 5, 9, 2; 26 against 16 of 300, Fisher p 0.149; mask-on p 0.0004 against chance, mask-off p 0.19.
+    > - Limitations: non-significance on 300 games per arm is not evidence of no effect; ledgers show more windows at the bar with the
+    >   mask (124 to 160 against 54 to 97) and no more batches.
+    > - Bears on: RQ-043, H-062.
+    >   - Annotation (2026-12-08, exploratory run-level reanalysis, proposal pending the owner): the legality blocks are the one place with real between-run overdispersion (phi 4.66 and 4.05); on against off at the run level: paired t p 0.56, sign-flip 0.75; the clause "mask-on p 0.0004 against chance" becomes p 0.035 to 0.13 once the overdispersion is allowed for (analyses/RETRO_RUN_LEVEL_TESTS.md, proposal). The finding's wording "not confirmed" stands.
+  - Annotation (2026-12-08, exploratory run-level reanalysis; regrade applied 2026-12-11): the legality blocks are the one place with real between-run overdispersion (phi 4.66 and 4.05); on against off at the run level: paired t p 0.56, sign-flip 0.75; the clause "mask-on p 0.0004 against chance" becomes p 0.035 to 0.13 once the overdispersion is allowed for (analyses/RETRO_RUN_LEVEL_TESTS.md). The finding's wording "not confirmed" stands. Applied above.
 
 ### F-061 Evolution as configured cannot learn the combat lessons, and NEAT's growth rules do not change that; speciation collapsed to one species in every NEAT run
 - Type: measurement. Grade: preliminary (four runs, one training seed).
@@ -651,22 +697,51 @@ learners produced four under the new.
   (Wilson 0.104 to 0.274); experiment 2's best 0.293 (0.202 to 0.404).
 - Limitations: a reading against a theoretical line, not a reported test.
 - Bears on: RQ-013, H-022.
-  - Annotation (2026-12-07, exploratory, pending review of the owner where stated): the population tournament's
-    chance line is 0.25 (six copies seated in the 24-tribute field, 18 voters) by `_play_tournament`/`learner_ids`,
-    not the 0.207 documented ("six among 29"); an erratum is pending the owner's decision. See TD-071 and
-    designs/EXP7_DESIGN.md section 2.1.
+  - Erratum (applied 2026-12-11): the population tournament's chance line is 6/24 = 0.25, confirmed in
+    `hunger_games/research/comparison.py` (`_play_tournament`, `learner_ids(config.num_players, learners)`,
+    `num_players` 24 in every run's `config.json`). This entry's 0.25 was already the right line; the published
+    pages that said 0.207 are corrected (`designs/ERRATUM_POPULATION_CHANCE.md`, `docs/results/ERRATUM_2026-12.md`).
+    Grade unchanged. The annotation of 2026-12-07 that this replaces read: "the population tournament's chance line is 0.25
+    (six copies seated in the 24-tribute field, 18 voters) by `_play_tournament`/`learner_ids`, not the 0.207 documented
+    ('six among 29'); an erratum is pending the owner's decision. See TD-071 and designs/EXP7_DESIGN.md section 2.1."
 
-### F-063 Six copies of no solo champion beat the voting brain, with the batch64 teams at the line
-- Type: measurement. Grade: preliminary (for the batch64 exception).
-- Experiment 5 and 5b; `docs/results/frontier/paper.md` 3.10; `docs/results/batch64/cells_batch64.csv` (pop_win 0.28, 0.20, 0.24, 0.28).
-- Numbers: every experiment-5 team under the 6-in-29 line (0.207) except warm REINFORCE far-sighted 0.28 (p 0.08) and cold PPO
-  32 games 0.213; batch64 teams 75 of 300, 0.25, p 0.04 uncorrected.
-- Limitations: one uncorrected p; the crowding explanation is speculation.
+### F-063 Six copies of no solo champion beat the voting brain; the batch64 teams are the first at the line
+- Type: measurement. Grade: supported (188 champion rows of experiments 5 and 5b; four seeds for the batch64 statement).
+  Rewritten 2026-12-11 (`designs/ERRATUM_POPULATION_CHANCE.md` 5.2; `analyses/RETRO_RUN_LEVEL_TESTS.md` section 5; RESEARCH_DECISIONS.md
+  2026-12-11 item 4).
+- Experiment 5 and 5b; `docs/results/frontier/paper.md` 3.10; `docs/results/frontier/cells_frontier.csv`,
+  `docs/results/batch64/cells_batch64.csv` (pop_win 0.28, 0.20, 0.24, 0.28); `designs/ERRATUM_POPULATION_CHANCE.md`
+  section 4; `docs/results/ERRATUM_2026-12.md`.
+- Numbers: the chance line for six copies among 18 voters in the 24-tribute field is 6/24 = 0.25. 185 of 188
+  champion rows are under it; the three at 0.28 (21 of 75: batch64 seeds 16 and 21, warm REINFORCE under the
+  far-sighted reward) each have p 0.31. Every frontier setting pooled over four seeds is under the line (the
+  highest, warm PPO without the injury penalty, 56 of 300, p 0.006; the imitation control 54 of 300, 0.18, p 0.002).
+  The batch64 teams pooled are 75 of 300, 0.25 (interval 0.202 to 0.303): exactly the line, neither above nor below.
+  Three statements are kept apart: no team is statistically above the line; three of 188 are observed above it; the
+  aggregate of the four independently trained batch64 policies sits exactly on it. Run level (`analyses/RETRO_RUN_LEVEL_TESTS.md` section 2):
+  the four batch64 teams against 0.25 give t p 1.0 (mean exactly 18.75 of 75); against the imitation teams of the same
+  seeds (10, 16, 13, 15) paired t p 0.12, Welch p 0.036; the teams are 12.4 of 75 above the frontier's 44 cold teams
+  (Welch p 0.001, Mann-Whitney p 0.001; exploratory, the comparison crosses the 0.10/0.11 rule change, TD-039).
+- Limitations: the population rate is a team capture rate (F-065); six copies share one network and one field, so
+  the 75 games of a cell are not 75 independent trials of one copy; the crowding explanation is speculation
+  (THEORY_NOTES.md 1.13).
+- History: first published against a 0.207 line ("six copies among 29"), which was the six-copy lesson's line
+  (23 opponents plus 6 copies) carried onto the tournament by hand; corrected 2026-12-11. Under 0.207 the batch64 teams
+  read as "the first at or above the line, p 0.04" and two experiment-5 teams as exceptions; neither reading
+  survives the correct line.
 - Bears on: RQ-059, RQ-015, H-082.
-  - Annotation (2026-12-07, exploratory, pending review of the owner where stated): the chance line the code plays
-    is 0.25, not the documented 0.207, so the batch64 teams' 0.25 is exactly chance rather than "at or above the
-    line"; an erratum is pending the owner's decision. See TD-071 and designs/EXP7_DESIGN.md section 2.1.
-  - Annotation (2026-12-08, exploratory run-level reanalysis, proposal pending the owner): the chance line the code plays is 0.25, not 0.207 (designs/ERRATUM_POPULATION_CHANCE.md, TD-071): the batch64 teams sit exactly at the line (75 of 300), the published p 0.04 goes, and at the run level the teams against the imitation teams give paired t p 0.12 and Welch p 0.036; the 64-game teams are 12.4 of 75 above the frontier's 44 cold teams (Welch p 0.001, exploratory). The grade waits for the owner's erratum decision.
+  - Original (the 2026-11 claims as registered 2026-12-07, replaced 2026-12-11; kept so nothing is silently removed):
+    > ### F-063 Six copies of no solo champion beat the voting brain, with the batch64 teams at the line
+    > - Type: measurement. Grade: preliminary (for the batch64 exception).
+    > - Experiment 5 and 5b; `docs/results/frontier/paper.md` 3.10; `docs/results/batch64/cells_batch64.csv` (pop_win 0.28, 0.20, 0.24, 0.28).
+    > - Numbers: every experiment-5 team under the 6-in-29 line (0.207) except warm REINFORCE far-sighted 0.28 (p 0.08) and cold PPO
+    >   32 games 0.213; batch64 teams 75 of 300, 0.25, p 0.04 uncorrected.
+    > - Limitations: one uncorrected p; the crowding explanation is speculation.
+    > - Bears on: RQ-059, RQ-015, H-082.
+  - Annotation (2026-12-07, exploratory; erratum applied 2026-12-11): the chance line the code plays is 0.25, not the documented
+    0.207, so the batch64 teams' 0.25 is exactly chance rather than "at or above the line". See TD-071 and
+    designs/EXP7_DESIGN.md section 2.1. Applied above.
+  - Annotation (2026-12-08, exploratory run-level reanalysis; regrade applied 2026-12-11): the chance line the code plays is 0.25, not 0.207 (designs/ERRATUM_POPULATION_CHANCE.md, TD-071): the batch64 teams sit exactly at the line (75 of 300), the published p 0.04 goes, and at the run level the teams against the imitation teams give paired t p 0.12 and Welch p 0.036; the 64-game teams are 12.4 of 75 above the frontier's 44 cold teams (Welch p 0.001, exploratory). Grade set to supported by the erratum's rewrite, applied above.
 
 ### F-064 A field of cowards let cold PPO meet the criterion; a field of brawlers never let it hunt
 - Type: measurement. Grade: preliminary.

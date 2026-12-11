@@ -1,5 +1,7 @@
 # Results: the batch-size trade at equal wall clock (experiment 5, block 2)
 
+**Erratum, 2026-12-11.** This page first stated the population tournament's chance line as 6 in 29 (0.207), the "six copies among 23 voters" line. The tournament seats the six copies in the ordinary 24-tribute field, so they play 18 voters and a copy's team wins 6 in 24 (0.25) by luck (`hunger_games/research/comparison.py`, `_play_tournament`; `config.json`, `num_players` 24). The sentences below have been corrected to the 0.25 line; the population rates themselves, every solo result, every promotion and the criterion are unchanged. The correction is recorded in [ERRATUM_2026-12.md](../ERRATUM_2026-12.md), in `CHANGELOG.md` and in `docs/research/program/designs/ERRATUM_POPULATION_CHANCE.md`.
+
 **Runs:** five folders `results/batch_e<n>_<stamp>` for 4, 8, 16, 32 and 64 games per update; each cell's artefacts are under [cells/](cells/) (`results.csv`, `config.json`, the report, the ladder chart, the statistics, the promotion ledger, and the behaviour vector for the 64 cell), the table is [cells_batch_size.csv](cells_batch_size.csv).
 **Code:** `batch_e4` on commit `f24fbe2`, the other four on `d416034` (tag `exp5-honest-bars-resume`), stamped in each `config.json`; no source change between them.
 **Command:** block 2 of `experiments/run_experiment5.sh`: `run_comparison.py --methods reinforce,ppo --curriculum lessons_combat --iterations 10 --until-win 0.5 --window 5 --lesson-patience 1000 --games 75 --workers 6 --seed 16 --extend-iterations 100000 --extend-hours 3 --set episodes_per_epoch=<n> --config reward.discount=0.995`: ten iterations, then an extension capped by the clock at three hours rather than by a count, so every cell had the same compute and the record shows what each batch size bought per hour. The methods' defaults otherwise (entropy bonus 0.02, the retention panel off).
@@ -22,7 +24,7 @@
 | 64 | REINFORCE | 2,087 | survive and survive the rules forced; hunt 1 passive | never | 0 | 139 | 0.01 | 0.013 |
 | 64 | PPO | 812 in 1.47 hours | nine earned, none forced; the criterion | **812** (three runner batches: 4, 2, then 11 of 60) | 8 | 260 | 0.20 | 0.173 |
 
-Chance is 3 of 75 solo wins and 0.207 of the population games.
+Chance is 3 of 75 solo wins and 0.25 of the population games (six copies among 18 voters).
 
 ## When each lesson was reached (hours into the run, cold PPO)
 
@@ -36,7 +38,7 @@ Chance is 3 of 75 solo wins and 0.207 of the population games.
 
 ![The ladder by batch size](cells/batch_e64/curriculum_by_method.png)
 
-**For cold PPO, the bigger batch wins at equal wall clock, monotonically.** The 64-game learner made 812 updates in 1.47 hours (the lesson columns count training time; the criterion column adds the runner's three confirmation batches), earned every lesson by merit (31 windows passed, 9 batches, 0.10 lucky expected), and met the criterion on its third runner batch; the 32-game learner earned seven lessons in its three hours and was on beat 11 at the clock; 16 and 8 games were forced through beat 1 and ended on beat 3; 4 games was forced through both hunting lessons and ended on beat 1. Each halving of the batch bought more updates per hour (3,911 at 4 games against about 1,700 at 64 per three hours) and lost more lessons than the updates bought. The tournament follows the ladder: 0, 2, 1, 6 and 8 of 75; the two top cells are 0.093 and 0.013 against chance and are the only two whose six copies came near the population chance line (0.213, just above it, and 0.173, against 0.207).
+**For cold PPO, the bigger batch wins at equal wall clock, monotonically.** The 64-game learner made 812 updates in 1.47 hours (the lesson columns count training time; the criterion column adds the runner's three confirmation batches), earned every lesson by merit (31 windows passed, 9 batches, 0.10 lucky expected), and met the criterion on its third runner batch; the 32-game learner earned seven lessons in its three hours and was on beat 11 at the clock; 16 and 8 games were forced through beat 1 and ended on beat 3; 4 games was forced through both hunting lessons and ended on beat 1. Each halving of the batch bought more updates per hour (3,911 at 4 games against about 1,700 at 64 per three hours) and lost more lessons than the updates bought. The tournament follows the ladder: 0, 2, 1, 6 and 8 of 75; the two top cells are 0.093 and 0.013 against chance and are the only two whose six copies came near the population chance line (0.213 and 0.173, against 0.25).
 
 **Cold REINFORCE learned nothing at any batch size.** It was forced through survive and survive the rules at every size, through the first hunting lesson at 4, 8 and 16 games, and won no game in any cell. The batch did move where it stood at the clock, from hunt 1 aggressive at 4 to hunt 1 passive at 32 and 64, which is the same number of forced lessons reached more slowly.
 
