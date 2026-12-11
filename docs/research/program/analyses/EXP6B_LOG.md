@@ -25,7 +25,7 @@ ten.
 Operational suspension, 2026-12-09 04:48: the runner refused `cosine_s19` with under 5 GB free on the results disk
 and the orchestrator halted the queue (six cells done, 6.32 h; four cosine cells pending plus the `cosine_s16`
 rerun). The disk went from 14 GB free at 02:44 to 3 GB at 04:50 because macOS staged a system update
-(`/System/Volumes/Update`, 12.7 GB) and Chrome's cache holds 6.3 GB; the project's own data did not grow (results/
+(`/System/Volumes/Update`, 12.7 GB) and Chrome's cache holds 6.3 GB, and Docker Desktop is running with a 9.4 GB VM disk (`Docker.raw`, still being written at 06:16 by another project's session), which is the live consumer behind the swings between 3 and 14 GB free; the project's own data did not grow (results/
 8.7 GB, the session scratchpad under 0.5 GB, the pip cache purged, 76 MB of scratch CSVs deleted). Neither the
 update staging nor the browser cache is the lead's to delete, so the stage waits for the owner to free space (install
 the update or clear the cache); it resumes with the same command, `python3 experiments/orchestrate.py

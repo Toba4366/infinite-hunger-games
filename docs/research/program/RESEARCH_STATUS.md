@@ -85,5 +85,10 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 
 ## Blockers and decisions for the owner
 
-- None. Plan A is approved (296 h); 6A runs under it. Escalations follow the charter (overruns, frozen-design
-  changes, remote publication beyond 02d787b and v0.12.1).
+- **Blocker (2026-12-09 04:48).** 6B is suspended with four cosine cells pending: the results disk has 3 GB free
+  (a staged macOS update holds 12.7 GB, the browser cache 6.3 GB, and Docker Desktop's VM disk, 9.4 GB and growing under another project's session, is the live consumer; this project's data did not grow) and the frozen
+  manifest's 5 GB guard refuses the next cell. Free space (install the update or clear the cache), then the lead
+  reruns `python3 experiments/orchestrate.py experiments/manifests/exp6b_lr_schedule.yaml`; a disk monitor resumes
+  it when 6 GB are free.
+- Decisions pending: the 6D selection rule (k_mild is A* by the registered rule); whether 6C onward runs on 0.12.2;
+  the population-tournament chance-line erratum and the run-level regrades; experiment 7's first prerequisites.
