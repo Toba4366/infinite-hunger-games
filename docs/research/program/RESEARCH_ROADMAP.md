@@ -37,7 +37,7 @@ cross-tournament at up to four machine-hours, and opened the 0.13.0 branch for P
 | Exp 6D | The 2 x 2 factorial, k_mild target-KL by the schedule 6B and 6C select, on seeds 23 to 30, 32 cells, entirely on 0.12.2 with fresh controls; the pre-registered selection rule stands provided the other registered conditions hold; selection for investigation is not evidence of efficacy | a statistics review before the freeze (main effects, interaction, seed blocking, interaction power, minimum meaningful effects, interval precision, corrections, outcomes, superiority against no-benefit) | approved 2026-12-11 (item 1); about 52 h, standardised estimate |
 | Exp 6E | 128-game rollout batches on seeds 23 to 30, eight cells, on 0.12.2 | the 6D freeze; the same statistics review | approved; about 26 h, standardised estimate |
 | v0.13.0 branch | P2 per-game and per-copy outcome data, P8 held-out seed bank, P3 cross-tournament with provenance, built now on an isolated branch with the owner's field lists; never merged into a running stage's code | independent validation of each | approved 2026-12-11 (item 7); building |
-| Statistical audit | TD-036 widened to a research-wide audit by an independent methodology agent: every finding classified unchanged, strengthened, weakened, regraded, retracted, needs data or needs replication | the auditor did not write what it audits | approved 2026-12-11 (item 5) |
+| Statistical audit | TD-036 widened to a research-wide audit by an independent methodology agent: every finding classified unchanged, strengthened, weakened, regraded, retracted, needs data or needs replication | the auditor did not write what it audits | done 2026-12-11: `analyses/STATS_AUDIT.md` (five auditors, a synthesiser, an adversarial critic in its section 8); applied to FINDINGS.md the same day, every original kept; see the paragraph under "How the roadmap changes" |
 | Chance benchmarks and the erratum | Chance lines derived from configuration and propagated programmatically, with regression tests for other field sizes and copy counts; the chance-line erratum and run-level regrades applied by an independent agent with the full transparent history; no silent change to promotion rules | separate review; the reviewed correction package is the one push to origin authorised | approved 2026-12-11 (items 4 and 6); in progress |
 | P1 architecture | A frozen champion as an opponent-pool member: architecture designed now, implementation after 6E | design review | approved 2026-12-11 (item 9) |
 | 6A fail-rule note | The fail rule (an arm fails when its entire interval lies below +5 wins) documented with its timing and a sensitivity analysis | review | required 2026-12-11 (item 10); owed |
@@ -65,3 +65,41 @@ recorded in [FINDINGS.md](FINDINGS.md) and [RESEARCH_STATUS.md](RESEARCH_STATUS.
 statuses move, and this page's tables are rewritten. Priority follows scientific importance, expected information
 gain, dependency on unresolved questions, compute and engineering cost, and the power to separate competing
 explanations. Exploratory and confirmatory tracks stay separate; a confirmatory arm is fixed before its data exists.
+
+**Statistical audit (2026-12-11).** The research-wide audit of F-001 to F-078 ([analyses/STATS_AUDIT.md](analyses/STATS_AUDIT.md),
+decision item 5) is applied to [FINDINGS.md](FINDINGS.md): every finding carries an Audit line, and the 44 entries
+whose text changed keep the registered text below as a quoted "Original" block. Tally: unchanged 30, strengthened 5,
+weakened 15, regraded 8, requires replication 16, insufficient data 4, retracted 0. The grades that fell from
+supported or confirmed to preliminary are F-021, F-050, F-051, F-071 and F-072 (the last two at the owner's call, with
+F-016 and F-038 left supported unless the owner requires a run-level test at two seeds). The systematic problems
+(audit section 3): 42 findings rest on one trained policy per cell, so no between-run inference exists for them; 13
+carry a headline p-value that pools 150 to 600 games from two to eight champions as independent trials, and the
+dispersion check fires in eight; 3 used the wrong chance line (0.207 for a tournament the code plays at 0.25) and 21
+more quoted six-copy counts with no line at all, most of them under 0.25; 16 ran multiple comparisons uncorrected or
+corrected at the game level; five rest on learning-curve slope p-values over autocorrelated series; nine read absence
+of evidence as evidence of absence. What this changes for the planned work (audit section 5): 6B to 6D inherit
+F-018 weakened to "best cold setting at the run level" and F-017 as requires replication, with F-012's direction
+standing and F-078 unchanged (the strong arm's deficit carried by seed 21, the sensitivity decision item 10 asked
+for); 6E inherits F-017 and F-012 as its dose-response premise and is the experiment that supplies the missing
+run-level test; 7D inherits F-064 (no control among archetypes, so it should seat the imitation control and a
+voting-brain tribute in every field), F-052 and F-070 (behaviour kinds from a sample weighted to winners) and the
+regraded F-062 and F-063; experiment 7 inherits F-065 with the 0.25 line stated, F-029 (selected passers) and F-076
+(the ladder's contribution to tournament strength unshown at power 0.27 to 0.42) and should pre-register a team line
+per copy count from the configuration; the v0.15 curriculum inherits F-021 regraded and F-028 weakened (the cold wall
+is hunt 1 passive by count); the v0.16 reward programme inherits the weakest block (F-036 to F-045 one run per cell,
+F-039 and F-050 regraded, F-046 strengthened for PPO with need_gain 0, every experiment-4 sweep sharing one seed-0
+control); v0.17 and v0.18 inherit six one-seed architecture findings, three requiring replication; v0.22 inherits
+F-071 and F-072 at the owner's call. The 6D statistics review takes audit section 3 as its checklist. The audit's
+costed replication items (section 4, at the measured 2.03 h a 64-game cell on 0.12.1) are candidates, not
+commitments, and fit under the existing authorisation only: cold PPO discount 0.98/0.995/0.9975 at 64 games, four new
+seeds, 12 cells, about 24 h (F-050, F-038); warm PPO without placement against the control at three new seeds, 6
+cells, about 12 h (F-049); entropy 0.001 and the learning rate at 64 games against the S1 controls, 10 cells, about
+20 h (F-012, F-013); cold REINFORCE at 64 games at the S1 seeds, 5 cells, about 10 h, REINFORCE cost unmeasured
+(F-006, F-010); cold REINFORCE discount 0.98 against 0.999 at four new seeds, 8 cells, unmeasured (F-016); the
+legality mask to 18 seeds an arm, 28 cells, about 57 h, recorded as probably not worth it (F-059, F-060); network
+size, 12 short imitation and fine-tune cells, unmeasured (F-033, F-054, F-055); one GA and one NEAT cell at seed 1,
+unmeasured (F-051, F-071, F-072); F-064 within 7D's four hours. Two items cost no training: re-tournamenting the
+retained champions through the P2 path for a paired-by-game test, and re-ranking the saved checkpoint histories by
+stage for F-015. Replication seeds must be 31 and above or come from the P8 bank (S1 is spent, S2 is reserved for 6D
+and 6E). No new campaign is authorised by this paragraph (decision item 12); the sixteen findings that need
+replication are carried as TD-076 in [TECHNICAL_DEBT.yaml](TECHNICAL_DEBT.yaml).

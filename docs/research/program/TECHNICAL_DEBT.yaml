@@ -628,9 +628,10 @@ debt:
   dependencies: []
   proposed_resolution: "Reanalyse with the seed as unit (exact tests on per-seed rates or a beta-binomial) and add the result beside the pooled numbers (RQ-054)."
   alternatives: []
-  owner: unassigned
-  status: open
-  target: unassigned
+  owner: lead
+  status: "resolved (2026-12-11)"
+  resolution: "research-wide audit analyses/STATS_AUDIT.md applied to FINDINGS.md 2026-12-11: every finding classified (unchanged 30, strengthened 5, weakened 15, regraded 8, requires replication 16, insufficient data 4), run-level reanalyses placed beside the pooled figures (RETRO_RUN_LEVEL_TESTS.md section 5 for F-018, F-047, F-060, F-063; the audit's section 6 for the rest), originals kept verbatim; no grade moved from supported to contradicted by reanalysis alone; the regrades from supported or confirmed to preliminary are F-021, F-050, F-051, F-071 and F-072 (the last two the owner's call). The replication the audit found necessary is carried forward as TD-076."
+  target: "2026-12-11"
   age: 39
   reason_deferred: "the charter standard postdates the papers"
 - id: TD-037
@@ -1298,3 +1299,20 @@ debt:
   target: 0.12.2 or 0.12.3
   age: 0
   reason_deferred: "no software change while a stage runs; the workaround is the subfolder"
+- id: TD-076
+  description: "Replication debt from the statistical audit (analyses/STATS_AUDIT.md section 2, applied to FINDINGS.md 2026-12-11): sixteen findings are classified 'requires replication' because they rest on one trained policy per cell, so no between-run inference exists and the within-run intervals are all the data support. With the audit's section-4 costs where it gives them (2.03 h a 64-game cold PPO cell on 0.12.1; 1.62 h standardised on 0.12.2) and 'unmeasured' otherwise: F-013 with F-012 (entropy 0.001 and the learning rate at 64 games against the existing S1 controls), 10 cells, about 20 h; F-033 and F-055 with F-054 (network size, imitation plus one fine-tune at three sizes, four seeds), 12 short cells, unmeasured; F-064 (archetype fields), no new cells, within 7D's 4 h; F-015 (longer warm PPO history), no training, re-rank the saved checkpoint histories by stage, hours unmeasured; F-017 (batch monotone at equal wall clock), unmeasured, 6E supplies the run-level test; F-001, F-004 and F-026 (seed-0 six-copy cells under the 0.7 to 0.9 rules), not costed, the regime is retired and the questions are re-asked under the 0.11 rules by experiments 6 and 7; F-030 (bar height at beat 1), F-041 (kill reward), F-042 (placement bonus), F-043 (tick and need gain), F-044 (injury penalty), F-045 (win bonus by survival tick) and F-058 (growing from 16 units), unmeasured, not costed in section 4. The audit also costs replication for findings outside this list (F-050 and F-038, 12 cells, about 24 h; F-049, 6 cells, about 12 h; F-006 and F-010, 5 cells, about 10 h; F-016, 8 cells, unmeasured; F-059 and F-060, 28 cells, about 57 h, recorded as probably not worth it; F-051, F-071 and F-072, 2 cells, unmeasured)."
+  introduced: 2026-12-11
+  files: [docs/research/program/FINDINGS.md, docs/research/program/analyses/STATS_AUDIT.md, docs/research/program/RESEARCH_ROADMAP.md, docs/research/program/COMPUTE_BUDGET.md]
+  category: scientific validity
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "sixteen registered findings stay preliminary with no between-run variance estimate; any roadmap step that leans on one of them inherits a premise that one seed cannot carry (audit section 5)", computational: "the costed items sum to about 66 h on 64-game cells plus unmeasured 16-game, REINFORCE and evolution cells; none is authorised", maintainability: none}
+  effort: high
+  dependencies: [TD-002, TD-039]
+  proposed_resolution: "After experiment 6, under the existing compute authorisation or by an owner decision: replicate only the findings the roadmap depends on, in the audit's section-4 order, at seeds 31 and above or from the P8 held-out bank (S1 is spent, S2 is reserved for 6D and 6E), with a fresh control per stage and the run as the unit; re-tournament the retained champions through the P2 path for a paired-by-game test at tournament cost only; re-rank the saved checkpoint histories for F-015 at no training cost. A finding whose question experiments 6 and 7 re-ask under the 0.11 rules is closed by their result rather than replicated in the retired regime."
+  alternatives: [leave the sixteen as preliminary and say so wherever they are cited, "replicate only F-013 with F-012 (the one costed item that 6A to 6E do not cover)"]
+  owner: lead
+  status: open
+  target: "after experiment 6, within the authorisation or by owner decision"
+  age: 0
+  reason_deferred: "no new campaign is authorised beyond the existing ones (RESEARCH_DECISIONS.md 2026-12-11, item 12); 6B is running"

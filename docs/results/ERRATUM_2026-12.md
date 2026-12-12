@@ -286,3 +286,5 @@ stand.
 
 **Evidence grade of this section.** Measurement: both figures are deterministic readings of committed CSV files,
 of `results/` configs (read only) and of a binomial tail.
+
+Published to the public repository by the owner on 2026-12-11 (`git push origin main`, 02d787b..dc5496f).

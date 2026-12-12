@@ -130,6 +130,57 @@ statuses are the registry's.
   distinguished from evidence of efficacy; a statistics review precedes the freeze; the weak proviso is documented,
   not rewritten (RESEARCH_DECISIONS.md, item 1). Source: analyses/EXP6A_RESULTS.md section 6.3.
 
+## Raised by the statistical audit (2026-12-11)
+
+The research-wide audit of F-001 to F-078 (analyses/STATS_AUDIT.md, decision item 5; applied to FINDINGS.md the same
+day with the originals kept) leaves four choices to the owner and names four findings that no reanalysis can reach.
+Each audit line in FINDINGS.md that carries a choice says "Owner's alternative". None of these is a research question
+in the registry; they are grading decisions and data gaps.
+
+**The owner's open choices (audit section 9).**
+
+- F-016 with F-038 (the discount horizon at two seeds, cold REINFORCE and cold PPO on the same `horizon/cells.csv`).
+  Applied: both stay supported for the direction by the rubric's "two agreeing cells at different training seeds";
+  the pooled p-values are labelled game-level (phi 3.9 and 9.1 on 1 df). Alternative (audit 8.2 item 1): require a
+  run-level test at two seeds, in which case F-016 and F-038 fall to preliminary together, and section 6's F-016
+  texts are applied.
+- F-039's lambda-0.98 half (one run's 1 of 75 at seed 0 against paired differences -21, 0, +6, +6, Welch p 0.65).
+  Applied: unsupported (stated without the evidence to bear it; the lambda-0.99 half is supported at the run level).
+  Alternative (audit 8.3 item 8): preliminary, if the four pairs are read as mixed rather than null.
+- F-056 (Xavier over He, one seed). Applied: unchanged, with the number correction recorded in the audit line (the
+  right Fisher p for PPO He against PPO Xavier is 0.037, not the quoted 0.06, which compared the He PPO champion with
+  the Xavier imitation champion); the design-fact half stays supported and the comparison half preliminary.
+  Alternative (audit 8.2 item 4): requires replication, if every one-seed comparison is to carry that word; the
+  corrected p then goes into the Numbers field with the original kept.
+- F-071 with F-072 (evolution as configured). Applied: preliminary by the rubric's shared-seed clause (all eleven GA
+  and NEAT runs at seed 0; 2 team wins of 825 games; each run p 4e-10 below the 0.25 line). Alternative (audit
+  section 2): keep confirmed, reading eleven differently configured seed-0 runs across four experiments as
+  replication; the synthesiser flagged the choice rather than made it.
+
+**Applied after the audit, by the independent verifier (2026-12-11).** Three corrections the application left
+pending are now in the registries, each with the replaced text kept beside the change: F-056's Numbers field carries the
+right Fisher p for PPO He against PPO Xavier (4 against 13 of 75, p 0.037; the quoted 0.06 was 4 against the Xavier
+imitation champion's 12), with the classification left to the owner as above; F-029's title and Numbers read "about one
+win in eight" (36 of 300 pooled, 0.12, Wilson 0.088 to 0.162; run-level mean 9.0 of 75, interval 4.9 to 13.1) in place
+of "one win in nine"; README.md's claims-table rows 1 ("fine-tuning then beats the teacher", marked unsupported per F-002
+and F-008) and 3 ("warm beats cold for the GA", now "not significant" per F-007) are reworded with the original sentence
+in the row and a line under the table pointing at analyses/STATS_AUDIT.md. Still pending, for the lead: the audit's
+flagged claims 4 and 5 live on results pages, not in README.md (docs/results/sensitivity/README.md claim 4, "every PPO
+variant survived longer", fails at lr 1e-2 on the sweep's own table, F-006; docs/results/full_methods/README.md claim 5,
+"most stable score: PPO", unsupported, F-014); README.md's row "a criterion pass is worth one win in nine" still says
+nine (F-029's correction was not extended to it, outside the verifier's brief); RESEARCH_ROADMAP.md's audit paragraph
+says 42 entries carry an Original block where FINDINGS.md now has 44; F-056's section-6 Grade text waits on the
+classification choice.
+
+**Insufficient data: findings no reanalysis can reach.**
+
+| Finding | What is missing | What would supply it |
+| --- | --- | --- |
+| F-035 (rotating validation seeds credited without an ablation) | no rotate-off arm exists; the window counts are sequential-test tallies not comparable across runs | a paired rotate-on against rotate-off arm at the same seeds (RQ-053; EXP6_DESIGN.md 1.2) |
+| F-037 (a longer horizon with a bigger win bonus did not make a fighter) | one run per arm, confounded with the lesson change; 12 of 75 is below the 0.25 line (P 0.043) where the default-reward 22 is at it | the reward programme at seeds with its own control per stage (RQ-025 folded into RQ-032 and RQ-035) |
+| F-070 (the 64-game champions play differently from the frontier's) | three champions at 30 replayed games each, decisions cluster within games, no cross-tournament; auditor E's narrative for this finding was not received | 7D's cross-tournament with the imitation control in every field, and cluster-robust intervals for decision shares (P2, P3) |
+| F-073 (a warm GA lost the survive skill within a thousand generations) | one run; five-game panels in steps of 0.2; retention rows written before a crash | a rerun with retention on at two or more seeds, under RQ-023 and RQ-041 |
+
 ## Registered 2026-12-11: the owner's exploratory questions (RQ-068 to RQ-076)
 
 Nine questions on optimisation (domain B) and the curriculum (domain C) from the owner's approvals of 2026-12-11
@@ -151,3 +202,5 @@ EXP6_DESIGN.md section 2.4's registered H2 (additivity). The other eight are que
 | RQ-074 | Curriculum-aware optimisation: should optimiser settings change at lesson boundaries (6C's lesson reset is the one registered instance) | C | read 6C as the first instance; the post-promotion KL record over 6A to 6C; new boundary rules belong to v0.15.x |
 | RQ-075 | Schedule-against-KL complementarity: are the two levers complementary, redundant or antagonistic (H-101, the lead's proposal: a positive interaction term, against EXP6_DESIGN.md 2.4's H2 of additivity) | B | 6D's interaction term with its power statement; nothing extra |
 | RQ-076 | Intermediate predictors: which training-time measurements predict the final solo rate, and how early | B | a pre-stated predictor list read after 6C with Holm; 6D's 32 runs as the out-of-sample check |
+
+Applied by the lead 2026-12-11 evening: README.md row 221 (one in eight), RESEARCH_ROADMAP.md's count (44), docs/results/sensitivity/README.md claim 4 (F-006) and docs/results/full_methods/README.md claim 5 (F-014), each with the original wording kept in the sentence. Still pending the owner: F-056's grade text and the other owner's choices named above.
