@@ -21,7 +21,8 @@ ten.
 | linear_s21 | 12-09 02:44 | 12-09 03:40 | 0.93 | 1,570 | generalise | none | yes at 1570 | 10 | 0.253 | learning rate 0.001 to 0.00055 |
 | linear_s22 | 12-09 03:40 | 12-09 04:48 | 1.13 | 1,679 | generalise | none | yes at 1679 | 10 | 0.187 | learning rate 0.001 to 0.00052 |
 | cosine_s16 | 12-11 13:09 | 12-11 17:58 | 4.80 (about 1.4 awake) | 2,233 | generalise | none | yes at 2,233 | 13 | 0.187 | the pilot-collision rerun; wall clock includes 3.5 h of sleep |
-| cosine_s19 | 12-11 17:58 | | | | | | | | | |
+| cosine_s19 | 12-11 17:58 | 12-11 19:22 | 1.41 | 2,123 | generalise | beat 1 | yes at 2123 | 12 | 0.267 | learning rate 0.001 to 0.00032 |
+| cosine_s20 | 12-11 19:22 | | | | | | | | | |
 
 Operational suspension, 2026-12-09 04:48: the runner refused `cosine_s19` with under 5 GB free on the results disk
 and the orchestrator halted the queue (six cells done, 6.32 h; four cosine cells pending plus the `cosine_s16`

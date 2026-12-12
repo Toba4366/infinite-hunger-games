@@ -3,7 +3,24 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
-## 2026-12-11
+## 2026-12-11 (evening)
+
+- **Lead (7D design, before freeze; owner's item 8).** `designs/EXP7D_DESIGN.md` passed its independent design and
+  statistics review with four high and three medium corrections applied (C2's power is 0.81 at alpha 0.05 and 0.67
+  under Holm at the legacy difference, not 0.92; the champion inventory is 538 published files, 400 distinct by
+  SHA-256, tier 1 159 distinct; the tournament rate is bounded below at 3.8 to 4.8 games a second from the 6A and 6B
+  ledgers, so planning uses 5 a second until measured). Decisions on the reviewer's open items, all taken before any
+  7D data exist: (1) C2 (the team rank order of the 64-game kind against the frontier kind) is the single
+  confirmatory test of H-071's ranking half; C1 (the solo order) becomes a pre-registered secondary reported with its
+  interval and no verdict, which restores C2's power to about 0.81; (2) tier 2 (the pre-0.10 six-copy champions)
+  stays conditional on rule A and is expected to be skipped at the measured rate; (3) the per-game copies tables stay
+  under results/ with their hashes in the provenance file, the games tables and the payoff and ranking files are
+  published; (4) the second pass's pairwise subset is chosen by a rule on the legacy 50000 bank fixed before 7D's
+  results are read, so the fresh bank T2 stays confirmatory; (5) the P3 manifest schema gains per-champion sha256,
+  tier, group and flag fields, hash deduplication, an experiment-6 lock check and disk and wall-clock stops (schema
+  version 2) as a follow-up to the P3 lane before the freeze, otherwise the four-manifest fallback the review
+  describes. The freeze (design and manifest sha256 recorded here, EXP-7D in the registry) happens after P2, P8 and
+  P3 pass the heavy gates in the gap after 6B.
 
 - **Owner.** The four decisions of 2026-12-08 are approved with additional requirements (the owner's note of
   2026-12-11, "Decisions Approved"): (1) the pre-registered 6D selection rule stands: k_mild (target_kl 0.0145) is

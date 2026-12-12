@@ -68,6 +68,11 @@ owner's approvals of 2026-12-11 recorded and applied to the registries.**
   `cosine_s19` to `cosine_s22` to follow, about 10 h (analyses/EXP6B_LOG.md).
 - The correction package (chance-line erratum, run-level regrades) is being applied by an independent agent to
   FINDINGS.md and the docs/results pages, for separate review.
+- Branch `dev-0.13.0` (worktree /private/tmp/claude-501/hg-dev, 86d0f97, off the 0.12.2 candidate) carries the
+  experiment-7 prerequisites P2 (outcome tables), P8 (seed bank) and P3 (cross-tournament with provenance, manifest
+  schema 2), each built in a reviewed lane and integrated; the heavy gates (full suite, goldens, the pilot-control
+  equivalence run, the overhead profile) run in the gap after 6B; the 7D design (designs/EXP7D_DESIGN.md) is reviewed
+  and freezes after those gates.
 - Release 0.12.2 candidate on branch `release-0.12.2` at a6afdb1 (worktree /private/tmp/claude-501/hg-release):
   gates green, goldens byte-identical, profiler 1.31x at 16 games and 1.25x at 64 (one workload), the 300-iteration
   reproduction of batch64_s16 exact. Not merged, tagged or pushed; waits for 6C to finish.
