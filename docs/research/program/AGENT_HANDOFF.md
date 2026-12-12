@@ -3,7 +3,7 @@
 How to resume the research program from the repository alone. Read in this order: this page,
 [RESEARCH_STATUS.md](RESEARCH_STATUS.md), [RESEARCH_CHARTER.md](RESEARCH_CHARTER.md),
 [RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md), the 2026-12-11 entry of [RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md),
-then the registries. Updated at every milestone; this revision is 2026-12-11.
+then the registries. Updated at every milestone; this revision is 2026-12-11 (night, after 6B).
 
 ## Repository state
 
@@ -32,17 +32,24 @@ HG_GOLDEN_FULL=1 MPLBACKEND=Agg python -m pytest tests/test_golden.py -q   # the
 python experiments/profile_training.py --quick --out results/profile_quick  # the machine's speed today
 ```
 
-While 6B runs, no training, benchmark or full suite from this checkout: a single short test file, niced, is the most
+While 6C runs, no training, benchmark or full suite from this checkout: a single short test file, niced, is the most
 that may share the machine.
 
-## What is running (2026-12-11)
+## What is running and what is done (2026-12-11)
 
-- Experiment 6B (learning-rate schedules), frozen manifest `experiments/manifests/exp6b_lr_schedule.yaml`, 0.12.1
-  code. Five of ten cells complete in 6.32 h (the five linear cells and nothing else; `cosine_s16` was first skipped
-  by the TD-075 collision, which is where an earlier count of six came from, and is now the running cell). Suspended 2026-12-09 04:48 by the 5 GB disk guard (an
-  operational event, not a scientific one); resumed 2026-12-11 13:09 after the owner's restart freed 79 GB. About
-  10 h remain: `cosine_s16` running, `cosine_s19` to `cosine_s22` to follow. Log `results/exp6b_orchestrator.log`, ledger
-  `results/exp6b_lr_schedule.ledger.json`, operations record [analyses/EXP6B_LOG.md](analyses/EXP6B_LOG.md).
+- Completed: experiment 6B (learning-rate schedules), ten schedule cells, 12.43 h, finished 2026-12-11 22:40 after the
+  disk suspension of 2026-12-09 (resumed 13:09 on 2026-12-11). Analysed under the frozen script, independently
+  reviewed and written up: [analyses/EXP6B_RESULTS.md](analyses/EXP6B_RESULTS.md), F-079, EXP-6B, H-100 note, RQ-057
+  and RQ-048 evidence lines. Inconclusive on the primary for both schedules (linear +2.6 wins, cosine +1.0); every
+  schedule run met the criterion. By the registered rule `linear` is 6B's nominee for S*, decided once after 6C.
+  Operations record [analyses/EXP6B_LOG.md](analyses/EXP6B_LOG.md); ledger `results/exp6b_lr_schedule.ledger.json`.
+- Active: experiment 6C (the lesson-reset schedule), launched from
+  `python experiments/orchestrate.py experiments/manifests/exp6c_lesson_reset.yaml` on 0.12.1; finished cells are
+  skipped by the ledger, `--status` reports. Do not start training, a benchmark or the full suite from this
+  checkout while it runs.
+- Pending: the 0.13.0 branch (`dev-0.13.0`, 6bb75f8) has passed its heavy gates (suite 305 tests, goldens exact,
+  pilot-control equivalence exact, no overhead); 7D's design freezes after 6C; then the 0.12.2 merge after its
+  independent verification, the 6D statistics review and freeze, 6D on 0.12.2, 6E.
 - The erratum agent is applying the chance-line erratum and the run-level regrades to FINDINGS.md and the
   docs/results pages; the knowledge-management agent (this revision) owns the registries and status pages. Neither
   touches the other's files. Other parallel agents have left untracked drafts, none reviewed or committed yet:
@@ -86,24 +93,25 @@ that may share the machine.
 
 ## Resumption commands
 
-- 6B: `python3 experiments/orchestrate.py experiments/manifests/exp6b_lr_schedule.yaml`; finished cells are skipped
-  by the ledger; `--status` reports. A cell that stopped mid-run resumes through
+- 6B (complete): `python3 experiments/orchestrate.py experiments/manifests/exp6b_lr_schedule.yaml`; finished cells
+  are skipped by the ledger; `--status` reports. A cell that stopped mid-run resumes through
   `python experiments/run_comparison.py --resume results/<run folder>`.
-- 6C: `python3 experiments/orchestrate.py experiments/manifests/exp6c_lesson_reset.yaml` once 6B's ten cells are
-  complete and its write-up is reviewed; the manifest is committed and frozen by hash.
+- 6C (running): `python experiments/orchestrate.py experiments/manifests/exp6c_lesson_reset.yaml`; the manifest is
+  committed and frozen by hash.
 - Orphaned worker processes after a kill: `python experiments/cleanup_workers.py`; never `pkill` by name.
 - A stopped shell launcher (the pre-0.12.1 scripts) resumes by rerunning it; every cell is behind a `saved` guard.
 
 ## Budget
 
-- Experiment 6: plan A, 296 aggregate machine-hours; spent 29.29 h at 2026-12-11 13:09 (pilot 0.64 h under the
-  earlier two-hour cap, 6A 22.33 h, 6B 6.32 h so far); projections in COMPUTE_BUDGET.md 6.2. 7D: up to 4 h under
+- Experiment 6: plan A, 296 aggregate machine-hours; spent 35.40 h at 2026-12-11 22:40, 260.6 h remaining (pilot 0.64 h under the
+  earlier two-hour cap, 6A 22.33 h, 6B 12.43 h); projections in COMPUTE_BUDGET.md 6.2. 7D: up to 4 h under
   its own authorisation, tracked apart. No paid compute.
 
 ## Next prioritised actions
 
-1. Let 6B finish; stage analysis under its frozen plan, independent review, FINDINGS entry, registries.
-2. Launch 6C on 0.12.1; same cycle.
+1. Let 6C finish; stage analysis under its frozen plan, independent review, FINDINGS entry, registries (6B's
+   cycle is done).
+2. Record the S* decision (6B's nominee `linear` against 6C's best) in RESEARCH_DECISIONS.md before any S2 cell.
 3. With nothing running: the independent verification of the 0.12.2 candidate, the merge, bump, tag; reprofile.
 4. 7D (after P2, P3, P8 validation and a frozen, reviewed design), then 6D's statistics review and freeze, then 6D
    and 6E on 0.12.2.

@@ -3,9 +3,9 @@
 The current state of the program in one page, for the owner and for whoever resumes it. Rewritten at every
 milestone; the history of changes is in git. For how to resume, see [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
 
-**As of 2026-12-11 afternoon: release 0.12.1 on `origin/main` (02d787b); local `main` at f4d2d63 with docs-only
-commits; 6A complete (screening null, F-078); 6B running again after the disk suspension, five of ten cells complete; the
-owner's approvals of 2026-12-11 recorded and applied to the registries.**
+**As of 2026-12-11 night: release 0.12.1 on `origin/main` (02d787b); local `main` with docs-only commits; 6A complete
+(screening null, F-078); 6B complete (screening null on the primary, inconclusive for both schedules, F-079); 6C
+launching next on 0.12.1; the owner's approvals of 2026-12-11 recorded and applied to the registries.**
 
 ## Done
 
@@ -21,6 +21,8 @@ owner's approvals of 2026-12-11 recorded and applied to the registries.**
   experiment-manifest orchestrator.
 - Experiment 6A (target-KL), eleven cells, 22.33 h, no failure, stall or retry; analysed, independently reviewed,
   F-078 (analyses/EXP6A_RESULTS.md).
+- Experiment 6B (learning-rate schedules), ten schedule cells, 12.43 h, no failure, stall or retry; analysed under the
+  frozen script, independently reviewed, F-079 (analyses/EXP6B_RESULTS.md).
 - The owner's approvals of 2026-12-11 applied to the registries: RQ-068 to RQ-076 and H-101; COMPUTE_BUDGET.md 6.2;
   the 0.12.2 ledger row and performance history; the roadmap; OPEN_QUESTIONS.md; this page and the handoff.
 
@@ -42,6 +44,13 @@ owner's approvals of 2026-12-11 recorded and applied to the registries.**
   controls were forced through neither in four of five (F-078, analyses/EXP6A_RESULTS.md). The fail rule used (an
   arm fails when its entire interval lies below +5 wins) is accepted by the owner and still owes its documentation
   with timing and a sensitivity analysis (RESEARCH_DECISIONS.md 2026-12-11, item 10).
+- Whole-budget learning-rate decay did not separate from the constant rate on solo wins at five seeds (supported as a
+  screening null; exploratory ladder secondary favours both schedules): linear +2.6 wins of 75 (95 percent interval
+  -1.75 to +6.95, Holm p 0.371) and cosine +1.0 (-4.2 to +6.2, Holm p 0.669), both inconclusive; every one of the ten
+  schedule runs met the win criterion against 2 of 5 controls, about 840 iterations sooner on the restricted mean
+  (linear -847, cosine -835), a lead carried by the controls' censoring and not a confirmed lever. Confidence: moderate
+  that the schedules do not hurt the ladder, low on the size of any competence gain (five seeds detect about 7 wins)
+  (F-079, analyses/EXP6B_RESULTS.md).
 
 ## Uncertain
 
@@ -61,18 +70,16 @@ owner's approvals of 2026-12-11 recorded and applied to the registries.**
 
 ## Running
 
-- Experiment 6B (learning-rate schedules), frozen manifest, 0.12.1 code from this checkout. Five of ten cells complete in
-  6.32 h (the five linear cells: every one met the criterion, at 1,570 to 2,405 iterations, 10 to 13 solo wins of
-  75; descriptive, from the operations log, not yet analysed). Suspended 2026-12-09 04:48 by the 5 GB disk guard,
-  an operational event; resumed 2026-12-11 13:09 after the owner's restart (79 GB free). `cosine_s16` running,
-  `cosine_s19` to `cosine_s22` to follow, about 10 h (analyses/EXP6B_LOG.md).
+- Experiment 6C (the lesson-reset schedule), ten cells, frozen manifest `exp6c_lesson_reset.yaml`, 0.12.1 code from
+  this checkout, launching now. 6B is complete (2026-12-11 22:40; ten schedule cells, 12.43 h; by the registered rule
+  `linear`, mean 10.8 solo wins, is 6B's nominee for S* against 6C's best; the decision is made once after 6C).
 - The correction package (chance-line erratum, run-level regrades) is being applied by an independent agent to
   FINDINGS.md and the docs/results pages, for separate review.
-- Branch `dev-0.13.0` (worktree /private/tmp/claude-501/hg-dev, 86d0f97, off the 0.12.2 candidate) carries the
+- Branch `dev-0.13.0` (worktree /private/tmp/claude-501/hg-dev, 6bb75f8, off the 0.12.2 candidate) carries the
   experiment-7 prerequisites P2 (outcome tables), P8 (seed bank) and P3 (cross-tournament with provenance, manifest
-  schema 2), each built in a reviewed lane and integrated; the heavy gates (full suite, goldens, the pilot-control
-  equivalence run, the overhead profile) run in the gap after 6B; the 7D design (designs/EXP7D_DESIGN.md) is reviewed
-  and freezes after those gates.
+  schema 2), each built in a reviewed lane and integrated. The heavy gates passed in the gap after 6B: suite 305
+  tests, goldens exact, the pilot-control equivalence run exact, no measurable overhead. The 7D design
+  (designs/EXP7D_DESIGN.md) is reviewed and freezes after 6C.
 - Release 0.12.2 candidate on branch `release-0.12.2` at a6afdb1 (worktree /private/tmp/claude-501/hg-release):
   gates green, goldens byte-identical, profiler 1.31x at 16 games and 1.25x at 64 (one workload), the 300-iteration
   reproduction of batch64_s16 exact. Not merged, tagged or pushed; waits for 6C to finish.
@@ -95,9 +102,9 @@ authorisation or pushes the package from a branch.
 
 ## Next
 
-1. 6B to completion; stage analysis, independent review, FINDINGS entry; then 6C the same way.
-2. The 0.12.2 verification and merge between 6C and 6D; 7D in the same window under its 4 h; then the 6D statistics
-   review and freeze, 6D, 6E.
+1. 6C to completion; stage analysis, independent review, FINDINGS entry (6B is done).
+2. The 0.12.2 merge between 6C and 6D, after its independent verification; 7D in the same window under its 4 h, its
+   design freezing after 6C; then the 6D statistics review and freeze, 6D on 0.12.2, 6E.
 3. In parallel, off the running checkout's code: the correction package, the statistical audit (item 5), the
    chance-benchmark derivation with regression tests (item 6), the 0.13.0 branch (item 7), P1's architecture (item
    9), the 6A fail-rule documentation (item 10), and the retrospective reads of RQ-068 to RQ-076 once 6C is read.
@@ -105,15 +112,16 @@ authorisation or pushes the package from a branch.
 ## Compute
 
 - Authorised: plan A, 296 aggregate machine-hours for experiment 6 (2026-12-07); 7D at up to 4 h apart (2026-12-11).
-  Spent against the 296 h at 2026-12-11 13:09: 29.29 h (pilot 0.64 h under the earlier two-hour cap, 6A 22.33 h,
-  6B 6.32 h); 266.7 h unspent. Projection for 6B to 6E: about 113 h of the 273 h that remained after 6A (6B about
-  16, 6C about 19 on 0.12.1 as measured; 6D about 52 and 6E about 26 as standardised estimates on 0.12.2);
+  Spent against the 296 h at 2026-12-11 22:40: 35.40 h (pilot 0.64 h under the earlier two-hour cap, 6A 22.33 h,
+  6B 12.43 h); 260.6 h remaining. Projection for 6B to 6E was about 113 h of the 273 h that remained after 6A (6B
+  about 16, now measured at 12.43; 6C about 19 on 0.12.1; 6D about 52 and 6E about 26 as standardised estimates on
+  0.12.2);
   COMPUTE_BUDGET.md 6.2. Savings are not authorisation for new campaigns (items 3 and 12).
 - Machine: Apple M1, 8 cores, 16 GB; 79 GB of disk free after the 2026-12-11 restart (results/ about 8.7 GB).
 
 ## Blockers and decisions for the owner
 
-- No blocker: the disk suspension of 2026-12-09 cleared on 2026-12-11.
+- No blocker: the disk suspension of 2026-12-09 cleared on 2026-12-11 and 6B finished.
 - Open: whether a push of `main` carrying the correction package may carry the docs-only commits with it (above).
 - Owed by the lead, not the owner: the 6A fail-rule documentation with timing and sensitivity analysis (item 10);
   the 6D statistics review before the freeze (item 1); concise milestone reports (item 13). Untracked drafts for

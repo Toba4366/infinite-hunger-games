@@ -1377,7 +1377,7 @@ questions:
   related_experiments: [EXP-5.2, EXP-5b.1]
   hypotheses: [H-068, H-069]
   alternative_hypotheses: [The 64-against-16 gap at four seeds crosses the 0.10/0.11 rule change and eleven reward settings]
-  existing_evidence: [docs/results/batch_size/README.md (0, 2, 1, 6, 8 of 75; 64 games criterion at 812 updates in 1.47 h; REINFORCE 0 at every size), docs/results/batch64/cells_batch64.csv (11, 9, 5, 12; criterion at seeds 20 and 21), analyses/EXP6A_RESULTS.md (five more 64-game cold PPO control cells at seeds 16, 19, 20, 21, 22, mean 8.2 solo wins of 75, sd 3.56; the stage bears on the batch size only through these controls, nothing on the batch lever itself, F-078)]
+  existing_evidence: [docs/results/batch_size/README.md (0, 2, 1, 6, 8 of 75; 64 games criterion at 812 updates in 1.47 h; REINFORCE 0 at every size), docs/results/batch64/cells_batch64.csv (11, 9, 5, 12; criterion at seeds 20 and 21), analyses/EXP6A_RESULTS.md (five more 64-game cold PPO control cells at seeds 16, 19, 20, 21, 22, mean 8.2 solo wins of 75, sd 3.56; the stage bears on the batch size only through these controls, nothing on the batch lever itself, F-078), analyses/EXP6B_RESULTS.md (six more runs of the same control at the same seeds shared with 6B; 6B bears on the batch size only through the shared control, nothing on the batch lever, F-079; the frozen 6B manifest names RQ-048 as copied from the pilot, TD-074)]
   evidence_gaps: [the only direct batch comparisons are single-seed (seed 0 at equal iterations; seed 16 at equal wall clock); no 16-game default-reward cold PPO cell at seeds 19 to 21 under 0.11; batch_e4 ran under load; entropy 0.02 in the batch block against 0.001 in batch64]
   proposed_designs: [Experiment 6E, larger rollout batches at five seeds, samples and wall clock both reported]
   independent_variables: [games per update]
@@ -1635,11 +1635,11 @@ questions:
   significance: The next confirmatory experiment.
   theoretical_background: A target-KL stop bounds the policy change per update; schedules lower the step as the policy sharpens or reset it at promotions.
   literature: LITERATURE_REVIEW.md, PPO and trust regions (pending)
-  related_experiments: []
+  related_experiments: [EXP-6A, EXP-6B]
   hypotheses: [H-080, H-100]
   alternative_hypotheses: []
-  existing_evidence: [CHANGELOG.md 0.12.0 Added; RESEARCH_ROADMAP.md; RESEARCH_DECISIONS.md 2026-12-07 (one lever per stage, five seeds as a starting design), analyses/EXP6A_RESULTS.md (the target-KL half screened at five seeds: k_strong fails at -2.8 wins, Holm p 0.58; k_mild inconclusive at +1.8, Holm p 0.58; F-078). The learning-rate-schedule half is still untested, pending 6B (cosine) and 6C (lesson reset)]
-  evidence_gaps: [the schedule half has no pilot-scale screening yet; the target-KL half's screening detects about 7 wins of 75 at five seeds, so a small gain is neither shown nor excluded]
+  existing_evidence: [CHANGELOG.md 0.12.0 Added; RESEARCH_ROADMAP.md; RESEARCH_DECISIONS.md 2026-12-07 (one lever per stage, five seeds as a starting design), analyses/EXP6A_RESULTS.md (the target-KL half screened at five seeds: k_strong fails at -2.8 wins, Holm p 0.58; k_mild inconclusive at +1.8, Holm p 0.58; F-078). The whole-budget learning-rate-schedule half was screened in 6B at five seeds (analyses/EXP6B_RESULTS.md, F-079): linear +2.6 wins (95 percent interval -1.75 to +6.95, Holm p 0.37) and cosine +1.0 (-4.2 to +6.2, Holm p 0.67), both inconclusive on the primary; every schedule run met the win criterion (10 of 10 against 2 of 5 controls), about 840 iterations sooner on the restricted mean, an exploratory lead; not answered. The lesson-reset half is still untested, pending 6C]
+  evidence_gaps: [the lesson-reset schedule has no screening yet (6C); the target-KL and whole-budget-schedule screenings each detect about 7 wins of 75 at five seeds, so a small gain is neither shown nor excluded; the schedule floor of 1e-4 was never reached by any 6B run]
   proposed_designs: [Experiment 6 pilot (four arms at seed 16 within two machine-hours), then 6A to 6E at five seeds]
   independent_variables: [target_kl, lr_schedule, lesson reset, batch]
   dependent_variables: [samples to criterion, wall clock, wins]
@@ -1650,10 +1650,10 @@ questions:
   depends_on: [RQ-048, RQ-054]
   priority: 1
   status: analyzed
-  artefacts: [results/exp6a_target_kl.ledger.json, docs/research/program/analyses/scripts/exp6a/stage_analysis.py]
-  findings: [F-078]
+  artefacts: [results/exp6a_target_kl.ledger.json, results/exp6b_lr_schedule.ledger.json, docs/research/program/analyses/scripts/exp6a/stage_analysis.py]
+  findings: [F-078, F-079]
   limitations: []
-  uncertainties: [the learning-rate-schedule half, pending 6B and 6C]
+  uncertainties: [the lesson-reset half, pending 6C; whether the 6B efficiency lead holds at a confirmatory design]
   follow_ups: []
   domain: B
   audit_category: preliminary

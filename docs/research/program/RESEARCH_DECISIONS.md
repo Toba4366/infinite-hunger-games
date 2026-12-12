@@ -3,7 +3,18 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
-## 2026-12-11 (evening)
+## 2026-12-11 (night, 6B complete)
+
+- **Lead.** Stage 6B is complete (eleven cells, ten schedule cells at 12.43 ledger hours) and written up in
+  `analyses/EXP6B_RESULTS.md` after an independent review (five high and four medium fixes applied, verdicts
+  unchanged): linear and cosine both inconclusive on the pre-registered primary (+2.6 and +1.0 wins, Holm p 0.37 and
+  0.67); every schedule run met the win criterion (10 of 10 against 2 of 5 controls), about 840 iterations sooner on
+  the restricted mean (log-rank p 0.02), an exploratory lead in sample efficiency. F-079 registered. By the registered
+  6D rule, linear (mean 10.8 solo wins against the control's 8.2) is 6B's nominee for S*, to be compared with 6C's
+  best after 6C; the S* decision is written here before any S2 run.
+- **Lead.** 6C launches now on 0.12.1 under its frozen manifest `exp6c_lesson_reset.yaml`, as approved (item 3).
+  The 0.13.0 branch's heavy gates passed in the gap (suite 305 passed, goldens byte-identical, the pilot control
+  reproduced exactly with recording on, no measurable overhead); the 7D freeze follows 6C.
 
 - **Lead (7D design, before freeze; owner's item 8).** `designs/EXP7D_DESIGN.md` passed its independent design and
   statistics review with four high and three medium corrections applied (C2's power is 0.81 at alpha 0.05 and 0.67

@@ -19,8 +19,8 @@ section 7, [RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md) 2026-12-11 item 4); th
 ladder's walls are beat 1 for cold learners and beat 3 for warm ones; luck accounts for 8.0 of 362 confirmation
 batches (2.2 per hundred, above the paper's pre-stated one per hundred).
 
-Experiment 6A (target-KL) is complete and a screening null at five seeds (F-078): k_strong fails, k_mild is
-inconclusive. On 2026-12-11 the owner approved the four decisions of 2026-12-08 with added requirements, registered
+Experiment 6: 6A screening null; 6B inconclusive on the primary, both schedules met the criterion at every seed (F-079);
+6C running next. 6A (target-KL) is a screening null at five seeds (F-078): k_strong fails, k_mild is inconclusive. On 2026-12-11 the owner approved the four decisions of 2026-12-08 with added requirements, registered
 nine exploratory questions (RQ-068 to RQ-076), fixed the release plan around 0.12.2, authorised the 7D
 cross-tournament at up to four machine-hours, and opened the 0.13.0 branch for P2, P8 and P3
 (RESEARCH_DECISIONS.md, 2026-12-11). No new campaign is authorised beyond these.
@@ -30,8 +30,8 @@ cross-tournament at up to four machine-hours, and opened the 0.13.0 branch for P
 | Step | What | Gate | Status |
 | --- | --- | --- | --- |
 | v0.12.1, audit, exp 6 design, pilot, 6A | Reliability release; the registries and critique; the experiment-6 design and its two-hour pilot (F-077); 6A, eleven cells, 22.33 h, screening null (F-078) | done | done |
-| Exp 6B | Learning-rate schedules (linear, cosine) against the shared control at seeds 16, 19, 20, 21, 22; frozen manifest `exp6b_lr_schedule.yaml`; 0.12.1 | stage analysis, independent review, FINDINGS entry | running: five of ten cells complete (the five linear cells, 6.32 h); suspended by the disk guard 2026-12-09 04:48, resumed 2026-12-11 13:09; cosine_s16 running, cosine_s19 to cosine_s22 to follow, about 10 h |
-| Exp 6C | The lesson-reset schedule, ten cells on 0.12.1 under its frozen manifest | same | next after 6B; about 19 h ([COMPUTE_BUDGET.md](COMPUTE_BUDGET.md) 6.2) |
+| Exp 6B | Learning-rate schedules (linear, cosine) against the shared control at seeds 16, 19, 20, 21, 22; frozen manifest `exp6b_lr_schedule.yaml`; 0.12.1 | stage analysis, independent review, FINDINGS entry | done 2026-12-11 22:40 (ten schedule cells, 12.43 h): 6B inconclusive on the primary for both schedules, both met the criterion at every seed (F-079, [analyses/EXP6B_RESULTS.md](analyses/EXP6B_RESULTS.md)) |
+| Exp 6C | The lesson-reset schedule, ten cells on 0.12.1 under its frozen manifest | same | running next, launching 2026-12-11 on 0.12.1; about 19 h ([COMPUTE_BUDGET.md](COMPUTE_BUDGET.md) 6.2) |
 | v0.12.2 merge | With nothing running: an independent verification of the candidate (branch `release-0.12.2`, a6afdb1), then the merge, version bump and tag; reprofile on the merged tree | the gates of designs/MAINT_0122_PLAN.md 5.2; the version-mixing rule of its section 6 (discharged on the candidate: goldens byte-identical, the 300-iteration reproduction exact) | approved 2026-12-11 (item 3); between 6C and 6D |
 | Exp 7D | Cross-tournament of the existing champions, up to 4 machine-hours under its own authorisation, tracked apart from the 296 h | P2, P3 and P8 independently validated; the design frozen and reviewed | approved 2026-12-11 (item 8); between 6C and 6D |
 | Exp 6D | The 2 x 2 factorial, k_mild target-KL by the schedule 6B and 6C select, on seeds 23 to 30, 32 cells, entirely on 0.12.2 with fresh controls; the pre-registered selection rule stands provided the other registered conditions hold; selection for investigation is not evidence of efficacy | a statistics review before the freeze (main effects, interaction, seed blocking, interaction power, minimum meaningful effects, interval precision, corrections, outcomes, superiority against no-benefit) | approved 2026-12-11 (item 1); about 52 h, standardised estimate |

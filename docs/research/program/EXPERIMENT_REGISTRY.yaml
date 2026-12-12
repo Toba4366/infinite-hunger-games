@@ -295,6 +295,27 @@ experiments:
   findings: [F-078]
   notes: Stage complete 2026-12-08 21:51, 11 of 11 cells, no failure, stall or retry (EXP6A_LOG.md). See designs/EXP6_CONTROL_REUSE.md for the control-reuse conditions and designs/MAINT_0122_PLAN.md for the orchestrator's watchdog and the cross-version rule.
 
+- id: EXP-6B
+  name: Learning-rate schedules over the whole budget for cold PPO (linear and cosine decay)
+  dates: launched 2026-12-08T22:28 (five linear cells, finished 2026-12-09T04:48; the runner then refused cosine_s19 with under 5 GB free and the queue halted), resumed 2026-12-11T13:09 after the disk suspension, finished 2026-12-11T22:40:30
+  launcher: experiments/orchestrate.py experiments/manifests/exp6b_lr_schedule.yaml
+  code: "release 0.12.1 on six distinct docs-only commits at finish (eight distinct at launch) with five dirty-flagged launches (linear_s20, linear_s21, cosine_s19, cosine_s22 by config.json describe, plus cosine_s20 by the ledger flag); docs-only: git diff --stat 02d787b..e192be9 -- hunger_games experiments is empty and outside docs/ the commits touch only CHANGELOG.md and README.md, so the committed code was the same for all eleven cells; the uncommitted changes themselves cannot be seen (analyses/EXP6B_RESULTS.md section 4)"
+  manifest: experiments/manifests/exp6b_lr_schedule.yaml
+  ledger: results/exp6b_lr_schedule.ledger.json
+  cells: 11 of 11 (ten schedule cells plus the one shared control, control_s22, run and costed under EXP-6A)
+  seeds: [16, 19, 20, 21, 22]
+  arms: control, linear (lr_schedule linear, lr_min 1e-4, lr_horizon 3150), cosine (lr_schedule cosine, lr_min 1e-4, lr_horizon 3150)
+  budget_basis: iterations (3,150 cap, stopping early on the criterion); 12.43 machine-hours by the ledger for the ten schedule cells (control_s22's 2.40 h is in EXP-6A's ledger); manifest estimate 4.5 h a cell
+  outcome: "linear inconclusive: +2.6 wins against control (95 percent interval -1.75 to +6.95), Holm-adjusted Welch p 0.371, restricted mean time to criterion -847 iterations, 5 of 5 runs met the criterion. cosine inconclusive: +1.0 wins (-4.2 to +6.2), Holm p 0.669, restricted mean -835 iterations, 5 of 5 met it. Controls 2 of 5. Neither arm met the success rule; the ladder-climb and criterion-time outcomes favour both schedules (exploratory). See F-079 and analyses/EXP6B_RESULTS.md section 1.5."
+  control_reuse: "same as EXP-6A: four 0.11.1 archived batch64 cells at seeds 16, 19, 20 and 21 plus control_s22 on 0.12.1; designs/EXP6_CONTROL_REUSE.md condition 2 (the tournament replay of the four archived champions) was discharged once in EXP-6A, 2026-12-08 22:05, and nothing is re-run; condition 1 (no wall-clock figure against the archived cells; hours against control_s22 only; cosine_s16's clock excluded as perturbed by 3.5 h of sleep) and condition 3 (the control's outcomes were known when the arms were frozen) are stated on the results page; condition 5 holds"
+  pages: [analyses/EXP6B_RESULTS.md, analyses/EXP6B_LOG.md]
+  papers: []
+  status: completed
+  rules: 0.11.1 (margin 0.03, alpha spending, rotating validation seeds), one learner per game
+  serves: [RQ-057, RQ-048]
+  findings: [F-079]
+  notes: "The frozen manifest names questions RQ-048 and RQ-026 as copied from the pilot manifest (TD-074); RQ-026 (dense shaping) is not borne on by this stage and the schedule question is RQ-057; the manifest is frozen by hash and is not edited. Two launches on the same manifest hash (the disk-guard refusal was not a cell attempt). Consequence for 6D by the registered selection rule (designs/EXP6_DE_PLAN.md section 1): linear (mean 10.8 solo wins, restricted mean 1,972 against cosine's 1,984) is 6B's nominee for S* against 6C's best; the decision is made once after 6C and recorded in RESEARCH_DECISIONS.md before any S2 cell."
+
 releases:
 - {version: 0.7.0, date: 2026-09-03, commit: f7fa886, changelog_lines: 904-1017, headline: train until it wins}
 - {version: 0.8.0, date: 2026-09-07, commit: 8ec28c5, changelog_lines: 809-903, headline: lessons, masks, combat, second experiment completed}

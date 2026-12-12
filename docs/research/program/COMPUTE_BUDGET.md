@@ -253,3 +253,11 @@ section 3.3 band still applies to the projection itself (0.75x to 1.5x: 85 to 17
 authorisation are not authorisation for new campaigns. Every new campaign needs its own authorisation; the 7D
 cross-tournament's four hours are the only addition approved, and they are tracked separately from the 296 h.
 Unspent hours are reported, not spent.
+
+### 6.3 6B actuals (2026-12-11)
+
+Ten schedule cells, ledger hours 12.43 (control_s22's 2.40 h sits in 6A's ledger; training clocks, the wall clock includes a 3.5 h sleep in cosine_s16 and the
+suspension of 2026-12-09 to 2026-12-11). Per cell 0.80 to 2.65 h; schedule runs that met the criterion early stopped
+at 1,568 to 2,405 iterations, which is why the stage cost under a third of its 40.5 h estimate. Spent against the
+296 h at 2026-12-11 22:45: pilot 0.64, 6A 22.33, 6B 12.43, in all 35.40 h; remaining 260.6 h. 6C's projection at the
+6B pace: about 12 to 20 h on 0.12.1.

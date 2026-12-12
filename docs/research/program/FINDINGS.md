@@ -502,6 +502,47 @@ regraded earlier the same day by the chance-line erratum and the run-level packa
     supported as a screening null; the fail-rule reading (interval entirely below +5) reproduces for k_strong and not
     for k_mild; section 6 proposes the seed-21 sensitivity sentence for Limitations (decision item 10).
 
+### F-079 Whole-budget learning-rate decay (linear or cosine to 1e-4 over 3,150 iterations) did not improve the 64-game cold PPO champion at five seeds; every schedule run met the win criterion, about 840 iterations sooner than the controls' restricted mean
+- Type: measurement. Grade: supported as a screening null on the primary (one experiment, five training seeds per
+  arm, pre-registered analysis; it bounds the competence effect above by about +6 to +7 wins and does not show it is
+  zero); the ladder-climb secondary favours both schedules and is exploratory (the restricted-mean interval excludes
+  zero, but the log-rank is carried by three censored controls and the design placed the within-stage criterion time
+  among the exploratory outcomes).
+- Experiment 6B (`experiments/manifests/exp6b_lr_schedule.yaml`, hash fa365e70..., release 0.12.1; ledger
+  `results/exp6b_lr_schedule.ledger.json`); folders `results/linear_s{16,19,20,21,22}_*`,
+  `results/cosine_s{16,19,20,21,22}_*`, `results/control_s22_20261207_233152` and the archived
+  `results/batch64_s{16,19,20,21}_*`; analysis `docs/research/program/analyses/scripts/exp6a/stage_analysis.py`
+  (a66e7b3, `--arms linear,cosine`) and `analyses/EXP6B_RESULTS.md`.
+- Numbers: solo wins of 75, control 11, 9, 5, 12, 4 (mean 8.2, sd 3.56); linear 10, 13, 11, 10, 10 (10.8), difference
+  +2.6, 95 percent interval -1.75 to +6.95, Holm-adjusted Welch p 0.37, verdict "inconclusive"; cosine 13, 12, 6, 10, 5
+  (9.2), +1.0, -4.2 to +6.2, Holm p 0.67, "inconclusive". Paired differences by seed (16, 19, 20, 21, 22; arm minus
+  control): linear -1, +4, +6, -2, +6; cosine +2, +3, +1, -2, +1. Criterion met: 2 of 5 controls, 5 of 5 in each arm,
+  at 1,570 to 2,405 (linear) and 1,568 to 2,336 (cosine) iterations; restricted mean iterations to the criterion at
+  3,150: 2,819 control, 1,972 linear (-847, bootstrap -1,340 to -266), 1,984 cosine (-835, -1,310 to -255); log-rank
+  p 0.0197 each. Iterations to enter beat 23: -577 (linear, Welch p 0.037) and -523 (cosine, 0.063), Holm 0.073.
+  Merit exits 8.8 and 8.2 against 7.2. Population rate 0.219 and 0.245 against 0.243. No run reached the 1e-4 floor:
+  rates at the criterion 3.1e-4 to 5.5e-4 (linear) and 2.4e-4 to 5.5e-4 (cosine); beat 7 and beat 23 were passed by
+  merit in 10 of 10 schedule runs, entered at 3.6e-4 to 7.2e-4 and passed at 2.9e-4 to 7.1e-4, against the
+  controls' 2 of 5 and 1 of 5 at 1e-3; forced promotions 1 (linear) and 4 (cosine), all on hunt 1 passive and
+  beat 1 at entry rates of 8.6e-4 to 9.9e-4, against the controls' 6; entropy within 0.1 nats of the control at
+  every lesson and at matched iterations 500 to 1,500 (cosine 0.15 nats above at iteration 250, p 0.31). Machine-hours:
+  12.43 h for the ten schedule cells (`control_s22`'s 2.40 h is in 6A's ledger).
+- Scope: cold PPO, 64 games per update, the combat lessons under the 0.11.1 rules, seeds 16 to 22, 3,150 iterations,
+  `lr_horizon` tied to the cap. The realised schedules decayed to a third or a half of the top rate, not a tenth.
+- Limitations: five seeds detect about 7 wins (planning figure at sd 3.56; the linear arm's observed sds put its
+  own decision boundary near 5.3); the control arm is shared with 6A and 6C (contrasts correlated 0.5);
+  four controls are archived 0.11.1 runs replayed through 0.12.1 for the tournaments; the efficiency result rests on
+  10 events against 2 with three controls censored; `cosine_s16`'s wall clock includes 3.5 h of sleep and is excluded.
+- Reading: lowering the step over the budget did not produce a detectably stronger champion, and it did not starve
+  the late lessons; what it did, in every run, was pass beat 7 and beat 23 by merit where three of five constant-rate
+  controls were forced or stalled. Whether that is the rate or the earlier arrival cannot be separated here. The
+  speedup is the campaign's first efficiency lead and is a candidate confirmatory outcome for a later design, not a
+  confirmed lever.
+- Bears on: RQ-057, RQ-048; H-100 (whole-budget half), H-083 (consistent, exploratory), H-101 (6D's premise).
+  - Audit (2026-12-11): not yet audited; written after the statistical audit under its unit rules (run as the unit,
+    paired differences by seed shown beside the Welch test, which is the pre-registered one; analyses/EXP6B_RESULTS.md
+    section 1.2).
+
 ## C. Curriculum learning and scaffolding
 
 ### F-020 A curriculum of lessons let a cold policy-gradient learner graduate from random weights under the 0.7 and 0.8 rules

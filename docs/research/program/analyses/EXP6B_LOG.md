@@ -22,7 +22,9 @@ ten.
 | linear_s22 | 12-09 03:40 | 12-09 04:48 | 1.13 | 1,679 | generalise | none | yes at 1679 | 10 | 0.187 | learning rate 0.001 to 0.00052 |
 | cosine_s16 | 12-11 13:09 | 12-11 17:58 | 4.80 (about 1.4 awake) | 2,233 | generalise | none | yes at 2,233 | 13 | 0.187 | the pilot-collision rerun; wall clock includes 3.5 h of sleep |
 | cosine_s19 | 12-11 17:58 | 12-11 19:22 | 1.41 | 2,123 | generalise | beat 1 | yes at 2123 | 12 | 0.267 | learning rate 0.001 to 0.00032 |
-| cosine_s20 | 12-11 19:22 | | | | | | | | | |
+| cosine_s20 | 12-11 19:22 | 12-11 20:43 | 1.34 | 2,336 | generalise | beat 1 | yes at 2336 | 6 | 0.240 | learning rate 0.001 to 0.00024 |
+| cosine_s21 | 12-11 20:43 | 12-11 21:31 | 0.80 | 1,568 | generalise | hunt 1 passive | yes at 1568 | 10 | 0.267 | learning rate 0.001 to 0.00055 |
+| cosine_s22 | 12-11 21:31 | 12-11 22:40 | 1.16 | 1,661 | generalise | none | yes at 1661 | 5 | 0.267 | learning rate 0.001 to 0.00051 |
 
 Operational suspension, 2026-12-09 04:48: the runner refused `cosine_s19` with under 5 GB free on the results disk
 and the orchestrator halted the queue (six cells done, 6.32 h; four cosine cells pending plus the `cosine_s16`
@@ -50,3 +52,15 @@ machine (their API calls failed with network errors on wake). The precaution ado
 cheap, but it is not evidenced by this incident: while a stage runs, agents do not run test files that spawn worker
 pools, concurrent test runs or benchmarks; integration gates wait for gaps between stages. Operational lesson for
 the owner: a running stage needs the lid open (or clamshell mode with an external display) and power connected.
+
+Stage complete 2026-12-11 22:40: 11 of 11 cells; the ledger's hours_used is 12.43 h for the ten schedule cells
+(control_s22's 2.40 h is in 6A's ledger; the ledger sums each cell's recorded training time: cosine_s16's entry is 1.40 h, its training clock across the sleep; the wall clock of the stage was
+2026-12-08 22:28 to 2026-12-09 04:48 and 2026-12-11 13:09 to 22:40). Pre-registered result from the frozen script
+(run 22:45): linear inconclusive (+2.6 wins, Holm p 0.37), cosine inconclusive (+1.0, Holm p 0.67); every schedule
+run met the criterion (10 of 10 against 2 of 5 controls), restricted mean about 840 iterations sooner, log-rank p
+0.0197. The results page is [EXP6B_RESULTS.md](EXP6B_RESULTS.md). The orchestrator exited clean; no lock, no
+workers left. The gap is used for the 0.13.0 branch's heavy gates before 6C launches.
+
+Dirty-launch note: linear_s20, linear_s21, cosine_s19, cosine_s20 and cosine_s22 were launched while main carried
+uncommitted docs-only changes (the runner records `-dirty`); `git diff 02d787b e192be9 -- hunger_games experiments` is
+empty, and 6A's replay check already showed such cells run the committed code.

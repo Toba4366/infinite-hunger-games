@@ -130,6 +130,26 @@ statuses are the registry's.
   distinguished from evidence of efficacy; a statistics review precedes the freeze; the weak proviso is documented,
   not rewritten (RESEARCH_DECISIONS.md, item 1). Source: analyses/EXP6A_RESULTS.md section 6.3.
 
+## Raised by 6B (2026-12-11), not yet in a status above
+
+- Whether the ladder speedup is real: ten of ten schedule runs met the win criterion where the campaign's cold PPO
+  controls meet it in two of five, about 840 iterations sooner on the restricted mean (log-rank p 0.02, carried by
+  three censored controls; the design placed the within-stage criterion time among the exploratory outcomes). If it
+  holds on 6D's fresh seeds it is a candidate confirmatory outcome: a pre-registered test of the time to the criterion
+  with a fresh control, powered for the event rate seen here rather than the control's 50 percent. Nothing is
+  scheduled; the place is the decision entry for 6D, which measures the restricted mean criterion time of every arm
+  anyway. Source: analyses/EXP6B_RESULTS.md section 6.4; F-079.
+- Whether the 1e-4 floor matters: no 6B run reached it (rates at the criterion 2.4e-4 to 5.5e-4, because the
+  horizon was tied to the 3,150 cap and every run stopped early). A schedule whose floor the runs actually reach (a
+  shorter horizon, or one tied to the expected criterion time) is a different lever and is untested. Source:
+  analyses/EXP6B_RESULTS.md section 6.4.
+- Whether a schedule and a target-KL stop add or over-damp: the schedule's late-training step was 2.4e-4 to 7e-4
+  and 6A's stop skipped 35 to 59 percent of updates. This is 6D's question (H-101, RQ-075, the 2 x 2 factorial), not a
+  separate experiment. Source: analyses/EXP6B_RESULTS.md section 6.4.
+- 6C's lesson schedule falls to a tenth of the rate within 460 iterations of a promotion, visiting rates 6B never did;
+  6B's finding that a third to a half of the top rate was not too low for beat 23 is the comparison point for its
+  write-up. Source: analyses/EXP6B_RESULTS.md section 6.4.
+
 ## Raised by the statistical audit (2026-12-11)
 
 The research-wide audit of F-001 to F-078 (analyses/STATS_AUDIT.md, decision item 5; applied to FINDINGS.md the same
