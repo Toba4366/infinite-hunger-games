@@ -11,6 +11,9 @@ generated), or from a config plus a `Scenario` (a painted map, hand-placed
 loot and an edited roster from the dashboard).
 """
 
+# Counting the sorted scores below a tribute's own, for `field_knowledge`.
+from bisect import bisect_left
+
 # Type hint for the optional brain factory.
 from collections.abc import Callable
 
@@ -312,26 +315,70 @@ class Game:
         alive = len(self.alive_players)
         return alive == 0 or (alive <= 1 and len(self.players) > 1) or self.tick >= self.config.ticks_per_game
 
-    def field_knowledge(self, player: Player, alive: list[Player]) -> tuple[bool, float, float, float]:
+    @staticmethod
+    def field_summary(alive: list[Player]) -> tuple[int, list[int]] | None:
+        """The living field's training scores summed and sorted ascending, computed once per tick so that
+        `field_knowledge` is a few subtractions per tribute instead of a pass over the field (0.12.2).
+
+        Returns `None` when any score is not a Python `int` (a hand-edited scenario file could hold a float);
+        `field_knowledge` then falls back to the per-tribute sum, whose float rounding this shortcut cannot copy.
+        """
+        # The living tributes' scores.
+        scores = [p.training_score for p in alive]
+        # Only integer scores make the subtraction below exact.
+        if any(type(score) is not int for score in scores):
+            return None
+        # The total and the scores in ascending order.
+        return sum(scores), sorted(scores)
+
+    def field_knowledge(
+        self, player: Player, alive: list[Player], summary: tuple[int, list[int]] | None = None
+    ) -> tuple[bool, float, float, float]:
         """What the cannon and the nightly sky tell this tribute about the rest
         of the field: whether it is known, the mean and maximum training
         score of the other living tributes (scaled 0..1), and the fraction of
         them this tribute outranks.
+
+        `summary` is `field_summary(alive)` when the caller has it, and then
+        `player` must be one of `alive`; without it the field is read directly.
         """
         # With the cannon and sky switched off, the field is a mystery.
         if not self.config.cannon_and_sky:
             return False, 0.0, 0.0, 0.5
-        # The other living tributes' scores.
-        others = [p.training_score for p in alive if p is not player]
+        # No summary: the direct form, one pass over the field.
+        if summary is None:
+            # The other living tributes' scores.
+            others = [p.training_score for p in alive if p is not player]
+            # Alone: nothing to compare against.
+            if not others:
+                return True, 0.0, 0.0, 1.0
+            # Mean, max, and my rank among them.
+            mean_score = sum(others) / len(others) / 12.0
+            # The strongest.
+            strongest = max(others) / 12.0
+            # Fraction weaker than me.
+            rank = sum(1 for score in others if score < player.training_score) / len(others)
+            # Done.
+            return True, mean_score, strongest, rank
+        # The summarised form. It returns the direct form's bits because every quantity it feeds into the same
+        # divisions is the same integer: the scores are ints, so `total - mine` is exactly `sum(others)`; the count
+        # of others is `len(alive) - 1`; the largest other score is the field's largest, or the second largest when
+        # this tribute alone holds the top (if the top is shared, the second largest equals it anyway); and the number
+        # of living scores strictly below mine is the number of others below mine, since no score is below itself.
+        total, ascending = summary
+        # My own score.
+        mine = player.training_score
+        # How many others there are.
+        count = len(ascending) - 1
         # Alone: nothing to compare against.
-        if not others:
+        if count == 0:
             return True, 0.0, 0.0, 1.0
-        # Mean, max, and my rank among them.
-        mean_score = sum(others) / len(others) / 12.0
-        # The strongest.
-        strongest = max(others) / 12.0
-        # Fraction weaker than me.
-        rank = sum(1 for score in others if score < player.training_score) / len(others)
+        # Mean of the others' scores, scaled to 0..1.
+        mean_score = (total - mine) / count / 12.0
+        # The strongest other tribute, scaled to 0..1.
+        strongest = (ascending[-2] if mine == ascending[-1] else ascending[-1]) / 12.0
+        # Fraction weaker than me: `bisect_left` counts the sorted scores strictly below mine.
+        rank = bisect_left(ascending, mine) / count
         # Done.
         return True, mean_score, strongest, rank
 
@@ -363,6 +410,8 @@ class Game:
         self.rng.shuffle(order)
         # Fraction of tributes still alive, for the perception.
         alive_fraction = len(alive) / max(1, len(self.players))
+        # The field's scores summed and sorted once, for every tribute's `field_knowledge` this tick.
+        summary = self.field_summary(alive)
         # Each living player senses, decides and acts.
         for player in order:
             # Someone earlier in the order may have killed this player already.
@@ -379,7 +428,7 @@ class Game:
                 self.config.landmark_radius,
                 self.gamemaker.hazard_distance(player.x, player.y),
                 self.gamemaker.shrinking,
-                self.field_knowledge(player, alive),
+                self.field_knowledge(player, alive, summary),
             )
             # Ask the brain.
             action = player.decide(perception, self.rng)

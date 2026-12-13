@@ -132,8 +132,9 @@ class IterationStats:
         row = {
             k: v for k, v in self.__dict__.items() if k not in ("learner", "telemetry", "showcase", "scores", "extra")
         }
-        # Flatten the extras in.
-        row.update({f"extra_{k}": v for k, v in self.extra.items()})
+        # Flatten the extras in. A NaN extra (PPO's `kl` before its first update) becomes None, which json writes
+        # as the standard `null` instead of the non-standard `NaN` token strict readers refuse; pandas reads both as NaN.
+        row.update({f"extra_{k}": None if isinstance(v, float) and v != v else v for k, v in self.extra.items()})
         # Done.
         return row
 

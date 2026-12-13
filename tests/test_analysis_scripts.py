@@ -9,7 +9,7 @@ import pandas as pd
 # The experiments folder is not a package; import the scripts by path.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments"))
 
-import analyze_comparison as analysis  # noqa: E402
+import analyze_comparison as analysis
 
 
 def test_wilson_interval_matches_known_values():

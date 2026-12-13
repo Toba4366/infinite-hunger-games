@@ -15,16 +15,22 @@ from pathlib import Path
 # Arrays.
 import numpy as np
 
+# Reading the empty cells of the rebuilt table.
+import pandas as pd
+
 # Where the scripts live.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments"))
 
 # The scripts.
-import analyze_comparison as analysis  # noqa: E402
-import tournament_from_champions as rebuild  # noqa: E402
+import analyze_comparison as analysis
+import tournament_from_champions as rebuild
 
 # A brain and settings.
-from hunger_games.brain.neural import NeuralBrain  # noqa: E402
-from hunger_games.config import NeuralConfig, SimulationConfig  # noqa: E402
+from hunger_games.brain.neural import NeuralBrain
+from hunger_games.config import NeuralConfig, SimulationConfig
+
+# The live comparison, whose results table the rebuilt one must match column for column.
+from hunger_games.research.comparison import ComparisonConfig, MethodComparison, Variant
 
 
 def _rows(stages: list[int], wins: list[float]) -> list[dict]:
@@ -100,13 +106,23 @@ def test_rebuild_writes_the_comparison_shape_the_analysis_reads(tmp_path: Path):
         (tmp_path / folder).mkdir(parents=True)
         (tmp_path / folder / "champion.json").write_text(champion)
         (tmp_path / folder / "learning.json").write_text(json.dumps(_rows([0] * rows, [0.0] * rows)))
+    # The comparison's verdict (since 0.12.1) for the final champion only; `cut` stands for an older run without one.
+    (tmp_path / "runs/done_1/verdict.json").write_text(json.dumps({"failed_lessons": ["hunt"], "stalled": 3}))
     # Rebuild.
     results = rebuild.rebuild(tmp_path, workers=1)
     table, tournament, learning = analysis.load_run(tmp_path)
-    # Both variants, with provenance and the extension count.
+    # Both variants, with the extension count; the provenance lives in summary.json, not in the table.
     by_name = {row["variant"]: row for row in table.to_dict(orient="records")}
-    assert by_name["done"]["champion_from"] == "runs" and by_name["done"]["extended_iterations"] == 2
-    assert by_name["cut"]["champion_from"] == "runs_first_budget" and by_name["cut"]["extended_iterations"] == 0
+    assert by_name["done"]["extended_iterations"] == 2 and by_name["cut"]["extended_iterations"] == 0
+    # The verdict's lessons and stall reach the row; a folder without a verdict keeps the builder's empty defaults,
+    # which the CSV holds as empty cells and pandas reads back as NaN (the same as a live run's file).
+    assert by_name["done"]["failed_lessons"] == "hunt" and by_name["done"]["stopped_on_final_lesson"] == 3
+    assert pd.isna(by_name["cut"]["failed_lessons"]) and pd.isna(by_name["cut"]["stopped_on_final_lesson"])
+    summary = json.loads((tmp_path / "summary.json").read_text())
+    assert summary["champion_from"] == {"done": "runs", "cut": "runs_first_budget"}
+    # Exactly the columns a live comparison writes, in the same order, so a rebuilt folder matches a fresh one.
+    fresh = MethodComparison(base, ComparisonConfig(), [Variant("done", "reinforce")]).table()
+    assert list(table.columns) == list(fresh.columns)
     # Tournament numbers for both, two games each.
     assert tournament["done"]["games"] == 2 and 0.0 <= tournament["cut"]["win_rate"] <= 1.0
     assert results.exists() and (tmp_path / "REBUILT.md").exists() and len(learning["done"]) == 4

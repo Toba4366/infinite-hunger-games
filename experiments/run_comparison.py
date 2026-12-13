@@ -22,6 +22,9 @@ import shutil
 
 # Make the package importable when run from the repo root.
 import sys
+
+# The clock stamp on every progress line.
+import time
 from pathlib import Path
 
 # The repo root.
@@ -565,7 +568,13 @@ def main() -> None:
             return
     # Run.
     comparison = MethodComparison(config, comparison_config(args), variants)
-    folder = comparison.run(on_progress=lambda name, what: print(f"{name}: {what}"), resume_from=args.resume)
+    # Every progress line opens with the local wall-clock time, so a cell log says when a slowdown or a stall began;
+    # flush=True pushes each line to the log at once, because the orchestrator's progress watchdog reads the log's
+    # modification time as the heartbeat and a block-buffered runner (one started without python -u) would look silent.
+    folder = comparison.run(
+        on_progress=lambda name, what: print(f"{time.strftime('%H:%M:%S')} {name}: {what}", flush=True),
+        resume_from=args.resume,
+    )
     print(comparison.table().to_string(index=False))
     print(f"saved to {folder}")
 

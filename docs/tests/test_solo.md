@@ -25,6 +25,10 @@ Reads the defaults straight from the four trainer settings classes and `Comparis
 
 One REINFORCE epoch on the combat lessons, one game, no validation. The row's `lesson` is `survive`, its `judged_metric` is `survival`, its `judged` value lies in 0 to 1 and its `judged_bar` equals the first stage's threshold; `kills` and `copy_kills` are non-negative and `memory_mb` is positive. `to_row()` keeps the three names, so `learning.json` and the progress line see the same fields.
 
+### `test_to_row_writes_a_nan_extra_as_null()`
+
+A bare `IterationStats` with `extra={"kl": nan, "epochs": 0}`. `to_row()` turns the NaN into `None` and leaves the integer alone, so `json.dumps` writes `"extra_kl": null` (the standard token) rather than `NaN` (the non-standard one Python emits by default and strict readers refuse). Read back through `pd.DataFrame`, the value is missing by `pd.isna`; the check is not `np.isnan`, because a column that is `null` in every row comes back as object dtype holding `None`, which `np.isnan` rejects.
+
 ### `test_progress_line_names_the_lesson_and_the_judgement()`
 
 A hand-built row on `hunt 1 passive` renders as `iteration 7: hunt 1 passive (1 opponents, judged hunt_rate 0.40 / 0.50), ...` with the survival share (288 of 576 ticks is 0.50), the kills with the copy share in brackets, and the memory at the end. A row without a curriculum renders `stage 0 (23 opponents),` with no judgement, so runs without lessons keep a readable line.

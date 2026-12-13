@@ -69,11 +69,11 @@ The convention for `dy` follows numpy grids: negative `dy` is *up* (a smaller ro
 
 #### `Action.move(dx: int, dy: int) -> Action`
 
-Static shortcut. Returns `Action(ActionType.MOVE, dx=dx, dy=dy)`.
+Static shortcut for `Action(ActionType.MOVE, dx=dx, dy=dy)`. Since 0.12.2 it reads `MOVE_ACTIONS[(dx, dy)]`, a table of nine instances built once at import (the eight directions and standing still), and only builds a new object for a step outside the table. A frozen dataclass compares and hashes by its fields, so the shared instance is indistinguishable from a fresh one in every `==`, dictionary and set; only `is` could tell, and nothing in the project uses `is` between actions. The voting brain asked for about 18,000 moves a game, each a dataclass construction; now each is a dictionary read.
 
 #### `Action.flee(dx: int, dy: int) -> Action`
 
-Static shortcut. Returns `Action(ActionType.FLEE, dx=dx, dy=dy)`.
+Static shortcut for `Action(ActionType.FLEE, dx=dx, dy=dy)`, reading `FLEE_ACTIONS` the same way.
 
 #### `Action.attack(target_id: int) -> Action`
 
@@ -99,6 +99,10 @@ DIRECTIONS = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 
 ```
 
 The eight compass directions as `(dx, dy)` tuples, in a fixed reading order: the top row left to right, then the middle row (skipping the centre), then the bottom row. The order is part of the contract. The neural brain's output layer has one neuron per direction and maps neuron `i` to `DIRECTIONS[i]`, so reordering this list would silently scramble any saved genome. The same list appears in `arena.py` as `NEIGHBOUR_STEPS`.
+
+### `STEPS`, `MOVE_ACTIONS`, `FLEE_ACTIONS`
+
+`STEPS` is the nine `(dx, dy)` pairs with each coordinate in -1, 0, 1, row by row. `MOVE_ACTIONS` and `FLEE_ACTIONS` map each step to one pre-built `Action` of that kind; `Action.move` and `Action.flee` read them. They are shared module-level dictionaries: never mutate them.
 
 ### `SIMPLE_ACTIONS`
 
@@ -159,7 +163,7 @@ print(player.position)    # one cell right, unless the terrain roll failed
 - **Nothing validates `dx` and `dy`.** The comments say -1, 0 or +1, but `Action.move(5, 0)` is accepted and `Player.move` will happily teleport five cells if the destination is walkable. Brains must be well behaved.
 - **`Action.move(0, 0)` is legal** and is "step into my own cell". The body still rolls the terrain's move-success chance, so it can even "fail".
 - **Frozen means frozen.** `action.dx = 1` raises `FrozenInstanceError`. Build a new action instead.
-- **Equality is by value, not identity.** Two separately built `Action.move(1, 0)` objects are `==` and share a hash. This is a feature for vote counting, but do not rely on `is` between actions.
+- **Equality is by value, not identity.** Two separately built `Action.move(1, 0)` objects are `==` and share a hash. This is a feature for vote counting, but do not rely on `is` between actions: since 0.12.2 `Action.move(1, 0) is Action.move(1, 0)` happens to be `True` (both come from `MOVE_ACTIONS`) while `Action(ActionType.MOVE, dx=1) is Action.move(1, 0)` is `False`.
 - **`FLEE` and `MOVE` are identical to the referee.** Only a future reward function or logger would tell them apart.
 - **`target_id=None` on an `ATTACK`** makes the attack fizzle silently in `Game._resolve_attack`. So does a dead or out-of-reach target.
 - **`SIMPLE_ACTIONS` and `DIRECTIONS` are shared module-level lists.** Never mutate them in place (`SIMPLE_ACTIONS.append(...)`); every brain would see the change.

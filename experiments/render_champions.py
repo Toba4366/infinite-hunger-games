@@ -29,23 +29,15 @@ import numpy as np
 # The project root, so the script runs from anywhere.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from hunger_games.config import NeuralConfig, SimulationConfig  # noqa: E402
+from hunger_games.config import SimulationConfig  # noqa: E402
 from hunger_games.renderer import export_recording_gif  # noqa: E402
-from hunger_games.training.common import LearnerSpec, learner_ids  # noqa: E402
+from hunger_games.research.comparison import load_champion_spec  # noqa: E402
+from hunger_games.training.common import learner_ids  # noqa: E402
 from hunger_games.training.reinforce import play_rl_episode  # noqa: E402
 
-
-def load_spec(champion_file: Path) -> LearnerSpec:
-    """Turn a champion.json into the LearnerSpec the episode player expects."""
-    # Parse.
-    data = json.loads(champion_file.read_text())
-    # A NEAT genome is a dictionary; a neural genome is a flat list of weights.
-    if isinstance(data["genome"], dict):
-        return LearnerSpec("neat", data["genome"])
-    # The neural architecture the weights belong to.
-    neural = data.get("neural")
-    config = NeuralConfig(**{**neural, "hidden_layers": tuple(neural["hidden_layers"])}) if neural else NeuralConfig()
-    return LearnerSpec("neural", np.asarray(data["genome"], dtype=float), config)
+# The champion loader is the package's (`load_champion_spec`, the reading --resume uses); the old name stays for the
+# callers and the docs that know it.
+load_spec = load_champion_spec
 
 
 def champions_of(run_folder: Path) -> list[tuple[str, Path]]:

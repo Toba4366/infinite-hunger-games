@@ -19,11 +19,11 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments"))
 
 # The script under test.
-import analyze_behaviour as behaviour  # noqa: E402
+import analyze_behaviour as behaviour
 
 # A brain to make a champion from, and the settings.
-from hunger_games.brain.neural import NeuralBrain  # noqa: E402
-from hunger_games.config import NeuralConfig, SimulationConfig  # noqa: E402
+from hunger_games.brain.neural import NeuralBrain
+from hunger_games.config import NeuralConfig, SimulationConfig
 
 
 def _tiny_run(tmp_path: Path) -> Path:

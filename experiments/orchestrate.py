@@ -6,8 +6,9 @@
 
 The manifest format is `hunger_games/research/manifest.py`. This script expands it into cells, skips the ones whose
 results folder is already complete, runs the rest as subprocesses (each in its own process group, its output in
-`results/<cell>.log`), kills a cell that runs past the budget's `max_hours_per_cell`, retries a failed or stalled
-cell once when the manifest's retry policy allows, stops the queue when the runner refuses for lack of disk, and
+`results/<cell>.log`), kills a cell that runs past the budget's `max_hours_per_cell` or whose log has been silent for
+`progress_timeout` seconds (after asking its process group for a stack dump), retries a failed or stalled cell once
+when the manifest's retry policy allows, stops the queue when the runner refuses for lack of disk, and
 writes everything it knows to `results/<manifest>.ledger.json` after every event, so Ctrl-C and a rerun resume where
 it stopped. One machine, subprocesses; nothing distributed.
 """
@@ -69,8 +70,10 @@ from hunger_games.research.manifest import Cell, Manifest, estimate_hours, load_
 DEFAULT_RUNNER = "python3 -u experiments/run_comparison.py"
 # How often the queue looks at its running cells.
 POLL_SECONDS = 0.2
-# Seconds between SIGTERM and SIGKILL when a process group must go.
+# Seconds between SIGTERM and SIGKILL when a process group must go, and between SIGUSR1 and SIGTERM for a stall.
 GRACE_SECONDS = 5.0
+# How often the progress watchdog compares a cell's log modification time with the clock.
+PROGRESS_POLL_SECONDS = 60.0
 # A results folder is `<name>_YYYYmmdd_HHMMSS` (research/experiments.py's make_run_dir).
 STAMP = re.compile(r"_\d{8}_\d{6}")
 # The files whose presence means a run is complete: the runner's marker, or the two files it has always written.
@@ -184,14 +187,25 @@ def terminate_group(proc: subprocess.Popen) -> None:
     signal_group(proc.pid, signal.SIGKILL)
 
 
-def log_tail(path: Path, size: int = 4000) -> str:
-    """The last `size` bytes of a log, for failure classification."""
+def stall_group(proc: subprocess.Popen) -> None:
+    """Stop a stalled cell: SIGUSR1 first, so every process in its group dumps its stacks, then terminate it."""
+    # The runner's faulthandler answers SIGUSR1 with its threads' tracebacks on stderr, which is the cell's log;
+    # each worker writes its own to results/diagnostics/worker_<pid>.txt (training/common.py's _worker_setup).
+    signal_group(proc.pid, signal.SIGUSR1)
+    # A moment for the dumps to land before the group is asked to stop.
+    time.sleep(GRACE_SECONDS)
+    terminate_group(proc)
+
+
+def log_tail(path: Path, start: int = 0, size: int = 4000) -> str:
+    """The last `size` bytes of a log, never from before byte `start`, for failure classification."""
     # No log, no text.
     if not path.exists():
         return ""
-    # Read the tail only; a run's log can be large.
+    # Read the tail only (a run's log can be large), and nothing written before this attempt began: the log
+    # holds every attempt, and an earlier one's disk refusal must not classify this one.
     with path.open("rb") as handle:
-        handle.seek(max(0, path.stat().st_size - size))
+        handle.seek(max(start, path.stat().st_size - size))
         return handle.read().decode("utf-8", errors="replace")
 
 
@@ -224,7 +238,7 @@ class Orchestrator:
         self.lock_path = results / f"{manifest.name}.lock"
         # Read the ledger of an earlier invocation, or start one.
         self.ledger = json.loads(self.ledger_path.read_text()) if self.ledger_path.exists() else {"cells": {}}
-        # The cells running right now: name -> {cell, proc, started, killed}.
+        # The cells running right now: name -> {cell, proc, log, log_offset, started, checked, killed, reason}.
         self.running: dict[str, dict] = {}
         # The cells still to start, in dependency order (filled by run()).
         self.pending: list[Cell] = []
@@ -340,14 +354,18 @@ class Orchestrator:
         # The totals line.
         failed = [c.name for c in self.manifest.cells if self.state(c) in ("failed", "stalled", "refused", "blocked")]
         budget = self.manifest.budget["max_hours"]
+        used = self.hours_used()
         summary = (
             f"**Done** {counts.get('done', 0)} of {len(self.manifest.cells)}, **running** {counts.get('running', 0)}, "
             f"**pending** {counts.get('pending', 0)}, **failed** {len(failed)}"
             + (f" ({', '.join(failed)})" if failed else "")
-            + f". Hours used {self.hours_used():.2f}"
+            + f". Hours used {used:.2f}"
             + (f" of budget {budget:g}" if budget is not None else "")
             + f"; ETA {remaining / self.max_concurrent:.2f} h at concurrency {self.max_concurrent}."
         )
+        # Over the budget (the estimate check runs before a start; this is what actually happened): say so.
+        if budget is not None and used > budget:
+            summary += f"\n\n**Warning**: hours used {used:.2f} exceeds budget.max_hours {budget:g}."
         # The page.
         head = (
             f"# {self.manifest.name}: progress\n\n"
@@ -369,6 +387,9 @@ class Orchestrator:
         # The log, appended so every attempt is kept, with a header line.
         log_path = self.results / f"{cell.name}.log"
         with log_path.open("a") as log:
+            # Where this attempt's text begins; its exit is classified from what comes after (an earlier attempt's
+            # refusal or traceback above it belongs to that attempt).
+            offset = log.tell()
             log.write(f"=== {now()} attempt {entry['attempts']}: {shlex.join(command)}\n")
             log.flush()
             # Its own session, so the watchdog can terminate the runner and its worker processes together.
@@ -387,8 +408,18 @@ class Orchestrator:
                 **provenance(),
             }
         )
-        # Remember the process.
-        self.running[cell.name] = {"cell": cell, "proc": proc, "started": time.monotonic(), "killed": None}
+        # Remember the process, with what the watchdog and the classifier need: the log and where this attempt starts
+        # in it, the clock at start and at the last silence check, and (once killed) the class and the reason.
+        self.running[cell.name] = {
+            "cell": cell,
+            "proc": proc,
+            "log": log_path,
+            "log_offset": offset,
+            "started": time.monotonic(),
+            "checked": time.monotonic(),
+            "killed": None,
+            "reason": None,
+        }
         print(f"{now()} start {cell.name} (attempt {entry['attempts']}, pid {proc.pid})", flush=True)
         self.save()
 
@@ -402,17 +433,14 @@ class Orchestrator:
         signal_group(proc.pid, signal.SIGKILL)
         # Its folder on disk and the log's tail.
         folder = find_folder(self.results, name)
-        tail = log_tail(Path(entry["log"]))
-        # The class: killed by us, exited clean with results, refused by the disk check, or failed.
-        if run["killed"]:
-            classification, error = (
-                run["killed"],
-                f"terminated after {self.manifest.budget['max_hours_per_cell']} h"
-                if run["killed"] == "stalled"
-                else "stopped by the user",
-            )
-        elif proc.returncode == 0 and is_complete(folder):
+        tail = log_tail(run["log"], run["log_offset"])
+        # The class: complete on disk (the marker is the last thing the runner writes, so a kill that landed during
+        # the final report still left a whole run; the exit code or the kill reason does not change that), killed by
+        # us (the kill recorded its reason), refused by the disk check, or failed.
+        if is_complete(folder):
             classification, error = "completed", None
+        elif run["killed"]:
+            classification, error = run["killed"], run["reason"]
         elif DISK_REFUSAL in tail:
             classification, error = "refused", last_error_line(tail)
         else:
@@ -472,16 +500,11 @@ class Orchestrator:
 
     def poll(self) -> None:
         """Look at every running cell: reap the finished ones, terminate the ones past the watchdog, retry if allowed."""
-        # The watchdog limit in seconds, if any.
-        limit = self.manifest.budget["max_hours_per_cell"]
         # Each running cell (a copy: finish() removes entries).
         for name, run in list(self.running.items()):
-            # Past the limit: terminate its group and mark it stalled.
-            if limit is not None and run["killed"] is None and time.monotonic() - run["started"] > limit * 3600:
-                run["killed"] = "stalled"
-                terminate_group(run["proc"])
-            # Still running.
+            # Still running: the watchdog looks at it (a cell that has exited is classified by its exit, never killed).
             if run["proc"].poll() is None:
+                self.watchdog(run)
                 continue
             # Finished: classify.
             classification = self.finish(name)
@@ -496,6 +519,35 @@ class Orchestrator:
             ):
                 print(f"{now()} retry {name}", flush=True)
                 self.pending.insert(0, run["cell"])
+
+    def watchdog(self, run: dict) -> None:
+        """Terminate a running cell past the wall-clock limit, or one whose log has been silent past the progress timeout."""
+        # Already being stopped.
+        if run["killed"] is not None:
+            return
+        # The outer bound in hours, the silence bound in seconds, and how long the cell has run.
+        limit = self.manifest.budget["max_hours_per_cell"]
+        timeout = self.manifest.budget["progress_timeout"]
+        elapsed = time.monotonic() - run["started"]
+        # Past the wall-clock limit: terminate its group and mark it stalled.
+        if limit is not None and elapsed > limit * 3600:
+            run["killed"], run["reason"] = "stalled", f"terminated after {limit} h"
+            terminate_group(run["proc"])
+            return
+        # The silence check runs once a minute, not every poll: a stat per 0.2 s would be needless.
+        if timeout is None or time.monotonic() - run["checked"] < PROGRESS_POLL_SECONDS:
+            return
+        run["checked"] = time.monotonic()
+        # The runner writes a line per iteration, so the log's modification time is its heartbeat. A log that someone
+        # moved or deleted mid-run is no reason to crash a three-day queue: skip the check until it is back.
+        try:
+            silent = time.time() - run["log"].stat().st_mtime
+        except FileNotFoundError:
+            return
+        # Silent that long, and running at least that long: a stall. Stacks first, then the kill.
+        if silent > timeout and elapsed > timeout:
+            run["killed"], run["reason"] = "stalled", f"no log output for {timeout:g} s"
+            stall_group(run["proc"])
 
     def ready(self, cell: Cell) -> str:
         """Whether a cell may start.
@@ -520,7 +572,7 @@ class Orchestrator:
 
     def take_lock(self) -> None:
         """Create the lock file atomically with this pid in it, or refuse when a live pid already holds it."""
-        # Two tries: the first may meet a stale lock, which is removed; the second must succeed.
+        # Two tries: the first may meet a stale lock, which is renamed aside; the second must succeed.
         for _attempt in range(2):
             try:
                 # O_EXCL makes create-if-absent one step, so two orchestrators started together cannot both win.
@@ -534,8 +586,14 @@ class Orchestrator:
                     holder = 0
                 if pid_alive(holder):
                     raise SystemExit(f"{self.lock_path} says pid {text} is running {self.manifest.name}") from None
-                # Stale: remove it and try the create again.
-                self.lock_path.unlink(missing_ok=True)
+                # Stale: rename it aside (never delete, so the record of the dead invocation stays) and try again. The
+                # rename can find the file gone when another orchestrator moved it first; the retry then settles it.
+                aside = self.lock_path.with_name(f"{self.lock_path.name}.stale.{datetime.datetime.now():%Y%m%d_%H%M%S}")
+                try:
+                    os.rename(self.lock_path, aside)
+                    print(f"{now()} stale lock (pid {text!r}) renamed to {aside}", flush=True)
+                except FileNotFoundError:
+                    pass
                 continue
             # Ours: write the pid and stop.
             with os.fdopen(descriptor, "w") as handle:
@@ -550,6 +608,13 @@ class Orchestrator:
         self.results.mkdir(parents=True, exist_ok=True)
         # One orchestrator per manifest: a lock naming a live pid means another invocation owns these cells.
         self.take_lock()
+        # The watchdog's settings, printed once so the log of a run says what its cells could be killed by.
+        budget = self.manifest.budget
+        print(
+            f"watchdog: progress_timeout {budget['progress_timeout']} s of log silence, "
+            f"max_hours_per_cell {budget['max_hours_per_cell']} h",
+            flush=True,
+        )
         # With the lock held, a cell started by an earlier invocation that never ended died with its orchestrator.
         for entry in self.ledger["cells"].values():
             if entry.get("start") and not entry.get("end"):
@@ -638,7 +703,7 @@ class Orchestrator:
         print(f"{now()} interrupted: stopping {len(self.running)} running cell(s)", flush=True)
         # Each running cell.
         for name, run in list(self.running.items()):
-            run["killed"] = "interrupted"
+            run["killed"], run["reason"] = "interrupted", "stopped by the user"
             terminate_group(run["proc"])
             self.finish(name)
         # Written by finish(); once more in case nothing was running.

@@ -1,7 +1,7 @@
 # `render_champions.py`
 
 **Source:** [experiments/render_champions.py](../../experiments/render_champions.py)
-**Depends on:** `argparse`, `json`, `sys`, `pathlib` (standard library); `numpy`; [../config.md](../config.md) (`NeuralConfig`, `SimulationConfig.from_dict`); [../renderer.md](../renderer.md) (`export_recording_gif`); [../training/common.md](../training/common.md) (`LearnerSpec`, `learner_ids`); [../training/reinforce.md](../training/reinforce.md) (`play_rl_episode`)
+**Depends on:** `argparse`, `json`, `sys`, `pathlib` (standard library); `numpy`; [../config.md](../config.md) (`SimulationConfig.from_dict`); [../renderer.md](../renderer.md) (`export_recording_gif`); [../research/comparison.md](../research/comparison.md) (`load_champion_spec`); [../training/common.md](../training/common.md) (`learner_ids`); [../training/reinforce.md](../training/reinforce.md) (`play_rl_episode`)
 **Used by:** the results pages under [../results/README.md](../results/README.md)
 
 ## Purpose
@@ -18,9 +18,9 @@ A results table says a champion won 13 of 75 games. A GIF shows what that looks 
 
 ## Walkthrough
 
-### `load_spec(champion_file)`
+### `load_spec`
 
-Reads the JSON. A dictionary genome becomes `LearnerSpec("neat", genome)`; a list becomes `LearnerSpec("neural", array, NeuralConfig(...))` with the saved architecture (hidden layers restored as a tuple), or the default architecture when the file has none.
+Since 0.12.2 a one-line alias of the package's `load_champion_spec` ([../research/comparison.md](../research/comparison.md)), the reading `--resume` uses: a dictionary genome becomes `LearnerSpec("neat", genome)`; a list becomes `LearnerSpec("neural", array, NeuralConfig(...))` with the saved architecture, or the default architecture when the file has none. Until then the script carried its own identical copy, which `tournament_from_champions.py` imported; a champion-format change fixed in one copy would have missed the other.
 
 ### `champions_of(run_folder)`
 

@@ -55,7 +55,8 @@ cells:                           # optional explicit cells
 budget:
   max_hours: 2.0                 # the dry run and the run refuse when the estimate exceeds it
   max_concurrent: 1              # cells at once
-  max_hours_per_cell: 1.0        # the watchdog: a cell past it is terminated and classed "stalled"
+  max_hours_per_cell: 1.0        # the outer watchdog: a cell past it is terminated and classed "stalled"
+  progress_timeout: 900          # seconds of log silence before a cell is classed stalled (default 900; null turns it off)
   min_free_gb: 5                 # the orchestrator refuses to start a cell under this (the runner checks too)
 retry: {failed: true, stalled: false}   # one second attempt for these classes
 analysis:
@@ -77,7 +78,7 @@ The argument list of a cell is always in the same order: the scalar fields in th
 
 ### Constants
 
-`SCALAR_FIELDS` and `MAPPING_FIELDS` are the base fields and the order their flags are written in; `BASE_KEYS` adds `flags`. `GROUP_KEYS`, `CELL_KEYS`, `MANIFEST_KEYS`, `ANALYSIS_KEYS` and `METADATA_KEYS` are the allowed keys of each section. `BUDGET_DEFAULTS` (`max_hours` None, `max_concurrent` 1, `max_hours_per_cell` None, `min_free_gb` None) and `RETRY_DEFAULTS` (both False) fill what a manifest leaves out. `STATUSES` and `ROLES` are the closed vocabularies.
+`SCALAR_FIELDS` and `MAPPING_FIELDS` are the base fields and the order their flags are written in; `BASE_KEYS` adds `flags`. `GROUP_KEYS`, `CELL_KEYS`, `MANIFEST_KEYS`, `ANALYSIS_KEYS` and `METADATA_KEYS` are the allowed keys of each section. `BUDGET_DEFAULTS` (`max_hours` None, `max_concurrent` 1, `max_hours_per_cell` None, `min_free_gb` None, `progress_timeout` 900) and `RETRY_DEFAULTS` (both False) fill what a manifest leaves out. `STATUSES` and `ROLES` are the closed vocabularies.
 
 ### `ManifestError`
 
@@ -137,7 +138,7 @@ The digest the ledger records and the confirmatory check compares.
 
 ### `load_manifest(path)`
 
-Reads the YAML, checks the top level, the budget, the retry policy, the analysis hooks and the metadata, expands and orders the cells, returns the `Manifest`. Each hook template is dry-formatted with empty `run`, `cell` and `results` values, so a stray brace or a placeholder with another name is a `ManifestError` at load time rather than a crash in the middle of a running queue.
+Reads the YAML, checks the top level, the budget (`max_concurrent` an integer of at least 1; `progress_timeout` a positive number of seconds or null, never a boolean, since YAML's `yes` would read as the integer 1), the retry policy (every value a real true or false; a string like `"no"` is refused rather than treated as truthy), the retry policy, the analysis hooks and the metadata, expands and orders the cells, returns the `Manifest`. Each hook template is dry-formatted with empty `run`, `cell` and `results` values, so a stray brace or a placeholder with another name is a `ManifestError` at load time rather than a crash in the middle of a running queue.
 
 ## Writing a manifest for a new experiment
 
@@ -145,7 +146,7 @@ Reads the YAML, checks the top level, the budget, the retry policy, the analysis
 2. One group per arm. Give the control `role: control`. Override only the field the arm changes.
 3. Choose the seeds. One seed is a pilot; the frontier used four (16, 19, 20, 21) and a fifth (22).
 4. Put `estimated_hours` on each group from the profiler's table in `CHANGELOG.md` (0.12.0) or a pilot cell, and write the arithmetic in `description`. Set `budget.max_hours` to what you are prepared to spend; the dry run refuses an estimate above it.
-5. Set `max_hours_per_cell` to about twice the estimate so a hung run is terminated, and `retry.failed: true` so a crash gets one more attempt.
+5. Leave `progress_timeout` at its default unless the cells have a legitimate silence longer than fifteen minutes; set `max_hours_per_cell` to about twice the estimate as the outer bound, and `retry.failed: true` so a crash gets one more attempt.
 6. `python3 experiments/orchestrate.py <file> --dry-run` and read every command. Then run.
 
 ## Gotchas

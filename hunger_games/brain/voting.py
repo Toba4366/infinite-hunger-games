@@ -47,16 +47,20 @@ class Ballot:
 
     def __init__(self) -> None:
         """Start with an empty ballot box."""
-        # Maps each candidate action to its running vote total.
-        self.votes: dict[Action, float] = {}
+        # Maps each candidate action, as the plain tuple `(kind, dx, dy, target_id)`, to its running vote total.
+        # A tuple hashes in C; hashing the `Action` dataclass itself went through Python and the enum's `__hash__`
+        # about 79,000 times a game (0.12.2). Dictionaries keep insertion order, so the candidates' order is unchanged.
+        self.votes: dict[tuple[ActionType, int, int, int | None], float] = {}
 
     def cast(self, action: Action, votes: float) -> None:
         """Add `votes` to an action's total."""
         # Ignore zero or negative votes.
         if votes <= 0.0:
             return
+        # The action's fields as the dictionary key.
+        key = (action.kind, action.dx, action.dy, action.target_id)
         # Add to whatever the action already has (starting from zero).
-        self.votes[action] = self.votes.get(action, 0.0) + votes
+        self.votes[key] = self.votes.get(key, 0.0) + votes
 
     def winner(self, rng: np.random.Generator, chaos: float) -> Action:
         """Pick the winning action.
@@ -68,17 +72,18 @@ class Ballot:
         # An empty ballot means the player has nothing better to do than rest.
         if not self.votes:
             return Action(ActionType.REST)
-        # The candidate actions in a fixed order.
+        # The candidate actions (as field tuples) in a fixed order.
         actions = list(self.votes.keys())
         # Their vote totals, in the same order.
-        totals = [self.votes[action] for action in actions]
-        # No chaos: the favourite wins outright (the first of equal totals, exactly as np.argmax would pick).
+        totals = list(self.votes.values())
+        # The favourite: the first of equal totals, exactly the index `np.argmax` picks (Python's `max` only
+        # replaces its best on a strictly greater value).
+        best = max(range(len(totals)), key=totals.__getitem__)
+        # No chaos: the favourite wins outright.
         if chaos <= 0.0:
-            return actions[max(range(len(totals)), key=totals.__getitem__)]
+            return Action(*actions[best])
         # The totals as an array for the probability maths.
         counts = np.array(totals, dtype=float)
-        # The index of the top-voted action.
-        best = int(np.argmax(counts))
         # Chance of each action if we drew in proportion to votes.
         proportional = counts / counts.sum()
         # Chance of each action if we always picked the favourite.
@@ -87,10 +92,23 @@ class Ballot:
         certain[best] = 1.0
         # Blend the two according to the chaos dial.
         probabilities = (1.0 - chaos) * certain + chaos * proportional
-        # Draw one action index using those probabilities.
-        choice = int(rng.choice(len(actions), p=probabilities))
-        # Return the drawn action.
-        return actions[choice]
+        # Draw one index with those probabilities. The four lines below are the arithmetic numpy 1.26.4's
+        # `Generator.choice(n, p=probabilities)` performs after validating `p` (numpy/random/_generator.pyx, the
+        # `replace` branch with `p` given: `cdf = p.cumsum(); cdf /= cdf[-1]; uniform_samples = self.random(shape);
+        # idx = cdf.searchsorted(uniform_samples, side='right')`). The validation it skips (a Kahan sum of `p`, the
+        # finiteness and sign checks) never alters `p`, and `rng.random()` consumes the same single double, so the
+        # drawn index and the generator's state are bit for bit those of the `choice` call this replaced (0.12.2;
+        # `tests/test_voting_exact.py` pins both over a million ballots).
+        # Running totals of the probabilities: the cumulative distribution.
+        cdf = probabilities.cumsum()
+        # Scale so the last entry is exactly 1.0, as numpy does.
+        cdf /= cdf[-1]
+        # One uniform draw in [0, 1).
+        u = rng.random()
+        # The first cdf entry strictly greater than the draw is the chosen index.
+        choice = int(cdf.searchsorted(u, side="right"))
+        # Rebuild the drawn action from its fields.
+        return Action(*actions[choice])
 
 
 class VotingBrain(Brain):

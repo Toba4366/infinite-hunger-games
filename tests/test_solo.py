@@ -1,7 +1,13 @@
 """Tests for the 0.10.0 measurement changes: one learner per game, the lesson on every row, the solo tournament."""
 
+# The JSON round trip of a learning row.
+import json
+
 # Arrays, for the NaN check on the results table.
 import numpy as np
+
+# Reading a learning row back the way the analysis scripts do.
+import pandas as pd
 
 # The simulation settings and the small network the tests train.
 from hunger_games.config import NeuralConfig, SimulationConfig
@@ -75,6 +81,19 @@ def test_learning_rows_carry_the_lesson_and_its_judgement():
     flat = row.to_row()
     # Three of the new columns.
     assert flat["lesson"] == "survive" and flat["judged_metric"] == "survival" and "memory_mb" in flat
+
+
+def test_to_row_writes_a_nan_extra_as_null():
+    """A NaN extra (PPO's `kl` before its first update) is None in the row, so json writes `null`, not `NaN`."""
+    # A bare record with one NaN extra and one ordinary one.
+    stats = IterationStats(0, [], 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, extra={"kl": float("nan"), "epochs": 0})
+    row = stats.to_row()
+    # The NaN became None; the integer kept its value.
+    assert row["extra_kl"] is None and row["extra_epochs"] == 0
+    # json writes the standard token, and pandas reads it back as missing (`pd.isna`; an all-null column is object dtype).
+    text = json.dumps([row])
+    assert "NaN" not in text and '"extra_kl": null' in text
+    assert pd.isna(pd.DataFrame(json.loads(text))["extra_kl"].iloc[0])
 
 
 def test_progress_line_names_the_lesson_and_the_judgement():

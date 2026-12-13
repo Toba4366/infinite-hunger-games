@@ -16,16 +16,16 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments"))
 
 # The script under test.
-import analyze_retention as retention_script  # noqa: E402
+import analyze_retention as retention_script
 
 # A brain to make a spec from, and the settings.
-from hunger_games.brain.neural import NeuralBrain  # noqa: E402
-from hunger_games.config import NeuralConfig, SimulationConfig  # noqa: E402
+from hunger_games.brain.neural import NeuralBrain
+from hunger_games.config import NeuralConfig, SimulationConfig
 
 # Lessons and the trainer.
-from hunger_games.training.common import Curriculum, CurriculumConfig, LearnerSpec, Stage  # noqa: E402
-from hunger_games.training.reinforce import ReinforceTrainer, RLConfig  # noqa: E402
-from hunger_games.training.retention import retention_panel  # noqa: E402
+from hunger_games.training.common import Curriculum, CurriculumConfig, LearnerSpec, Stage
+from hunger_games.training.reinforce import ReinforceTrainer, RLConfig
+from hunger_games.training.retention import retention_panel
 
 # A tiny, fast simulation.
 TINY = SimulationConfig(seed=0, width=40, height=40, max_days=1, neural=NeuralConfig(hidden_layers=(8,)))

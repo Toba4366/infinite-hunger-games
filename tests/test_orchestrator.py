@@ -33,8 +33,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "experiments"))
 sys.path.insert(0, str(ROOT / "tests"))
 # The orchestrator, and the launcher parser the lint test already has.
-import orchestrate  # noqa: E402 - after the path insert
-from test_runner_flags import _invocations  # noqa: E402 - after the path insert
+import orchestrate
+from test_runner_flags import _invocations
 
 # A manifest the loader tests share: a control and a treatment at two seeds, the treatment overriding fields.
 SMALL = """
@@ -65,7 +65,10 @@ metadata: {status: pilot}
 
 # A stand-in for run_comparison.py: it reads --name and --results, makes the run folder, then behaves by its name.
 # ok_* writes results after a short sleep; flaky_* leaves a child behind, fails its first attempt and succeeds the
-# second; stall_* starts a child and sleeps past any watchdog.
+# second; stall_* starts a child and sleeps, silent, past any watchdog; chatty_* prints a line every 0.2 s for three
+# seconds and then completes; late_* writes its results and then sleeps silently, so the watchdog kills a cell whose
+# folder is already complete; refuse_* prints the runner's disk-refusal message and exits 1 the first time, then
+# raises with a short traceback.
 FAKE_RUNNER = """
 import datetime, pathlib, subprocess, sys, time
 # The two flags the fake reads.
@@ -83,6 +86,23 @@ if name.startswith("stall"):
 if name.startswith("flaky") and not (results / f"{name}.tried").exists():
     (results / f"{name}.tried").write_text("1")
     subprocess.Popen(["sleep", "60"])
+    raise RuntimeError("boom")
+# A chatty slow cell: fifteen progress lines over three seconds, which a progress watchdog must not mistake for a stall.
+if name.startswith("chatty"):
+    for _ in range(15):
+        print("tick", flush=True)
+        time.sleep(0.2)
+# A late cell: its results are already on disk when it falls silent, so a watchdog kill must still count it complete.
+if name.startswith("late"):
+    (folder / "results.csv").write_text("variant\\n")
+    (folder / "summary.json").write_text("{}")
+    time.sleep(60)
+# A refusing cell: the disk message the first time, a traceback shorter than the tail window the second.
+if name.startswith("refuse"):
+    if not (results / f"{name}.tried").exists():
+        (results / f"{name}.tried").write_text("1")
+        print("refused: 1.0 GB free on the disk holding results", flush=True)
+        sys.exit(1)
     raise RuntimeError("boom")
 # A completed cell: the two files a finished comparison has.
 time.sleep(0.3)
@@ -103,6 +123,30 @@ groups:
 budget: {max_concurrent: 2, max_hours_per_cell: 0.0003}
 retry: {failed: true, stalled: false}
 metadata: {status: STATUS}
+"""
+
+# The progress watchdog test's manifest: a silent cell, a chatty one and a late one, a one-second silence limit, and a budget of
+# 0.36 s of wall clock that the run is bound to overrun, so the report's warning line can be checked.
+WATCH = """
+name: watch
+base: {methods: ppo, iterations: 1}
+seeds: [0]
+groups:
+  stall: {}
+  chatty: {}
+  late: {}
+budget: {max_hours: 0.0001, max_concurrent: 3, progress_timeout: 1}
+metadata: {status: exploratory}
+"""
+
+# The log offset test's manifest: one cell that is refused on its first attempt and fails on its second.
+REFUSE = """
+name: refuse
+base: {methods: ppo, iterations: 1}
+seeds: [0]
+groups:
+  refuse: {}
+metadata: {status: exploratory}
 """
 
 # The hooks test's manifest: one quick cell, one hook of each kind (each leaves one line in the analysis log). The
@@ -185,7 +229,13 @@ def test_loader_expands_groups_by_seeds_and_inherits_with_overrides(tmp_path):
     # The group dependency is expanded to the control's cells.
     assert by_name["treatment_s1"].depends_on == ["control_s1", "control_s2"]
     # The budget keeps its defaults where the file said nothing; the status and retry policy are read.
-    assert loaded.budget == {"max_hours": 10, "max_concurrent": 1, "max_hours_per_cell": None, "min_free_gb": None}
+    assert loaded.budget == {
+        "max_hours": 10,
+        "max_concurrent": 1,
+        "max_hours_per_cell": None,
+        "min_free_gb": None,
+        "progress_timeout": 900,
+    }
     assert loaded.status == "pilot" and loaded.retry == {"failed": False, "stalled": False}
     # The cost model: 10 iterations at 4.41 s.
     assert mf.estimate_hours(by_name["control_s1"], 4.41) == pytest.approx(44.1 / 3600)
@@ -217,6 +267,15 @@ def test_loader_rejects_unknown_keys_cycles_missing_seeds_and_settings_a_method_
     # A status the format does not know.
     with pytest.raises(mf.ManifestError, match="metadata.status"):
         mf.load_manifest(_write(tmp_path, SMALL.replace("status: pilot", "status: final")))
+    # A progress timeout that is not a positive number of seconds.
+    with pytest.raises(mf.ManifestError, match="progress_timeout"):
+        mf.load_manifest(_write(tmp_path, SMALL.replace("budget: {max_hours: 10}", "budget: {progress_timeout: -5}")))
+    # A boolean progress timeout: YAML's `yes` is True, which is also the integer 1, and must not become a one-second limit.
+    with pytest.raises(mf.ManifestError, match="progress_timeout"):
+        mf.load_manifest(_write(tmp_path, SMALL.replace("budget: {max_hours: 10}", "budget: {progress_timeout: yes}")))
+    # A retry value that is a string: "no" is truthy, so it would retry; the loader refuses anything but true or false.
+    with pytest.raises(mf.ManifestError, match="retry values"):
+        mf.load_manifest(_write(tmp_path, SMALL + "\nretry: {failed: 'no'}\n"))
     # A hook template with a placeholder that is not run, cell or results.
     with pytest.raises(mf.ManifestError, match="bad placeholder"):
         mf.load_manifest(_write(tmp_path, SMALL + "\nanalysis: {after_cell: ['echo {bogus}']}\n"))
@@ -328,6 +387,55 @@ def test_queue_completes_retries_stalls_blocks_and_resumes(tmp_path, capsys):
     assert "| ok_s0 | ok |" in capsys.readouterr().out
 
 
+def test_progress_watchdog_kills_a_silent_cell_and_spares_a_chatty_one(tmp_path, monkeypatch):
+    """A cell silent past progress_timeout is signalled, terminated and classed stalled; one that keeps writing is not."""
+    # The fake runner and the manifest.
+    fake = tmp_path / "fake.py"
+    fake.write_text(FAKE_RUNNER)
+    path = _write(tmp_path, WATCH)
+    results = tmp_path / "results"
+    # The silence check runs once a minute in production; five times a second here.
+    monkeypatch.setattr(orchestrate, "PROGRESS_POLL_SECONDS", 0.2)
+    started = time.monotonic()
+    assert orchestrate.main([str(path), "--results", str(results), "--runner", f"{sys.executable} {fake}"]) == 1
+    assert time.monotonic() - started < 30
+    cells = json.loads((results / "watch.ledger.json").read_text())["cells"]
+    # The silent cell: stalled after one attempt, the silence as its reason (not the wall-clock text), its group gone.
+    assert cells["stall_s0"]["classification"] == "stalled" and cells["stall_s0"]["attempts"] == 1
+    assert cells["stall_s0"]["error"] == "no log output for 1 s"
+    _assert_group_gone(cells["stall_s0"]["pid"])
+    # The chatty cell ran three times the timeout, writing all the while, and completed.
+    assert cells["chatty_s0"]["classification"] == "completed"
+    assert (results / "chatty_s0.log").read_text().count("tick") == 15
+    # The late cell fell silent with its results already written: the kill happened, but the folder is complete, so
+    # the class is completed, with no error and no second attempt, and nothing of its group survives.
+    assert cells["late_s0"]["classification"] == "completed" and cells["late_s0"]["attempts"] == 1
+    assert cells["late_s0"]["error"] is None
+    _assert_group_gone(cells["late_s0"]["pid"])
+    # The budget is recorded with the timeout, and the run overran max_hours, so the report warns.
+    ledger = json.loads((results / "watch.ledger.json").read_text())
+    assert ledger["budget"]["progress_timeout"] == 1 and ledger["budget"]["hours_used"] > 0.0001
+    assert "**Warning**: hours used" in (results / "watch.status.md").read_text()
+
+
+def test_an_attempt_is_classified_from_its_own_log_text_only(tmp_path):
+    """After a disk refusal, a rerun whose short failure sits below the old refusal in the log is failed, not refused."""
+    # The fake runner and the one-cell manifest.
+    fake = tmp_path / "fake.py"
+    fake.write_text(FAKE_RUNNER)
+    path = _write(tmp_path, REFUSE)
+    results = tmp_path / "results"
+    argv = [str(path), "--results", str(results), "--runner", f"{sys.executable} {fake}"]
+    # The first attempt prints the runner's refusal message: refused, and the queue stops with exit code 3.
+    assert orchestrate.main(argv) == 3
+    assert json.loads((results / "refuse.ledger.json").read_text())["cells"]["refuse_s0"]["classification"] == "refused"
+    # The rerun's attempt raises; the refusal text is still in the log, within 4,000 bytes of the end, above it.
+    assert orchestrate.main(argv) == 1
+    entry = json.loads((results / "refuse.ledger.json").read_text())["cells"]["refuse_s0"]
+    assert entry["attempts"] == 2 and entry["classification"] == "failed" and "boom" in entry["error"]
+    assert orchestrate.DISK_REFUSAL in (results / "refuse_s0.log").read_text()
+
+
 def test_a_confirmatory_manifest_that_changed_after_its_ledger_is_refused(tmp_path):
     """Once a confirmatory manifest has a ledger, editing the file is refused; a pilot's edit is recorded instead."""
     # The fake runner and a confirmatory manifest, run on its one quick cell.
@@ -365,7 +473,7 @@ def test_find_folder_needs_the_whole_remainder_to_be_a_stamp(tmp_path):
 
 
 def test_hooks_run_once_the_lock_is_held_and_an_edited_pilot_records_its_new_config(tmp_path, capsys):
-    """after_manifest hooks fire once, a live lock refuses a second orchestrator, an edited pilot records its new args."""
+    """after_manifest hooks fire once, a live lock refuses, a stale one is renamed, an edited pilot records its args."""
     # The fake runner, the hook's check script, and the one-cell manifest with both hooks.
     fake = tmp_path / "fake.py"
     fake.write_text(FAKE_RUNNER)
@@ -386,6 +494,9 @@ def test_hooks_run_once_the_lock_is_held_and_an_edited_pilot_records_its_new_con
     lock.write_text("not a pid")
     # The first run: the cell completes, each hook leaves one header line, the lock is released.
     assert orchestrate.main(argv) == 0
+    # The stale lock was renamed aside with its content, never deleted.
+    aside = list(results.glob("one.lock.stale.*"))
+    assert len(aside) == 1 and aside[0].read_text() == "not a pid"
     analysis_log = results / "one.analysis.log"
     assert analysis_log.read_text().count("===") == 2 and not lock.exists()
     ledger = json.loads((results / "one.ledger.json").read_text())

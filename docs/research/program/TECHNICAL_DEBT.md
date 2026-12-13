@@ -19,7 +19,7 @@ throughout.
   F-071 and F-072 fell to preliminary (the last two at the owner's call).
 - **Added**: TD-076, replication debt. The sixteen findings that need replication, with the audit's costed cells and
   hours where given and "unmeasured" otherwise; severity medium, owner lead, target after experiment 6, within the
-  existing authorisation or by owner decision. The YAML now holds 75 entries (TD-001 to TD-076; no TD-073 was issued).
+  existing authorisation or by owner decision. The YAML now holds 76 entries (TD-001 to TD-076; TD-073 was issued on the 0.12.2 release branch and joined main at the 0.12.2 merge).
 
 ## What 0.12.1 changed in this registry
 
@@ -93,11 +93,11 @@ See [ENGINEERING_HEALTH.md](ENGINEERING_HEALTH.md) for the checkpoint's full ass
 | Id | Debt | Category |
 | --- | --- | --- |
 | TD-076 | Replication debt from the statistical audit: sixteen findings rest on one trained policy per cell (F-001, F-004, F-013, F-015, F-017, F-026, F-030, F-033, F-041, F-042, F-043, F-044, F-045, F-055, F-058, F-064); costed where the audit could (F-013 with F-012 10 cells about 20 h; F-033 and F-055 12 short cells unmeasured; F-064 within 7D; F-015 no training) and 'unmeasured' otherwise; owner lead; target after experiment 6, within the authorisation or by owner decision | scientific validity |
-| TD-045 | 0.12.0 engineering items: pool lock and SIGTERM orphans fixed in 0.12.1; NaN JSON and the column-set mismatch still open; the stall tracked separately as TD-063 | reliability (partially resolved 0.12.1) |
+| TD-045 | 0.12.0 engineering items: pool lock and SIGTERM orphans fixed in 0.12.1; NaN JSON (now null) and the column-set mismatch fixed in 0.12.2; the stall tracked separately as TD-063 | reliability (resolved 0.12.1 and 0.12.2) |
 | TD-046 | Goldens gained twelve trainer records and five lessons in 0.12.1; REINFORCE's own update, curriculum promotions, generalise, multiple learners, scenarios, other presets and other platforms remain uncovered | testing (partially resolved 0.12.1) |
 | TD-059 | --resume cannot restart a variant killed mid-training (weights only, no optimizer/RNG/curriculum state); retrains from scratch | reliability |
 | TD-063 | The one 0.12.0 stall has not recurred in 27 invocations across two releases; root cause still unknown, detection is the mitigation | reliability |
-| TD-067 | The orchestrator's watchdog is time-based (18 h per cell); a progress-based one (cell-log mtime) is planned for 0.12.2 and the 6D and 6E manifests; the 6A to 6C manifests cite it as TD-0122-watchdog | reliability |
+| TD-067 | Resolved in 0.12.2 (`budget.progress_timeout`, 900 s of log silence, SIGUSR1 then SIGTERM); the 6A to 6C manifests, frozen, cite it as TD-0122-watchdog and pick up the default | reliability (resolved 0.12.2) |
 | TD-075 | The orchestrator takes any results/<cell>_<stamp> folder with a completion marker as the cell's run, whatever manifest made it (6B's cosine_s16 skipped at launch for the pilot's); pilot folders moved to results/exp6_pilot/, fix in complete.json and find_folder | correctness |
 | TD-068 | No 0.12.x replay of the archived controls' later lessons, criterion or tournaments; their wall clock is incomparable with 0.12.x cells (EXP6_CONTROL_REUSE.md conditions 1 and 2) | validation |
 | TD-070 | The frontier's promotion ledger tables pool duplicated trajectories: six of eleven reward settings share one byte-identical trajectory per seed through the survival lessons, so ledger counts and timing statistics on those lessons count one event up to six times | scientific validity |
@@ -123,10 +123,10 @@ See [ENGINEERING_HEALTH.md](ENGINEERING_HEALTH.md) for the checkpoint's full ass
 TD-005, TD-006, TD-007, TD-015, TD-016, TD-020, TD-032, TD-040, TD-047, TD-048, TD-049, TD-050, TD-062
 (documentation); TD-009 (documentation, the aborted lessons_sizes folder); TD-012, TD-043, TD-044 (scientific
 validity, confounded cells); TD-024 (scientific validity, resolved forward in 0.10.0); TD-013 (performance,
-resolved in 0.10.0); TD-017 (reliability, resolved 0.12.1); TD-029, TD-051, TD-056, TD-061, TD-064 (reliability); TD-069 (operations, the check_runs hook without --legacy in the frozen 6A to 6C manifests); TD-074 (documentation, the frozen 6A to 6C manifests' metadata.questions ids); TD-072 (maintainability, the retrospective analysis scripts kept under analyses/scripts without the package's comment standard); TD-021 (reproducibility); TD-022
-(architectural, partially resolved 0.12.1); TD-031, TD-033, TD-065 (correctness); TD-034 (testing, partially
-resolved 0.12.1); TD-042 (operational); TD-052, TD-053, TD-054, TD-055, TD-066 (architectural/dependency,
-0.12.1); TD-057, TD-058 (testing, 0.12.1); TD-060 (performance, 0.12.1).
+resolved in 0.10.0); TD-017 (reliability, resolved 0.12.1); TD-029, TD-051, TD-056, TD-061, TD-064 (reliability); TD-069 (operations, the check_runs hook without --legacy in the frozen 6A to 6C manifests); TD-055, TD-058, TD-065 (resolved 0.12.2); TD-073 (maintainability, redundant E402 markers under experiments/); TD-074 (documentation, the frozen 6A to 6C manifests' metadata.questions ids); TD-072 (maintainability, the retrospective analysis scripts kept under analyses/scripts without the package's comment standard); TD-021 (reproducibility); TD-022
+(architectural, partially resolved 0.12.1); TD-031, TD-033 (correctness); TD-034 (testing, partially
+resolved 0.12.1); TD-042 (operational); TD-052, TD-053, TD-054, TD-066 (architectural/dependency,
+0.12.1); TD-057 (testing, 0.12.1); TD-060 (performance, 0.12.1).
 
 ## What the registry does not contain
 

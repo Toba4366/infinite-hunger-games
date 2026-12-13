@@ -19,7 +19,7 @@ import argparse
 # The run's files.
 import json
 
-# The sibling script with the champion loader.
+# The repo root on the import path.
 import sys
 
 # Paths.
@@ -29,16 +29,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-# The package and the sibling script.
+# The package.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-# The champion loader the GIF script already has (a sibling script, so it sorts before the package).
-from render_champions import load_spec  # noqa: E402
-
-# Settings, the curriculum (to know the final stage of each variant), the line counter and learner slots.
+# Settings, the curriculum (to know the final stage of each variant), the comparison's champion loader, its
+# tournament summary and the row builder behind its results table, and the learner slots.
 from hunger_games.config import SimulationConfig  # noqa: E402
-from hunger_games.research.comparison import count_lines, summarise_tournament  # noqa: E402
+from hunger_games.research.comparison import load_champion_spec, result_row, summarise_tournament  # noqa: E402
 from hunger_games.training.common import Curriculum, CurriculumConfig, learner_ids, run_jobs  # noqa: E402
 from hunger_games.training.reinforce import _run_episode_job  # noqa: E402
 
@@ -130,7 +127,7 @@ def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) 
     config = SimulationConfig(**{**base.to_dict_raw(), "seed": comparison["seed"]})
     games = comparison["tournament_games"] if games is None else games
     # Each variant.
-    rows, tournament, population, learning = [], {}, {}, {}
+    rows, tournament, population, learning, champion_from = [], {}, {}, {}, {}
     for variant in setup["variants"]:
         name = variant["name"]
         final, first = variant_folders(run, name)
@@ -152,7 +149,7 @@ def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) 
         )
         # The tournament, when there is a champion.
         if source is not None:
-            spec = load_spec(source / "champion.json")
+            spec = load_champion_spec(source / "champion.json")
             tournament[name] = play_tournament(spec, config, games, comparison["tournament_learners"], workers)
             # The population tournament, when the run asked for one (runs before 0.10.0 did not know it).
             copies = comparison.get("population_tournament_learners", 0)
@@ -164,34 +161,29 @@ def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) 
             )
         else:
             print(f"{name}: no champion on disk")
-        rows.append(
-            {
-                "variant": name,
-                "method": variant["method"],
-                "iterations": len(history),
-                "train_seconds": round(float(history[-1]["cumulative_seconds"]), 1) if history else float("nan"),
-                "final_mean_score": history[-1]["mean_score"] if history else float("nan"),
-                "best_val_score": max((r["val_score"] for r in history), default=float("nan")),
-                "reached_criterion": reached[0] is not None,
-                "iterations_to_criterion": reached[0],
-                "seconds_to_criterion": reached[1],
-                "extended_iterations": max(0, len(rows_final) - len(rows_first)) if rows_final and rows_first else 0,
-                "final_val_win_rate": history[-1]["val_win_rate"] if history else float("nan"),
-                "win_bar": bar,
-                "tournament_score": tournament.get(name, {}).get("mean_score", float("nan")),
-                "tournament_win_rate": tournament.get(name, {}).get("win_rate", float("nan")),
-                "tournament_survival": tournament.get(name, {}).get("mean_survival", float("nan")),
-                "tournament_kills": tournament.get(name, {}).get("mean_kills", float("nan")),
-                "tournament_opponent_kills": tournament.get(name, {}).get("mean_opponent_kills", float("nan")),
-                "population_win_rate": population.get(name, {}).get("win_rate", float("nan")),
-                "population_survival": population.get(name, {}).get("mean_survival", float("nan")),
-                "population_kills": population.get(name, {}).get("mean_kills", float("nan")),
-                "population_opponent_kills": population.get(name, {}).get("mean_opponent_kills", float("nan")),
-                "lines_of_code": count_lines(variant["method"]),
-                # Honest provenance: which folder the champion came from.
-                "champion_from": "runs" if final else ("runs_first_budget" if first else "none"),
-            }
+        # The lessons left on patience and the stall iteration: present since 0.12.1 in the comparison's verdict.json
+        # beside the champion, empty for older runs (the builder's defaults).
+        verdict = (
+            json.loads((source / "verdict.json").read_text()) if source and (source / "verdict.json").exists() else {}
         )
+        # The row as the comparison's own table builds it, so the columns are the same columns.
+        rows.append(
+            result_row(
+                name,
+                variant["method"],
+                history,
+                tournament.get(name, {}),
+                population.get(name, {}),
+                train_seconds=float(history[-1]["cumulative_seconds"]) if history else float("nan"),
+                criterion=reached,
+                extended=max(0, len(rows_final) - len(rows_first)) if rows_final and rows_first else 0,
+                failed_lessons=verdict.get("failed_lessons"),
+                stalled=verdict.get("stalled"),
+                win_bar=bar,
+            )
+        )
+        # Honest provenance: which folder the champion came from (summary.json, so results.csv keeps the live shape).
+        champion_from[name] = "runs" if final else ("runs_first_budget" if first else "none")
     # Write in the comparison's shape.
     table = pd.DataFrame(rows)
     table.to_csv(run / "results.csv", index=False)
@@ -202,6 +194,7 @@ def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) 
                 "tournament": tournament,
                 "population_tournament": population,
                 "learning": learning,
+                "champion_from": champion_from,
             },
             indent=2,
             default=str,
@@ -209,8 +202,10 @@ def rebuild(run_folder: str | Path, workers: int = 1, games: int | None = None) 
     )
     (run / "REBUILT.md").write_text(
         "results.csv and summary.json were rebuilt by experiments/tournament_from_champions.py after the comparison's "
-        "process was killed before its tournament. Variants whose champion_from is runs_first_budget never had their "
-        "extension phase; their train_seconds count only the first budget.\n"
+        "process was killed before its tournament. Variants whose champion_from (in summary.json) is runs_first_budget "
+        "never had their extension phase; their train_seconds count only the first budget.\n"
+        + "".join(f"\n- {name}: {where}" for name, where in champion_from.items())
+        + "\n"
     )
     return run / "results.csv"
 

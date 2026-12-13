@@ -47,7 +47,7 @@ A curriculum of three stages, each promoting immediately (`threshold=-1e9`, a ba
 
 ### `test_growth_on_plateau_records_a_small_kl()`
 
-With `grow_patience=1`, the first `step()` sets the best validation score seen so far, and the plateau clock reaches the patience on the very next step, triggering a plateau-triggered growth. The policy's hidden layer is at least 10 units wide afterward (up from 8), the event log contains a line with "plateau" in it, and every recorded `extra_morph_kl` (skipping the `NaN` placeholders between growth events) is small, `0.0 <= kl < 1e-2` — the morph barely moved the policy's actual behaviour, exactly as the function-preserving construction promises. `stats.extra["hidden_layers"]` is the shape written as text, starting with `"("`.
+With `grow_patience=1`, the first `step()` sets the best validation score seen so far, and the plateau clock reaches the patience on the very next step, triggering a plateau-triggered growth. The policy's hidden layer is at least 10 units wide afterward (up from 8), the event log contains a line with "plateau" in it, and every recorded `extra_morph_kl` is small (the `NaN` placeholders between growth events come out of `to_row` as `None`, so the test skips the `None` rows rather than calling `np.isfinite`), `0.0 <= kl < 1e-2` — the morph barely moved the policy's actual behaviour, exactly as the function-preserving construction promises. `stats.extra["hidden_layers"]` is the shape written as text, starting with `"("`.
 
 ## Gotchas
 

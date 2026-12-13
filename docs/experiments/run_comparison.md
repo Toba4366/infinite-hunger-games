@@ -47,7 +47,8 @@ Free space on the disk holding `path`, in gigabytes, from `shutil.disk_usage`; t
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 ```
 
-Then the two package imports with `# noqa: E402`, because they must come after the path change.
+Then the three package imports with `# noqa: E402`, because they must come after the path change (redundant since the
+`experiments/*` per-file ignore, TD-073; left for a later cleanup).
 
 ### `parse_layers(text: str) -> tuple[int, ...]`
 
@@ -126,16 +127,16 @@ Where the current command's settings differ from the ones recorded in a run fold
 
 `--sizes` wins over `--initializers`, and both win over `--pairs`. Under `--pairs`, `imitation` and `neat` still get one plain variant each.
 
-**Run.** `MethodComparison(config, comparison_config(args), variants).run(on_progress=...)`. `until_win_rate` is `None` when `--until-win` is negative, else the given value. `--lesson-patience` and `--hunt-learners` pass straight through to `ComparisonConfig.lesson_patience` and `.hunt_learners`. With `--target-rate` the first lines printed may be a warning per variant that `--confirmation-games` is below the batch size the target needs. The callback prints one line per event. Training lines carry the curriculum stage, the number of voting opponents at that stage, the validation win rate, the survival share (mean ticks the learner's copies lived over the game's tick budget, the metric the survival lessons are judged on), the mean score and the seconds the iteration took, so a log tail shows at a glance whether a variant is still winning and climbing the ladder:
+**Run.** `MethodComparison(config, comparison_config(args), variants).run(on_progress=...)`. `until_win_rate` is `None` when `--until-win` is negative, else the given value. `--lesson-patience` and `--hunt-learners` pass straight through to `ComparisonConfig.lesson_patience` and `.hunt_learners`. With `--target-rate` the first lines printed may be a warning per variant that `--confirmation-games` is below the batch size the target needs. The callback prints one line per event, opened by the local wall-clock time as `HH:MM:SS` (since 0.12.2, so a cell log read after a stall says when the slowdown began, not only which iteration was last). Training lines carry the curriculum stage, the number of voting opponents at that stage, the validation win rate, the survival share (mean ticks the learner's copies lived over the game's tick budget, the metric the survival lessons are judged on), the mean score and the seconds the iteration took, so a log tail shows at a glance whether a variant is still winning and climbing the ladder:
 
 ```
-imitation: iteration 1: stage 0 (23 opponents), validation win rate 0.00, survival share 0.17, mean score -1.56, 16.2s
-imitation: iteration 2: stage 0 (23 opponents), validation win rate 0.00, survival share 0.19, mean score -1.41, 15.9s
+14:02:11 imitation: iteration 1: stage 0 (23 opponents), validation win rate 0.00, survival share 0.17, mean score -1.56, 16.2s
+14:02:27 imitation: iteration 2: stage 0 (23 opponents), validation win rate 0.00, survival share 0.19, mean score -1.41, 15.9s
 ...
-genetic_warm: iteration 12: stage 2 (4 opponents), validation win rate 1.00, survival share 0.41, mean score 0.83, 9.7s
-genetic_warm: iteration 17: reached the win criterion
+14:31:05 genetic_warm: iteration 12: stage 2 (4 opponents), validation win rate 1.00, survival share 0.41, mean score 0.83, 9.7s
+14:31:53 genetic_warm: iteration 17: reached the win criterion
 ...
-ppo: tournament 5/5
+15:10:40 ppo: tournament 5/5
 ```
 
 **Print.** `comparison.table().to_string(index=False)`, then `saved to results/comparison_<timestamp>`.
