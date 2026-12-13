@@ -16,4 +16,14 @@ ten cells; the 6A and 6B pace suggests 12 to 20 h. Wall clock is reported agains
 | decay_fast_s20 | 12-12 01:10 | 12-12 02:12 | 1.03 | 1,806 | generalise | none | yes at 1806 | 13 | 0.320 | learning rate 0.001 to 0.00087 |
 | decay_fast_s21 | 12-12 02:12 | 12-12 03:13 | 1.02 | 1,826 | generalise | hunt 1 passive | yes at 1826 | 16 | 0.280 | learning rate 0.001 to 0.00097 |
 | decay_fast_s22 | 12-12 03:13 | 12-12 04:34 | 1.35 | 1,636 | generalise | none | yes at 1636 | 13 | 0.227 | learning rate 0.001 to 0.00025 |
-| decay_slow_s16 | 12-12 04:34 | | | | | | | | | |
+| decay_slow_s16 | 12-12 04:34 | 12-12 06:41 | 2.10 | 2,727 | generalise | hunt 1 passive | yes at 2727 | 8 | 0.400 | learning rate 0.001 to 0.00067 |
+| decay_slow_s19 | 12-12 06:41 | 12-12 08:31 | 1.85 | 2,850 | generalise | hunt 1 passive | yes at 2850 | 7 | 0.173 | learning rate 0.001 to 0.0007 |
+| decay_slow_s20 | 12-12 08:31 | 12-12 10:50 | 2.32 | 2,596 | generalise | none | yes at 2596 | 8 | 0.253 | learning rate 0.001 to 0.00048 |
+| decay_slow_s21 | 12-12 10:50 | 12-12 12:10 | 1.32 | 2,376 | generalise | none | yes at 2376 | 9 | 0.187 | learning rate 0.001 to 0.00099 |
+| decay_slow_s22 | 12-12 12:10 | 12-12 13:55 | 1.75 | 2,030 | generalise | none | yes at 2030 | 16 | 0.267 | learning rate 0.001 to 0.00099 |
+
+Stage complete 2026-12-12 13:55: 11 of 11 cells, ten treatment cells at 14.51 ledger hours (control_s22's 2.40 h in
+6A's ledger); no failure, stall, refusal or retry; the orchestrator exited clean. The lid stayed open throughout (no
+sleep recorded). Frozen script (run 18:55): decay_fast inconclusive (+3.2 wins, Holm p 0.41; restricted mean about
+1,070 iterations sooner, log-rank p 0.013); decay_slow inconclusive (+1.4, Holm p 0.56; about 300 sooner, p 0.074);
+all ten runs met the criterion. Results page: [EXP6C_RESULTS.md](EXP6C_RESULTS.md).

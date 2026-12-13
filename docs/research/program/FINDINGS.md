@@ -543,6 +543,43 @@ regraded earlier the same day by the chance-line erratum and the run-level packa
     paired differences by seed shown beside the Welch test, which is the pre-registered one; analyses/EXP6B_RESULTS.md
     section 1.2).
 
+### F-080 A learning rate that restarts at each promotion and decays within the lesson (decay 0.005 or 0.001) did not improve the 64-game cold PPO champion at five seeds; every run met the win criterion, and at decay 0.005 about 1,070 iterations sooner than the controls' restricted mean
+- Type: measurement. Grade: supported as a screening null on the primary (one experiment, five training seeds per
+  arm, pre-registered analysis; it bounds the competence effect above by about +7 to +9 wins and does not show it is
+  zero); the criterion-time and ladder-climb secondaries favour decay 0.005 and are exploratory (the restricted-mean
+  interval excludes zero and the ladder passes Holm, but both rest on the same five controls as 6A and 6B, three of
+  them censored, and the design placed the within-stage criterion time among the exploratory outcomes).
+- Experiment 6C (`experiments/manifests/exp6c_lesson_reset.yaml`, sha256 ae177790..., release 0.12.1; ledger
+  `results/exp6c_lesson_reset.ledger.json`); folders `results/decay_fast_s{16,19,20,21,22}_*`,
+  `results/decay_slow_s{16,19,20,21,22}_*`, `results/control_s22_20261207_233152` and the archived
+  `results/batch64_s{16,19,20,21}_*`; analysis `docs/research/program/analyses/scripts/exp6a/stage_analysis.py`
+  (a66e7b3, `--arms decay_fast,decay_slow`) and `analyses/EXP6C_RESULTS.md`.
+- Numbers: solo wins of 75, control 11, 9, 5, 12, 4 (mean 8.2, sd 3.56); decay 0.005 8, 7, 13, 16, 13 (11.4),
+  difference +3.2, 95 percent interval -2.16 to +8.56, Holm-adjusted Welch p 0.41, verdict "inconclusive"; decay 0.001
+  8, 7, 8, 9, 16 (9.6), +1.4, -3.86 to +6.66, Holm p 0.56, "inconclusive". Criterion met: 2 of 5 controls, 5 of 5 in
+  each arm, at 1,555 to 1,904 (0.005) and 2,030 to 2,850 (0.001) iterations; restricted mean iterations to the criterion
+  at 3,150: 2,819 control, 1,745 (-1,073, bootstrap -1,444 to -540; log-rank p 0.013) and 2,516 (-303, -762 to +270;
+  p 0.074). Iterations to enter beat 23: -744 (Welch p 0.014, Holm 0.028) and -456 (0.15). Merit exits 8.4 and 8.6
+  against 7.2. Population rate 0.240 and 0.256 against 0.243. The rate restarted at 1e-3 at every promotion; decay
+  0.005 ended long lessons at 8.1e-5 to 1.2e-4 (beat 1, beat 3) and passed two by merit below 1e-4; its three runs
+  forced through hunt 1 passive ended it at 6.7e-6. No run was forced through a beat lesson (controls: 6); five were
+  forced through hunt 1 passive (controls: 0), as were 6B's and 6A's arms at undecayed rates. Machine-hours: 14.51 h
+  for the ten treatment cells (`control_s22`'s 2.40 h is in 6A's ledger).
+- Scope: cold PPO, 64 games per update, the combat lessons under the 0.11.1 rules with a 1,000-iteration patience,
+  seeds 16 to 22, 3,150 iterations.
+- Limitations: five seeds detect about 7 wins (planning figure at sd 3.56); the control arm is shared with 6A and 6B
+  (contrasts correlated 0.50); four controls are archived 0.11.1 runs replayed through 0.12.1 for the tournaments; the
+  efficiency result rests on 10 events against 2 with three controls censored; decay 0.001 stayed near the constant
+  rate for most of its run, so the two levels are not a dose series.
+- Reading: restarting and decaying the step within each lesson did not produce a detectably stronger champion. The
+  faster decay gave the earliest criterion times of the campaign's screening arms, and every schedule of 6B and 6C met
+  the criterion at every seed; because all of them are measured against the same five controls, and a near-constant
+  arm shared the pattern, the speedup is a candidate for 6D's fresh control, not a confirmed lever.
+- Bears on: RQ-057, RQ-048; H-100 (lesson-reset half), H-101 (6D), H-083 (consistent, exploratory), H-084 (pooled
+  reading).
+  - Audit (2026-12-12): not yet audited; written under the audit's unit rules (run as the unit, paired differences by
+    seed shown beside the Welch test, which is the pre-registered one; analyses/EXP6C_RESULTS.md section 1.2).
+
 ## C. Curriculum learning and scaffolding
 
 ### F-020 A curriculum of lessons let a cold policy-gradient learner graduate from random weights under the 0.7 and 0.8 rules

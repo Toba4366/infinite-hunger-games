@@ -3,6 +3,93 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-12 (evening, owner's instructions before 7D and 6D)
+
+- **Lead (7D pre-run check: LAUNCH).** `designs/EXP7D_PRERUN_CHECK.md` (sha256 b1183525e0460b72f7436b40363b79fad87ca144422bbb4ccdfed62c245cbe05), written before any 7D
+  game: the frozen counts are 219 tier-1 files, 173 distinct, L0 34 and L1 6 over distinct files, 11 anchors, C3 346
+  tests at 18 of 150 solo and 59 of 150 team; the 400 figure was the two-tier inventory and entered no test. C2 keeps
+  power 0.80 at alpha 0.05 (Welch, 6 against 34; half-width 0.062); simulated over the real lineage structure it stays
+  0.81 to 0.83 with a false-positive rate of 0.044 to 0.048 (0.059 if fully independent, from Welch at 6 against 34,
+  to be stated beside the verdict). L1 and L0 share run folders and seeds; the shared part spans both groups and makes
+  Welch conservative, not invalid. Sensitivity analyses S1 (one champion per run folder), S2 (one unit per
+  starting-weights lineage), S3a and S3b (seed-paired and seed means) are pre-specified here and never decide the
+  verdict. The confirmatory claim is limited to H-071's ranking half as tested by C2 (the team rank order of the two
+  frozen kinds on one fresh bank against one voting field at K 6); everything else in 7D is exploratory.
+
+- **Owner.** Proceed with the 0.12.2 verification and merge, then 7D, then the frozen 6D design. Before 7D: verify
+  that the power analysis reflects the final 173 distinct tier-1 champions and 11 anchors (not the earlier inventory
+  of 400 distinct files across both tiers), document dependence between champions from shared training lineages, and
+  keep the confirmatory interpretation limited to the registered hypothesis. Register the consistent
+  curriculum-efficiency results of 6B and 6C as motivation for a future experiment with learning efficiency as a
+  primary outcome (time to criterion, environment interactions, wall clock, graduation probability, learning curves,
+  final competence). The numba study is an isolated feasibility study on its own branch, starting with the most
+  expensive suitable numerical kernel, with end-to-end benchmarks and behavioural and numerical equivalence before
+  any proposal to integrate; it must not interfere with active experiments or change their frozen versions. Keep
+  tracking replication debt and performance opportunities. Preserve the remaining compute until 6D, 6E and 7D are
+  evaluated. Keep exploratory findings separate from confirmatory conclusions.
+- **Lead.** The 7D pre-run check is written as a separate document (`designs/EXP7D_PRERUN_CHECK.md`), not an edit of
+  the frozen design; if it finds that the registered confirmatory test or its power statement no longer holds, 7D
+  does not launch and the finding goes to the owner. The numba end-to-end benchmark runs only in a gap with no
+  experiment cell or 7D game on the machine (the gap between 7D and 6D, about ten minutes), never beside a stage.
+
+## 2026-12-12 (the owner's grading decisions)
+
+- **Owner.** The four open grading choices of the statistical audit are decided as the lead recommended (the owner's
+  note of 2026-12-12): (1) F-016 and F-038 fall to preliminary together; two agreeing seeds are directional evidence,
+  not a supported finding about the algorithm; the grading rules change prospectively so that two seeds alone never
+  suffice, without replacing that with an arbitrary seed count or a significance-only rule (grades weigh
+  replication, effect size, uncertainty, design and statistical validity); both stay candidates for replication.
+  (2) F-039's lambda-0.98 half stays unsupported, worded as insufficient evidence for the original claim, not as
+  evidence of no effect, equivalence or harm; the lambda-0.99 half stays supported if it meets the revised standard;
+  further work is registered as an opportunity, prioritised on information gain. (3) F-056's empirical comparison is
+  "requires replication", like the other one-seed findings; the design fact is graded separately; the wrong p 0.06,
+  the corrected 0.037 and the explanation stay in the history; 0.037 is labelled game-level evidence about two
+  trained policies, not evidence across training runs; the comparison joins a controlled multi-seed study when
+  architecture and initialisation become priorities. (4) F-071 and F-072 stay preliminary, scoped to the
+  implementations and configurations tested (poor tournament results do not show the agents learned nothing, nor
+  that evolutionary methods fail in this environment); before any replication, investigate implementation faults,
+  fitness design, population size, mutation and crossover, selection pressure, speciation, initialisation,
+  generations, curriculum fit, budget and premature convergence; prepare the additional-seed replication, separating
+  replication of the original configurations from improved configurations; no new campaign outside the
+  authorisation; constructive learning, complexification, neuroevolution and hybrid methods stay on the roadmap.
+  (5) The permanent evidence-grading framework is refined to treat consistently single-seed comparisons, few
+  training runs, direction without precision, mixed findings, unsupported claims, negligible effects, game-level
+  against run-level inference, configurations sharing a seed, exploratory against confirmatory evidence and
+  findings needing replication; multi-claim findings are split; originals and historical grades stay beside the
+  revisions; an independent statistical reviewer verifies consistency across the registry. (6) A numba-compiled
+  perception kernel is approved for investigation and prototyping only, in an isolated worktree, with an independent
+  reviewer; it integrates only if exact equivalence meets the release standard; otherwise at most an optional backend
+  with the validated implementation as the default; reproducibility requirements are not weakened; backends are not
+  mixed in confirmatory experiments without independent justification. (7) The programme continues.
+- **Lead.** numba 0.62.1 is already installed in the shared anaconda environment beside numpy 1.26.4 (it is not a
+  declared project dependency), so the prototype needs no installation and nothing in that environment changes; it is
+  built in its own worktree off the 0.13.0 branch (`proto-numba`), and no package is installed or upgraded.
+
+## 2026-12-12 (6C complete; 6D arms named before any S2 run)
+
+- **Lead (applying the registered rule, EXP6_DESIGN.md 2.4 and EXP6_DE_PLAN.md section 1).** Stage 6C finished
+  2026-12-12 13:55 (eleven cells; the ten treatment cells at 14.51 ledger hours). The frozen script's verdicts:
+  decay_fast (lesson decay 0.005) inconclusive, +3.2 wins of 75, Holm Welch p 0.41, restricted mean criterion time
+  about 1,070 iterations sooner, log-rank p 0.013, 5 of 5 met the criterion; decay_slow (0.001) inconclusive, +1.4,
+  Holm 0.56, about 300 sooner, log-rank 0.074, 5 of 5. Mean solo wins over S1: control 8.2; linear 10.8, cosine 9.2
+  (6B); decay_fast 11.4, decay_slow 9.6 (6C). S*, the better of 6B's best and 6C's best by the ranking statistic, is
+  **decay_fast** (11.4 against linear's 10.8; both above 8.2, so no tie-break is needed). A* is **k_mild** (target_kl
+  0.0145), as the owner confirmed on 2026-12-11. The 6D arms, fixed here before any S2 run: `d_control` (the 64-game
+  control), `d_kl` (target_kl 0.0145), `d_sched` (lr_schedule lesson, lr_lesson_decay 0.005), `d_both` (both levers),
+  each at seeds 23 to 30, 32 cells, on 0.12.2. As the owner required, this is selection for investigation, not
+  evidence of efficacy: every screening arm of 6A to 6C was inconclusive on the primary, and the three schedule arms'
+  ladder speedup is an exploratory lead that 6D's restricted-mean secondary will test on fresh seeds.
+
+- **Lead (7D frozen, owner's item 8).** Experiment 7D's design and first-pass manifests are frozen before any 7D
+  game is played: `designs/EXP7D_DESIGN.md` sha256 69eb4cd6d0b29c65a2674f3f4514eed1e4d62b07db3c509af32db46d881abe8c; tier-1 manifest (219 champions, 173 distinct, solo K 1 and
+  team K 6, 150 games each on `confirmatory_T2_60000` version 1, dedupe on) sha256 850b93ca7b9ad960d488bab43f42aa47ed20a9a1bca5cde775002885bcc4e7ae; anchor manifest (11
+  members, coward and brawler fields) sha256 a3b710007017d89b69fafa0ad4e182a1174350ff88e2c0eddb04d491300cb68c; tier-2 manifest (333 champions, conditional on rule A) sha256
+  ca2076e0bc1f8d5ef24ff1f898761d5ad9fefe8a06ffd4996e64bae514125eb8; members table sha256 56b2473c160bc05f44c784def2d430c06ca9c68af14fcc19212db8094d903a07. The manifests are committed to `experiments/cross_manifests/` on the 0.13.0 branch,
+  whose `experiments/cross_tournament.py` plays them from the main checkout's root. Planned cost: tier 1 51,900
+  games and the anchor block 3,300 games, about 3.1 h at the measured lower bound of 5 games a second, inside the
+  4 h authorisation; tier 2 runs only if the measured rate projects completion under 3.5 h (rule A). 7D runs after
+  the 0.12.2 merge's verification and before 6D, on the idle machine.
+
 ## 2026-12-11 (night, 6B complete)
 
 - **Lead.** Stage 6B is complete (eleven cells, ten schedule cells at 12.43 ledger hours) and written up in
