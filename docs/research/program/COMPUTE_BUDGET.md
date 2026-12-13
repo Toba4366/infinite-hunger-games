@@ -269,3 +269,10 @@ Ten treatment cells, 14.51 ledger hours (0.80 to 2.32 h a cell; every run met th
 296 h at 2026-12-12 19:00: pilot 0.64, 6A 22.33, 6B 12.43, 6C 14.51, in all 49.91 h; remaining 246.1 h. 6D (32 cells)
 and 6E (8 cells at 128 games) on 0.12.2 project to about 78 h. 7D is tracked separately (up to 4 h; about 3.1 h
 planned at the measured lower-bound rate).
+
+### 6.5 7D actuals (2026-12-12, separate 4 h authorisation)
+
+Tier 1 19:48 to 20:39 (51,900 games, 0.85 h), the anchor block 20:39 to 21:00 (3,300 games, 0.35 h; the coward and
+brawler fields play slower games), tier 2 21:01 to 21:49 (36,150 games, 0.8 h, admitted by rule A): 2.0 h of the 4 h,
+about 17 to 21 games a second on 0.12.2 plus the outcome recording against the 5 a second planned. Experiment 6's
+296 h are untouched by 7D: 49.91 h spent, 246.1 h remaining.

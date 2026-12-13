@@ -5,6 +5,11 @@ the owner's explicit guidance are marked **lead** so the owner can revisit them.
 
 ## 2026-12-12 (night: 0.12.2 merged; 6D frozen; regrades applied)
 
+- **Lead (7D rule A applied as frozen).** Tier 1 finished 20:39 (51 min) and the anchor block 21:00, 1.2 h of
+  7D's 4 h; the measured rate (about 17 to 21 games a second, against the 5 planned) projects tier 2's 36,150 games
+  at about 0.6 h, a total near 1.8 h, under rule A's 3.5 h; tier 2 launched 21:01 with a 1.5 h cap so 7D cannot pass
+  4 h. Tier 2 is exploratory and conditional by design.
+
 - **Lead.** 0.12.2 merged into main (01d3695, tag v0.12.2 local, not pushed) after the independent verification
   passed all seven items of the owner's evidence list. 6D's manifest `experiments/manifests/exp6d_interaction.yaml`
   is frozen before any seed-23-to-30 run, sha256 f22724c386eb4d119abcaf452fe7bf91043da4db32e78750f441da6d4ec5ff9d: the four arms recorded above at seeds 23 to 30, 32 cells,

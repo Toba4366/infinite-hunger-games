@@ -1957,6 +1957,60 @@ explanation:
     the far-sighted cold PPO's 10 of 75 p 0.010, the lesson line 6/29 confirmed from common.py line 394 (a design fact,
     no sample); grade supported; section 6 proposes extending the Reinterpretation with the 0.25 reading.
 
+### F-081 On 150 fresh seeds the 64-game kind's teams were not shown to capture more than the frontier kind's; 35 champions are statistically above 1/24 solo and one team above 6/24
+- Type: measurement. Split (rule 11) into F-081a (the confirmatory test) and F-081b (the per-champion family); the
+  exploratory analyses are listed after them and carry no grade.
+- **F-081a** (C2, H-071's ranking half, team structure, as tested). Grade: **unsupported** (the single
+  pre-registered confirmatory test, verdict inconclusive, category 4a). On `confirmatory_T2_60000` version 1, the six
+  L1 champions' mean team capture rate was 0.198 (sd 0.096) and the 34 L0 champions' 0.126 (sd 0.047): difference
+  +0.072, Welch 95 percent interval -0.029 to +0.173, p 0.13, df 5.4, category 4a (EXP6D_STATS_REVIEW.md section 7,
+  margin 0.05). The legacy difference was +0.085. The test's false-positive rate is about 0.059 if the champions are
+  independent (pre-run check); the verdict is a non-rejection, so the excess does not bear on it. The four
+  pre-specified sensitivity analyses (one champion per run folder; one unit per initial-weight lineage; seed-paired;
+  seed means) give +0.070 to +0.086 with every interval containing zero. The solo difference (C1, a pre-registered
+  secondary with no verdict) was +0.029 (-0.014 to +0.072). Insufficient evidence for "ranks differently" in the team
+  structure; not evidence that the two kinds' teams capture alike (the interval admits more than three times the
+  margin). The confirmatory claim is limited to this test as run (rule 10): it says nothing about the "distinct kind"
+  half of H-071 or about head-to-head strength.
+- **F-081b** (C3, per champion, game-level). Grade: **supported** as a statement about the named policies against
+  the default voting field (pre-registered, fresh bank, exact one-sided binomial test, Holm over 346); it bears on no
+  setting or method (rule 7). Solo: 35 of 173 distinct champions are statistically above 1/24 (18 to 38 wins of
+  150), 115 observed above (75 expected at chance), aggregate 1,931 of 25,950 = 0.074. Grouped by run folder and
+  family (each of the 35 in its own run folder): 6B learning-rate schedules 10 of 10, 6C lesson-reset schedules 10 of
+  10, 6A target-KL 3 of 10, 5b batch64 2 of 4, 5b legal_on 1 of 4, experiment-5 batch-size cells 2 of 14, frontier 6 of
+  91 distinct, archetype 1 of 2; 23 of the 35 are 0.12.x 64-game cold PPO champions of experiments 6A to 6C, which by
+  rule 8 are replications over five training seeds (16, 19, 20, 21, 22), not 23. Team: one champion,
+  `decay_slow_s22/ppo`, is statistically above 6/24 (63 of 150, 0.42, interval 0.34 to 0.50, Holm p 0.0013); 0.42 is
+  the largest of 173 observed team rates, so as an estimate of that team's true rate it is likely too high, and the
+  interval is not adjusted for the selection; what Holm confirms is a rate above 0.25. Its legacy team rate on the
+  50000 bank was 20 of 75 (0.267). 20 teams observed above (85 expected at chance); aggregate 3,441 of 25,950 = 0.133.
+  No imitation control is above either line.
+- Exploratory (labelled; no grade, rule 10): E1 the fresh rates track the legacy ones (Spearman solo 0.81, team 0.85,
+  173 champions) and rose rather than fell (+0.013 each); the batch64 four as teams 162 of 600 = 0.270, run-level p
+  0.38 against 0.25. E3 the kinds re-emerge on fresh-game descriptors (adjusted Rand 0.55 team, 0.67 solo over 54
+  champions). E5 38 of 168 champions above the pooled imitation controls (26 of 750) by Fisher after Holm, none below.
+  E6 the archetype-field anchor: the imitation controls win about 0.07 in either block field; the coward champion 24 of
+  150 in its own field, the brawler champion 1 of 150 in its own. E7 tier 2 (241 distinct pre-0.10 champions, trained
+  under the six-copy rules, 75 games, conditional by rule A, Holm over its own 482 tests): 9 statistically above 1/24
+  solo (12 to 17 of 75, in 9 run folders, eight of them experiment-4 cold PPO at training seeds 0 and 1), none above
+  6/24 as teams (highest 30 of 75), aggregates 0.038 solo and 0.119 team.
+- Experiment 7D first pass: tier 1 `results/exp7d_20261212_185235` (manifest sha256 850b93ca...), the anchor block
+  `results/exp7d_20261212_185235_anchor` (a3b71000...), tier 2 `results/exp7d_20261212_185235_tier2` (ca2076e0...);
+  commit 557eae6; analysis `analyses/EXP7D_RESULTS.md` (tier 1 and anchor independently reviewed; the tier-2 appendix
+  not reviewed).
+- Limitations: one opponent field (default voters), no head-to-head games; the L0 and L1 labels are legacy-bank
+  behaviour clusters, not treatments (L1 holds four 64-game champions and two 16-game warm-started ones); champions
+  share run folders and seeds (pre-run check section 2); C2's power fell from the planned 0.80 because the fresh L1 sd
+  (0.096) was wider than planned (0.059); the team rate is a capture rate of six copies sharing one network (F-065).
+- Reading: the 64-game kind's teams pointed the predicted way on fresh seeds, but the registered test could not
+  separate the difference from zero. On fresh seeds 35 one-learner policies beat one equal voting tribute after
+  correction, mostly experiment-6 cold PPO at five seeds, and one six-copy team beat the population line; a replay of
+  `decay_slow_s22/ppo` on a further fresh bank is the way to test whether its team rate is as high as observed.
+- Bears on: RQ-050, RQ-059, RQ-013, H-071 (ranking half), H-082, H-086 (E2, exploratory), F-063, F-064, F-070.
+  - Audit: written under the revised grading rules (2026-12-12); F-081a's grade follows rule 5 and rule 10, F-081b's
+    rules 7 and 8; the F-081b grade and the RQ-059 reading are the results page's proposals, adopted here, and the
+    owner may revise them (analyses/EXP7D_RESULTS.md, Review, "Not changed, for the owner").
+
 ## G. Generalisation, robustness and reproducibility
 
 ### F-066 Seeded training is reproducible across runs and code versions

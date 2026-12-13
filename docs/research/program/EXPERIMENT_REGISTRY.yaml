@@ -337,6 +337,27 @@ experiments:
   findings: [F-080]
   notes: "The frozen manifest names questions RQ-048 and RQ-032 as copied from the pilot manifest (TD-074); the lesson-reset question is RQ-057, whose registered hypothesis is H-100; the manifest is frozen by hash and is not edited. Its after_manifest hook runs check_runs.py without --legacy (TD-069, cosmetic). The lid stayed open under caffeinate; the largest single learning row is 13.2 s. Consequence for 6D by the registered selection rule (designs/EXP6_DE_PLAN.md section 1): decay_fast (mean 11.4 solo wins) is 6C's best and beats 6B's linear (10.8), so S* is decay_fast with no tie-break, recorded in RESEARCH_DECISIONS.md 2026-12-12 before any S2 cell: 6D arms d_control, d_kl (target_kl 0.0145), d_sched (lr_schedule lesson, lr_lesson_decay 0.005) and d_both, seeds 23 to 30, 32 cells on 0.12.2; selection for investigation, not evidence of efficacy (the margin over linear is 0.6 wins, far inside the noise)."
 
+- id: EXP-7D
+  name: Cross-tournament of the existing champions against the default voting field and two archetype fields (first pass)
+  dates: tier 1 2026-12-12T19:48:16 to 20:39:20; anchor block 20:39:21 to 21:00:20; tier 2 21:00:45 to 21:49:41; one launch per block, none resumed, no failure; completed 2026-12-12
+  launcher: experiments/cross_tournament.py (branch dev-0.13.0) on the frozen manifests in experiments/cross_manifests/, run from the main checkout's root
+  code: commit 557eae6 (v0.12.1-10-g557eae6, the 0.13.0 branch carrying P2, P8 and P3); six workers
+  design: designs/EXP7D_DESIGN.md (sha256 69eb4cd6d0b29c65a2674f3f4514eed1e4d62b07db3c509af32db46d881abe8c, frozen 2026-12-12) and the pre-run check designs/EXP7D_PRERUN_CHECK.md (sha256 b1183525...)
+  manifests: "frozen by hash in RESEARCH_DECISIONS.md 2026-12-12 before any 7D game: tier 1 850b93ca7b9ad960d488bab43f42aa47ed20a9a1bca5cde775002885bcc4e7ae; anchor a3b710007017d89b69fafa0ad4e182a1174350ff88e2c0eddb04d491300cb68c; tier 2 ca2076e0bc1f8d5ef24ff1f898761d5ad9fefe8a06ffd4996e64bae514125eb8; members table 56b2473c160bc05f44c784def2d430c06ca9c68af14fcc19212db8094d903a07. Every provenance.json manifest hash equals its frozen value and every complete.json file hash recomputes (analyses/EXP7D_RESULTS.md section 0 and appendix A.0)"
+  seed_bank: confirmatory_T2_60000 version 1 (category confirmatory_test, seeds 60000 to 60149; tier 2 used 60000 to 60074); status to change from fresh to used, used_by EXP-7D, in the commit that carries the results page (design section 4)
+  runs: [results/exp7d_20261212_185235, results/exp7d_20261212_185235_anchor, results/exp7d_20261212_185235_tier2]
+  tiers: "tier 1: 219 member ids, 173 distinct files (experiments 5, 5b, 6), solo K 1 and team K 6 at 150 games each, 51,900 games played, 0.85 h. Anchor block: 11 members in the block_coward and block_brawler fields, 150 solo games each, 3,300 games, 0.35 h. Tier 2 (exploratory, admitted by rule A after the anchor block): 333 member ids, 241 distinct pre-0.10 files (experiments 1 to 4), solo and team at 75 games each, 36,150 games, 0.82 h. Byte-identical files played once and their rows attributed (dedupe on)."
+  budget_basis: 2.0 machine-hours of a separate 4 h authorisation (RESEARCH_DECISIONS.md 2026-12-11, item 8), tracked apart from experiment 6's 296 h; planned 3.1 h at 5 games a second, measured 16 to 23 games a second in the voting field and 2.6 to 2.7 in the block fields
+  outcome: "C2 (the single confirmatory test, H-071's ranking half, team structure): category 4a, inconclusive; L1 minus L0 team capture rate +0.072, Welch 95 percent interval -0.029 to +0.173, p 0.13, 6 against 34 champions; S1 to S3b agree. C1 (secondary, no verdict): +0.029 (-0.014 to +0.072). C3 (per champion, Holm over 346, game-level): 35 of 173 distinct champions statistically above 1/24 solo, in 35 run folders (23 of them experiment-6 cold PPO at five training seeds); one team, decay_slow_s22/ppo, statistically above 6/24 (63 of 150, Holm p 0.0013). Exploratory E1 to E7 labelled, tier 2 among them (9 of 241 above 1/24 solo, none above 6/24 as teams, Holm over its own 482). See F-081 and analyses/EXP7D_RESULTS.md."
+  verdicts: {C2: inconclusive (category 4a), C1: interval only (no verdict by design), C3: 35 solo and 1 team statistically above their lines, H-071 ranking half: not_supported at this test}
+  pages: [analyses/EXP7D_RESULTS.md, designs/EXP7D_DESIGN.md, designs/EXP7D_PRERUN_CHECK.md]
+  papers: []
+  status: completed
+  rules: 0.11 rules (one learner a game for tier 1; tier 2 trained under the six-copy rules and played under the 0.11 rules); field voters_default, 24 tributes
+  serves: [RQ-050, RQ-059, RQ-013]
+  findings: [F-081]
+  notes: "The tier-1 and anchor sections of the results page had an independent statistical review (four corrections, verdicts unchanged); the tier-2 appendix has not. Two record defects affect no number: the anchor folder's README names voters_default as the field in its header line, and each provenance.json carries the seed bank's status as fresh (the status change belongs to the results commit). Head-to-head games, non-transitivity and exploitability wait for P1 and 7F (analyses/EXP7D_RESULTS.md section 5)."
+
 releases:
 - {version: 0.7.0, date: 2026-09-03, commit: f7fa886, changelog_lines: 904-1017, headline: train until it wins}
 - {version: 0.8.0, date: 2026-09-07, commit: 8ec28c5, changelog_lines: 809-903, headline: lessons, masks, combat, second experiment completed}

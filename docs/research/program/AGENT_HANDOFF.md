@@ -4,20 +4,17 @@ How to resume the research program from the repository alone. Read in this order
 [RESEARCH_STATUS.md](RESEARCH_STATUS.md), [RESEARCH_CHARTER.md](RESEARCH_CHARTER.md),
 [RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md), the 2026-12-12 and 2026-12-11 entries of
 [RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md), then the registries. Updated at every milestone; this revision is
-2026-12-12 (evening, after 6C).
+2026-12-12 (night: 7D complete, 6D running).
 
 ## Repository state
 
-- Release 0.12.1 is the tag `v0.12.1` at `78b57dd`; `02d787b` is the chore commit after the tag that recorded the
-  296 h authorisation. Local `main` and `origin/main` are both at `56e821c` (the local reflog records pushes of
-  `main` after `02d787b`); every commit after `02d787b` is documentation, so `hunger_games/` and `experiments/` on
-  `main` are identical to `02d787b`, the code 6A, 6B and 6C ran.
-- Branch `merge-0.12.2` (worktree `/private/tmp/claude-501/hg-merge`, at `040483c` at this revision) carries the
-  0.12.2 verification and merge now under way; the merged tree is then bumped, tagged and reprofiled. Not pushed.
-- Branch `release-0.12.2` is at `a6afdb1` in the worktree `/private/tmp/claude-501/hg-release` (recreate with
-  `git worktree add /private/tmp/claude-501/hg-release release-0.12.2`). Gates green (264 passed, 1 skipped; full
-  goldens byte-identical); profiler before-and-after and the 300-iteration reproduction recorded in its
-  `CHANGELOG.md` 0.12.2 Measured. Being merged (above); not tagged or pushed.
+- Release 0.12.2 is merged into local `main` (merge commits `d162f3c` and `01d3695`), tag `v0.12.2` local, not
+  pushed; `main` is at `44ad934` (docs) at this revision. 6D runs from this checkout on 0.12.2. Release 0.12.1 (tag
+  `v0.12.1` at `78b57dd`, chore `02d787b`) is the code 6A, 6B and 6C ran. `origin/main` was last recorded at
+  `56e821c`; nothing after it is authorised for push.
+- Branch `release-0.12.2` (`a6afdb1`, worktree `/private/tmp/claude-501/hg-release`) and branch `merge-0.12.2`
+  (worktree `/private/tmp/claude-501/hg-merge`) are the merged candidate's history; recreate with
+  `git worktree add <path> <branch>` if needed.
 - Branch `dev-0.13.0` (worktree `/private/tmp/claude-501/hg-dev`, `557eae6`) carries P2, P8, P3 and 7D's frozen
   cross-tournament manifests; branch `proto-numba` (worktree `/private/tmp/claude-501/wt-numba`) is the isolated numba
   feasibility prototype. Recreate either with `git worktree add <path> <branch>`.
@@ -38,10 +35,26 @@ HG_GOLDEN_FULL=1 MPLBACKEND=Agg python -m pytest tests/test_golden.py -q   # the
 python experiments/profile_training.py --quick --out results/profile_quick  # the machine's speed today
 ```
 
-Nothing is running at this revision, so the gates may run. While 7D or a 6D cell runs, no training, benchmark or full
-suite from this checkout: a single short test file, niced, is the most that may share the machine.
+**6D is running at this revision, so these gates may not run.** While a 6D cell runs, no training, benchmark,
+pool-spawning test or full suite from this checkout: a single short single-process test file, niced, is the most
+that may share the machine, and nothing is written under `results/` by hand.
 
 ## What is running and what is done (2026-12-12)
+
+- **Running: experiment 6D** on 0.12.2 since 2026-12-12 21:57, launched by
+  `python experiments/orchestrate.py experiments/manifests/exp6d_interaction.yaml` under its frozen manifest (sha256
+  f22724c3...): arms `d_control`, `d_kl`, `d_sched`, `d_both` at seeds 23 to 30, 32 cells; the first cell
+  `d_control_s23` was running at this revision. Ledger `results/exp6d_interaction.ledger.json`, status
+  `results/exp6d_interaction.status.md`, log `results/exp6d_orchestrator.log`; `--status` reports.
+- Completed: experiment 7D, the first-pass cross-tournament, 2026-12-12 19:48 to 21:49 on commit 557eae6 (the
+  0.13.0 branch): tier 1 (173 distinct champions, 150 games, 0.85 h), the anchor block (0.35 h) and tier 2 (241
+  distinct pre-0.10 champions, 75 games, admitted by rule A, 0.82 h); 2.0 h of its separate 4 h. Written up in
+  [analyses/EXP7D_RESULTS.md](analyses/EXP7D_RESULTS.md) (tier 1 and anchor independently reviewed; the tier-2
+  appendix not yet reviewed), F-081, EXP-7D, the H-071 and H-082 notes, the RQ-050, RQ-059 and RQ-013 evidence lines,
+  OPEN_QUESTIONS.md "Raised by 7D". C2, the confirmatory test of H-071's ranking half, is inconclusive (+0.072, Welch
+  95 percent interval -0.029 to +0.173, p 0.13); 35 of 173 champions are statistically above 1/24 solo and one team
+  above 6/24 after Holm (game-level). Still owed: the seed bank `confirmatory_T2_60000` marked `used` in the commit
+  that carries the results page.
 
 - Completed: experiment 6B (learning-rate schedules), ten schedule cells, 12.43 h, finished 2026-12-11 22:40 after the
   disk suspension of 2026-12-09 (resumed 13:09 on 2026-12-11). Analysed under the frozen script, independently
@@ -59,11 +72,8 @@ suite from this checkout: a single short test file, niced, is the most that may 
 - Recorded: S\* is `decay_fast` (11.4 mean solo wins against 6B's `linear` 10.8), A\* is `k_mild`; the 6D arms
   `d_control`, `d_kl`, `d_sched`, `d_both` at seeds 23 to 30, 32 cells on 0.12.2 (RESEARCH_DECISIONS.md 2026-12-12).
   7D's design and manifests are frozen by hash the same day.
-- Active: the 0.12.2 verification and merge, with nothing running (owner's instruction, 2026-12-12 evening).
-- Next: 7D on the idle machine after its pre-run check (`designs/EXP7D_PRERUN_CHECK.md`: power at the final 173
-  distinct tier-1 champions and 11 anchors, dependence from shared training lineages, the confirmatory reading limited
-  to the registered hypothesis; if the check fails, 7D does not launch and the finding goes to the owner); then 6D on
-  0.12.2 under its frozen design; then 6E.
+- Done: the 0.12.2 verification and merge (above); 7D's pre-run check passed (`designs/EXP7D_PRERUN_CHECK.md`).
+- Next: 6D to completion, its stage analysis under the frozen statistics review, then 6E on 0.12.2.
 - The erratum agent is applying the chance-line erratum and the run-level regrades to FINDINGS.md and the
   docs/results pages; the knowledge-management agent (this revision) owns the registries and status pages. Neither
   touches the other's files. Other parallel agents have left untracked drafts, none reviewed or committed yet:
@@ -112,11 +122,13 @@ suite from this checkout: a single short test file, niced, is the most that may 
   `python experiments/run_comparison.py --resume results/<run folder>`.
 - 6C (complete): `python experiments/orchestrate.py experiments/manifests/exp6c_lesson_reset.yaml`; the manifest is
   committed and frozen by hash; every cell is in the ledger, so a rerun skips all ten; `--status` reports.
-- 7D (next): played by `experiments/cross_tournament.py` from the `dev-0.13.0` branch against the frozen manifests in
-  `experiments/cross_manifests/`, run from the main checkout's root, as the frozen design (designs/EXP7D_DESIGN.md)
-  specifies; tier 2 only under rule A.
-- 6D (after 7D): its manifest is written and frozen on 0.12.2 after the merge; the orchestrator resumes it the same
-  way, finished cells skipped by the ledger.
+- 7D (complete): played by `experiments/cross_tournament.py` from the `dev-0.13.0` branch against the frozen
+  manifests in `experiments/cross_manifests/`, run from the main checkout's root; every block wrote its
+  `complete.json`, so nothing is to be rerun. `--resume` continues an interrupted block from its last structure.
+- **6D (running):** `python experiments/orchestrate.py experiments/manifests/exp6d_interaction.yaml` resumes it after
+  any interruption; finished cells are skipped by the ledger, `--status` reports, and a cell that stopped mid-run
+  resumes through `python experiments/run_comparison.py --resume results/<run folder>`. Do not start a second
+  orchestrator while `results/exp6d_interaction.lock` names a live process.
 - Orphaned worker processes after a kill: `python experiments/cleanup_workers.py`; never `pkill` by name.
 - A stopped shell launcher (the pre-0.12.1 scripts) resumes by rerunning it; every cell is behind a `saved` guard.
 
@@ -124,26 +136,27 @@ suite from this checkout: a single short test file, niced, is the most that may 
 
 - Experiment 6: plan A, 296 aggregate machine-hours; spent 49.91 h at 2026-12-12 19:00, 246.1 h remaining (pilot
   0.64 h under the earlier two-hour cap, 6A 22.33 h, 6B 12.43 h, 6C 14.51 h); 6D and 6E project to about 78 h on
-  0.12.2 (COMPUTE_BUDGET.md 6.4). 7D: up to 4 h under its own authorisation, tracked apart (about 3.1 h planned). The
+  0.12.2 (COMPUTE_BUDGET.md 6.4); 6D is spending against the 246.1 h since 21:57. 7D: 2.0 h used of its own 4 h,
+  tracked apart (tier 1 0.85, anchor 0.35, tier 2 0.82; COMPUTE_BUDGET.md 6.5). The
   owner asked that the remaining compute be preserved until 6D, 6E and 7D are evaluated. No paid compute.
 
 ## Next prioritised actions
 
-1. Done: 6C's stage analysis, independent review, F-080 and the registries; the S\* decision and the 6D arms
-   recorded in RESEARCH_DECISIONS.md 2026-12-12; 7D frozen.
-2. With nothing running: finish the independent verification of the 0.12.2 candidate, the merge, bump, tag;
-   reprofile the merged tree.
-3. 7D's pre-run check, then 7D on the idle machine under its 4 h.
-4. 6D on 0.12.2 under its frozen design and statistics review (designs/EXP6D_STATS_REVIEW.md), then 6E.
-5. In parallel and without touching the running checkout's code: the correction package (the erratum agent), the
-   statistical audit, the chance-benchmark derivation, the 0.13.0 branch (P2, P8, P3), P1's architecture, and the
-   6A fail-rule documentation with its sensitivity analysis.
-6. The retrospective reads of RQ-068 to RQ-076 over 6A to 6C, now that 6C is complete.
-7. Register the 6B and 6C curriculum-efficiency results as motivation for a future experiment with learning
-   efficiency as a primary outcome (owner, 2026-12-12 evening); the numba feasibility study on `proto-numba`, its
-   end-to-end benchmark only in a gap with nothing else on the machine.
+1. Done: 6C written up (F-080); the 0.12.2 merge; 7D run and written up (F-081, EXP-7D, registries).
+2. Let 6D run; watch its status file and ledger without loading the machine; then its stage analysis under the frozen
+   statistics review (designs/EXP6D_STATS_REVIEW.md), an independent review, and the registries; then 6E.
+3. An independent review of 7D's tier-2 appendix; the seed bank marked `used` with the results commit.
+4. In parallel and without touching the running checkout's code: P1's architecture (7D's second pass, head to head,
+   needs it); the retrospective reads of RQ-068 to RQ-076 over 6A to 6C; the 6A fail-rule documentation (item 10).
+5. The numba feasibility study on `proto-numba`, its end-to-end benchmark only in a gap with nothing else on the
+   machine (not while 6D runs).
 
 ## Unresolved for the owner
+
+- From 7D (analyses/EXP7D_RESULTS.md section 6 and its Review): whether H-071 is split (its ranking half is not
+  supported at C2; the status field still reads `untested`); whether RQ-059 and H-082 move to a one-champion
+  "supported" on `decay_slow_s22/ppo` (left `not_supported`); whether F-081b's "supported" stands; RQ-050's status
+  (left `proposed`).
 
 - The H-100 status field still reads `untested` although both halves are now screened; the 6B and 6C pages propose
   splitting it (section 6.1 of each), and the status each half takes is the owner's or the lead's call.

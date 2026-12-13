@@ -3,10 +3,9 @@
 The current state of the program in one page, for the owner and for whoever resumes it. Rewritten at every
 milestone; the history of changes is in git. For how to resume, see [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
 
-**As of 2026-12-12 evening: release 0.12.1 is the running code; `main` and `origin/main` at 56e821c (docs-only commits
-after 02d787b); 6A complete (screening null, F-078); 6B complete (inconclusive for both schedules, F-079); 6C complete
-(inconclusive for both lesson schedules, F-080); the 6D arms recorded with `decay_fast` as S\*; the 0.12.2
-verification and merge under way; 7D next, then 6D on 0.12.2.**
+**As of 2026-12-12 night: 0.12.2 merged into `main` (01d3695, tag `v0.12.2` local, not pushed); `main` at 44ad934;
+6A, 6B and 6C complete (F-078 to F-080); 7D complete (2.0 h of its separate 4 h; C2 inconclusive, F-081); 6D running
+on 0.12.2 since 2026-12-12 21:57 under its frozen manifest.**
 
 ## Done
 
@@ -30,6 +29,13 @@ verification and merge under way; 7D next, then 6D on 0.12.2.**
 - The S\* decision and the 6D arms recorded before any seed-23-to-30 run (RESEARCH_DECISIONS.md 2026-12-12):
   `d_control`, `d_kl` (target_kl 0.0145), `d_sched` (lr_schedule lesson, lr_lesson_decay 0.005), `d_both`, seeds 23
   to 30, 32 cells on 0.12.2. Experiment 7D's design and manifests frozen by hash the same day.
+- Experiment 7D, the first-pass cross-tournament, 2026-12-12 19:48 to 21:49 on commit 557eae6 (the 0.13.0 branch):
+  tier 1 (173 distinct one-learner champions, solo and six-copy team, 150 games each on the fresh bank
+  `confirmatory_T2_60000`, 51,900 games, 0.85 h), the archetype-field anchor block (3,300 games, 0.35 h) and tier 2
+  (241 distinct pre-0.10 champions, 75 games each, admitted by rule A, 36,150 games, 0.82 h); 2.0 h of the 4 h.
+  Analysed in `analyses/EXP7D_RESULTS.md`; tier 1 and the anchor independently reviewed (four corrections, verdicts
+  unchanged); the tier-2 appendix not yet reviewed. F-081, EXP-7D, the H-071 and H-082 notes, and the RQ-050, RQ-059
+  and RQ-013 evidence lines.
 - The owner's approvals of 2026-12-11 applied to the registries: RQ-068 to RQ-076 and H-101; COMPUTE_BUDGET.md 6.2;
   the 0.12.2 ledger row and performance history; the roadmap; OPEN_QUESTIONS.md; this page and the handoff.
 
@@ -70,6 +76,14 @@ verification and merge under way; 7D next, then 6D on 0.12.2.**
   (decay 0.001) shared the pattern, so the speedup is a candidate for 6D's fresh control, not a confirmed lever
   (F-080, analyses/EXP6C_RESULTS.md).
 
+- The 64-game kind's teams were not shown to capture more than the frontier kind's on 150 fresh seeds: C2, the single
+  pre-registered confirmatory test of H-071's ranking half, landed in category 4a, inconclusive (+0.072, Welch 95
+  percent interval -0.029 to +0.173, p 0.13, 6 against 34 champions; F-081a, graded unsupported). That is not evidence
+  that the kinds rank alike; the interval admits more than three times the 0.05 margin. On the same bank, 35 of 173
+  distinct one-learner champions are statistically above 1/24 solo after Holm over 346 tests (23 of them experiment-6
+  cold PPO at five training seeds) and one team, `decay_slow_s22/ppo`, is above 6/24 (63 of 150; F-081b, game-level,
+  about those policies, not about any setting).
+
 ## Uncertain
 
 - Whether cold PPO at 64 games per update is the project's best cold setting: 37 of 300 at four seeds, two criterion
@@ -79,8 +93,9 @@ verification and merge under way; 7D next, then 6D on 0.12.2.**
   was measured under the 0.10 rules with no 16-game cell at the same seeds (TD-039); RQ-013 is inconclusive and
   RQ-048 preliminary.
 - Whether any learner can beat the imitation control by a margin that survives correction (none has).
-- What the 64-game champions' different behaviour (near the field, rarely attacking) means for a cross-tournament;
-  7D is authorised to find out, at up to 4 h.
+- Whether the 64-game kind ranks differently head to head: 7D's games are one champion against a uniform field, so
+  head-to-head strength, non-transitivity and exploitability need P1's heterogeneous-slots slice and 7F. Whether
+  `decay_slow_s22/ppo`'s team rate (0.42, the largest of 173, likely an overestimate) holds on a further fresh bank.
 - One unexplained stall of a profiler cell under background load (no recurrence since); 0.12.1 added detection and
   diagnostics, and 0.12.2 adds the progress watchdog.
 - Whether the 1.25x of the 0.12.2 candidate holds over a whole run: measured on one full-field 64-game iteration
@@ -88,34 +103,24 @@ verification and merge under way; 7D next, then 6D on 0.12.2.**
 
 ## Running
 
-- No experiment cell is running. 6C finished 2026-12-12 13:55; by the registered rule `decay_fast` (11.4 mean solo
-  wins) beat 6B's nominee `linear` (10.8) for S\*, a point-estimate selection 0.6 wins apart, recorded as selection
-  for investigation, not evidence of efficacy.
-- The 0.12.2 verification and merge, with nothing running (owner's instruction of 2026-12-12 evening): branch
-  `merge-0.12.2` in the worktree /private/tmp/claude-501/hg-merge, from the candidate `release-0.12.2` (a6afdb1);
-  then the bump, tag and a reprofile of the merged tree. Not complete at this revision.
-- The correction package (chance-line erratum, run-level regrades) is being applied by an independent agent to
-  FINDINGS.md and the docs/results pages, for separate review.
-- Branch `dev-0.13.0` (worktree /private/tmp/claude-501/hg-dev, 6bb75f8, off the 0.12.2 candidate) carries the
-  experiment-7 prerequisites P2 (outcome tables), P8 (seed bank) and P3 (cross-tournament with provenance, manifest
-  schema 2), each built in a reviewed lane and integrated. The heavy gates passed in the gap after 6B: suite 305
-  tests, goldens exact, the pilot-control equivalence run exact, no measurable overhead. The 7D design
-  (designs/EXP7D_DESIGN.md) and its manifests are frozen by hash (RESEARCH_DECISIONS.md 2026-12-12); the branch is
-  at 557eae6 with the frozen cross-tournament manifests. Before 7D the owner asked for a pre-run check of the power
-  analysis against the final 173 distinct tier-1 champions and 11 anchors and of lineage dependence
-  (`designs/EXP7D_PRERUN_CHECK.md`, lead's decision 2026-12-12).
-- Release 0.12.2 candidate on branch `release-0.12.2` at a6afdb1 (worktree /private/tmp/claude-501/hg-release):
-  gates green, goldens byte-identical, profiler 1.31x at 16 games and 1.25x at 64 (one workload), the 300-iteration
-  reproduction of batch64_s16 exact. Being verified and merged (above); not tagged or pushed.
+- Experiment 6D on 0.12.2, launched 2026-12-12 21:57 by `python experiments/orchestrate.py
+  experiments/manifests/exp6d_interaction.yaml` under its frozen manifest (sha256 f22724c3...): arms `d_control`,
+  `d_kl`, `d_sched`, `d_both` at seeds 23 to 30, 32 cells; the first cell, `d_control_s23`, was running at this
+  revision. While it runs: no training, benchmark or pool-spawning test from this checkout; at most one short
+  single-process test file, niced.
+- 7D finished 21:49:41; its results page is written and its tier-2 appendix awaits an independent review.
+- Branch `dev-0.13.0` (worktree /private/tmp/claude-501/hg-dev, 557eae6) carries P2, P8, P3 and 7D's frozen
+  cross-tournament manifests; not merged.
 - A numba feasibility prototype on its own branch `proto-numba` (worktree /private/tmp/claude-501/wt-numba), approved
-  for investigation only (RESEARCH_DECISIONS.md 2026-12-12); its end-to-end benchmark runs only with no cell or 7D
-  game on the machine.
+  for investigation only (RESEARCH_DECISIONS.md 2026-12-12); its end-to-end benchmark runs only with nothing else on
+  the machine, so not while 6D runs.
 
 ## Release plan (approved 2026-12-11, RESEARCH_DECISIONS.md item 3)
 
-6C ran on 0.12.1 under its frozen manifest (complete 2026-12-12 13:55). Now, with nothing running, the candidate is
-verified independently and merged, bumped and tagged; the merged tree is reprofiled (item 11). 6D and 6E run entirely on 0.12.2 with their
-fresh controls at seeds 23 to 30. Cross-version comparisons report observed wall clock, iterations, environment
+6C ran on 0.12.1 under its frozen manifest (complete 2026-12-12 13:55). The candidate was then
+verified independently and merged (01d3695, tag `v0.12.2`, local); whether the merged tree's reprofile (item 11) was
+done is not recorded on this page. 6D runs on 0.12.2 since 21:57, and 6E follows on it, with their fresh controls at
+seeds 23 to 30. Cross-version comparisons report observed wall clock, iterations, environment
 steps, games, source versions, and a labelled standardised estimate; the performance registry records the 1.25x at
 its workload (designs/MAINT_0122_PLAN.md 7; ENGINEERING_HEALTH.md 11). P2, P8 and P3 are built on an isolated
 branch toward 0.13.0 and never enter a running stage's code (item 7).
@@ -129,19 +134,19 @@ not 0.12.2, not any later release.
 
 ## Next
 
-1. Finish the 0.12.2 verification and merge, bump, tag; reprofile the merged tree (6C and its write-up are done).
-2. 7D on the idle machine under its 4 h, after its pre-run check (power at 173 distinct tier-1 champions and 11
-   anchors, lineage dependence, confirmatory reading limited to the registered hypothesis).
-3. Then 6D on 0.12.2 under its frozen design (S\* `decay_fast`, A\* `k_mild`, seeds 23 to 30, 32 cells), then 6E.
-4. In parallel, off any running code: register the 6B and 6C curriculum-efficiency results as motivation for a future
-   experiment with learning efficiency as a primary outcome (owner, 2026-12-12 evening); the retrospective reads of
-   RQ-068 to RQ-076 over 6A to 6C; the 6A fail-rule documentation (item 10); P1's architecture (item 9); the numba
-   feasibility study; replication debt and performance opportunities.
+1. 6D to completion on 0.12.2 (32 cells), then its stage analysis under the frozen statistics review, then 6E.
+2. The independent review of 7D's tier-2 appendix; the seed bank `confirmatory_T2_60000` marked `used` (used_by
+   EXP-7D) in the commit that carries the results page.
+3. The owner's choices raised by 7D (below).
+4. In parallel, off any running code: P1's architecture (the second pass of 7D, head to head, needs it); the
+   retrospective reads of RQ-068 to RQ-076 over 6A to 6C; the 6A fail-rule documentation (item 10); replication
+   debt and performance opportunities.
 
 ## Compute
 
 - Authorised: plan A, 296 aggregate machine-hours for experiment 6 (2026-12-07); 7D at up to 4 h apart (2026-12-11).
-  Spent against the 296 h at 2026-12-12 19:00: 49.91 h (pilot 0.64 h under the earlier two-hour cap, 6A 22.33 h,
+  7D used 2.0 h of its 4 h (tier 1 0.85, anchor 0.35, tier 2 0.82; COMPUTE_BUDGET.md 6.5), none of it against the
+  296 h. Spent against the 296 h before 6D's launch at 21:57: 49.91 h (pilot 0.64 h under the earlier two-hour cap, 6A 22.33 h,
   6B 12.43 h, 6C 14.51 h); 246.1 h remaining. 6C used 32 percent of its printed 45.0 h estimate and 36 percent of plan
   A's 40 h cap, because every run stopped on the criterion. 6D (32 cells) and 6E (8 cells at 128 games) on 0.12.2
   project to about 78 h (COMPUTE_BUDGET.md 6.4). Savings are not authorisation for new campaigns (items 3 and 12); the
@@ -150,7 +155,11 @@ not 0.12.2, not any later release.
 
 ## Blockers and decisions for the owner
 
-- No blocker: 6C finished with no incident; the next steps (0.12.2 merge, 7D, 6D) are approved.
+- No blocker: 7D finished with no incident and 6D is running as approved.
+- Open, from 7D (analyses/EXP7D_RESULTS.md section 6 and its Review): whether H-071 is split into a kind half and a
+  ranking half (the ranking half is not supported at C2; the status field still reads `untested`); whether RQ-059
+  and H-082 move to a one-champion "supported" on `decay_slow_s22/ppo` (left as `not_supported`); whether F-081b's
+  "supported" for a per-policy statement stands; whether RQ-050's status moves from `proposed` (left as registered).
 - Open: the H-100 status field still reads `untested` although both halves are now screened; whether to split it
   (6B and 6C pages, section 6.1) and what status each half takes is the owner's or the lead's call.
 - Owed by the lead, not the owner: the 6A fail-rule documentation with timing and sensitivity analysis (item 10);

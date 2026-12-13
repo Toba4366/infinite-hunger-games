@@ -359,10 +359,10 @@ questions:
   significance: Decides whether any training recipe has produced competence rather than luck-beating.
   theoretical_background: Six equal tributes among 24 win a quarter of games; one equal tribute wins one in 24. A learner above the line is better than the voting brain per copy; the imitation control measures what copying the voting brain is worth (14 of 300, the chance rate).
   literature: LITERATURE_REVIEW.md, evaluation against baselines (pending)
-  related_experiments: [EXP-1.1, EXP-2.1, EXP-5.3, EXP-5b.1]
+  related_experiments: [EXP-1.1, EXP-2.1, EXP-5.3, EXP-5b.1, EXP-7D]
   hypotheses: [H-022]
   alternative_hypotheses: [The imitation control at chance means the comparison has no power on 300 games; a stronger control or more games is needed]
-  existing_evidence: [docs/results/full_methods/paper.md 4.2 (best 0.17 below 0.25), docs/results/lessons_methods/analysis/tournament_ci.csv (0.293, interval 0.202 to 0.404 contains 0.25), docs/results/frontier/pooled_tests.csv (p_vs_imitation 0.036 to 0.097), docs/results/batch64/README.md (p 0.0011 against the control at the correction line)]
+  existing_evidence: [docs/results/full_methods/paper.md 4.2 (best 0.17 below 0.25), docs/results/lessons_methods/analysis/tournament_ci.csv (0.293, interval 0.202 to 0.404 contains 0.25), docs/results/frontier/pooled_tests.csv (p_vs_imitation 0.036 to 0.097), docs/results/batch64/README.md (p 0.0011 against the control at the correction line), "EXP-7D C3 solo half (2026-12-12, F-081b, game-level): 35 of 173 distinct one-learner champions are above the 1-in-24 line on 150 fresh games after correction over 346 tests (35 run folders; 23 of them experiment-6 cold PPO at five training seeds); E5 (exploratory, game-level): 38 of 168 above the pooled imitation controls (26 of 750) by Fisher after Holm, none below; tier 2 (exploratory): 9 of 241 pre-0.10 champions above 1/24 after Holm over its own 482 (analyses/EXP7D_RESULTS.md section 3, E5 and appendix)"]
   evidence_gaps: [no test against the 0.25 line was reported in experiments 1 to 2; the control is a single champion's 75 games reported in every setting]
   proposed_designs: [An effect-size criterion (target_rate) with games_for_power sizing the control comparison; a stronger control (RQ-058)]
   independent_variables: [learner]
@@ -375,7 +375,7 @@ questions:
   priority: 1
   status: inconclusive
   artefacts: [docs/results/frontier/pooled_tests.csv, docs/results/batch64/cells_batch64.csv]
-  findings: [F-047, F-062, F-018, F-002]
+  findings: [F-047, F-062, F-018, F-002, F-081]
   limitations: [p 0.0011 sits at, not under, the experiment-wide line]
   uncertainties: [whether any recipe is above the control]
   follow_ups: [RQ-058]
@@ -1432,11 +1432,11 @@ questions:
   significance: Tournaments against the voting brain say nothing about champions against each other.
   theoretical_background: A round-robin of saved champions on common seeds measures relative strength directly; behavioural descriptors (attack share, combat decisions) classify kinds before replays interpret them.
   literature: LITERATURE_REVIEW.md, cross-play evaluation (pending)
-  related_experiments: [EXP-5b.1, EXP-5.3]
+  related_experiments: [EXP-5b.1, EXP-5.3, EXP-7D]
   hypotheses: [H-071]
   alternative_hypotheses: []
-  existing_evidence: [docs/results/batch64/README.md 'How they play' (attack 36 and 19 percent of hurt decisions; 1,844 and 2,983 healthy combat decisions against 147 to 683)]
-  evidence_gaps: [no cross-tournament run or script; tournament_from_champions.py writes a different column set]
+  existing_evidence: [docs/results/batch64/README.md 'How they play' (attack 36 and 19 percent of hurt decisions; 1,844 and 2,983 healthy combat decisions against 147 to 683), "EXP-7D (2026-12-12): C2, the registered team-rank test of L1 against L0, inconclusive (+0.072, Welch 95 percent interval -0.029 to +0.173, p 0.13; F-081a); C1 secondary +0.029 (-0.014 to +0.072), no verdict; fresh solo and team ranks of all 173 distinct tier-1 champions in results/exp7d_20261212_185235/ranking.csv; the kinds re-emerge on fresh descriptors (E3, exploratory, adjusted Rand 0.55 team and 0.67 solo over 54 champions); the archetype-field anchor (E6, exploratory): the imitation controls win about 0.07 in either block field, the coward champion 24 of 150 in its own field, the brawler champion 1 of 150 in its own; head-to-head ranking waits for P1 (analyses/EXP7D_RESULTS.md)"]
+  evidence_gaps: [no head-to-head games (every 7D game is one champion's copies against a uniform field; P1's heterogeneous-slots slice); the L0 and L1 labels are legacy-bank behaviour clusters, not treatments]
   proposed_designs: [Roadmap experiment 7]
   independent_variables: [champion pairing]
   dependent_variables: [head-to-head win rates]
@@ -1447,8 +1447,8 @@ questions:
   depends_on: []
   priority: 2
   status: proposed
-  artefacts: []
-  findings: [F-070]
+  artefacts: [results/exp7d_20261212_185235/ranking.csv, results/exp7d_20261212_185235_anchor/payoff.csv]
+  findings: [F-070, F-081]
   limitations: []
   uncertainties: []
   follow_ups: []
@@ -1693,10 +1693,10 @@ questions:
   significance: Individual, team and population performance kept apart (charter domain F).
   theoretical_background: Six copies among 23 voters win 6 in 29 by chance; copies may crowd the same water and weapons.
   literature: LITERATURE_REVIEW.md, team performance (pending)
-  related_experiments: [EXP-5.3, EXP-5b.1]
+  related_experiments: [EXP-5.3, EXP-5b.1, EXP-7D]
   hypotheses: [H-082]
   alternative_hypotheses: []
-  existing_evidence: [docs/results/frontier/paper.md 3.10 (every team under 0.207 except two not significant), docs/results/batch64/README.md (75 of 300, 0.25, p 0.04 uncorrected)]
+  existing_evidence: [docs/results/frontier/paper.md 3.10 (every team under 0.207 except two not significant), docs/results/batch64/README.md (75 of 300, 0.25, p 0.04 uncorrected), "EXP-7D C3 (2026-12-12, F-081b, game-level): one of 173 distinct champions' teams is statistically above 6/24 after Holm over 346 tests, decay_slow_s22/ppo (63 of 150, 0.42; the largest of 173 observed rates, likely too high as an estimate of its true rate, interval not adjusted for selection); 20 observed above against 85 expected at chance; aggregate 0.133; the batch64 four as a group 0.270, run-level p 0.38 against 0.25 (E1, exploratory). Tier 2 (exploratory, six-copy-trained pre-0.10 champions, 75 games, Holm over its own 482): none of 241 above 6/24, highest 30 of 75, aggregate 0.119 (analyses/EXP7D_RESULTS.md section 3 and appendix)"]
   evidence_gaps: [crowding is speculation; one uncorrected p]
   proposed_designs: [Roadmap experiment 7 (copy counts)]
   independent_variables: [copy count]
@@ -1708,10 +1708,10 @@ questions:
   depends_on: [RQ-015]
   priority: 3
   status: not_supported
-  artefacts: [docs/results/frontier/cells_frontier.csv pop_win, docs/results/batch64/cells_batch64.csv pop_win]
-  findings: [F-063]
+  artefacts: [docs/results/frontier/cells_frontier.csv pop_win, docs/results/batch64/cells_batch64.csv pop_win, results/exp7d_20261212_185235/payoff.csv]
+  findings: [F-063, F-081]
   limitations: []
-  uncertainties: []
+  uncertainties: ["Status left as registered for the owner: under the design's rule (designs/EXP7D_DESIGN.md 5.4) the results page proposes supported for the named champion only, perhaps under a status that says one champion (analyses/EXP7D_RESULTS.md section 6); a replay of decay_slow_s22/ppo on a further fresh bank would test whether its team rate is as high as observed"]
   follow_ups: []
   domain: F
   audit_category: answered

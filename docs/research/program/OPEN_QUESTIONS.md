@@ -47,7 +47,7 @@ statuses are the registry's.
 | RQ-011 | Why warm PPO dissolves; would a gentler step fix it | 2 | lr 1e-4 to 1e-3 crossed with entropy 0.001 and 0.01 and target_kl, three seeds, 150-iteration runs; re-rank experiment-1 champions by stage |
 | RQ-041 | Frozen structure or smaller mutation for the warm GA | 4 | a frozen-weight mask for the GA; as RQ-023 |
 | RQ-044 | The loot-and-recovery lesson | 4 | golden coverage first, then a pilot under the two-hour budget |
-| RQ-050 | Cross-tournament of champions; are the 64-game champions a new kind | 2 | a cross-tournament script on common seeds (roadmap experiment 7) |
+| RQ-050 | Cross-tournament of champions; are the 64-game champions a new kind | 2 | the script exists and 7D's first pass ran (F-081: C2 inconclusive); what remains is head-to-head games, P1's heterogeneous-slots slice (7D's second pass); see "Raised by 7D" below |
 
 ## Claim made without sufficient evidence (2)
 
@@ -176,6 +176,42 @@ statuses are the registry's.
   of 6A to 6C (controls counted once) is 0.28 on beat 1 (p 0.11) and 0.23 on beat 3 (p 0.19). The pooling rule was not
   fixed by the design; the lead confirms it when H-084 is updated (RQ-070). Source: analyses/EXP6C_RESULTS.md section 3
   and its review.
+
+## Raised by 7D (2026-12-12), not yet in a status above
+
+- **The second pass needs P1.** Every 7D game seats one champion (alone or as six copies) against a uniform field of
+  default voters or block programs. Whether champion A beats champion B needs two policies in one game, which is P1's
+  heterogeneous-slots slice, designed now and implemented after 6E (decision item 9). The pairwise subset is to be
+  chosen by a rule on the legacy 50000 bank fixed before 7D's results were read (the retrospective's eight candidates
+  and the legacy top 30), so the fresh bank stays confirmatory. Until then RQ-050's head-to-head half is open.
+  Source: analyses/EXP7D_RESULTS.md section 5; designs/EXP7D_DESIGN.md section 3.3.
+- **What 7D could not answer.** Head-to-head strength (above); non-transitivity and the empirical game (RQ-066,
+  H-098: cycles need a pairwise matrix that does not exist yet); exploitability (needs trained best responses, 7F);
+  causation by batch size or recipe (L1 is a behaviour cluster holding four 64-game champions and two 16-game
+  warm-started ones, not a treatment); any claim about a setting or method (every 7D rate is one trained policy's,
+  rule 7). Source: analyses/EXP7D_RESULTS.md section 5.
+- **C2 was weaker than planned.** The fresh L1 sd over champions was 0.096 against the 0.059 planned, so the Welch
+  half-width was 0.101 rather than 0.061, and the registered test was inconclusive (+0.072, -0.029 to +0.173). The
+  six L1 members are fixed by the frozen labels; a sharper test of the ranking half needs more independently trained
+  members of each kind (new seeds), not more games. Not proposed as compute. Source: analyses/EXP7D_RESULTS.md
+  section 1; F-081a.
+- **One team above the line, once.** `decay_slow_s22/ppo` is the only one of 173 teams statistically above 6/24
+  (63 of 150); its legacy team rate was 20 of 75, and as the largest of 173 observed rates the 0.42 is likely too
+  high. A replay on a further fresh bank would test it. Whether RQ-059 and H-082 move to a one-champion "supported" is
+  the owner's choice (left `not_supported`). Source: analyses/EXP7D_RESULTS.md section 3 and its Review.
+- **The owner's other choices from 7D.** Whether H-071 is split into a kind half (exploratory, E3) and a ranking half
+  (not supported at C2); whether F-081b's "supported" for a per-policy statement stands; whether RQ-050's status
+  moves from `proposed`. Source: analyses/EXP7D_RESULTS.md section 6; F-081.
+- **Unexplained in the bank check.** The 6B arms gained about 10 solo wins of 150 over their legacy 75-game figures
+  (fresh minus legacy +0.071, ten champions), more than any other experiment's (+0.000 to +0.035); the legacy figures
+  were each run's own tournament at the end of training. Not known why. Source: analyses/EXP7D_RESULTS.md E1.
+- **Tier 2 left incomplete.** The design's E7 asked for the pre-0.10 champions' fresh rates beside their six-copy
+  legacy rates, by family; the legacy rates were not assembled, and the tier-2 appendix has not had an independent
+  review. Whether the 50 observation inputs mean the same thing to a 0.9.0 network is unexamined. Source:
+  analyses/EXP7D_RESULTS.md appendix.
+- **RQ-013's second clause still waits on RQ-058.** 38 of 168 champions are above the pooled imitation controls by
+  Fisher after Holm (E5, exploratory, game-level), but five controls at chance are a weak reference. Source:
+  analyses/EXP7D_RESULTS.md E5.
 
 ## Raised by the statistical audit (2026-12-11)
 
