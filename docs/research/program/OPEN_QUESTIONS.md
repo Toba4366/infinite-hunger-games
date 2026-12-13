@@ -28,7 +28,7 @@ statuses are the registry's.
 | RQ-042 | Potential shaping (status not supported) | 4 | a two-seed check with need_gain kept, to remove the confound; otherwise closed negative |
 | RQ-049 | Field temperament | 3 | archetype fields at seeds with the champion also tested among voters (needs RQ-050's tooling) |
 | RQ-051 | Beat-1 gate height and patience | 2 | patience 250, 500, 1,000 at beat 1, three seeds (a per-lesson patience option) |
-| RQ-057 | Target-KL screened (fails/inconclusive at five seeds, F-078); learning-rate schedules still untested | 1 | 6B (cosine) and 6C (lesson reset) at five seeds on the frozen manifests |
+| RQ-057 | Target-KL screened (fails/inconclusive at five seeds, F-078); whole-budget schedules (F-079) and the lesson-reset schedule (F-080) inconclusive on the primary at five seeds, every schedule run meeting the criterion sooner than the shared controls (exploratory) | 1 | 6D's 2 x 2 on seeds 23 to 30 with a fresh control (S\* `decay_fast`, A\* `k_mild`), which also measures every arm's restricted-mean criterion time |
 
 ## Investigated inconclusively (5)
 
@@ -149,6 +149,33 @@ statuses are the registry's.
 - 6C's lesson schedule falls to a tenth of the rate within 460 iterations of a promotion, visiting rates 6B never did;
   6B's finding that a third to a half of the top rate was not too low for beat 23 is the comparison point for its
   write-up. Source: analyses/EXP6B_RESULTS.md section 6.4.
+
+## Raised by 6C (2026-12-12), not yet in a status above
+
+- The hunt 1 passive stall. Thirteen of thirty treatment runs in 6A to 6C were forced through hunt 1 passive, twelve
+  without one confirmation attempt, against none of the five controls (four of them 0.11.1 runs). The flat stalls also
+  happened at undecayed rates (7e-4 to 1e-3 in `cosine_s16` and `cosine_s21`), so the decay cannot be shown to cause
+  them. Whether it is the levers, the seeds, or a difference between the 0.11.1 and 0.12.1 runs on that lesson is open;
+  6D's fresh control on 0.12.2 will show the control's own rate. Source: analyses/EXP6C_RESULTS.md sections 2.3 and
+  6.4; F-080.
+- A floor for the lesson schedule. `decay_fast` has no floor and reached 6.7e-6 at the end of a 1,000-iteration lesson;
+  a floor (for example 1e-4) would remove the long-lesson tail without changing the short lessons. A different lever,
+  not proposed for 6D. Source: analyses/EXP6C_RESULTS.md section 6.4.
+- The ladder speedup as a confirmatory outcome, as 6B proposed: 20 of 20 schedule runs in 6B and 6C met the criterion
+  against 2 of 5 controls, and `decay_fast`'s ladder climb (-744 iterations, Holm p 0.028) is the first of the three
+  stages to pass Holm, but every contrast shares the same five controls (correlated about 0.50) and the near-constant
+  `decay_slow` shared the pattern. 6D measures the restricted mean criterion time of every arm with a fresh control.
+  The owner asked on 2026-12-12 that these consistent curriculum-efficiency results be registered as motivation for a
+  future experiment with learning efficiency as a primary outcome (RESEARCH_DECISIONS.md 2026-12-12, evening); that
+  registration is not made on this page. Source: analyses/EXP6C_RESULTS.md section 6.4; F-079, F-080.
+- For 6D's write-up (analyses/EXP6C_RESULTS.md 6.3): the S\* rule picked `decay_fast` on a point estimate 0.6 wins
+  above `linear` (paired by seed -2, -6, +2, +6, +3), far inside the noise; a `d_sched` run that stops on the
+  criterion does reach low rates inside long lessons, so 6D's lever is the one 6C realised; per-lesson exits on hunt 1
+  passive are worth reading by arm.
+- H-084's pooled reading, as the design named it: Spearman of solo wins with `skill_at_exit` over the 35 distinct runs
+  of 6A to 6C (controls counted once) is 0.28 on beat 1 (p 0.11) and 0.23 on beat 3 (p 0.19). The pooling rule was not
+  fixed by the design; the lead confirms it when H-084 is updated (RQ-070). Source: analyses/EXP6C_RESULTS.md section 3
+  and its review.
 
 ## Raised by the statistical audit (2026-12-11)
 

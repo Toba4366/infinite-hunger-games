@@ -3,9 +3,10 @@
 The current state of the program in one page, for the owner and for whoever resumes it. Rewritten at every
 milestone; the history of changes is in git. For how to resume, see [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
 
-**As of 2026-12-11 night: release 0.12.1 on `origin/main` (02d787b); local `main` with docs-only commits; 6A complete
-(screening null, F-078); 6B complete (screening null on the primary, inconclusive for both schedules, F-079); 6C
-launching next on 0.12.1; the owner's approvals of 2026-12-11 recorded and applied to the registries.**
+**As of 2026-12-12 evening: release 0.12.1 is the running code; `main` and `origin/main` at 56e821c (docs-only commits
+after 02d787b); 6A complete (screening null, F-078); 6B complete (inconclusive for both schedules, F-079); 6C complete
+(inconclusive for both lesson schedules, F-080); the 6D arms recorded with `decay_fast` as S\*; the 0.12.2
+verification and merge under way; 7D next, then 6D on 0.12.2.**
 
 ## Done
 
@@ -23,6 +24,12 @@ launching next on 0.12.1; the owner's approvals of 2026-12-11 recorded and appli
   F-078 (analyses/EXP6A_RESULTS.md).
 - Experiment 6B (learning-rate schedules), ten schedule cells, 12.43 h, no failure, stall or retry; analysed under the
   frozen script, independently reviewed, F-079 (analyses/EXP6B_RESULTS.md).
+- Experiment 6C (the lesson-reset schedule), ten treatment cells, 14.51 h, 2026-12-11 23:24 to 2026-12-12 13:55, one
+  launch, no failure, stall or retry; analysed under the frozen script, independently reviewed (two fixes, verdicts
+  unchanged), F-080 (analyses/EXP6C_RESULTS.md; operations log analyses/EXP6C_LOG.md).
+- The S\* decision and the 6D arms recorded before any seed-23-to-30 run (RESEARCH_DECISIONS.md 2026-12-12):
+  `d_control`, `d_kl` (target_kl 0.0145), `d_sched` (lr_schedule lesson, lr_lesson_decay 0.005), `d_both`, seeds 23
+  to 30, 32 cells on 0.12.2. Experiment 7D's design and manifests frozen by hash the same day.
 - The owner's approvals of 2026-12-11 applied to the registries: RQ-068 to RQ-076 and H-101; COMPUTE_BUDGET.md 6.2;
   the 0.12.2 ledger row and performance history; the roadmap; OPEN_QUESTIONS.md; this page and the handoff.
 
@@ -51,6 +58,17 @@ launching next on 0.12.1; the owner's approvals of 2026-12-11 recorded and appli
   (linear -847, cosine -835), a lead carried by the controls' censoring and not a confirmed lever. Confidence: moderate
   that the schedules do not hurt the ladder, low on the size of any competence gain (five seeds detect about 7 wins)
   (F-079, analyses/EXP6B_RESULTS.md).
+- A learning rate that restarts at 1e-3 at every promotion and decays within the lesson did not separate from the
+  constant rate on solo wins at five seeds (supported as a screening null; exploratory efficiency secondaries favour
+  the faster decay): decay 0.005 +3.2 wins of 75 (95 percent interval -2.16 to +8.56, Holm p 0.412) and decay 0.001
+  +1.4 (-3.86 to +6.66, Holm p 0.556), both inconclusive. Every one of the ten runs met the win criterion against 2 of
+  5 controls; decay 0.005 about 1,070 iterations sooner on the restricted mean (bootstrap -1,444 to -540, log-rank p
+  0.013) and the first ladder-climb difference of the three stages to pass Holm (-744 iterations, p 0.028); decay
+  0.001 about 300 sooner, interval covering zero. No 6C run was forced through a beat lesson (controls: 6 forcings);
+  five were forced through hunt 1 passive (controls: 0). Across 6B and 6C, 20 of 20 schedule runs met the criterion,
+  but all four arms share the same five controls (contrasts correlated about 0.50) and a near-constant arm
+  (decay 0.001) shared the pattern, so the speedup is a candidate for 6D's fresh control, not a confirmed lever
+  (F-080, analyses/EXP6C_RESULTS.md).
 
 ## Uncertain
 
@@ -70,24 +88,33 @@ launching next on 0.12.1; the owner's approvals of 2026-12-11 recorded and appli
 
 ## Running
 
-- Experiment 6C (the lesson-reset schedule), ten cells, frozen manifest `exp6c_lesson_reset.yaml`, 0.12.1 code from
-  this checkout, launching now. 6B is complete (2026-12-11 22:40; ten schedule cells, 12.43 h; by the registered rule
-  `linear`, mean 10.8 solo wins, is 6B's nominee for S* against 6C's best; the decision is made once after 6C).
+- No experiment cell is running. 6C finished 2026-12-12 13:55; by the registered rule `decay_fast` (11.4 mean solo
+  wins) beat 6B's nominee `linear` (10.8) for S\*, a point-estimate selection 0.6 wins apart, recorded as selection
+  for investigation, not evidence of efficacy.
+- The 0.12.2 verification and merge, with nothing running (owner's instruction of 2026-12-12 evening): branch
+  `merge-0.12.2` in the worktree /private/tmp/claude-501/hg-merge, from the candidate `release-0.12.2` (a6afdb1);
+  then the bump, tag and a reprofile of the merged tree. Not complete at this revision.
 - The correction package (chance-line erratum, run-level regrades) is being applied by an independent agent to
   FINDINGS.md and the docs/results pages, for separate review.
 - Branch `dev-0.13.0` (worktree /private/tmp/claude-501/hg-dev, 6bb75f8, off the 0.12.2 candidate) carries the
   experiment-7 prerequisites P2 (outcome tables), P8 (seed bank) and P3 (cross-tournament with provenance, manifest
   schema 2), each built in a reviewed lane and integrated. The heavy gates passed in the gap after 6B: suite 305
   tests, goldens exact, the pilot-control equivalence run exact, no measurable overhead. The 7D design
-  (designs/EXP7D_DESIGN.md) is reviewed and freezes after 6C.
+  (designs/EXP7D_DESIGN.md) and its manifests are frozen by hash (RESEARCH_DECISIONS.md 2026-12-12); the branch is
+  at 557eae6 with the frozen cross-tournament manifests. Before 7D the owner asked for a pre-run check of the power
+  analysis against the final 173 distinct tier-1 champions and 11 anchors and of lineage dependence
+  (`designs/EXP7D_PRERUN_CHECK.md`, lead's decision 2026-12-12).
 - Release 0.12.2 candidate on branch `release-0.12.2` at a6afdb1 (worktree /private/tmp/claude-501/hg-release):
   gates green, goldens byte-identical, profiler 1.31x at 16 games and 1.25x at 64 (one workload), the 300-iteration
-  reproduction of batch64_s16 exact. Not merged, tagged or pushed; waits for 6C to finish.
+  reproduction of batch64_s16 exact. Being verified and merged (above); not tagged or pushed.
+- A numba feasibility prototype on its own branch `proto-numba` (worktree /private/tmp/claude-501/wt-numba), approved
+  for investigation only (RESEARCH_DECISIONS.md 2026-12-12); its end-to-end benchmark runs only with no cell or 7D
+  game on the machine.
 
 ## Release plan (approved 2026-12-11, RESEARCH_DECISIONS.md item 3)
 
-6C runs on 0.12.1 under its frozen manifest. Then, with nothing running, the candidate is verified independently and
-merged, bumped and tagged; the merged tree is reprofiled (item 11). 6D and 6E run entirely on 0.12.2 with their
+6C ran on 0.12.1 under its frozen manifest (complete 2026-12-12 13:55). Now, with nothing running, the candidate is
+verified independently and merged, bumped and tagged; the merged tree is reprofiled (item 11). 6D and 6E run entirely on 0.12.2 with their
 fresh controls at seeds 23 to 30. Cross-version comparisons report observed wall clock, iterations, environment
 steps, games, source versions, and a labelled standardised estimate; the performance registry records the 1.25x at
 its workload (designs/MAINT_0122_PLAN.md 7; ENGINEERING_HEALTH.md 11). P2, P8 and P3 are built on an isolated
@@ -95,34 +122,37 @@ branch toward 0.13.0 and never enter a running stage's code (item 7).
 
 ## Push authorisation
 
-The reviewed correction package may be pushed to origin after the usual checks (item 4). Nothing else is authorised
-for push: not the docs commits on their own, not 0.12.2, not any later release. The package will sit on `main` ahead
-of sixteen docs-only commits, so the lead confirms with the owner whether a push of `main` is within the
-authorisation or pushes the package from a branch.
+The reviewed correction package was authorised for push to origin after the usual checks (item 4). The local reflog
+records pushes of `main` to origin through 56e821c (docs-only commits after 02d787b); the decisions log should carry
+the authorisation each of those pushes relied on, and the lead confirms it there. Nothing else is authorised for push:
+not 0.12.2, not any later release.
 
 ## Next
 
-1. 6C to completion; stage analysis, independent review, FINDINGS entry (6B is done).
-2. The 0.12.2 merge between 6C and 6D, after its independent verification; 7D in the same window under its 4 h, its
-   design freezing after 6C; then the 6D statistics review and freeze, 6D on 0.12.2, 6E.
-3. In parallel, off the running checkout's code: the correction package, the statistical audit (item 5), the
-   chance-benchmark derivation with regression tests (item 6), the 0.13.0 branch (item 7), P1's architecture (item
-   9), the 6A fail-rule documentation (item 10), and the retrospective reads of RQ-068 to RQ-076 once 6C is read.
+1. Finish the 0.12.2 verification and merge, bump, tag; reprofile the merged tree (6C and its write-up are done).
+2. 7D on the idle machine under its 4 h, after its pre-run check (power at 173 distinct tier-1 champions and 11
+   anchors, lineage dependence, confirmatory reading limited to the registered hypothesis).
+3. Then 6D on 0.12.2 under its frozen design (S\* `decay_fast`, A\* `k_mild`, seeds 23 to 30, 32 cells), then 6E.
+4. In parallel, off any running code: register the 6B and 6C curriculum-efficiency results as motivation for a future
+   experiment with learning efficiency as a primary outcome (owner, 2026-12-12 evening); the retrospective reads of
+   RQ-068 to RQ-076 over 6A to 6C; the 6A fail-rule documentation (item 10); P1's architecture (item 9); the numba
+   feasibility study; replication debt and performance opportunities.
 
 ## Compute
 
 - Authorised: plan A, 296 aggregate machine-hours for experiment 6 (2026-12-07); 7D at up to 4 h apart (2026-12-11).
-  Spent against the 296 h at 2026-12-11 22:40: 35.40 h (pilot 0.64 h under the earlier two-hour cap, 6A 22.33 h,
-  6B 12.43 h); 260.6 h remaining. Projection for 6B to 6E was about 113 h of the 273 h that remained after 6A (6B
-  about 16, now measured at 12.43; 6C about 19 on 0.12.1; 6D about 52 and 6E about 26 as standardised estimates on
-  0.12.2);
-  COMPUTE_BUDGET.md 6.2. Savings are not authorisation for new campaigns (items 3 and 12).
+  Spent against the 296 h at 2026-12-12 19:00: 49.91 h (pilot 0.64 h under the earlier two-hour cap, 6A 22.33 h,
+  6B 12.43 h, 6C 14.51 h); 246.1 h remaining. 6C used 32 percent of its printed 45.0 h estimate and 36 percent of plan
+  A's 40 h cap, because every run stopped on the criterion. 6D (32 cells) and 6E (8 cells at 128 games) on 0.12.2
+  project to about 78 h (COMPUTE_BUDGET.md 6.4). Savings are not authorisation for new campaigns (items 3 and 12); the
+  owner asked on 2026-12-12 that the remaining compute be preserved until 6D, 6E and 7D are evaluated.
 - Machine: Apple M1, 8 cores, 16 GB; 79 GB of disk free after the 2026-12-11 restart (results/ about 8.7 GB).
 
 ## Blockers and decisions for the owner
 
-- No blocker: the disk suspension of 2026-12-09 cleared on 2026-12-11 and 6B finished.
-- Open: whether a push of `main` carrying the correction package may carry the docs-only commits with it (above).
+- No blocker: 6C finished with no incident; the next steps (0.12.2 merge, 7D, 6D) are approved.
+- Open: the H-100 status field still reads `untested` although both halves are now screened; whether to split it
+  (6B and 6C pages, section 6.1) and what status each half takes is the owner's or the lead's call.
 - Owed by the lead, not the owner: the 6A fail-rule documentation with timing and sensitivity analysis (item 10);
   the 6D statistics review before the freeze (item 1); concise milestone reports (item 13). Untracked drafts for
   the first two and for items 4, 6, 7 and 9 exist in the working tree (`analyses/EXP6A_FAIL_RULE.md`,
