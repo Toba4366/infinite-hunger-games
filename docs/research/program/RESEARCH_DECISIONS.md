@@ -3,6 +3,31 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-12 (6C complete; 6D arms named before any S2 run)
+
+- **Lead (applying the registered rule, EXP6_DESIGN.md 2.4 and EXP6_DE_PLAN.md section 1).** Stage 6C finished
+  2026-12-12 13:55 (eleven cells; the ten treatment cells at 14.51 ledger hours). The frozen script's verdicts:
+  decay_fast (lesson decay 0.005) inconclusive, +3.2 wins of 75, Holm Welch p 0.41, restricted mean criterion time
+  about 1,070 iterations sooner, log-rank p 0.013, 5 of 5 met the criterion; decay_slow (0.001) inconclusive, +1.4,
+  Holm 0.56, about 300 sooner, log-rank 0.074, 5 of 5. Mean solo wins over S1: control 8.2; linear 10.8, cosine 9.2
+  (6B); decay_fast 11.4, decay_slow 9.6 (6C). S*, the better of 6B's best and 6C's best by the ranking statistic, is
+  **decay_fast** (11.4 against linear's 10.8; both above 8.2, so no tie-break is needed). A* is **k_mild** (target_kl
+  0.0145), as the owner confirmed on 2026-12-11. The 6D arms, fixed here before any S2 run: `d_control` (the 64-game
+  control), `d_kl` (target_kl 0.0145), `d_sched` (lr_schedule lesson, lr_lesson_decay 0.005), `d_both` (both levers),
+  each at seeds 23 to 30, 32 cells, on 0.12.2. As the owner required, this is selection for investigation, not
+  evidence of efficacy: every screening arm of 6A to 6C was inconclusive on the primary, and the three schedule arms'
+  ladder speedup is an exploratory lead that 6D's restricted-mean secondary will test on fresh seeds.
+
+- **Lead (7D frozen, owner's item 8).** Experiment 7D's design and first-pass manifests are frozen before any 7D
+  game is played: `designs/EXP7D_DESIGN.md` sha256 69eb4cd6d0b29c65a2674f3f4514eed1e4d62b07db3c509af32db46d881abe8c; tier-1 manifest (219 champions, 173 distinct, solo K 1 and
+  team K 6, 150 games each on `confirmatory_T2_60000` version 1, dedupe on) sha256 850b93ca7b9ad960d488bab43f42aa47ed20a9a1bca5cde775002885bcc4e7ae; anchor manifest (11
+  members, coward and brawler fields) sha256 a3b710007017d89b69fafa0ad4e182a1174350ff88e2c0eddb04d491300cb68c; tier-2 manifest (333 champions, conditional on rule A) sha256
+  ca2076e0bc1f8d5ef24ff1f898761d5ad9fefe8a06ffd4996e64bae514125eb8; members table sha256 56b2473c160bc05f44c784def2d430c06ca9c68af14fcc19212db8094d903a07. The manifests are committed to `experiments/manifests/` on the 0.13.0 branch,
+  whose `experiments/cross_tournament.py` plays them from the main checkout's root. Planned cost: tier 1 51,900
+  games and the anchor block 3,300 games, about 3.1 h at the measured lower bound of 5 games a second, inside the
+  4 h authorisation; tier 2 runs only if the measured rate projects completion under 3.5 h (rule A). 7D runs after
+  the 0.12.2 merge's verification and before 6D, on the idle machine.
+
 ## 2026-12-11 (night, 6B complete)
 
 - **Lead.** Stage 6B is complete (eleven cells, ten schedule cells at 12.43 ledger hours) and written up in

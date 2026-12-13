@@ -261,3 +261,11 @@ suspension of 2026-12-09 to 2026-12-11). Per cell 0.80 to 2.65 h; schedule runs 
 at 1,568 to 2,405 iterations, which is why the stage cost under a third of its 40.5 h estimate. Spent against the
 296 h at 2026-12-11 22:45: pilot 0.64, 6A 22.33, 6B 12.43, in all 35.40 h; remaining 260.6 h. 6C's projection at the
 6B pace: about 12 to 20 h on 0.12.1.
+
+### 6.4 6C actuals (2026-12-12)
+
+Ten treatment cells, 14.51 ledger hours (0.80 to 2.32 h a cell; every run met the criterion and stopped early, at
+1,555 to 2,850 iterations). Screening stages 6A to 6C together: 49.27 h against plan A's 120 h cap. Spent against the
+296 h at 2026-12-12 19:00: pilot 0.64, 6A 22.33, 6B 12.43, 6C 14.51, in all 49.91 h; remaining 246.1 h. 6D (32 cells)
+and 6E (8 cells at 128 games) on 0.12.2 project to about 78 h. 7D is tracked separately (up to 4 h; about 3.1 h
+planned at the measured lower-bound rate).
