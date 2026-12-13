@@ -2221,3 +2221,33 @@ questions:
   domain: B
   audit_category: new_opportunity
   note: "exploratory; investigate retrospectively; no frozen manifest changes"
+
+- id: RQ-077
+  question: "Do learning-rate schedules make cold PPO learn the lesson ladder more efficiently (sooner to the win criterion, with fewer environment interactions and less wall clock, and more often), at no cost in final competence, when learning efficiency is the pre-registered primary outcome and every arm has its own fresh control?"
+  motivation: "The owner's instruction of 2026-12-12 evening (RESEARCH_DECISIONS.md): register the consistent curriculum-efficiency results of 6B and 6C as motivation for a future experiment with learning efficiency as a primary outcome. In 6B and 6C every schedule arm met the win criterion at every seed: 20 of 20 schedule runs across the four arms, 15 of 15 in the three arms whose restricted mean criterion time was clearly earlier (linear, cosine, decay_fast), against 2 of 5 controls. The restricted mean iterations to the criterion at 3,150 were about 835 to 1,073 sooner than the controls' 2,819 for linear (-847, bootstrap -1,340 to -266), cosine (-835, -1,310 to -255) and decay_fast (-1,073, -1,444 to -540); decay_fast's entry into beat 23 was 744 iterations sooner (Welch p 0.014, Holm p 0.028). All of this is screening-grade and exploratory, against the same five shared controls (contrasts correlated about 0.50), three of them censored, so it motivates a design and is not a finding of efficiency."
+  significance: "Experiment 6's primary outcome (solo wins of 75) was inconclusive in every stage, while the efficiency secondaries were the campaign's one consistent signal. If schedules buy a faster, more reliable climb at equal competence, that changes the default recipe's cost; if the speedup disappears against a fresh control, the program stops reading it as a lead."
+  theoretical_background: "A constant learning rate that is large enough to learn early lessons can be too large to settle on later ones, so a run may stall until the patience forces a promotion; a decaying or lesson-reset rate lowers the step when a lesson needs fine adjustment (THEORY_NOTES.md; LITERATURE_REVIEW_ADDENDUM.md section 1). Efficiency and final competence are different questions: an arm can arrive sooner and finish no stronger (F-079, F-080), so they need separate pre-registered outcomes and separate tests."
+  literature: "LITERATURE_REVIEW_ADDENDUM.md section 1 (schedules); LITERATURE_REVIEW.md, statistics (survival analysis with censoring, restricted mean survival time)"
+  related_experiments: [EXP-6A, "6B and 6C (finished; F-079, F-080)", "6D (frozen; measures the restricted mean criterion time of every arm against a fresh control on 0.12.2)"]
+  hypotheses: []
+  alternative_hypotheses: ["the speedup is an artefact of the shared, partly archived 0.11.1 controls and vanishes against a fresh control", "the speedup is earlier arrival through the early lessons, not a lower rate where it matters (6B could not separate the two)", "the near-constant decay_slow arm shared the pattern, so something common to the 0.12.1 treatment runs, not the schedule, produced it"]
+  existing_evidence: ["F-079 and analyses/EXP6B_RESULTS.md (linear and cosine: 5 of 5 each met the criterion; restricted mean -847 and -835 iterations; log-rank p 0.0197 each, carried by three censored controls)", "F-080 and analyses/EXP6C_RESULTS.md (decay_fast 5 of 5, restricted mean -1,073, log-rank p 0.013, beat-23 entry -744, Holm p 0.028; decay_slow 5 of 5, -303, interval -762 to +270)", "OPEN_QUESTIONS.md, raised by 6C (the ladder speedup as a confirmatory outcome)", "designs/EXP6_DE_PLAN.md section 2.3 (6D's analysis includes the restricted mean criterion time at 3,150 and the Kaplan-Meier curves)"]
+  evidence_gaps: ["no fresh control for any efficiency contrast; environment steps are not recorded by the runner (a 0.13 item, designs/EXP6D_STATS_REVIEW.md); wall clock mixes code versions (0.11.1 archived controls, 0.12.1 treatments) and machine state; no pre-registered efficiency primary in any stage so far"]
+  proposed_designs: ["designs/EFFICIENCY_EXPERIMENT_NOTE.md (design motivation only, not a design): efficiency as a co-primary or primary outcome, with time to criterion as a censored outcome (restricted mean at the cap, Kaplan-Meier, log-rank), environment interactions, version-labelled wall clock, graduation probability, learning curves and final competence reported apart; arms and seeds to be chosen after 6D is read"]
+  independent_variables: ["learning-rate schedule (constant, the schedule or schedules 6D supports)"]
+  dependent_variables: ["iterations to the win criterion (censored at the cap)", "environment interactions to the criterion (games, and steps once recorded)", "wall clock to the criterion, labelled with the code version and machine", "graduation probability (criterion met by the cap)", "learning curves (lesson reached and validation share over iterations)", "final competence (solo wins of 75 on a held-out bank)"]
+  controls_and_confounders: ["a fresh control on the same code version in every stage; shared controls correlate contrasts; censoring at the cap; code-version and machine-load effects on wall clock; earlier arrival against a lower rate"]
+  statistics: "restricted mean time to criterion with a bootstrap interval and a log-rank test, the run as the unit, seed blocking; Holm across the pre-registered efficiency outcomes; final competence tested separately, with an equivalence margin stated in advance if 'no cost in competence' is to be claimed"
+  engineering_prerequisites: ["environment-step counting in the runner (the 0.13 item) for the interactions outcome", "per-iteration cumulative seconds already written in every learning row"]
+  compute: "not estimated; left to the owner, after 6D, 6E and 7D are evaluated (the owner's instruction of 2026-12-12 evening to preserve the remaining compute)"
+  depends_on: [RQ-057, RQ-068]
+  priority: 2
+  status: proposed
+  artefacts: []
+  findings: [F-079, F-080]
+  limitations: ["motivated by screening-grade, exploratory secondaries against shared controls; 6D's fresh-control restricted mean may already answer part of it"]
+  uncertainties: ["whether 6D reproduces the speedup against a fresh control on 0.12.2"]
+  follow_ups: []
+  domain: B
+  audit_category: new_opportunity
+  note: "registered 2026-12-12 at the owner's instruction (RESEARCH_DECISIONS.md 2026-12-12 evening); exploratory motivation only; no frozen manifest changes; 6D's design is not altered"

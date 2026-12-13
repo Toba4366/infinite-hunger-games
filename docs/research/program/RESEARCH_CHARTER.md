@@ -53,6 +53,13 @@ The roadmap draws on these domains; they inform it and do not override the proje
 - Every claim in [FINDINGS.md](FINDINGS.md) links to the experiment, the analysis, the source commit and the
   artefacts behind it, carries an evidence grade, and distinguishes measurement, inference, explanation, speculation
   and proposal. Negative findings are kept.
+- Evidence grades follow the rules in [FINDINGS.md](FINDINGS.md), "Evidence-grading rules" (added to this list
+  2026-12-12 by the owner's grading decisions, RESEARCH_DECISIONS.md 2026-12-12, items 1 and 5; the charter carried no
+  grade rubric before, and the rubric it replaces is quoted there): a grade weighs replication across independently
+  trained runs, effect size, uncertainty, design and statistical validity; two training seeds alone never make
+  "supported"; no arbitrary seed count or significance-only rule replaces that judgement; multi-claim findings are
+  split and graded per claim; insufficient evidence is not evidence of absence, and a negligible effect is claimed
+  only with an equivalence test against a stated margin.
 - Engineering: the four-step definition of done (lint, the full suite, the docs page, the changelog), independent
   review of every lane by an agent that did not write it, the golden baseline as the exactness gate, behaviour-
   preserving changes separated from semantic ones, new mechanisms as documented options, baselines kept whenever

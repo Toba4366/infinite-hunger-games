@@ -3,6 +3,24 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-12 (night: 0.12.2 merged; 6D frozen; regrades applied)
+
+- **Lead.** 0.12.2 merged into main (01d3695, tag v0.12.2 local, not pushed) after the independent verification
+  passed all seven items of the owner's evidence list. 6D's manifest `experiments/manifests/exp6d_interaction.yaml`
+  is frozen before any seed-23-to-30 run, sha256 f22724c386eb4d119abcaf452fe7bf91043da4db32e78750f441da6d4ec5ff9d: the four arms recorded above at seeds 23 to 30, 32 cells,
+  fresh control, 0.12.2, progress_timeout 900, check_runs --legacy, questions RQ-057, RQ-048, RQ-075; reviewed. It
+  launches after 7D and the numba end-to-end benchmark, on the idle machine.
+- **Lead (applying the owner's grading decisions).** The regrades are applied with every original quoted beside its
+  revision and an independent consistency review across the registry. One consequence beyond the four named
+  findings: F-039's lambda-0.99 half (F-039a) also falls to preliminary under the revised rule, because its four
+  paired comparisons come from two training seeds (mean -12.25 wins, interval -24.7 to +0.2, p 0.052 on 3 df,
+  counting the two discounts at a seed as separate units, which overstates the units). F-072 is corrected: its
+  survival-fitness lever was never read in voting mode (designs/EVOLUTION_INVESTIGATION.md). The learning-efficiency
+  experiment is registered as a proposal (designs/EFFICIENCY_EXPERIMENT_NOTE.md).
+- **Note.** Commit 25d422b, labelled as the 7D pre-run check, also carried the reviewed 6C results page
+  (analyses/EXP6C_RESULTS.md), its registry entries (F-080, EXP-6C) and the reviewed evolution design; each had
+  passed its review before that commit.
+
 ## 2026-12-12 (evening, owner's instructions before 7D and 6D)
 
 - **Lead (7D pre-run check: LAUNCH).** `designs/EXP7D_PRERUN_CHECK.md` (sha256 b1183525e0460b72f7436b40363b79fad87ca144422bbb4ccdfed62c245cbe05), written before any 7D

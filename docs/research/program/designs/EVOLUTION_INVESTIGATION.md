@@ -613,7 +613,7 @@ unless the owner releases it.
 ## Appendix A. Reanalysis scripts and outputs (read-only)
 
 All three scripts read `results/*/runs/*/learning.json` and `config.json` and write nothing to the repository. They
-live under `/private/tmp/claude-501/s/244638631281/scratchpad/evolution/`, which is scratch space that a reboot can
+live under `the session scratchpad`, which is scratch space that a reboot can
 clear. A reviewer who wants them kept should copy them into `analyses/scripts/`.
 
 - `reanalyse.py` gives, per run: median and mean seconds per generation; survival share over the first and last 50

@@ -186,6 +186,8 @@ in the registry; they are grading decisions and data gaps.
 
 **The owner's open choices (audit section 9).**
 
+(Decided 2026-12-12; see "Decided 2026-12-12: the owner's grading decisions" below. The list is kept as written.)
+
 - F-016 with F-038 (the discount horizon at two seeds, cold REINFORCE and cold PPO on the same `horizon/cells.csv`).
   Applied: both stay supported for the direction by the rubric's "two agreeing cells at different training seeds";
   the pooled p-values are labelled game-level (phi 3.9 and 9.1 on 1 df). Alternative (audit 8.2 item 1): require a
@@ -250,4 +252,35 @@ EXP6_DESIGN.md section 2.4's registered H2 (additivity). The other eight are que
 | RQ-075 | Schedule-against-KL complementarity: are the two levers complementary, redundant or antagonistic (H-101, the lead's proposal: a positive interaction term, against EXP6_DESIGN.md 2.4's H2 of additivity) | B | 6D's interaction term with its power statement; nothing extra |
 | RQ-076 | Intermediate predictors: which training-time measurements predict the final solo rate, and how early | B | a pre-stated predictor list read after 6C with Holm; 6D's 32 runs as the out-of-sample check |
 
-Applied by the lead 2026-12-11 evening: README.md row 221 (one in eight), RESEARCH_ROADMAP.md's count (44), docs/results/sensitivity/README.md claim 4 (F-006) and docs/results/full_methods/README.md claim 5 (F-014), each with the original wording kept in the sentence. Still pending the owner: F-056's grade text and the other owner's choices named above.
+Applied by the lead 2026-12-11 evening: README.md row 221 (one in eight), RESEARCH_ROADMAP.md's count (44), docs/results/sensitivity/README.md claim 4 (F-006) and docs/results/full_methods/README.md claim 5 (F-014), each with the original wording kept in the sentence. Still pending the owner: F-056's grade text and the other owner's choices named above. (Decided 2026-12-12; see the section below.)
+
+## Decided 2026-12-12: the owner's grading decisions
+
+The four choices above were decided by the owner on 2026-12-12 (RESEARCH_DECISIONS.md, the owner's grading decisions,
+items 1 to 5) and applied to FINDINGS.md the same day, with every superseded grade quoted in its entry and the old
+rubric quoted in FINDINGS.md's "Evidence-grading rules":
+
+- F-016 and F-038: preliminary; candidates for replication (TD-076).
+- F-039: split. F-039a (lambda 0.99) preliminary under the revised rules (four pairs from two seeds; paired interval
+  -24.7 to +0.2 wins of 75); F-039b (lambda 0.98) unsupported, worded as insufficient evidence, not as no effect.
+- F-056: split. F-056a (all-zero weights never learn) supported as a design fact; F-056b (Xavier against He)
+  requires replication, p 0.037 labelled game-level.
+- F-071 and F-072: preliminary, scoped to the implementations and configurations tested; F-072 corrected (its
+  survival-fitness lever was never read in voting mode, designs/EVOLUTION_INVESTIGATION.md 1.5 (i)). H-038 and
+  RQ-027 rest on that lever; their statuses are left for the owner.
+- Still owed: the independent statistical reviewer's consistency check of the whole registry against the revised
+  rules (owner's item 5).
+
+**Opportunity: GAE lambda 0.98 at the long discounts (from F-039b).** Not a registered question yet. What is known:
+lambda 0.98 against lambda 0.95 for cold PPO at discounts 0.995 and 0.999 gave paired differences -21, 0, +6, +6
+wins of 75 (Welch p 0.65), with the one large deficit from a single seed-0 run (1 of 75) that ran 37.3 hours under
+CPU contention. What would close it, ranked on information gain: (1) at no compute, re-read that run's learning
+record for signs that the contention, not lambda, produced the 1 of 75; (2) if the advantage horizon becomes a
+priority in the v0.16.x reward programme, a lambda 0.95, 0.98, 0.99 series at the chosen discount on new seeds
+(31 and above or the P8 bank), with an equivalence margin stated in advance if "no effect" is a possible
+conclusion. Priority 3: the answer would refine, not redirect, the reward programme; F-039a's lambda-0.99 effect is
+the larger open item and is in TD-076. Nothing here is authorised compute.
+
+**Registered 2026-12-12: RQ-077, learning efficiency as a primary outcome.** The ladder-speedup item raised by 6C above is
+now registered as RQ-077 (status proposed, domain B), at the owner's instruction of 2026-12-12 evening, with the
+design motivation in designs/EFFICIENCY_EXPERIMENT_NOTE.md. It is motivation for a future design, not a finding.

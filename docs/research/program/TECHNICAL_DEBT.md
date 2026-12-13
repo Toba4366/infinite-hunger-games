@@ -17,6 +17,8 @@ throughout.
   requires replication 16, insufficient data 4) and its proposals were applied to FINDINGS.md the same day with every
   replaced text kept verbatim. No grade moved from supported to contradicted by reanalysis alone; F-021, F-050, F-051,
   F-071 and F-072 fell to preliminary (the last two at the owner's call).
+- **Extended 2026-12-12**: TD-076 gains F-016, F-038, F-039a, F-056b and the evolution replication proposal's tiers
+  (the owner's grading decisions, RESEARCH_DECISIONS.md 2026-12-12).
 - **Added**: TD-076, replication debt. The sixteen findings that need replication, with the audit's costed cells and
   hours where given and "unmeasured" otherwise; severity medium, owner lead, target after experiment 6, within the
   existing authorisation or by owner decision. The YAML now holds 76 entries (TD-001 to TD-076; TD-073 was issued on the 0.12.2 release branch and joined main at the 0.12.2 merge).
@@ -92,7 +94,7 @@ See [ENGINEERING_HEALTH.md](ENGINEERING_HEALTH.md) for the checkpoint's full ass
 
 | Id | Debt | Category |
 | --- | --- | --- |
-| TD-076 | Replication debt from the statistical audit: sixteen findings rest on one trained policy per cell (F-001, F-004, F-013, F-015, F-017, F-026, F-030, F-033, F-041, F-042, F-043, F-044, F-045, F-055, F-058, F-064); costed where the audit could (F-013 with F-012 10 cells about 20 h; F-033 and F-055 12 short cells unmeasured; F-064 within 7D; F-015 no training) and 'unmeasured' otherwise; owner lead; target after experiment 6, within the authorisation or by owner decision | scientific validity |
+| TD-076 | Replication debt from the statistical audit: sixteen findings rest on one trained policy per cell (F-001, F-004, F-013, F-015, F-017, F-026, F-030, F-033, F-041, F-042, F-043, F-044, F-045, F-055, F-058, F-064); costed where the audit could (F-013 with F-012 10 cells about 20 h; F-033 and F-055 12 short cells unmeasured; F-064 within 7D; F-015 no training) and 'unmeasured' otherwise; owner lead; target after experiment 6, within the authorisation or by owner decision; added 2026-12-12 by the owner's grading decisions: F-016, F-038 (with F-050, about 24 h), F-039a, F-056b (joins a multi-seed initialisation study when prioritised) and the evolution replication proposal of designs/EVOLUTION_INVESTIGATION.md 3.1 (A0 0.07 h, A1-short 19.5 h, A3 26.4 h, A1 71 h; A2 and A4 deferred; packages about 46 h or 98 h), none authorised | scientific validity |
 | TD-045 | 0.12.0 engineering items: pool lock and SIGTERM orphans fixed in 0.12.1; NaN JSON (now null) and the column-set mismatch fixed in 0.12.2; the stall tracked separately as TD-063 | reliability (resolved 0.12.1 and 0.12.2) |
 | TD-046 | Goldens gained twelve trainer records and five lessons in 0.12.1; REINFORCE's own update, curriculum promotions, generalise, multiple learners, scenarios, other presets and other platforms remain uncovered | testing (partially resolved 0.12.1) |
 | TD-059 | --resume cannot restart a variant killed mid-training (weights only, no optimizer/RNG/curriculum state); retrains from scratch | reliability |

@@ -2,12 +2,8 @@
 
 Every meaningful claim the program has made, as F-ids grouped by research domain (RESEARCH_CHARTER.md). Each entry
 gives the statement; its type (measurement, inference, explanation, speculation, proposal); its evidence grade
-(confirmed: replicated across runs or experiments or a design fact; supported: one experiment with adequate
-statistics at two or more training seeds, or two agreeing cells at different training seeds; preliminary: one
-training run per cell, or several cells that share one training seed, however small the p-value, because the
-charter's unit is the run; contradicted: a later experiment reversed the direction; a same-direction result that is
-not significant leaves the earlier entry preliminary, not contradicted; unsupported: stated without the evidence to
-bear it); the experiment, run folders, analysis files and tag; the
+(defined under "Evidence-grading rules" below, revised 2026-12-12; the rubric used before that date is quoted
+there); the experiment, run folders, analysis files and tag; the
 numbers with intervals where the source gives them; scope; limitations; and the questions (RESEARCH_QUESTIONS.yaml)
 and hypotheses (HYPOTHESES.yaml) it bears on. Negative findings are kept. Where a later experiment changed what an
 earlier number means, the earlier entry says so under "Reinterpretation". Paths are relative to the repository root;
@@ -37,6 +33,117 @@ to preliminary are F-021, F-050, F-051, F-071 and F-072 (F-071 and F-072 at the 
 losing a grade. The owner's open choices (F-016 with F-038, F-039's lambda-0.98 half, F-056, F-071 with F-072) are
 named in the Audit lines as "Owner's alternative" and listed in OPEN_QUESTIONS.md. F-018, F-047, F-060 and F-063 were
 regraded earlier the same day by the chance-line erratum and the run-level package and were not re-audited.
+
+
+## Evidence-grading rules (revised 2026-12-12, prospective)
+
+Authority: RESEARCH_DECISIONS.md 2026-12-12, the owner's grading decisions, items 1 and 5. The rules apply to every
+grade given or changed from 2026-12-12 on. Grades given before that date stand until an entry is re-graded, and the
+entries the owner's decisions named (F-016, F-038, F-039, F-056, F-071, F-072) were re-graded the same day. An
+independent statistical reviewer is to check the registry for consistency with these rules (owner's item 5); that
+review has not yet been done. (Superseded 2026-12-12: the review was done the same day; see "Consistency review
+(2026-12-12)" at the end of the preamble.)
+
+**What a grade weighs.** Five things together, none alone: replication across independently trained runs (different
+training seeds, trained separately); the effect size, in the outcome's own units; its uncertainty (an interval, at
+the level of the training run); the design (controls, confounds, whether the test was fixed before the data); and
+statistical validity (the run as the unit, dependence, multiple comparisons, dispersion). Two training seeds alone
+never make "supported", however consistent or significant. No minimum seed count and no significance-only rule
+replaces this judgement: a grade says which of the five carry it and which fall short.
+
+**The grades.**
+
+- **confirmed**: replicated across independently trained runs in more than one experiment or block, same direction,
+  with run-level intervals that support the claim; or a design fact that follows from the code by construction and
+  is shown by measurement. Exploratory evidence is never graded confirmed (RESEARCH_CHARTER.md, Standards).
+- **supported**: one experiment or block with an adequate design and enough independently trained runs that the
+  run-level interval supports the direction with the precision the claim needs. A screening null may be supported
+  as a bound (the upper limit of the effect stated), never as "no effect".
+- **preliminary**: the direction is seen but the evidence falls short of supported on replication, precision or
+  design.
+- **requires replication**: a comparison that rests on one trained policy per arm. It ranks with preliminary and
+  names what is missing; the entry says where the replication is tracked (TD-076).
+- **unsupported**: the evidence is insufficient for the claim as stated. This is never evidence of no effect, of
+  equivalence or of harm.
+- **contradicted**: a later experiment reversed the direction at the run level. A same-direction result that is not
+  significant leaves the earlier entry where it was, not contradicted.
+
+**How each situation is treated.**
+
+1. Single-seed comparisons: "requires replication". Within-run p-values are reported and labelled game-level.
+2. Few training runs (two to four a side): the run-level test is reported with its floor (for example, the
+   Mann-Whitney floor of 0.029 at four against four), and the grade is preliminary unless replication, effect size,
+   precision and design together justify more. Two seeds alone never do.
+3. Direction without precision: preliminary. The entry says "direction" and gives the interval, including when it
+   crosses zero.
+4. Mixed findings (runs or pairs that point both ways): the per-run or per-pair differences are shown, the grade is
+   at most preliminary, and a mixed result is not reported as a null.
+5. Unsupported claims: worded as insufficient evidence for the original claim, not as evidence of absence.
+6. Negligible effects: "no effect", "equivalent" or "negligible" is written only with an equivalence test (for
+   example two one-sided tests) against a margin stated before the data were read. Without one, the entry says "not
+   detected" and gives the upper bound.
+7. Game-level against run-level inference: a p-value over the games of one trained policy is evidence about that
+   policy, not about the training method or setting. It is labelled "game-level". Only run-level evidence bears on a
+   claim about an algorithm or a setting.
+8. Configurations sharing a training seed (or an identical training trunk): they count as one replication, not
+   several, however many configurations there are.
+9. Shared controls: contrasts against one shared control arm are correlated and are not independent replications of
+   each other.
+10. Exploratory against confirmatory evidence: post hoc, secondary, screening and unregistered results are labelled
+    exploratory; a confirmatory claim is limited to the pre-registered test as run.
+11. Multi-claim findings are split (F-039a, F-039b) and each claim is graded on its own; the entry as it stood is
+    kept verbatim under the split.
+12. Originals and historical grades stay beside every revision, quoted, with the date and the authority for the
+    change.
+
+**The rubric used before 2026-12-12** (as it stood in this preamble from 2026-12-11; replaced 2026-12-12 by the
+owner's decision, items 1 and 5):
+
+> its evidence grade (confirmed: replicated across runs or experiments or a design fact; supported: one experiment
+> with adequate statistics at two or more training seeds, or two agreeing cells at different training seeds;
+> preliminary: one training run per cell, or several cells that share one training seed, however small the
+> p-value, because the charter's unit is the run; contradicted: a later experiment reversed the direction; a
+> same-direction result that is not significant leaves the earlier entry preliminary, not contradicted;
+> unsupported: stated without the evidence to bear it)
+
+**The owner's grading decisions (2026-12-12), as applied.** The four open choices of the statistical audit are
+decided. F-016 and F-038 are preliminary (two agreeing seeds are directional evidence). F-039 is split: F-039a
+(lambda 0.99) is preliminary, because under these rules its four pairs from two seeds do not meet the standard the
+owner set for keeping "supported"; F-039b (lambda 0.98) is unsupported, worded as insufficient evidence. F-056 is
+split: F-056a (all-zero weights never learn, a design fact) is supported; F-056b (Xavier against He) requires
+replication, and its p 0.037 is game-level evidence about two trained policies. F-071 and F-072 are preliminary and
+scoped to the implementations and configurations tested; F-072 is also corrected, because its survival-fitness
+lever was never read in voting mode (designs/EVOLUTION_INVESTIGATION.md 1.5 (i)). The superseded grades are quoted
+in each entry; F-016, F-038, F-039a, F-056b and the evolution replication proposal are listed in TD-076.
+
+**Consistency review (2026-12-12).** An independent statistical reviewer checked the registry against the rules
+above (owner's item 5). What holds: every entry changed today keeps its previous text verbatim (checked line by line
+against the committed file); the old rubric is quoted in full; the F-039 and F-056 splits are complete, each half
+graded on its own and pointing back to the parent; F-072's correction matches `hunger_games/training/genetic.py` at
+`54a9856` (lines 382, 521, 567, 584), `1819a90` (541, 591, 608) and today (581; `fitness_of` at 443 and 676), and
+the run's `config.json` sets `kills_weight` 0, `days_weight` 3 and `opponents` "voting"; F-039a's interval (-24.7
+to +0.2, p 0.052 on 3 df) recomputes from the registered counts. Fixed in this review, each with the replaced text
+kept: F-016's Numbers and Limitations now carry the audit's section 6 texts that waited on the owner's choice, so its
+pooled p-values are labelled game-level (rule 7); F-039a notes that its four-pair interval counts two discounts at
+one seed as two units, against rule 8; F-078 labels its ladder-stall secondary exploratory, as F-079 and F-080 do
+for theirs (rule 10); F-078, F-079 and F-080 state that "did not improve" means not detected, with no equivalence
+test (rule 6); F-080 gains the paired differences by seed its Audit line said it showed. Left for the owner, because
+the rules grandfather grades given before today and the choices are the owner's: (a) sixteen entries the audit
+classed "requires replication" still read "preliminary" in their grade lines (F-001, F-004, F-013, F-015, F-017,
+F-026, F-030, F-033, F-041, F-042, F-043, F-044, F-045, F-055, F-058, F-064), as do the single-seed F-010, F-059 and
+F-067, while F-056b was moved to "requires replication" as "like the other one-seed findings" (rule 1); F-072 is
+also a one-seed lever comparison graded preliminary by the owner's decision; (b) "supported" resting on two training
+seeds: F-006 (seeds 0 and 16) and F-024's first half (16 cells at seeds 0 and 1, eight discounts sharing each seed,
+rule 8); (c) "confirmed" from one block or with shared seeds counted as units: F-046 (eight policies at four seeds in
+one experiment, with need_gain confounded) and F-011 (56 runs at six seeds, sign test over 56); (d) design facts
+graded "supported" (F-056a by the owner's decision, F-065, F-069) where the rubric's grade for a design fact shown by
+measurement is "confirmed"; (e) no-effect wording without an equivalence test in titles graded before today (F-010,
+F-021, F-026, F-042, F-044); (f) pre-2026-12-12 entries whose Numbers give single-policy p-values without the
+game-level label (rule 7), among them F-007, F-026, F-036, F-037, F-041, F-042, F-055 and F-058; (g) a tension in the
+rubric itself: a "screening null" may be supported as a bound, yet rule 4 caps mixed findings at preliminary, and
+F-078 to F-080 have paired differences pointing both ways; (h) HYPOTHESES.yaml still cites F-039 and F-056 rather
+than their halves (H-009, H-010, H-046), and H-010's evidence still quotes p 0.06; this review may edit only this
+file.
 
 ## A. Comparative learning algorithms
 
@@ -370,14 +477,33 @@ regraded earlier the same day by the chance-line erratum and the run-level packa
     training (section 4's second cheaper item: re-rank the saved checkpoint histories by stage; hours unmeasured).
 
 ### F-016 Cold REINFORCE cannot use a long discount horizon
-- Type: measurement. Grade: supported.
+- Type: measurement. Grade: preliminary (two training seeds, same direction at every long discount; regraded
+  2026-12-12, RESEARCH_DECISIONS.md 2026-12-12, the owner's grading decisions, item 1). Candidate for replication: TD-076 (cold REINFORCE discount 0.98 against 0.999 at
+  four new seeds, 8 cells, hours unmeasured).
+  - Original grade (as registered; changed 2026-12-12 by the owner's decision):
+    > - Type: measurement. Grade: supported.
+  - Reason (2026-12-12): two agreeing seeds are directional evidence, and a run-level inference across two runs a
+    side cannot support a claim about the algorithm.
 - Experiment 4 horizon sweep (sixteen `results/horizon_g*_s*`, tag exp4-growth); `docs/results/horizon/pooled.csv` (verified),
   `docs/results/horizon/cells.csv`.
-- Numbers: 25 of 150 at 0.98 (interval 0.116 to 0.234); 7 at 0.9979 (p = 0.001); 9 at 0.999 (p = 0.006); criterion met in one
-  of ten cells at 0.99 and above; need deaths up to 0.80.
+- Numbers (applied 2026-12-12 by the consistency review: analyses/STATS_AUDIT.md section 6's Numbers text for F-016,
+  which waited on the owner's choice, decided 2026-12-12 item 1): wins of 75 by seed 0 and 1: 17 and 8 at 0.98, 4 and
+  3 at 0.9979, 7 and 2 at 0.999; pooled 25, 7 and 9 of 150 (Fisher p 0.001 and 0.006, game-level, phi 3.9 at 0.98 on
+  1 df: the two runs differ by more than binomial sampling allows); run-level Welch p 0.29 for both contrasts
+  (permutation floor 0.33, which no data can pass; not evidence against the direction); what holds at the run level:
+  criterion met in 4 of 6 runs at 0.98 and below against 1 of 10 above (Fisher p 0.036, cut post hoc, exploratory);
+  need-death share rises with the discount (Spearman rho 0.62 over 16 runs, p 0.010); both seeds at 0.9979 and 0.999
+  forced through beat 1 or beat 3.
+  - Original Numbers (as registered; replaced 2026-12-12 by the consistency review, rule 7):
+    > - Numbers: 25 of 150 at 0.98 (interval 0.116 to 0.234); 7 at 0.9979 (p = 0.001); 9 at 0.999 (p = 0.006); criterion met in one
+    >   of ten cells at 0.99 and above; need deaths up to 0.80.
 - Scope: cold REINFORCE, lr 3e-3, 16 episodes, seeds 0 and 1.
-- Limitations: 0.98 and 0.995 indistinguishable (p = 0.88); no correction over eight discounts; `pooled.csv` rounds 0.9975
-  and 0.9979 to the same key.
+- Limitations: 0.98 and 0.995 indistinguishable (p = 0.88, game-level); no correction over eight discounts (28
+  uncorrected pairwise contrasts); `pooled.csv` rounds 0.9975 and 0.9979 to the same key; confirming the direction
+  needs 0.98 against a long horizon at four or more seeds (TD-076). Added 2026-12-12 by the consistency review from
+  analyses/STATS_AUDIT.md section 6; the original line:
+    > - Limitations: 0.98 and 0.995 indistinguishable (p = 0.88); no correction over eight discounts; `pooled.csv` rounds 0.9975
+    >   and 0.9979 to the same key.
 - Bears on: RQ-033, H-048.
   - Audit (2026-12-11, analyses/STATS_AUDIT.md): unchanged (text qualified; the critic's correction of "regraded",
     STATS_AUDIT.md 8.3 item 10); the pooled 150-game Fisher rests on 2 runs a side with phi 3.9 at 0.98 on 1 df (the two
@@ -468,6 +594,13 @@ regraded earlier the same day by the chance-line erratum and the run-level packa
 ### F-078 Target-KL early stopping at the pilot's 25th and 75th percentiles did not improve the 64-game cold PPO learner at five seeds; the strong level stalled the ladder
 - Type: measurement. Grade: supported as a screening null (one experiment, five training seeds per arm, pre-registered
   analysis; it bounds the effect above by about +3 to +6 wins and does not show the effect is zero).
+  - Consistency review (2026-12-12; the entry above is unchanged): the primary is the pre-registered confirmatory
+    analysis of a screening stage (analyses/EXP6A_RESULTS.md section 1), and its verdicts as run are k_strong
+    "fails", k_mild "inconclusive". The ladder-stall half of the title is exploratory: the pre-registered ladder test
+    (iterations to enter beat 23, Welch with Holm) gave Holm p 0.57; the Fisher p 0.048 and log-rank 0.043 for
+    entering beat 23 (1 of 5 against 5 of 5) are the audit's post hoc tests. This labels the secondaries as F-079 and
+    F-080 already do. 'Did not improve' in the title means no improvement was detected, with the upper bound stated; no equivalence test against a pre-stated margin was run (rule 6). The Reading's "is not leaving a sample-efficiency gain on the table" is read as
+    "no gain was detected at five seeds" (rule 5), not as evidence that none exists.
 - Experiment 6A (`experiments/manifests/exp6a_target_kl.yaml`, commit 02d787b, release 0.12.1; ledger
   `results/exp6a_target_kl.ledger.json`); folders `results/k_strong_s{16,19,20,21,22}_*`, `results/k_mild_s{16,19,20,21,22}_*`,
   `results/control_s22_20261207_233152` and the archived `results/batch64_s{16,19,20,21}_*`; analysis
@@ -508,6 +641,8 @@ regraded earlier the same day by the chance-line erratum and the run-level packa
   zero); the ladder-climb secondary favours both schedules and is exploratory (the restricted-mean interval excludes
   zero, but the log-rank is carried by three censored controls and the design placed the within-stage criterion time
   among the exploratory outcomes).
+  - Consistency review (2026-12-12; the entry above is unchanged): the primary is the pre-registered confirmatory
+    analysis of a screening stage, verdicts "inconclusive" for both arms. 'Did not improve' in the title means no improvement was detected, with the upper bound stated; no equivalence test against a pre-stated margin was run (rule 6).
 - Experiment 6B (`experiments/manifests/exp6b_lr_schedule.yaml`, hash fa365e70..., release 0.12.1; ledger
   `results/exp6b_lr_schedule.ledger.json`); folders `results/linear_s{16,19,20,21,22}_*`,
   `results/cosine_s{16,19,20,21,22}_*`, `results/control_s22_20261207_233152` and the archived
@@ -549,6 +684,12 @@ regraded earlier the same day by the chance-line erratum and the run-level packa
   zero); the criterion-time and ladder-climb secondaries favour decay 0.005 and are exploratory (the restricted-mean
   interval excludes zero and the ladder passes Holm, but both rest on the same five controls as 6A and 6B, three of
   them censored, and the design placed the within-stage criterion time among the exploratory outcomes).
+  - Consistency review (2026-12-12; the entry above is unchanged): the primary is the pre-registered confirmatory
+    analysis of a screening stage, verdicts "inconclusive" for both arms. 'Did not improve' in the title means no improvement was detected, with the upper bound stated; no equivalence test against a pre-stated margin was run (rule 6). The paired
+    differences by seed, which the Audit line says are shown and which F-078 and F-079 show, were missing; from
+    analyses/EXP6C_RESULTS.md section 1 (seeds 16, 19, 20, 21, 22; arm minus control): decay 0.005 -3, -2, +8, +4, +9
+    (paired t p 0.27, sign-flip 0.31); decay 0.001 -3, -2, +3, -3, +12 (paired t p 0.65, sign-flip 0.88), a display,
+    not a test.
 - Experiment 6C (`experiments/manifests/exp6c_lesson_reset.yaml`, sha256 ae177790..., release 0.12.1; ledger
   `results/exp6c_lesson_reset.ledger.json`); folders `results/decay_fast_s{16,19,20,21,22}_*`,
   `results/decay_slow_s{16,19,20,21,22}_*`, `results/control_s22_20261207_233152` and the archived
@@ -1073,9 +1214,17 @@ regraded earlier the same day by the chance-line erratum and the run-level packa
     unsupported (unchanged).
 
 ### F-038 Cold PPO wants a horizon of a few hundred ticks: a hump in wins over the discount, by surviving longer, not by fighting
-- Type: measurement. Grade: supported (two seeds, same direction; run-level p 0.004 to 0.01 for the long-against-short
-  grouping), scoped: the horizon brings cold PPO up to six-voter parity, not above it; falls to preliminary with F-016
-  only if the owner requires a run-level test at two seeds (analyses/STATS_AUDIT.md 8.2 item 1).
+- Type: measurement. Grade: preliminary (two training seeds, same direction; the run-level p 0.004 to 0.01 for the
+  long-against-short grouping is over 16 runs from two seeds), scoped: the horizon brings cold PPO up to six-voter
+  parity, not above it; regraded together with F-016 on 2026-12-12 (RESEARCH_DECISIONS.md 2026-12-12, the owner's grading decisions, item 1). Candidate for replication:
+  TD-076 (cold PPO discount 0.98, 0.995 and 0.9975 at 64 games, four new seeds, 12 cells, about 24 h, shared with
+  F-050).
+  - Original grade (as registered; changed 2026-12-12 by the owner's decision):
+    > - Type: measurement. Grade: supported (two seeds, same direction; run-level p 0.004 to 0.01 for the long-against-short
+    >   grouping), scoped: the horizon brings cold PPO up to six-voter parity, not above it; falls to preliminary with F-016
+    >   only if the owner requires a run-level test at two seeds (analyses/STATS_AUDIT.md 8.2 item 1).
+  - Reason (2026-12-12): two agreeing seeds are directional evidence, and a run-level inference across two runs a
+    side cannot support a claim about the algorithm.
 - Experiment 4 horizon; `docs/results/horizon/pooled.csv` (verified), `docs/results/horizon/README.md`.
 - Numbers: per seed (0, 1) 8, 6 of 75 at 0.98; 22, 15 at 0.995; 18, 22 at 0.9975; 11, 12 at 0.999 (pooled 14, 37, 40, 23
   of 150); runs at 0.995 and 0.9975 (mean 19.25) against 0.95 to 0.98 (mean 7.5): Welch t 6.56, p 0.004, Mann-Whitney p
@@ -1108,30 +1257,84 @@ regraded earlier the same day by the chance-line erratum and the run-level packa
     scoped to six-voter parity. Owner's alternative (8.2 item 1): require a run-level test at two seeds, in which case
     F-038 falls to preliminary together with F-016.
 
-### F-039 GAE lambda 0.99 breaks cold PPO at both long discounts; lambda 0.98 has no run-level effect
-- Type: measurement. Grade: supported for lambda 0.99 (0, 2, 8, 1 below every paired 22, 15, 11, 12; Welch p 0.009,
-  Mann-Whitney p 0.029 at the floor); unsupported for lambda 0.98 (stated without the evidence to bear it: paired
-  differences -21, 0, +6, +6; Welch p 0.65; the pooled p 0.002 at 0.995 is one run's 1 of 75, phi 13.7 on 1 df;
-  preliminary if the owner reads the four pairs as mixed rather than null).
-- Experiment 4 lambda crossings (eight `results/horizon_g*_lam*_s*`); `docs/results/horizon/lambda_cells.csv`.
-- Numbers: lambda 0.98 and 0.99 at 0.995 cut wins from 37 to 16 (p = 0.002) and 2 (p = 3e-10); at 0.999 lambda 0.99 cut 23 to 9
-  (p = 0.014); no lambda-0.99 cell met the criterion; one reversed cell (0.999, lambda 0.98: 35 against 23, p = 0.11).
-- Limitations: two seeds; one cell ran 37.3 hours under CPU contention.
-- Bears on: RQ-032, H-046.
-  - Original (as registered 2026-12-07; replaced 2026-12-11 per the statistical audit):
-    > ### F-039 PPO's hump depends on the short advantage horizon
-    > - Type: measurement. Grade: supported.
+### F-039 Split 2026-12-12 into F-039a (lambda 0.99) and F-039b (lambda 0.98)
+The owner's decision (RESEARCH_DECISIONS.md 2026-12-12, the owner's grading decisions, item 2) splits this two-claim finding and grades each claim on its own under the
+revised evidence-grading rules (preamble). The entry as it stood before the split is kept verbatim:
+  - Original entry (as it stood 2026-12-11 to 2026-12-12; split 2026-12-12 by the owner's decision):
+    > ### F-039 GAE lambda 0.99 breaks cold PPO at both long discounts; lambda 0.98 has no run-level effect
+    > - Type: measurement. Grade: supported for lambda 0.99 (0, 2, 8, 1 below every paired 22, 15, 11, 12; Welch p 0.009,
+    >   Mann-Whitney p 0.029 at the floor); unsupported for lambda 0.98 (stated without the evidence to bear it: paired
+    >   differences -21, 0, +6, +6; Welch p 0.65; the pooled p 0.002 at 0.995 is one run's 1 of 75, phi 13.7 on 1 df;
+    >   preliminary if the owner reads the four pairs as mixed rather than null).
     > - Experiment 4 lambda crossings (eight `results/horizon_g*_lam*_s*`); `docs/results/horizon/lambda_cells.csv`.
     > - Numbers: lambda 0.98 and 0.99 at 0.995 cut wins from 37 to 16 (p = 0.002) and 2 (p = 3e-10); at 0.999 lambda 0.99 cut 23 to 9
     >   (p = 0.014); no lambda-0.99 cell met the criterion; one reversed cell (0.999, lambda 0.98: 35 against 23, p = 0.11).
     > - Limitations: two seeds; one cell ran 37.3 hours under CPU contention.
     > - Bears on: RQ-032, H-046.
-  - Audit (2026-12-11, analyses/STATS_AUDIT.md): regraded; the lambda-0.98 effect is one run (1 of 75 at seed 0; phi
-    13.7 on 1 df; the 37.3-hour cell under CPU contention) while lambda 0.99 holds at the run level; lambda 0.99 (0, 2,
-    8, 1) below every paired lambda-0.95 run (22, 15, 11, 12): Welch p 0.009, Mann-Whitney p 0.029 (the floor at 4
-    against 4), sign-flip 0.125 (floor); lambda 0.98 paired differences -21, 0, +6, +6, Welch p 0.65; n = 4 pairs per
-    lambda; grade supported for lambda 0.99, unsupported for lambda 0.98; retitled. Owner's alternative (8.3 item 8):
-    preliminary for the lambda-0.98 half if the four pairs are read as mixed rather than null.
+    >   - Original (as registered 2026-12-07; replaced 2026-12-11 per the statistical audit):
+    >     > ### F-039 PPO's hump depends on the short advantage horizon
+    >     > - Type: measurement. Grade: supported.
+    >     > - Experiment 4 lambda crossings (eight `results/horizon_g*_lam*_s*`); `docs/results/horizon/lambda_cells.csv`.
+    >     > - Numbers: lambda 0.98 and 0.99 at 0.995 cut wins from 37 to 16 (p = 0.002) and 2 (p = 3e-10); at 0.999 lambda 0.99 cut 23 to 9
+    >     >   (p = 0.014); no lambda-0.99 cell met the criterion; one reversed cell (0.999, lambda 0.98: 35 against 23, p = 0.11).
+    >     > - Limitations: two seeds; one cell ran 37.3 hours under CPU contention.
+    >     > - Bears on: RQ-032, H-046.
+    >   - Audit (2026-12-11, analyses/STATS_AUDIT.md): regraded; the lambda-0.98 effect is one run (1 of 75 at seed 0; phi
+    >     13.7 on 1 df; the 37.3-hour cell under CPU contention) while lambda 0.99 holds at the run level; lambda 0.99 (0, 2,
+    >     8, 1) below every paired lambda-0.95 run (22, 15, 11, 12): Welch p 0.009, Mann-Whitney p 0.029 (the floor at 4
+    >     against 4), sign-flip 0.125 (floor); lambda 0.98 paired differences -21, 0, +6, +6, Welch p 0.65; n = 4 pairs per
+    >     lambda; grade supported for lambda 0.99, unsupported for lambda 0.98; retitled. Owner's alternative (8.3 item 8):
+    >     preliminary for the lambda-0.98 half if the four pairs are read as mixed rather than null.
+
+### F-039a GAE lambda 0.99 lowered cold PPO's wins at both long discounts, at two training seeds
+- Type: measurement. Grade: preliminary (two training seeds; every lambda-0.99 run below its paired lambda-0.95
+  run). Split from F-039 on 2026-12-12 (RESEARCH_DECISIONS.md 2026-12-12, the owner's grading decisions, item 2). Candidate for replication: TD-076.
+  - Original grade (as registered; changed 2026-12-12 by the owner's decision):
+    > - Type: measurement. Grade: supported for lambda 0.99 (0, 2, 8, 1 below every paired 22, 15, 11, 12; Welch p 0.009,
+    >   Mann-Whitney p 0.029 at the floor); [...]
+  - Why the grade was not kept (2026-12-12): the owner kept 'supported' for this half only if it met the revised
+    standard, and it does not. The effect is large and consistent: the four paired differences (lambda 0.99 minus
+    lambda 0.95, at discount 0.995 seeds 0 and 1, then 0.999 seeds 0 and 1) are -22, -13, -3, -11 wins of 75, mean
+    -12.25, and the seed means are -12.5 (seed 0) and -12.0 (seed 1). But the four pairs come from two training
+    seeds, and the two discounts at one seed count as one replication under the shared-seed rule, so this is the
+    same two-seed structure that took F-016 and F-038 to preliminary. The paired t-interval over the four pairs is
+    -24.7 to +0.2 (t on 3 df, p 0.052; computed 2026-12-12 from the counts above), so the precision does not exclude
+    zero; the Welch p 0.009 treats the four runs a side as independent and the Mann-Whitney p 0.029 is at its floor.
+    Direction: strong. Precision: insufficient. Replication: two seeds.
+  - Consistency review (2026-12-12): the four-pair t-interval above treats the two discounts at one seed as
+    independent, which rule 8 says they are not; it is a sensitivity figure, not a run-level interval. With the seed
+    as the unit there are two seed means (-12.5, -12.0), too few for an interval (the exact sign-flip floor at two
+    units is 0.5). Both readings leave the grade at preliminary.
+- Experiment 4 lambda crossings (`results/horizon_g*_lam*_s*`); `docs/results/horizon/lambda_cells.csv`, with the
+  lambda-0.95 cells from `docs/results/horizon/cells.csv`.
+- Numbers: six-copy team wins of 75, lambda 0.99 against lambda 0.95 at the same discount and seed: 0 against 22
+  (0.995, seed 0), 2 against 15 (0.995, seed 1), 8 against 11 (0.999, seed 0), 1 against 12 (0.999, seed 1); no
+  lambda-0.99 cell met the criterion; the pooled game-level p-values (37 to 2 at 0.995, p 3e-10; 23 to 9 at 0.999,
+  p 0.014) are game-level figures for one trained policy a cell.
+- Scope: cold PPO, six copies, win bonus 5, the 0.8 rules, discounts 0.995 and 0.999, seeds 0 and 1.
+- Limitations: two training seeds; one lambda value; no correction across the lambda crossings; one cell of the
+  block ran 37.3 hours under CPU contention.
+- Bears on: RQ-032, H-046.
+
+### F-039b GAE lambda 0.98 at the long discounts: insufficient evidence for the original claim that it cuts wins
+- Type: measurement. Grade: unsupported: the data are insufficient evidence for the original claim (that the hump
+  depends on the short advantage horizon at lambda 0.98). This is not evidence of no effect, not evidence of
+  equivalence and not evidence of harm: no equivalence test with a stated margin was run, and the four pairs point
+  both ways. Split from F-039 on 2026-12-12 (RESEARCH_DECISIONS.md 2026-12-12, the owner's grading decisions, item 2).
+  - Original grade (as registered; changed 2026-12-12 by the owner's decision):
+    > - Type: measurement. Grade: [...] unsupported for lambda 0.98 (stated without the evidence to bear it: paired
+    >   differences -21, 0, +6, +6; Welch p 0.65; the pooled p 0.002 at 0.995 is one run's 1 of 75, phi 13.7 on 1 df;
+    >   preliminary if the owner reads the four pairs as mixed rather than null).
+  - Reason (2026-12-12): the paired differences (lambda 0.98 minus lambda 0.95) are mixed, -21, 0, +6, +6 wins of
+    75 (Welch p 0.65); the original claim rested on one run's 1 of 75 at seed 0 (phi 13.7 on 1 df), so the grade
+    stays unsupported, worded as insufficient evidence rather than as a null.
+- Experiment 4 lambda crossings; `docs/results/horizon/lambda_cells.csv`.
+- Numbers: at 0.995 the pooled 37 against 16 of 150 (p 0.002) is carried by one run's 1 of 75; at 0.999 the pooled
+  cell reversed (35 against 23, p 0.11); paired differences -21, 0, +6, +6; Welch p 0.65; n = 4 pairs from two seeds.
+- Limitations: two seeds; the 1-of-75 cell is the one that ran 37.3 hours under CPU contention.
+- Further investigation: registered as an opportunity in OPEN_QUESTIONS.md (the owner's grading decisions,
+  2026-12-12), prioritised on information gain.
+- Bears on: RQ-032, H-046.
 
 ### F-040 An endgame kill bonus with survival decaying by the alive fraction made a cold learner fight and win 29 of 75
 - Type: measurement. Grade: contradicted.
@@ -1516,31 +1719,62 @@ regraded earlier the same day by the chance-line erratum and the run-level packa
     non-significant one-seed ordering; replication cost (section 4) 12 short cells with F-033 and F-054, hours
     unmeasured.
 
-### F-056 All-zero initial weights never learn; Xavier uniform is the default over He uniform
-- Type: measurement (zeros, deterministic) and preliminary comparison. Grade: supported.
-- Experiment 1 initializers (`results/initializers_20260903_143756`); `docs/results/initializers/results.csv`, `analysis/stats.md`.
-- Numbers: zeros accuracy 0.11, entropy 2.77 to 2.52, 0 of 75 for imitation and PPO; He uniform imitation 1 against Xavier's 12
-  (p = 0.002), PPO He 4 against PPO Xavier 13 (Fisher p 0.037; the previously quoted p 0.06 is the He PPO champion against
-  the Xavier imitation champion, 4 against 12; both read from `docs/results/initializers/results.csv`).
-- Limitations: the Xavier-against-He half is one seed and confounded by He's early stop at epoch 28.
-- Bears on: RQ-005, H-009, H-010.
-  - Original (as registered 2026-12-07; replaced 2026-12-11 per the statistical audit):
+### F-056 Split 2026-12-12 into F-056a (the design fact) and F-056b (the Xavier-against-He comparison)
+The owner's decision (RESEARCH_DECISIONS.md 2026-12-12, the owner's grading decisions, item 3) grades the design fact and the empirical comparison separately. The
+entry as it stood before the split is kept verbatim, including the wrong p 0.06, its correction to 0.037 and the
+explanation:
+  - Original entry (as it stood 2026-12-11 to 2026-12-12; split 2026-12-12 by the owner's decision):
     > ### F-056 All-zero initial weights never learn; Xavier uniform is the default over He uniform
     > - Type: measurement (zeros, deterministic) and preliminary comparison. Grade: supported.
     > - Experiment 1 initializers (`results/initializers_20260903_143756`); `docs/results/initializers/results.csv`, `analysis/stats.md`.
     > - Numbers: zeros accuracy 0.11, entropy 2.77 to 2.52, 0 of 75 for imitation and PPO; He uniform imitation 1 against Xavier's 12
-    >   (p = 0.002), PPO 4 against 13 (p = 0.06).
+    >   (p = 0.002), PPO He 4 against PPO Xavier 13 (Fisher p 0.037; the previously quoted p 0.06 is the He PPO champion against
+    >   the Xavier imitation champion, 4 against 12; both read from `docs/results/initializers/results.csv`).
     > - Limitations: the Xavier-against-He half is one seed and confounded by He's early stop at epoch 28.
     > - Bears on: RQ-005, H-009, H-010.
-  - Audit (2026-12-11, analyses/STATS_AUDIT.md): unchanged (numbers corrected; the critic's correction of "weakened",
-    STATS_AUDIT.md 8.3 item 10); the quoted "PPO 4 against 13 (p 0.06)" is the He PPO champion against the Xavier
-    imitation champion (4 against 12), and the right Fisher p for PPO He against PPO Xavier is 0.037, smaller than the
-    one quoted, so the correction does not weaken the finding; PPO He 4 against PPO Xavier 13 p 0.037, imitation He 1
-    against Xavier 12 p 0.0023, the zeros deterministic (0 of 75 both, entropy 2.77 to 2.52), n = 1 per comparison;
-    grade supported for "all-zero weights never learn" (design fact), preliminary for "Xavier over He" (one seed).
-    Owner's alternative (8.2 item 4): requires replication, if every one-seed comparison is to carry that word. The
-    Numbers correction (p 0.037 in the field, original kept) was applied 2026-12-11 by the independent verifier; section
-    6's Grade text (supported for the design fact, preliminary for Xavier over He) waits on that choice.
+    >   - Original (as registered 2026-12-07; replaced 2026-12-11 per the statistical audit):
+    >     > ### F-056 All-zero initial weights never learn; Xavier uniform is the default over He uniform
+    >     > - Type: measurement (zeros, deterministic) and preliminary comparison. Grade: supported.
+    >     > - Experiment 1 initializers (`results/initializers_20260903_143756`); `docs/results/initializers/results.csv`, `analysis/stats.md`.
+    >     > - Numbers: zeros accuracy 0.11, entropy 2.77 to 2.52, 0 of 75 for imitation and PPO; He uniform imitation 1 against Xavier's 12
+    >     >   (p = 0.002), PPO 4 against 13 (p = 0.06).
+    >     > - Limitations: the Xavier-against-He half is one seed and confounded by He's early stop at epoch 28.
+    >     > - Bears on: RQ-005, H-009, H-010.
+    >   - Audit (2026-12-11, analyses/STATS_AUDIT.md): unchanged (numbers corrected; the critic's correction of "weakened",
+    >     STATS_AUDIT.md 8.3 item 10); the quoted "PPO 4 against 13 (p 0.06)" is the He PPO champion against the Xavier
+    >     imitation champion (4 against 12), and the right Fisher p for PPO He against PPO Xavier is 0.037, smaller than the
+    >     one quoted, so the correction does not weaken the finding; PPO He 4 against PPO Xavier 13 p 0.037, imitation He 1
+    >     against Xavier 12 p 0.0023, the zeros deterministic (0 of 75 both, entropy 2.77 to 2.52), n = 1 per comparison;
+    >     grade supported for "all-zero weights never learn" (design fact), preliminary for "Xavier over He" (one seed).
+    >     Owner's alternative (8.2 item 4): requires replication, if every one-seed comparison is to carry that word. The
+    >     Numbers correction (p 0.037 in the field, original kept) was applied 2026-12-11 by the independent verifier; section
+    >     6's Grade text (supported for the design fact, preliminary for Xavier over He) waits on that choice.
+
+### F-056a All-zero initial weights never learn
+- Type: measurement (deterministic; a design fact). Grade: supported, graded separately from the comparison
+  (RESEARCH_DECISIONS.md 2026-12-12, the owner's grading decisions, item 3). With every weight zero, every hidden unit computes the same value and receives the same
+  gradient, so the units can never become different; the measurement agrees.
+  - Original grade (as registered; changed 2026-12-12 by the owner's decision):
+    > - Type: measurement (zeros, deterministic) and preliminary comparison. Grade: supported.
+- Experiment 1 initializers (`results/initializers_20260903_143756`); `docs/results/initializers/results.csv`.
+- Numbers: zeros accuracy 0.11, entropy 2.77 to 2.52, 0 of 75 for imitation and PPO.
+- Bears on: RQ-005, H-009.
+
+### F-056b Xavier uniform against He uniform at one seed: requires replication
+- Type: measurement (comparison). Grade: requires replication (one trained policy per arm; ranks with preliminary)
+  (RESEARCH_DECISIONS.md 2026-12-12, the owner's grading decisions, item 3). It joins a controlled multi-seed study of architecture and initialisation when those become
+  priorities (v0.17.x, RESEARCH_ROADMAP.md); listed in TD-076.
+  - Original grade (as registered; changed 2026-12-12 by the owner's decision):
+    > - Type: measurement (zeros, deterministic) and preliminary comparison. Grade: supported.
+- Experiment 1 initializers; `docs/results/initializers/results.csv`, `analysis/stats.md`.
+- Numbers: imitation He 1 against Xavier 12 of 75 (Fisher p 0.002); PPO He 4 against PPO Xavier 13 of 75 (Fisher
+  p 0.037). Both p-values are game-level evidence about two trained policies, not evidence across training runs.
+  History of the PPO figure: the entry first quoted "PPO 4 against 13 (p = 0.06)"; p 0.06 is the Fisher test of the
+  He PPO champion (4) against the Xavier imitation champion (12), not against the Xavier PPO champion (13); the
+  right test, 4 against 13, gives p 0.037 (corrected 2026-12-11 by the independent verifier; both read from
+  `docs/results/initializers/results.csv`).
+- Limitations: one seed per arm; confounded by He's early stop at epoch 28.
+- Bears on: RQ-005, H-010.
 
 ### F-057 Net2Wider growth preserves the policy
 - Type: measurement. Grade: supported.
@@ -1793,11 +2027,22 @@ regraded earlier the same day by the chance-line erratum and the run-level packa
 
 ## J. Evolutionary dynamics
 
-### F-071 The evolutionary methods as configured do not learn to survive or win within any budget tried
-- Type: measurement. Grade: preliminary by the rubric's shared-seed clause (all eleven GA and NEAT runs are at seed 0; 2
-  team wins of 825 games, each run p 4e-10 below the 0.25 line); the owner may keep 'confirmed' if differently
-  configured seed-0 runs across four experiments count as replication (analyses/STATS_AUDIT.md section 2; the choice is
-  flagged, not made).
+### F-071 The evolutionary methods, as implemented and configured in experiments 1 to 4, did not reach the survive bar or the 0.25 line within any budget tried (seed 0)
+- Type: measurement. Grade: preliminary, scoped to the implementations and configurations tested (all eleven GA and
+  NEAT runs at seed 0; 2 team wins of 825 games, each run p 4e-10 below the 0.25 line) (RESEARCH_DECISIONS.md 2026-12-12, the owner's grading decisions, item 4). Poor
+  tournament results do not show that the agents learned nothing (the GA's survival trend was real, +3.5 ticks per
+  100 generations), nor that evolutionary methods fail in this environment generally. Several runs share their first
+  1,000 generations exactly (designs/EVOLUTION_INVESTIGATION.md 1.5 (ii)), so they are one replication up to their
+  branching point, not several. Candidate for replication: TD-076 (the replication proposal of
+  [designs/EVOLUTION_INVESTIGATION.md](designs/EVOLUTION_INVESTIGATION.md) section 3.1, after its diagnostics).
+  - Original title and grade (as registered; changed 2026-12-12 by the owner's decision):
+    > ### F-071 The evolutionary methods as configured do not learn to survive or win within any budget tried
+    > - Type: measurement. Grade: preliminary by the rubric's shared-seed clause (all eleven GA and NEAT runs are at seed 0; 2
+    >   team wins of 825 games, each run p 4e-10 below the 0.25 line); the owner may keep 'confirmed' if differently
+    >   configured seed-0 runs across four experiments count as replication (analyses/STATS_AUDIT.md section 2; the choice is
+    >   flagged, not made).
+  - Reason (2026-12-12): eleven runs at one training seed, some of them sharing a trunk, are one replication of a
+    configuration family, not replication across independently trained runs.
 - Experiments 1 to 4; `docs/results/full_methods/results.csv`, `docs/results/lessons_methods/results.csv` and `analysis/trends.csv`,
   `docs/results/rewards_evolution/README.md`, `docs/results/growth_neat/README.md`, `docs/results/growth_evolution/README.md`.
 - Numbers: never left one opponent in experiment 1 (warm GA stalled at 7 opponents from generation 34; 0, 0, 2 of 75); survival
@@ -1826,25 +2071,51 @@ regraded earlier the same day by the chance-line erratum and the run-level packa
     4e-10 below the line, as replication across experiments and keep "confirmed"; the synthesiser flagged the choice
     rather than made it.
 
-### F-072 A survival fitness, a 16-node network and three rounds per generation do not rescue evolution
-- Type: measurement. Grade: preliminary (as part of F-071, by the rubric's shared-seed clause; the owner may keep
-  'confirmed' together with F-071).
+### F-072 A 16-node network and three rounds per generation did not rescue the genetic algorithm as configured; the survival fitness named in the original title was never applied
+- Type: measurement. Grade: preliminary, scoped to the implementation and configuration tested (one block, seed 0)
+  (RESEARCH_DECISIONS.md 2026-12-12, the owner's grading decisions, item 4). Poor tournament results do not show that the agents learned nothing, nor that evolutionary
+  methods fail in this environment generally. Candidate for replication: TD-076 (designs/EVOLUTION_INVESTIGATION.md
+  section 3.1 defers tier A2, experiment 3, because its named lever was unread).
+- Correction (2026-12-12, from the reviewed [designs/EVOLUTION_INVESTIGATION.md](designs/EVOLUTION_INVESTIGATION.md)
+  section 1.5 (i) and its Review): the "survival fitness" lever was never read. Experiment 3 set `kills_weight` 0
+  and `days_weight` 3 for the GA with `opponents` "voting" (`results/rewards_evolution_20260908_164246/config.json`).
+  At the run's commit `54a9856`, `hunger_games/training/genetic.py` reads those two weights only through
+  `fitness_of`, which is called by the self-play `evaluate` (line 382) and the self-play branch of validation (line
+  584). In voting mode `evaluate_against_voting` scores each genome by the episode return, `o["return"]` (line
+  521), and the voting validation branch does the same (line 567). The same holds at `1819a90` (lines 541, 591, 608)
+  and in today's code (line 581 for the return; `fitness_of` is called only on the self-play paths, lines 443 and
+  676). NEAT has no such weights. So the GA is scored by episode return in voting mode, `days_weight` and
+  `kills_weight` are read only on the self-play paths, and experiment 3's configured changes were the hidden size
+  (16) and the rounds per generation (3). The original claim that evolution "did not respond to a survival fitness"
+  was never tested: the evidence for it is absent, not negative. H-038 (HYPOTHESES.yaml, status not_supported) and
+  RQ-027 rest on this lever; their statuses are not changed here and are listed for the owner.
 - Experiment 3 (`results/rewards_evolution_20260908_164246`); `docs/results/rewards_evolution/README.md`.
-- Numbers: GA survival share 0.13 to 0.22, NEAT 0.14 to 0.17 with 99 hidden nodes and one species, in 3,150 generations; 82 of 180
-  deaths each from dehydration.
-- Limitations: the lever comparison is one seed and not controlled against experiment 2.
+- Numbers: GA survival share 0.13 to 0.22, NEAT 0.14 to 0.17 with 99 hidden nodes and one species, in 3,150
+  generations; 82 of 180 deaths each from dehydration.
+- Limitations: one seed; not controlled against experiment 2 (twelve package files changed between the
+  `exp2-lessons` tag and `54a9856`, and the tree was dirty, `exp3-rewards-1-g54a9856-dirty`).
 - Bears on: RQ-027, H-038.
-  - Original (as registered 2026-12-07; replaced 2026-12-11 per the statistical audit):
+  - Original entry (as it stood 2026-12-11 to 2026-12-12; corrected and rescoped 2026-12-12 by the owner's decision
+    and the evolution investigation):
     > ### F-072 A survival fitness, a 16-node network and three rounds per generation do not rescue evolution
-    > - Type: measurement. Grade: confirmed (as part of F-071).
+    > - Type: measurement. Grade: preliminary (as part of F-071, by the rubric's shared-seed clause; the owner may keep
+    >   'confirmed' together with F-071).
     > - Experiment 3 (`results/rewards_evolution_20260908_164246`); `docs/results/rewards_evolution/README.md`.
     > - Numbers: GA survival share 0.13 to 0.22, NEAT 0.14 to 0.17 with 99 hidden nodes and one species, in 3,150 generations; 82 of 180
     >   deaths each from dehydration.
     > - Limitations: the lever comparison is one seed and not controlled against experiment 2.
     > - Bears on: RQ-027, H-038.
-  - Audit (2026-12-11, analyses/STATS_AUDIT.md): regraded, confirmed to preliminary (as part of F-071); follows F-071
-    (one seed, one block); nothing beyond F-071 to reanalyse, n = 2 runs at seed 0. Owner's alternative: as F-071, keep
-    "confirmed" if seed-0 runs across experiments count as replication.
+    >   - Original (as registered 2026-12-07; replaced 2026-12-11 per the statistical audit):
+    >     > ### F-072 A survival fitness, a 16-node network and three rounds per generation do not rescue evolution
+    >     > - Type: measurement. Grade: confirmed (as part of F-071).
+    >     > - Experiment 3 (`results/rewards_evolution_20260908_164246`); `docs/results/rewards_evolution/README.md`.
+    >     > - Numbers: GA survival share 0.13 to 0.22, NEAT 0.14 to 0.17 with 99 hidden nodes and one species, in 3,150 generations; 82 of 180
+    >     >   deaths each from dehydration.
+    >     > - Limitations: the lever comparison is one seed and not controlled against experiment 2.
+    >     > - Bears on: RQ-027, H-038.
+    >   - Audit (2026-12-11, analyses/STATS_AUDIT.md): regraded, confirmed to preliminary (as part of F-071); follows F-071
+    >     (one seed, one block); nothing beyond F-071 to reanalyse, n = 2 runs at seed 0. Owner's alternative: as F-071, keep
+    >     "confirmed" if seed-0 runs across experiments count as replication.
 
 ### F-073 A warm-started genetic algorithm lost the imitation champion's survive skill within a thousand generations
 - Type: measurement. Grade: preliminary.

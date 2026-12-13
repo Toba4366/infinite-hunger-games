@@ -134,7 +134,7 @@ suite from this checkout: a single short test file, niced, is the most that may 
 2. With nothing running: finish the independent verification of the 0.12.2 candidate, the merge, bump, tag;
    reprofile the merged tree.
 3. 7D's pre-run check, then 7D on the idle machine under its 4 h.
-4. 6D on 0.12.2 under its frozen design (statistics review done before the freeze), then 6E.
+4. 6D on 0.12.2 under its frozen design and statistics review (designs/EXP6D_STATS_REVIEW.md), then 6E.
 5. In parallel and without touching the running checkout's code: the correction package (the erratum agent), the
    statistical audit, the chance-benchmark derivation, the 0.13.0 branch (P2, P8, P3), P1's architecture, and the
    6A fail-rule documentation with its sensitivity analysis.

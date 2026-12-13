@@ -1,0 +1,92 @@
+# Experiment 6D: the 2 x 2 factorial of the 6A winner and the schedule winner on the fresh seeds S2.
+name: exp6d_interaction
+description: >
+  Cold PPO at 64 games per update on the combat lessons, 150 + 3,000 iterations, seeds 23 to 30 (S2, never used
+  before this stage), on 0.12.2. Arms fixed before any S2 run (RESEARCH_DECISIONS.md 2026-12-12, by the rule of
+  EXP6_DE_PLAN.md section 1): d_control, a fresh 64-game control at S2 (no archived cell is reused); d_kl, A* =
+  k_mild, target_kl 0.0145; d_sched, S* = decay_fast, lr_schedule lesson with lr_lesson_decay 0.005; d_both, both
+  levers. This is selection for investigation, not evidence of efficacy: every screening arm of 6A to 6C was
+  inconclusive on the primary. Primary outcomes and analysis: EXP6_DESIGN.md 1.3, 1.7 and 2.4 (two-way ANOVA on
+  per-run solo wins of 75, blocked by seed, Holm over three tests; the restricted mean criterion time at 3,150 as a
+  censored outcome); decision categories: EXP6D_STATS_REVIEW.md section 7. The interaction test is exploratory,
+  labelled prospectively (EXP6D_STATS_REVIEW.md section 8: powered only above about 8 wins of 75, its interval cannot
+  declare additivity). Cost: 32 cells at plan A's 4.0 h cap figure, 128 h, the approved stage figure (EXP6_DE_PLAN.md
+  2.2, COMPUTE_BUDGET.md 3.1); the expectation is lower: the measured 6A to 6C mean on 0.12.1 was 2.03 h a cell
+  (2.40 h for a cell that reaches the cap, control_s22), and the standardised 0.12.2 figure is about 1.6 h a cell,
+  about 52 h in all, an estimate (COMPUTE_BUDGET.md 6.2). Launch in seed blocks (EXP6_DE_PLAN.md 2.1) with
+  --only d_control_s23 d_kl_s23 d_sched_s23 d_both_s23, then seed 24, and so on.
+
+base:
+  methods: ppo
+  curriculum: lessons_combat
+  iterations: 150
+  extend_iterations: 3000
+  games: 75
+  workers: 6
+  lesson_patience: 1000
+  cold_set: {episodes_per_epoch: 64, entropy_bonus: 0.001, retention_games: 5}
+  config: {reward.discount: 0.995}
+  flags: --until-win 0.5 --window 5 --min-free-gb 5
+
+# S2, the confirmatory seeds (EXP6_DESIGN.md 1.2 and 4).
+seeds: [23, 24, 25, 26, 27, 28, 29, 30]
+
+# estimated_hours is plan A's cap figure, 4.0 h, as EXP6_DE_PLAN.md 2.2 requires, so that budget.max_hours equals the
+# approved stage figure. Reviewer's revision of 2026-12-12; the engineer's draft had 2.0 h in each group (a rounded
+# 0.12.1 mean) and max_hours 80, a ceiling below the approved 128 h that the run would have reported as exceeded
+# whenever cap-reaching cells and retries passed 80 h inside the authorisation.
+groups:
+  d_control:
+    role: control
+    estimated_hours: 4.0
+  d_kl:
+    role: treatment
+    cold_set: {target_kl: 0.0145}                                         # A*, k_mild (6A)
+    estimated_hours: 4.0
+  d_sched:
+    role: treatment
+    cold_set: {lr_schedule: lesson, lr_lesson_decay: 0.005}               # S*, decay_fast (6C)
+    estimated_hours: 4.0
+  d_both:
+    role: treatment
+    cold_set: {target_kl: 0.0145, lr_schedule: lesson, lr_lesson_decay: 0.005}
+    estimated_hours: 4.0
+
+budget:
+  # 32 cells at plan A's 4.0 h are 128 h, the approved stage figure (EXP6_DE_PLAN.md 2.2); the expectation is about
+  # 52 h on 0.12.2 (COMPUTE_BUDGET.md 6.2). Original draft line: "32 cells at 2.0 h are 64 h; 80 leaves room for one
+  # retried cell in four without exceeding the stage", with max_hours 80.
+  max_hours: 128
+  max_concurrent: 1
+  # The outer watchdog, the design's figure for 64 games (EXP6_DE_PLAN.md 2.2): a kill marks the cell stalled and the
+  # retry policy reruns it once at the same seed. It never changes a result.
+  max_hours_per_cell: 12
+  # 0.12.2's progress watchdog: fifteen minutes of log silence classes a cell stalled (docs/research/manifest.md).
+  progress_timeout: 900
+  min_free_gb: 5
+
+retry:
+  failed: true
+  stalled: true
+
+analysis:
+  after_cell:
+    - python3 experiments/analyze_promotions.py {run}
+    - python3 experiments/analyze_retention.py {run}
+    # The runner writes no behaviour vectors (RETRO_BEHAVIOUR.md, engineering note); this is H-085's hook, required by
+    # EXP6_DE_PLAN.md 2.3 and its review fix 1. Added by the reviewer; the engineer's draft omitted it.
+    - python3 experiments/analyze_behaviour.py {run} --workers 6
+  after_manifest:
+    # --legacy so the archived pre-0.12.1 folders under results/ are not listed as incomplete (TD-069).
+    - python3 experiments/check_runs.py --legacy {results}
+
+metadata:
+  experiment: EXP6D-INTERACTION
+  # RQ-057 the registry's question for target-KL and the schedules, RQ-048 the batch question the campaign serves,
+  # RQ-075 the complementarity question the interaction names (TD-074: the frozen 6A to 6C ids were wrong).
+  questions: [RQ-057, RQ-048, RQ-075]
+  # EXP6_DESIGN.md 2.4: H1 the main effects of 5 wins, H2 additivity; H-101 the lead's positive-interaction
+  # proposal, which opposes H2. The interaction (H2 against H-101) is exploratory per EXP6D_STATS_REVIEW.md.
+  hypotheses: [EXP6_DESIGN-H1, EXP6_DESIGN-H2, H-101]
+  registered: 2026-12-12
+  status: confirmatory
