@@ -3,6 +3,63 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-21 (the owner's second instruction: launch hold, a factorial proposal, the 6D corrections)
+
+- **Owner.** The amended 6E is **not launched** until its design, estimated cost and decision rules are reviewed
+  and approved. Before that, a reviewed proposal for a factorial crossing batch size (64 against 128 games per
+  update) with learning-rate scheduling (constant against the lesson schedule): power calculations, projected
+  machine-hours, reuse of 6D cells against fresh seeds; it must keep optimizer-update efficiency, sample efficiency
+  and computational efficiency apart, and address the halved schedule decay per environment interaction at 128
+  games, the curriculum patience and the evaluation cadence. Written as designs/EXP6F_FACTORIAL_PROPOSAL.md.
+- **Owner.** The registered 6D conclusions stand. The lesson schedule is the preferred configuration for future
+  optimisation; its competence effect is not reclassified.
+- **Owner.** Registered as future research directions: forced promotions and curriculum mastery (RQ-079),
+  learning-rate floors (RQ-080), lesson-specific decay (RQ-081), the target-KL interaction (H-102, H-103 under
+  RQ-075, follow-up recorded).
+- **Lead, done the same day on the owner's instruction.** The H-083 window-to-batch analysis completed and added (analyses/EXP6D_RESULTS.md
+  2.4); the permutation and bootstrap procedures reviewed independently, no verdict changed (2.5); the population
+  wording corrected to separate observed from statistically supported and to adjust over four arms (1.4, F-082);
+  the first run's dirty-tree provenance verified (section 3: the two dirty flags explained, a 40-iteration
+  reproduction exact on 27 columns).
+- **Lead.** The 6E design review's eight fixes applied to the draft (code-identity pathspec without manifests,
+  winner's curse and machine drift stated with a proposed calibration cell, the raw-scale O2 planning row, the
+  promotion-judging and patience confounds, the secondaries' provenance, tau for O3 and O4, watchdog kills as
+  reruns, the Wilcoxon and interval notes). The calibration cell is not in the manifest; it is the owner's call.
+- **Lead.** The factorial's recommended option is fresh seeds with the decay-matched fifth cell; the seed set S3
+  (31 to 38) stays reserved for experiment 7, so option F would register a new set. Nothing chosen; the owner
+  decides between the options, and between the factorial and the amended 6E.
+
+## 2026-12-21 (the owner's decision on 6E's base: a prospective amendment)
+
+- **Owner.** 6E runs on the lesson-schedule configuration without target-KL (6D's `d_sched`), recorded as an
+  explicit prospective amendment to 6E's design informed by the completed 6D results (designs/EXP6E_AMENDMENT.md).
+  The original selection rule (EXP6_DE_PLAN.md 3.4) is preserved unedited, with its outcome for 6D ("no arm
+  confirmed; base: plain control") on record; the original 6D verdicts are preserved; the schedule's competence
+  effect is **not** retrospectively classified as confirmed against the five-win margin (it stays category 4b,
+  inconclusive on size). The 4.81 wins are a main effect averaged over target-KL on and off; for the configuration
+  6E uses (KL off) the exploratory simple effect is +3.38 (+1.08 to +5.67). The owner's reasons: the schedule showed a statistically significant improvement in
+  competence and a practically meaningful improvement in training efficiency, which makes it a promising
+  configuration for further optimisation, although the size of its competence gain is inconclusive under the
+  registered threshold. The owner noted that the recommendation rests on the reported results, not on an
+  independent review of the analysis script or the raw run-level data (the 6D page itself had an independent
+  statistical review and a fact cross-check, 2026-12-14).
+- **Owner.** 6E evaluates the batch size on four outcomes: final competence, iterations to the criterion, total
+  environment interactions to the criterion, and machine-hours to the criterion, because fewer iterations do not
+  imply greater computational or sample efficiency when batch sizes differ (designs/EXP6E_AMENDMENT.md 2.1).
+- **Owner.** The apparent interaction between target-KL and the lesson-dependent decay, and the proposed mechanism
+  (premature termination of PPO updates), are registered as hypotheses requiring further investigation, not as
+  findings: H-102 and H-103. A future experiment crossing the batch size with both learning-rate configurations is
+  preserved as RQ-078 (not authorised, not scheduled).
+- **Owner.** The amended design and analysis plan are reviewed and frozen before 6E launches.
+- **Lead (operationalising "environment interactions").** The runner records no step counter; the interactions
+  outcome is the sum over iterations to the criterion of games per update x `mean_length`, the learner's mean
+  survival ticks in that iteration's training games (one learner per game, one decision per tick;
+  `hunger_games/training/reinforce.py`: `_outcome_means` returns the training survival, which `_record_iteration`
+  stores as `mean_length`). Validation and confirmation games are reported apart
+  because they do not scale with the batch. Machine-hours are `seconds_to_criterion`, the trainer's wall clock on the
+  whole machine (six workers). The ratio margin of 25 percent either way for interactions and hours is the lead's
+  proposal, reviewed before the freeze.
+
 ## 2026-12-14 (6D analysis script frozen before the last cell)
 
 - **Lead.** The 6D stage-analysis script `analyses/scripts/exp6d/analysis.py` was written from

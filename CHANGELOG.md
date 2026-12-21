@@ -16,6 +16,19 @@ that way: whenever code, docs or defaults change, add a line under
   (3.19 to 6.43, inconclusive against the 5-win margin); target-KL 0.0145 alone did not help. Finding F-082, registry
   entry EXP-6D, budget section 6.6. Asked for by the approved experiment-6 plan; reviewed by an independent
   statistician and a fact cross-check before commit.
+- The amended 6E design (`docs/research/program/designs/EXP6E_AMENDMENT.md`), its manifest
+  `experiments/manifests/exp6e_batch128.yaml` and analysis script `analyses/scripts/exp6e/analysis.py`, drafts not
+  frozen and not launched: 128 against 64 games per update on the lesson schedule, judged on final wins,
+  iterations, training interactions and machine-hours to the criterion, as the owner asked on 2026-12-21. Beside it,
+  a proposal for a batch-by-schedule factorial (`designs/EXP6F_FACTORIAL_PROPOSAL.md`) with power, projected hours
+  (about 39 to 95 expected machine-hours by option) and reuse against fresh seeds, for the owner's decision. Registered
+  hypotheses H-102 and H-103 and questions RQ-078 to RQ-081.
+
+### Changed
+- `EXP6D_RESULTS.md`: the H-083 window-to-batch analysis and an independent resampling review added (no verdict
+  changed); the population wording corrected (only target-KL alone is statistically below the 0.25 line after
+  adjusting over four arms); the provenance of the dirty-flagged launches explained and checked by a 40-iteration
+  reproduction, exact on 27 learning columns. Asked for by the owner on 2026-12-21.
 
 ## 0.12.2 - 2026-12-12 (the progress watchdog, exact speedups, maintenance)
 

@@ -3,9 +3,9 @@
 The current state of the program in one page, for the owner and for whoever resumes it. Rewritten at every
 milestone; the history of changes is in git. For how to resume, see [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
 
-**As of 2026-12-14 evening: 6D complete on 0.12.2 (32 of 32 cells, 41.46 h; F-082): the lesson schedule reached the
+**As of 2026-12-21: 6D complete on 0.12.2 (32 of 32 cells, 41.46 h; F-082): the lesson schedule reached the
 criterion 1,455 iterations sooner (category 1) and added 4.81 solo wins (category 4b, inconclusive on size);
-target-KL alone did not help. No arm is confirmed by rule 3.4, so 6E's base waits for the owner. 6A to 6C and 7D
+target-KL alone did not help. No arm is confirmed by rule 3.4; 6E's base is the lesson schedule by the owner's prospective amendment (2026-12-21); its launch is held until the owner approves the design, cost and decision rules, beside a batch-by-schedule factorial proposal (designs/EXP6E_AMENDMENT.md, designs/EXP6F_FACTORIAL_PROPOSAL.md). 6A to 6C and 7D
 complete (F-078 to F-081). 0.12.2 merged into `main` (tag `v0.12.2` local, not pushed).**
 
 ## Done
@@ -104,8 +104,8 @@ complete (F-078 to F-081). 0.12.2 merged into `main` (tag `v0.12.2` local, not p
 
 ## Running
 
-- Nothing is running. 6D finished 2026-12-14 15:29 (analyses/EXP6D_RESULTS.md, reviewed); 6E is not launched
-  until the owner chooses its base configuration.
+- Nothing is running. 6D finished 2026-12-14 15:29 (analyses/EXP6D_RESULTS.md, reviewed); 6E is not launched;
+  the owner holds it until the design, cost and decision rules are approved.
 - 7D finished 21:49:41; its results page is written and its tier-2 appendix awaits an independent review.
 - Branch `dev-0.13.0` (worktree /private/tmp/claude-501/hg-dev, 557eae6) carries P2, P8, P3 and 7D's frozen
   cross-tournament manifests; not merged.
@@ -132,8 +132,10 @@ not 0.12.2, not any later release.
 
 ## Next
 
-1. 6E, once the owner chooses its base (analyses/EXP6D_RESULTS.md 5.3): its manifest is written, reviewed and hashed
-   after that choice, then launched on 0.12.2.
+1. The owner's choice between the amended 6E (designs/EXP6E_AMENDMENT.md, draft manifest
+   `experiments/manifests/exp6e_batch128.yaml`, about 4.7 h expected) and the factorial's options R, F or E
+   (designs/EXP6F_FACTORIAL_PROPOSAL.md, about 39 to 95 h expected by option); then freeze by hash and launch on
+   0.12.2. Nothing launches before that approval.
 2. The independent review of 7D's tier-2 appendix; the seed bank `confirmatory_T2_60000` marked `used` (used_by
    EXP-7D) in the commit that carries the results page.
 3. The owner's choices raised by 7D (below).
@@ -154,9 +156,10 @@ not 0.12.2, not any later release.
 
 ## Blockers and decisions for the owner
 
-- **Decision for the owner: 6E's base configuration.** By the frozen rule 3.4 no 6D arm is confirmed (the schedule's
-  main effect on wins is 4.81 against a threshold of 5), so 6E runs on the plain control; the alternative is to run it
-  on the schedule configuration as an owner's decision taken after 6D's data (analyses/EXP6D_RESULTS.md 5.3).
+- **Decided 2026-12-21: 6E's base** is the lesson schedule, a prospective amendment; rule 3.4 and the 6D verdicts
+  stand (RESEARCH_DECISIONS.md 2026-12-21).
+- **Decision for the owner: approve the design, cost and decision rules** of the amended 6E, or of the factorial
+  (option R, F or E, with or without the decay-matched cell S128g); the calibration cell for 6E is also the owner's call.
 - Open, from 7D (analyses/EXP7D_RESULTS.md section 6 and its Review): whether H-071 is split into a kind half and a
   ranking half (the ranking half is not supported at C2; the status field still reads `untested`); whether RQ-059
   and H-082 move to a one-champion "supported" on `decay_slow_s22/ppo` (left as `not_supported`); whether F-081b's

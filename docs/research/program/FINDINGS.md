@@ -1978,8 +1978,9 @@ explanation:
 - Interaction (exploratory, RQ-075, H-101): +2.88 wins as a difference of differences (-0.36 to +6.11, Holm p
   0.158, category 4a); the paired check gives p 0.015, reported beside it. Not a finding.
 - Exploratory (no grade): KL alone stopped 45 percent of updates early (3.19 of 4 passes) and 5 of 8 d_kl runs never
-  reached beat 23; under the schedule the monitor fired on 10 percent; population rates of d_kl (0.167) and d_both
-  (0.218) were below the 0.25 line by one-sample references.
+  reached beat 23; under the schedule the monitor fired on 10 percent; d_kl's population rate (0.167) was statistically below the 0.25 line
+  (one-sample reference, Holm over four arms 0.004); d_both's (0.218) was observed below it, not statistically (0.111
+  after adjustment); corrected 2026-12-21.
 - Consequence: no arm is confirmed by EXP6_DE_PLAN.md rule 3.4 (win difference at least 5); 6E's base by that rule is
   the plain control, pending the owner (analyses/EXP6D_RESULTS.md 5.3).
 - Sources: analyses/EXP6D_RESULTS.md (independent statistical review and fact cross-check, 2026-12-14), the frozen

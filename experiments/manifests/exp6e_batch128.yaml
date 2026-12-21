@@ -1,0 +1,72 @@
+# Experiment 6E: 128 games per update against 64 on the fresh seeds S2, on the lesson-schedule configuration.
+name: exp6e_batch128
+description: >
+  Cold PPO on the combat lessons, 150 + 3,000 iterations, seeds 23 to 30 (S2), on 0.12.2, with the lesson
+  learning-rate schedule (lr_schedule lesson, lr_lesson_decay 0.005) and no target-KL. The base configuration is
+  6D's d_sched by the owner's prospective amendment of 2026-12-21 (designs/EXP6E_AMENDMENT.md section 0), not by
+  EXP6_DE_PLAN.md rule 3.4, which is preserved and would have selected the plain control. The 64-game arm is 6D's
+  group d_sched, declared here with the same name and fields so the orchestrator finds its eight cells complete and
+  reruns nothing; the 128-game arm e_b128 is the same configuration at episodes_per_epoch 128, eight new cells.
+  Registered outcomes (EXP6E_AMENDMENT.md 2.1): final competence, iterations to criterion, training interactions to
+  criterion and machine-hours to criterion, paired by seed, Holm over four. Cost: eight cells at plan A's 7.3 h
+  full-field figure, 58.4 h; the expectation is about 0.8 to 1.7 h a cell (EXP6E_AMENDMENT.md 3).
+
+base:
+  methods: ppo
+  curriculum: lessons_combat
+  iterations: 150
+  extend_iterations: 3000
+  games: 75
+  workers: 6
+  lesson_patience: 1000
+  cold_set: {episodes_per_epoch: 64, entropy_bonus: 0.001, retention_games: 5}
+  config: {reward.discount: 0.995}
+  flags: --until-win 0.5 --window 5 --min-free-gb 5
+
+# S2, the seeds 6D used, so each b128 cell pairs with the d_sched cell at its seed.
+seeds: [23, 24, 25, 26, 27, 28, 29, 30]
+
+groups:
+  # The 64-game arm: 6D's group, name and fields identical to experiments/manifests/exp6d_interaction.yaml, so its
+  # eight complete cells are reused unchanged and cost nothing here.
+  d_sched:
+    role: treatment
+    cold_set: {lr_schedule: lesson, lr_lesson_decay: 0.005}
+    estimated_hours: 4.0
+  # The 128-game arm: the same configuration with twice the games per update.
+  e_b128:
+    role: treatment
+    cold_set: {lr_schedule: lesson, lr_lesson_decay: 0.005, episodes_per_epoch: 128}
+    estimated_hours: 7.3
+
+budget:
+  # 8 new cells x 7.3 h = 58.4 h (plan A's figure for 6E); the reused d_sched cells count zero because they are
+  # complete. The expectation is far lower (EXP6E_AMENDMENT.md 3).
+  max_hours: 59
+  max_concurrent: 1
+  # Three times plan A's 7.3 h and above the 9.3 h upper bound of EXP6_DE_PLAN.md 3.2.
+  max_hours_per_cell: 21
+  # 0.12.2's progress watchdog: fifteen minutes of log silence classes a cell stalled.
+  progress_timeout: 900
+  min_free_gb: 5
+
+retry:
+  failed: true
+  stalled: true
+
+analysis:
+  after_cell:
+    - python3 experiments/analyze_promotions.py {run}
+    - python3 experiments/analyze_retention.py {run}
+    - python3 experiments/analyze_behaviour.py {run} --workers 6
+  after_manifest:
+    - python3 experiments/check_runs.py --legacy {results}
+
+metadata:
+  experiment: EXP6E-BATCH128
+  # RQ-048 the batch question; RQ-006 the cold-start settings question the original plan named.
+  questions: [RQ-048, RQ-057, RQ-006]
+  # EXP6_DESIGN.md 2.5: H1 equal updates, H2 equal samples, H3 equal wall clock, read on the amended configuration.
+  hypotheses: [EXP6_DESIGN-6E-H1, EXP6_DESIGN-6E-H2, EXP6_DESIGN-6E-H3]
+  registered: 2026-12-21
+  status: confirmatory

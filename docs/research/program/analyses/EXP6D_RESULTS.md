@@ -149,10 +149,14 @@ The ladder climb (first iteration on beat 23, censored at 3,150; review 6.2): sc
 
 ### 1.4 Secondary outcomes: population rate and wall clock
 
-Population rate (six copies in a 24-tribute field, chance **0.25**; ERRATUM_POPULATION_CHANCE.md): no arm's mean is
-above the line. d_control 0.260 and d_sched 0.268 are consistent with it; d_kl 0.167 (p 0.001) and d_both 0.218
-(p 0.037) are **below** it by a one-sample t over eight runs, which review 6.3 names a reference, not a test of the
-lever. The highest single run is d_control_s29 at 0.387.
+Population rate (six copies in a 24-tribute field, chance **0.25**; ERRATUM_POPULATION_CHANCE.md). Observed: d_control
+0.260 and d_sched 0.268 are above the line, d_kl 0.167 and d_both 0.218 below it; no arm's mean is statistically above
+it. Statistically, by a one-sample t over each arm's eight runs (review 6.3 names it a reference, not a test of a
+lever): d_kl is below the line (p 0.001, Holm-adjusted over the four arms 0.004); d_both's unadjusted p of 0.037
+does not survive the adjustment (0.111), so it is observed below, not statistically below; d_control (0.671 unadjusted, 0.924
+after Holm) and d_sched (0.462 unadjusted, 0.924 after Holm) are consistent with the line. The highest single run is d_control_s29 at 0.387. (Corrected
+2026-12-21: the first version called both d_kl and d_both "below" the line without separating observed from
+statistically supported, or adjusting for four arms.)
 
 Wall clock (one code version, review 6.5): training hours per arm 13.46, 12.71, 6.62, 8.29. The schedule arms took
 about half the time because their runs stopped on the criterion; seconds per iteration are not compared here.
@@ -202,11 +206,68 @@ The lowest rate a schedule run reached was between 7e-6 and 3e-4 across both sch
 long the last lesson ran, from 3.2e-5 (d_sched_s24) to 9.8e-4 (d_sched_s29). The schedule has no floor; 6C proposed
 one as a separate lever.
 
+### 2.4 The window against the batch, H-083 (exploratory secondary, computed after the analysis)
+
+Review 6.4's secondary, computed on 2026-12-21 with the 6A frozen script's definitions (`scripts/exp6a/stage_analysis.py`:
+the gap at each confirmation-batch row is the validation window's judged value minus the batch's share; a share as
+recorded on the survival lessons, wins over games elsewhere), by a scratch script that copies that logic and leaves
+the frozen script untouched (scratch `exp6d/h083/`). Median gap per lesson (median over runs of per-run medians; runs
+in brackets):
+
+| Lesson | d_control | d_kl | d_sched | d_both |
+| --- | --- | --- | --- | --- |
+| survive | 0.152 (8) | 0.247 (8) | 0.135 (8) | 0.163 (8) |
+| survive the rules | 0.042 (8) | 0.182 (8) | 0.047 (8) | 0.059 (8) |
+| hunt 1 passive | 0.167 (7) | 0.173 (3) | 0.149 (7) | 0.148 (4) |
+| hunt 1 aggressive | -0.003 (8) | -0.031 (8) | 0.028 (8) | 0.040 (8) |
+| beat 1 | 0.183 (8) | 0.263 (8) | 0.179 (8) | 0.208 (8) |
+| beat 3 | 0.225 (8) | 0.254 (6) | 0.212 (8) | 0.125 (8) |
+| beat 7 | 0.167 (8) | 0.179 (4) | 0.092 (8) | 0.033 (8) |
+| beat 11 | 0.133 (8) | 0.100 (3) | 0.154 (8) | 0.058 (8) |
+| beat 23 | 0.188 (8) | 0.183 (3) | 0.258 (8) | 0.200 (8) |
+| pooled over run-lessons | 0.156 (71) | 0.217 (51) | 0.133 (71) | 0.125 (68) |
+
+The window over-reads the fresh batch on the beat lessons in every arm: all 32 runs have a positive per-run beat gap,
+and 136 of 144 beat run-lessons a positive median gap. Main effects over runs (16 against 16, Mann-Whitney, two-sided,
+uncorrected): the per-run beat gap is lower with the schedule by one way of taking the per-run median (0.175 against
+0.217, p 0.027) and not by the other (median over all beat rows, p 0.11); with target-KL it is higher by both (p 0.29
+and 0.034), and KL runs have the lowest best beat-1 batch share (p 0.027); merit exits are more with the schedule (9.0
+against 6.5, p 0.001) and fewer with KL (7.5 against 9.0, p 0.089). d_kl's figures for beat 7 to 23 rest on three or
+four runs, and many run-lessons have fewer than three batches. Both levers move the policy less per update and the gap
+persists, which is what H-083's selection mechanism (a running maximum of six-game means over-reads a noisy batch)
+predicts; consistent with it, not a test of it.
+
+### 2.5 Resampling review (post hoc, no verdict changed)
+
+An independent review of the frozen script's permutation and bootstrap (2026-12-21; scratch `exp6d/resampling/`).
+The frozen permutation reassigns all four labels within a seed, which tests that no arm differs from any other and is
+conservative for KL and the interaction when the schedule effect is large; its Monte Carlo error at 10,000 draws is
+about 0.005 at p 0.30. Permuting only the tested label within each seed-and-other-factor pair (65,536 arrangements,
+exact) gives KL p 0.165 on wins, 0.108 on criterion time and 0.048 on the ladder climb; the schedule's p is below
+0.001 throughout. An exact sign-flip of the eight per-seed interaction contrasts gives 0.031 on wins, in line with the
+paired 0.015 and against the registered 0.079 (the disagreement section 1.2 already reports; the verdict follows the
+registered test), and 0.49 and 0.66 on criterion time and climb. The bootstrap over runs ignores the seed blocking and
+the other factor, so its intervals are too wide, not biased (KL criterion time sd 289 against the blocked 129
+iterations). Seed-cluster bootstrap with studentised intervals and paired-t intervals give KL criterion time about -450
+to +15 and the schedule about +1,150 to +1,900 iterations sooner; percentile and BCa intervals on eight clusters are too
+narrow. The registered categories are unchanged. For later stages: exact within-pair permutation for main effects,
+exact sign-flip for interactions, seed-cluster bootstrap with studentised or paired-t intervals, no bootstrap over runs
+in a blocked design.
+
 ## 3. Validation record
 
 - **Code.** 31 run folders record commit 5b1bcf0 (`v0.12.2-2-g5b1bcf0`); `d_control_s23` launched on 44ad934 with a
   dirty tree and finished on 5b1bcf0. `git diff --stat 44ad934 5b1bcf0 -- hunger_games experiments tests
-  pyproject.toml` is empty, so all 32 runs used the same code. No software change entered the stage.
+  pyproject.toml` is empty, so all 32 runs used the same committed code. No software change entered the stage.
+- **The two dirty flags (verified 2026-12-21).** The run folders' `code.describe` comes from `git describe --dirty`,
+  which ignores untracked files; it reads clean for 31 runs and `-dirty` only for `d_control_s23`, whose modified
+  tracked files at launch were the docs committed ten minutes later as 5b1bcf0 (docs only, 16 files under
+  `docs/research/program/`). The orchestrator's ledger flag comes from `git status --porcelain`, which counts
+  untracked files: it is false for `d_control_s24` and true for the other 31 cells, because from `d_control_s25` on
+  the untracked progress log `analyses/EXP6D_LOG.md` sat in the working tree. Neither flag reflects a code change.
+  Behavioural check: `d_control_s23`'s command, cut to 40 iterations, rerun on the current code (2026-12-21, scratch
+  output) reproduced all 27 recorded learning columns exactly at every one of the 40 iterations (the two timing
+  columns and `memory_mb` excluded), so the dirty launch ran the committed code.
 - **Orchestration.** One launch at 2026-12-12 21:57, finished 2026-12-14 15:29; 32 of 32 done, no failure, stall or
   retry; the progress watchdog (900 s) never fired.
 - **The analysis script.** Frozen before the last cell; checked on synthetic data only (contrasts against an ordinary
@@ -226,8 +287,9 @@ one as a separate lever.
 - **The control.** S2's control met the criterion in 2 of 8 runs, as S1's did in 2 of 5; the efficiency contrast leans
   on six censored controls and seven censored d_kl runs, which the log-rank handles as censoring.
 - **The permutation check** is conservative for KL and the interaction when the schedule effect is large (1.2).
-- **The H-083 window-to-batch gap** (review 6.4) was not computed; it is a follow-up.
-- **Population rates** below 0.25 for d_kl and d_both are one-sample t references over eight runs, not tests of a lever.
+- **The H-083 window-to-batch gap** was computed after the analysis (section 2.4), descriptive and uncorrected.
+- **Population rates**: only d_kl is statistically below 0.25 after adjusting over the four arms; these are one-sample
+  references over eight runs, not tests of a lever.
 
 ## 5. What changes, and what is proposed (nothing below is applied by this page)
 

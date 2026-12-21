@@ -2169,7 +2169,7 @@ questions:
   theoretical_background: "A schedule changes the step size as a function of time (or of the lesson); a target-KL stop changes it as a function of the update's own movement. If the failures they prevent are the same (an over-large step), one suffices; if the schedule governs late-training drift and the stop governs per-update excursions, the two should combine."
   literature: "LITERATURE_REVIEW_ADDENDUM.md section 1; LITERATURE_REVIEW.md, optimisation (schedules and trust-region surrogates)"
   related_experiments: [EXP-6A, "6B (running), 6C and 6D (planned; no registry ids until they launch)"]
-  hypotheses: [H-101]
+  hypotheses: [H-101, H-102, H-103]
   alternative_hypotheses: ["redundancy: both arms and the combination are indistinguishable from the control at five and eight seeds", "antagonism: the stop skips the passes a decayed learning rate would have made useful"]
   existing_evidence: ["F-078 and analyses/EXP6A_RESULTS.md section 1.5 (the target-KL stop alone is a screening null at five seeds: k_strong fails, k_mild inconclusive)", "analyses/EXP6B_LOG.md (operations record only: the five linear-schedule cells reached the criterion at 1,570 to 2,405 iterations with 10 to 13 solo wins of 75; the stage is unfinished and unanalysed, and nothing is read from this yet)", "designs/EXP6_DE_PLAN.md (the 2 x 2 factorial on seeds 23 to 30 and its selection rule)", "designs/EXP6_DESIGN.md section 1.6 (the registered eight-seed 2 x 2 detects an interaction of about 7.1 to 7.5 wins of 75 at the Holm alpha of 0.0167; section 2.4 registers H2, additivity, with over-damping as the alternative); COMPUTE_BUDGET.md section 3.2 (the unadopted five-seed plan B would detect no interaction under 7.7 wins); the eight-seed interaction power is to be restated in the 6D statistics review"]
   evidence_gaps: ["no run has combined the two levers; the interaction's power at eight seeds is the known weak point"]
@@ -2187,7 +2187,7 @@ questions:
   findings: []
   limitations: ["the interaction is tested at one level of each factor"]
   uncertainties: ["which schedule 6B and 6C select, and whether either screens positive at all"]
-  follow_ups: []
+  follow_ups: ["the target-KL interaction (H-102) and its proposed mechanism, premature termination of PPO updates (H-103), registered 2026-12-21 as future research: a fresh-seed test with the simple effect of target-KL at a constant rate as a registered outcome; candidate arm in the batch-by-schedule factorial or a later stage (designs/EXP6F_FACTORIAL_PROPOSAL.md section 8)"]
   domain: B
   audit_category: proposed_untested
   note: "exploratory; investigate retrospectively; no frozen manifest changes. H-101 is the lead's proposal, not the owner's wording: the owner named the relation (complementarity) without a sign, and H-101 states a positive interaction term so the reading can be falsified; it opposes designs/EXP6_DESIGN.md section 2.4's registered H2 (additivity)."
@@ -2251,3 +2251,92 @@ questions:
   domain: B
   audit_category: new_opportunity
   note: "registered 2026-12-12 at the owner's instruction (RESEARCH_DECISIONS.md 2026-12-12 evening); exploratory motivation only; no frozen manifest changes; 6D's design is not altered"
+- id: RQ-078
+  question: "Does the effect of the batch size (games per update) on cold PPO's competence and learning efficiency depend on the learning-rate configuration (constant rate against the lesson schedule)?"
+  motivation: "The owner's instruction of 2026-12-21: 6E evaluates the batch size on the lesson-schedule configuration only (designs/EXP6E_AMENDMENT.md section 0), and batch size and learning rate can interact, so a future experiment investigating the batch size under both learning-rate configurations is preserved as a question."
+  significance: "6E's answer applies to the schedule configuration only; whether a larger batch helps, hurts or costs more for the plain learner, and whether the best batch differs between configurations, is open until both are crossed."
+  theoretical_background: "The noise in a policy-gradient estimate falls with the batch, so a larger batch tolerates or needs a different step size; the lesson schedule's decay is counted in iterations, so at 128 games it decays at half the pace per training game (designs/EXP6E_AMENDMENT.md 1.2)."
+  related_experiments: [EXP-6D, "6E (amended to the schedule configuration, 2026-12-21)"]
+  hypotheses: []
+  independent_variables: ["games per update (64, 128)", "learning-rate configuration (constant 1e-3, lesson schedule decay 0.005)"]
+  dependent_variables: ["final competence (solo wins of 75)", "iterations, training interactions and machine-hours to the win criterion"]
+  statistics: "a 2 x 2 at fresh seeds, paired or blocked by seed, the interaction stated in advance with its power; to be designed after 6E is read"
+  compute: "not estimated; a future experiment, not authorised"
+  depends_on: [RQ-048, RQ-057]
+  priority: 2
+  literature: "LITERATURE_REVIEW_ADDENDUM.md section 1 (schedules); THEORY_NOTES.md 3.1 and 3.2 (budget bases)"
+  alternative_hypotheses: ["the batch effect is the same under both configurations (no interaction)", "a larger batch helps only the constant-rate learner, whose updates are noisier late in a lesson", "a larger batch helps only under the schedule, whose per-game decay it halves"]
+  existing_evidence: ["F-082 (the schedule against the constant rate at 64 games)", "experiment 5's batch block (64 games the project's best cold setting; RQ-048)"]
+  evidence_gaps: ["no run at 128 games under either configuration on 0.12.x", "no step counter in the runner; interactions are survival ticks per training game"]
+  proposed_designs: ["designs/EXP6F_FACTORIAL_PROPOSAL.md (batch x schedule, reviewed proposal, 2026-12-21)"]
+  controls_and_confounders: ["the schedule's decay is counted in iterations, so per-game decay halves at 128 games", "minibatch 256 fixed, so gradient steps per update double", "lesson patience counted in iterations", "evaluation games per iteration fixed"]
+  engineering_prerequisites: ["optional: a per-game decay option for the schedule, to separate the batch from the decay clock"]
+  status: proposed
+  artefacts: []
+  findings: [F-082]
+  domain: B
+  audit_category: proposed_untested
+  limitations: ["two levels of each factor"]
+  uncertainties: ["whether 6E (schedule only) is run first and its eight b128 cells are reused"]
+  follow_ups: []
+  note: "registered on the owner's instruction of 2026-12-21; a proposal, not authorised"
+- id: RQ-079
+  question: "What do forced promotions do to curriculum mastery: does a run forced through a lesson by the patience rule carry an unmastered skill into later lessons, and does the schedule's near-absence of forced promotions explain part of its efficiency gain?"
+  motivation: "6D: forced promotions were 10 in 6 control runs, 12 in 7 d_kl runs, 1 in 1 d_sched run and 6 in 4 d_both runs (analyses/EXP6D_RESULTS.md 2.2); the schedule arms were almost never forced through a beat lesson."
+  significance: "Separates the curriculum's own failure mode (promotion without mastery) from the learning-rate lever; bears on the patience rule and the mastery criterion."
+  related_experiments: [EXP-6A, EXP-6B, EXP-6C, EXP-6D]
+  hypotheses: []
+  independent_variables: ["forced against merit promotion (observational, or by manipulating the patience)", "lesson"]
+  dependent_variables: ["skill at exit and on later revisits (retention panel)", "time in the next lesson", "final competence"]
+  compute: "not estimated; a future direction, not authorised"
+  depends_on: [RQ-057]
+  priority: 3
+  status: proposed
+  artefacts: []
+  findings: [F-082]
+  domain: B
+  audit_category: proposed_untested
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered as a future research direction on the owner's instruction of 2026-12-21 (RESEARCH_DECISIONS.md); exploratory origin"
+- id: RQ-080
+  question: "Does a floor on the lesson learning-rate schedule (for example 1e-4) keep its efficiency gain while removing the long-lesson tail where the rate falls to about 1e-5 or below?"
+  motivation: "6C and 6D: the schedule has no floor; its lowest rates reached 7e-6 to 3e-4 across both schedule arms in 6D (analyses/EXP6D_RESULTS.md 2.3), and 6C's decay_fast reached 6.7e-6 on long lessons; 6C proposed a floor as a separate lever."
+  significance: "A floor is a one-parameter change that could protect long lessons from starving without touching the short ones."
+  related_experiments: [EXP-6C, EXP-6D]
+  hypotheses: []
+  independent_variables: ["schedule floor (none, 1e-4)"]
+  dependent_variables: ["iterations, interactions and hours to the criterion", "forced promotions", "final competence"]
+  compute: "not estimated; a future direction, not authorised"
+  depends_on: [RQ-057]
+  priority: 3
+  status: proposed
+  artefacts: []
+  findings: [F-082]
+  domain: B
+  audit_category: proposed_untested
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered as a future research direction on the owner's instruction of 2026-12-21 (RESEARCH_DECISIONS.md); exploratory origin"
+- id: RQ-081
+  question: "Should the learning-rate decay differ by lesson (lesson-specific decay rates, or decay tied to the lesson's difficulty or length) rather than one decay constant for every lesson?"
+  motivation: "One decay constant (0.005 per iteration) serves lessons of very different lengths: in 6D the final rate ranged from 3.2e-5 to 9.8e-4 depending on how long the last lesson ran (analyses/EXP6D_RESULTS.md 2.3)."
+  significance: "A lesson-aware schedule could keep early lessons fast and give hard lessons a gentler decay; it is the natural refinement if the schedule becomes the default."
+  related_experiments: [EXP-6C, EXP-6D]
+  hypotheses: []
+  independent_variables: ["decay constant per lesson group"]
+  dependent_variables: ["iterations, interactions and hours to the criterion", "time per lesson", "final competence"]
+  compute: "not estimated; a future direction, not authorised"
+  depends_on: [RQ-057]
+  priority: 3
+  status: proposed
+  artefacts: []
+  findings: [F-082]
+  domain: B
+  audit_category: proposed_untested
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered as a future research direction on the owner's instruction of 2026-12-21 (RESEARCH_DECISIONS.md); exploratory origin"
