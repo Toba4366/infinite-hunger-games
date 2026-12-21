@@ -119,6 +119,62 @@ def test_schedule_formulas_at_a_few_epochs():
     assert scheduled_learning_rate(RLConfig(), 1234) == RLConfig().learning_rate
 
 
+def test_lesson_decay_matched_per_game_doubles_with_the_batch():
+    """At twice the games per update, twice the decay per iteration gives the same rate after the same games.
+
+    This documents the arithmetic of the formula: the lesson schedule decays per iteration, so the decay per training
+    game is d / G, and matching 64 games at d 0.005 needs d 0.010 at 128 games, not 0.0025 (the value first proposed
+    for the S128g cell, withdrawn 2026-12-21 after the owner's check). That the trainer's clock counts iterations
+    rather than games is checked by the next test.
+    """
+    # The 6D schedule at 64 games, and the two candidates at 128 games.
+    reference = RLConfig(learning_rate=1e-3, lr_schedule="lesson", lr_lesson_decay=0.005)
+    matched = RLConfig(learning_rate=1e-3, lr_schedule="lesson", lr_lesson_decay=0.010)
+    withdrawn = RLConfig(learning_rate=1e-3, lr_schedule="lesson", lr_lesson_decay=0.0025)
+    # Compare at whole multiples of 128 games into a lesson, where both batch sizes finish an iteration together.
+    for games in (128, 1_280, 25_600):
+        # The rate at 64 games after `games` training games, that is games / 64 iterations into the lesson.
+        rate_64 = scheduled_learning_rate(reference, games // 64)
+        # The matched value lands on exactly the same rate after the same games.
+        assert scheduled_learning_rate(matched, games // 128) == pytest.approx(rate_64)
+        # The withdrawn value decays a quarter as fast per game: its log-rate is a quarter of the reference's.
+        assert math.log(scheduled_learning_rate(withdrawn, games // 128) / 1e-3) == pytest.approx(
+            math.log(rate_64 / 1e-3) / 4
+        )
+    # The lesson schedule has no floor: `lr_min` belongs to linear and cosine and does not stop the decay.
+    floored = RLConfig(learning_rate=1e-3, lr_schedule="lesson", lr_lesson_decay=0.005, lr_min=5e-4)
+    assert scheduled_learning_rate(floored, 1_000) == pytest.approx(1e-3 * math.exp(-5.0))
+
+
+def test_lesson_clock_counts_iterations_not_games():
+    """Two trainers at 1 and 2 games per update record the same rate at the same iteration.
+
+    A clock that counted games would give the 2-game trainer twice the decay by its second iteration.
+    """
+    # One recorded rate per trainer, at its second iteration (t = 1 since the start, no promotion).
+    rates = []
+    for games in (1, 2):
+        # A lesson schedule with a visible decay, tiny games, no validation, no curriculum.
+        rl = RLConfig(
+            epochs=2,
+            episodes_per_epoch=games,
+            validation_games=0,
+            record_showcase=False,
+            seed=0,
+            lr_schedule="lesson",
+            lr_lesson_decay=0.5,
+        )
+        trainer = ReinforceTrainer(TINY, rl)
+        # Two real iterations: the first at t = 0, the second at t = 1.
+        trainer.step_epoch()
+        trainer.step_epoch()
+        # The rate the second iteration trained at, as the record logged it.
+        rates.append(trainer.learning_history[-1].extra["learning_rate"])
+    # Both decayed by exactly one iteration's factor, whatever the games per update.
+    assert rates[0] == pytest.approx(1e-3 * math.exp(-0.5))
+    assert rates[1] == pytest.approx(rates[0])
+
+
 def test_scheduled_epoch_sets_both_optimisers_by_the_same_factor():
     """A linear schedule halves both Adam rates at the halfway epoch, and the record logs the policy rate."""
     # Linear to a floor of 0, one tiny game.

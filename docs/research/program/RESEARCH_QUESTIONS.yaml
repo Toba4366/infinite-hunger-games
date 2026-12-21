@@ -2340,3 +2340,43 @@ questions:
   uncertainties: []
   follow_ups: []
   note: "registered as a future research direction on the owner's instruction of 2026-12-21 (RESEARCH_DECISIONS.md); exploratory origin"
+- id: RQ-082
+  question: "Does the effect of the games per update change when the curriculum's evaluation cadence and lesson patience are matched by training games or by environment interactions instead of by iterations?"
+  motivation: "In EXP-6F the patience, the stall rule, the five-iteration window, the validation games per iteration and the confirmation trigger are counted in iterations, so at 128 games each spans twice the games; EXP-6F estimates the total effect of the games per update under the existing curriculum rules, not the isolated effect of the rollout batch size (designs/EXP6F_DESIGN.md section 3)."
+  significance: "Separates what the larger batch does to learning from what it does to the curriculum's clocks."
+  related_experiments: [EXP-6F]
+  hypotheses: []
+  independent_variables: ["games per update", "the unit the curriculum counts in (iterations, games, interactions)"]
+  dependent_variables: ["iterations, interactions and hours to the criterion", "forced promotions", "final competence"]
+  compute: "not estimated; needs a runner option to count patience and cadence in games, a code change and a new version"
+  depends_on: [RQ-078]
+  priority: 3
+  status: proposed
+  artefacts: []
+  findings: []
+  domain: B
+  audit_category: proposed_untested
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered on the owner's instruction of 2026-12-21 (RESEARCH_DECISIONS.md)"
+- id: RQ-083
+  question: "Why does the validation window that triggers a lesson confirmation read higher than the fresh confirmation batch: selection of favourable windows, repeated evaluation and optional stopping, evaluation noise, a difference in evaluation protocol, policy non-stationarity, overfitting to recurring validation conditions, or the forced-promotion mechanism?"
+  motivation: "In 6D the window exceeded the batch in all 32 runs and 136 of 144 beat run-lessons (analyses/EXP6D_RESULTS.md 2.4); this is consistent with H-083's selection mechanism and does not establish its cause or measure how much of the gap selection explains."
+  significance: "The promotion rule rests on the window; if the gap is mostly selection, the bars or the confirmation design should change; if it is non-stationarity or protocol, the fix differs."
+  related_experiments: [EXP-6B, EXP-6C, EXP-6D]
+  hypotheses: [H-083]
+  independent_variables: ["evaluation protocol (window against fixed-policy replay)", "replay of untriggered windows", "validation seed rotation", "forced against earned promotion"]
+  dependent_variables: ["window-to-batch gap", "its share explained by each mechanism"]
+  compute: "a prospective design is owed; candidate approach: replay a frozen policy at triggered and untriggered iterations on fresh seeds, which separates selection and noise from non-stationarity"
+  depends_on: [RQ-053]
+  priority: 2
+  status: proposed
+  artefacts: []
+  findings: [F-082]
+  domain: B
+  audit_category: proposed_untested
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered on the owner's instruction of 2026-12-21; H-083 stays an unresolved mechanism hypothesis"

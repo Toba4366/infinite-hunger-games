@@ -31,6 +31,14 @@ A `ReinforceTrainer` on `TINY` with one episode, no validation and no showcase r
 
 `scheduled_learning_rate` against the formulas: linear from `1e-3` to `1e-4` over 10 epochs at epochs 0, 5, 10 and 50 (clamped on the floor past the horizon); cosine over the same horizon at 0, 2, 5 and 10; a linear schedule with no horizon reaching half its rate at epoch 10 of 20; lesson decay `0.1` at epoch 3 (`exp(-0.3)`) and at epoch 7 after a promotion at 5 (`exp(-0.2)`); constant at any epoch.
 
+### `test_lesson_decay_matched_per_game_doubles_with_the_batch()`
+
+Added 2026-12-21 for the decay-matched cell S128g (designs/LR_DECAY_PER_GAME.md under docs/research/program). It documents the arithmetic of the lesson schedule: the rate is a function of iterations, so the decay per training game is `d / G` with `G` the games per update. At 128, 1,280 and 25,600 training games into a lesson, `d = 0.010` at 128 games per update gives the same rate as `d = 0.005` at 64, and the withdrawn `d = 0.0025` gives a quarter of the log-decay. It also pins that the `lesson` schedule ignores `lr_min`: at epoch 1,000 with `lr_min = 5e-4` the rate is still `exp(-5)` of the base. The arithmetic part cannot catch a trainer whose clock counted games; the next test does.
+
+### `test_lesson_clock_counts_iterations_not_games()`
+
+Two `ReinforceTrainer`s on `TINY`, at 1 and 2 games per update, with `lr_lesson_decay = 0.5` and no validation, each run two real `step_epoch`s. Both record `exp(-0.5)` of the base rate at the second iteration. A clock that counted games would give the 2-game trainer `exp(-1.0)` there and fail.
+
 ### `test_scheduled_epoch_sets_both_optimisers_by_the_same_factor()`
 
 A linear schedule to a floor of 0, with `epochs` set to 20 and `epoch` to 10 before one `step_epoch`: the policy optimiser's rate is half of `learning_rate`, the value optimiser's half of `value_learning_rate`, and the record logs the policy rate.

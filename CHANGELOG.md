@@ -8,7 +8,30 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+## 0.12.3 - 2026-12-21 (environment-step and learner-interaction counts; the S128g decay corrected)
+
 ### Added
+- Three counts per iteration in the trainer's record, so experiment 6F can draw learning curves against environment
+  steps and learner interactions as the owner asked on 2026-12-21: `extra_game_ticks`, the training games' ticks
+  summed (a game runs to its end after the learner dies, so this is what the machine simulated);
+  `extra_learner_decisions`, the learner decisions summed (one per training row); and `extra_validation_game_ticks`.
+  They are recorded only: no random draws. The stored genome hashes in `tests/test_ppo_options.py` and the full golden
+  file (`HG_GOLDEN_FULL=1`, 6 passed) are unchanged. Tests in `tests/test_step_counts.py` (new page
+  `docs/tests/test_step_counts.md`); `docs/training/reinforce.md` updated.
+- `docs/research/program/designs/LR_DECAY_PER_GAME.md` and `analyses/scripts/lr_decay/lr_decay.py`. The lesson
+  schedule's equation was checked against all 858 recorded rates of 6D's `d_sched_s28` (no difference). Its decay per
+  update, per game, per interaction and per gradient step is tabulated, with the trajectories plotted. The owner's
+  check is confirmed: matching 6D's decay per training game at 128 games needs `lr_lesson_decay` 0.010, not the 0.0025
+  the factorial proposal gave. 0.0025 decays a quarter as fast per game, and it is withdrawn. Two tests in
+  `tests/test_ppo_options.py`: the per-game arithmetic, and a trainer-level test that the clock counts iterations, not
+  games. Independently reviewed.
+- Experiment 6F, stage 1, designed (`docs/research/program/designs/EXP6F_DESIGN.md`, draft to be frozen) on the
+  owner's approval of 2026-12-21: 32 runs, games per update 64 and 128 crossed with the constant rate and the lesson
+  schedule, on the fresh seeds 39 to 46 in randomised complete blocks; expected about 58 h, manifest cap 95 h,
+  escalation line 75 h; stage 2 (S128g) criteria registered. It supersedes the standalone 6E (EXP-6E marked
+  superseded; EXP-6F, RQ-082 and RQ-083 registered). The factorial proposal carries a dated correction note; the
+  6D page's resampling paragraph now says why the unblocked bootstrap is too wide here and that the direction is not
+  general. No 6D verdict changed.
 - Experiment 6D's results (`docs/research/program/analyses/EXP6D_RESULTS.md`, its log `EXP6D_LOG.md`, and the
   stage-analysis script `analyses/scripts/exp6d/analysis.py`, frozen before the last cell finished). The 2 x 2 of
   target-KL and the lesson learning-rate schedule at eight fresh seeds, 32 runs on 0.12.2, 41.46 machine-hours: the

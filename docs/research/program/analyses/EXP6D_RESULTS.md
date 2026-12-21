@@ -247,8 +247,10 @@ exact) gives KL p 0.165 on wins, 0.108 on criterion time and 0.048 on the ladder
 0.001 throughout. An exact sign-flip of the eight per-seed interaction contrasts gives 0.031 on wins, in line with the
 paired 0.015 and against the registered 0.079 (the disagreement section 1.2 already reports; the verdict follows the
 registered test), and 0.49 and 0.66 on criterion time and climb. The bootstrap over runs ignores the seed blocking and
-the other factor, so its intervals are too wide, not biased (KL criterion time sd 289 against the blocked 129
-iterations). Seed-cluster bootstrap with studentised intervals and paired-t intervals give KL criterion time about -450
+the other factor; here its intervals are too wide (KL criterion time sd 289 against the blocked 129 iterations)
+because the seeds share a large positive variance (seed block F 5.75 on wins; the criterion-time block was not tabulated on this page). That direction is not general: with small or
+negative within-seed covariance, ignoring the blocking can make intervals too narrow (wording corrected 2026-12-21 at
+the owner's review). Seed-cluster bootstrap with studentised intervals and paired-t intervals give KL criterion time about -450
 to +15 and the schedule about +1,150 to +1,900 iterations sooner; percentile and BCa intervals on eight clusters are too
 narrow. The registered categories are unchanged. For later stages: exact within-pair permutation for main effects,
 exact sign-flip for interactions, seed-cluster bootstrap with studentised or paired-t intervals, no bootstrap over runs

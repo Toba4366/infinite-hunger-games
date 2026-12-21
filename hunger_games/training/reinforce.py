@@ -459,6 +459,11 @@ def play_rl_episode(
     # Package (learner_won: did any learner copy win this game?).
     return {
         "learner_won": bool(any(o["won"] for o in outcomes.values())),
+        # Environment steps: the ticks the whole game lasted. The game runs to its end after the learners die, so
+        # this is longer than any learner's survival, and it is what the machine actually simulated (0.12.3).
+        "game_ticks": int(game.tick),
+        # Learner interactions: the decisions every learner copy made, one per training row (0.12.3).
+        "learner_decisions": int(sum(len(r) for r in rewards.values())),
         # Did any copy kill anyone this game, other copies included? The hunting lessons are judged on the share
         # of such games (the user's decision of 2026-09-08: copies fighting each other is still learning to hunt);
         # `opponent_kills` keeps the count of voting opponents killed, reported separately.
@@ -1044,6 +1049,12 @@ class ReinforceTrainer:
                 "normalised_entropy": entropy / self._max_entropy(),
                 # The policy step size this epoch used (the schedule's output; `learning_rate` itself when constant).
                 "learning_rate": learning_rate,
+                # Environment steps of this epoch's training games, summed (0.12.3; recording only, no random draws).
+                "game_ticks": int(sum(episode["game_ticks"] for episode in episodes)),
+                # Learner interactions of this epoch's training games: every learner decision, summed (0.12.3).
+                "learner_decisions": int(sum(episode["learner_decisions"] for episode in episodes)),
+                # Environment steps of the greedy validation games, kept apart because they do not train (0.12.3).
+                "validation_game_ticks": int(sum(episode["game_ticks"] for episode in validation)),
                 # Whatever the update wants recorded (PPO: the KL estimate, passes completed, early stop).
                 **self.update_extras,
             },

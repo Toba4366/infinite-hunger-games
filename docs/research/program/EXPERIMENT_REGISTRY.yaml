@@ -379,6 +379,46 @@ experiments:
   findings: [F-082]
   notes: "Fresh control on 0.12.2, no reuse. The page had an independent statistical review (accurate after fixes) and a fact cross-check (one factual error, fixed). The H-083 window-to-batch gap was not computed. 6E's base configuration waits for the owner (analyses/EXP6D_RESULTS.md 5.3)."
 
+- id: EXP-6E
+  name: 128 against 64 games per update on the lesson schedule (the amended 6E)
+  dates: designed 2026-12-21; never launched
+  launcher: experiments/manifests/exp6e_batch128.yaml (draft, never frozen)
+  code: none run
+  manifest: experiments/manifests/exp6e_batch128.yaml (draft; kept as a record)
+  analysis: analyses/scripts/exp6e/analysis.py (draft; kept as a record)
+  ledger: none
+  cells: 0
+  seeds: [23, 24, 25, 26, 27, 28, 29, 30]
+  arms: d_sched (reused 6D cells), e_b128 (episodes_per_epoch 128)
+  budget_basis: not run
+  outcome: "not run"
+  pages: [designs/EXP6E_AMENDMENT.md]
+  papers: []
+  status: superseded
+  rules: 0.11.1 rules, one learner per game
+  serves: [RQ-048, RQ-057, RQ-006]
+  findings: []
+  notes: "Superseded by EXP-6F on the owner's decision of 2026-12-21 (RESEARCH_DECISIONS.md): the standalone amended 6E is not launched. Its objectives are carried by EXP-6F: 128 against 64 games per update on the lesson schedule is EXP-6F's S128 against S64, and its four outcomes (final competence, iterations, training interactions and machine-hours to the criterion) are EXP-6F's O1 to O4. The draft design, manifest and script stay as records."
+- id: EXP-6F
+  name: Games per update (64, 128) crossed with the learning-rate schedule (constant, lesson) for cold PPO on the fresh seeds S4, stage 1
+  dates: approved 2026-12-21 (option F, stage 1); not launched
+  launcher: experiments/orchestrate.py experiments/manifests/exp6f_stage1.yaml (to be frozen)
+  code: release 0.12.3 (0.12.2 plus three recorded counts, behaviour-neutral)
+  manifest: experiments/manifests/exp6f_stage1.yaml (to be frozen with its sha256 before launch)
+  analysis: analyses/scripts/exp6f/analysis.py (to be frozen before launch)
+  ledger: results/exp6f_stage1.ledger.json
+  cells: 0 of 32
+  seeds: [39, 40, 41, 42, 43, 44, 45, 46]
+  arms: C64 (64 games, constant 1e-3), C128 (128 games, constant), S64 (64 games, lesson schedule 0.005), S128 (128 games, lesson schedule 0.005)
+  budget_basis: iterations (3,150 cap, stopping early on the criterion); expected about 58 h, manifest cap 95 h, escalation line 75 h, within the 296 h experiment-6 authorisation
+  outcome: "not run"
+  pages: [designs/EXP6F_DESIGN.md, designs/EXP6F_FACTORIAL_PROPOSAL.md, designs/LR_DECAY_PER_GAME.md]
+  papers: []
+  status: planned
+  rules: 0.11.1 rules, one learner per game
+  serves: [RQ-078, RQ-048, RQ-057, RQ-006]
+  findings: []
+  notes: "Carries EXP-6E's objectives (superseded). Randomised complete-block order (numpy default_rng 20261221). The calibration rerun of 6D's d_sched_s28 precedes it. The decay-matched cell S128g (d 0.010, corrected from 0.0025) is a possible stage 2, decided after stage 1 by the criteria registered in designs/EXP6F_DESIGN.md section 8."
 releases:
 - {version: 0.7.0, date: 2026-09-03, commit: f7fa886, changelog_lines: 904-1017, headline: train until it wins}
 - {version: 0.8.0, date: 2026-09-07, commit: 8ec28c5, changelog_lines: 809-903, headline: lessons, masks, combat, second experiment completed}

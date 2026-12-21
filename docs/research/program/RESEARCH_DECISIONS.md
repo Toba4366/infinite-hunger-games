@@ -3,6 +3,53 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-21 (the owner's approval: experiment 6F, option F, stage 1)
+
+- **Owner.** Approved option F, stage 1: the fresh 2 x 2 of games per update (64, 128) and the learning-rate schedule
+  (constant, lesson 0.005). It has 32 runs on eight newly registered seeds, each seed in all four conditions. The
+  calibration rerun of one 6D seed is also approved. The standalone amended 6E and options R and E are **not**
+  launched. 6E's objectives move into the factorial (EXP-6E superseded by EXP-6F in the registry).
+- **Owner.** Seeds: S3 (31 to 38) stays reserved for experiment 7. A new set is registered prospectively, and no seed
+  is selected or replaced on outcomes. Execution order is randomised or counterbalanced. The design, manifest,
+  analysis script, seed assignments, decision rules, outcome definitions and censoring horizons are frozen before
+  execution.
+- **Owner.** Compute: stage 1 runs within the existing 296 h; the 57 to 61 h (the proposal's figure; the design's is about 58 h) is an expectation, not an allowance. The
+  stage cap is verified independently and is not allowed to exceed what remains. Contingency is kept, and the lead
+  escalates if the projected cost exceeds the allocation or would crowd out other planned work.
+- **Owner.** S128g: the decay value was to be verified against the code before anything about it was frozen. Stage 2
+  is not automatic; its questions and criteria are registered before stage 1, and they do not rest on the stage-1
+  interaction's significance alone.
+- **Owner.** The analysis must separate optimizer-update, sample and computational efficiency and final competence,
+  at common prospectively defined horizons, with no extrapolation beyond a run's training. Curves are drawn against
+  updates, training games, environment steps, learner interactions and wall clock. Patience and cadence stay in
+  iterations as part of the configuration, so the stage estimates the total effect under the existing curriculum.
+  The interaction is read three ways: established, negligible, or unresolved.
+- **Owner.** Watchdog kills are operational failures, under frozen bounded retries. Failed-run artifacts are kept.
+  Unfavourable outcomes are never rerun selectively.
+- **Owner.** Approved the 6D corrections and the registrations of RQ-079 to RQ-081, H-102 and H-103. H-083 stays an
+  unresolved mechanism; a prospective design to separate its candidate explanations is owed (RQ-083). Pushing the
+  nine reviewed commits was authorised, and they were pushed (`main` at b96a5c3 on origin; the `v0.12.2` tag was not
+  pushed).
+- **Lead, done.** The decay check: the owner was right. The code decays per iteration, η(k) = η₀ exp(-d (k - k_p)),
+  confirmed against all 858 recorded rates of `d_sched_s28`. Matching 6D's decay per game at 128 games needs
+  d = 0.010, and the proposal's 0.0025 (a quarter of the decay per game) is withdrawn, with the original sentence kept
+  under a dated correction (designs/LR_DECAY_PER_GAME.md, independently reviewed; two tests).
+- **Lead.** The seed set S4 = 39 to 46: the next eight integers after S3, unused by any run folder or manifest
+  (checked; the only seed above 30 in any `config.json` is the simulation seed 1000 of two early chaos runs).
+- **Lead.** The order is randomised complete blocks: each seed's four cells consecutive in random order, the blocks in
+  random order, from numpy's default_rng(20261221).
+- **Lead.** 0.12.3 records environment steps and learner decisions per iteration, because environment steps were not
+  recorded at all. The change is behaviour-neutral (genome hashes and the full golden file unchanged), and all 32
+  cells run on it. The calibration rerun on 0.12.3 also tests that every pre-existing learning column reproduces 6D.
+- **Lead.** Budget:
+  - manifest `max_hours` 95 h, the upper planning figure 91.2 h with a margin. The orchestrator checks it only against
+    the estimates before launch;
+  - an escalation line of 75 h, enforced by the lead: no new cell starts past it without the owner;
+  - `max_hours_per_cell` 12 h.
+  About 109 h remain after a stage at the cap.
+- **Lead.** RQ-082 registered (cadence and patience matched by games or interactions); RQ-083 registered (the sources
+  of the window-to-batch discrepancy).
+
 ## 2026-12-21 (the owner's second instruction: launch hold, a factorial proposal, the 6D corrections)
 
 - **Owner.** The amended 6E is **not launched** until its design, estimated cost and decision rules are reviewed

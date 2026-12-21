@@ -1,5 +1,12 @@
 # Proposal: batch size crossed with learning-rate scheduling (64 against 128 games; constant against lesson schedule)
 
+**Correction, 2026-12-21, after the owner's review.** The S128g value below, decay 0.0025 per iteration, is wrong.
+The lesson schedule decays per iteration, so at 128 games per update the decay per training game is d / 128, and
+matching S64's 0.005 / 64 needs d = **0.010**. 0.0025 decays a quarter as fast per game. The sentences that give
+0.0025, and the remark on gradient steps that follows from it, are kept below as written. The verification is
+designs/LR_DECAY_PER_GAME.md. The owner approved option F, stage 1, on 2026-12-21; the design to be frozen is
+designs/EXP6F_DESIGN.md.
+
 Status: **proposal for the owner's review; not frozen, not authorised, nothing launched.** Written 2026-12-21 at the
 owner's request, before 6E launches. It answers RQ-078. The registered 6D conclusions are preserved throughout
 (analyses/EXP6D_RESULTS.md, F-082): the schedule's competence effect stays category 4b, inconclusive on size, and is

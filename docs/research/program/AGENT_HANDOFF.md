@@ -4,8 +4,8 @@ How to resume the research program from the repository alone. Read in this order
 [RESEARCH_STATUS.md](RESEARCH_STATUS.md), [RESEARCH_CHARTER.md](RESEARCH_CHARTER.md),
 [RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md), the 2026-12-12 and 2026-12-11 entries of
 [RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md), then the registries. Updated at every milestone; this revision is
-2026-12-21 (6D complete, F-082, corrections applied; 6E's base decided, launch held for the owner's approval of the
-amended 6E or the batch-by-schedule factorial).
+2026-12-21 (6D complete, F-082, corrections applied; 6F stage 1 approved and in preparation;
+the standalone 6E superseded).
 
 ## Repository state
 
@@ -74,7 +74,7 @@ that may share the machine, and nothing is written under `results/` by hand.
   `d_control`, `d_kl`, `d_sched`, `d_both` at seeds 23 to 30, 32 cells on 0.12.2 (RESEARCH_DECISIONS.md 2026-12-12).
   7D's design and manifests are frozen by hash the same day.
 - Done: the 0.12.2 verification and merge (above); 7D's pre-run check passed (`designs/EXP7D_PRERUN_CHECK.md`).
-- Next (as of 2026-12-21): the owner's approval of the amended 6E or the factorial proposal; nothing launches before it.
+- Next (as of 2026-12-21): 6F stage 1, in the order listed in RESEARCH_STATUS.md, Next; no launch before the freeze.
 - The erratum agent is applying the chance-line erratum and the run-level regrades to FINDINGS.md and the
   docs/results pages; the knowledge-management agent (this revision) owns the registries and status pages. Neither
   touches the other's files. Other parallel agents have left untracked drafts, none reviewed or committed yet:

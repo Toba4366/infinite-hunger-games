@@ -199,6 +199,8 @@ Plays one game with the learner driving `learner_ids` and returns their experien
 | `learner_won` | `True` when any learner copy's `won` is 1: the game-level win flag |
 | `learner_hunted` | `True` when any learner copy's `kills` (copies included) is above 0: the game-level flag the hunting lessons are judged on, so copies fighting each other still counts as learning to hunt |
 | `learner_looted` | `True` when any copy took supplies from a stocked cell or used a medkit this game (its `loots` outcome, `Player.pickups + heals`): the flag the recover lesson is judged on. Until 0.10.2 it read the telemetry's pressed `pick_up` and `heal` actions, which a random brain presses often enough to count in every game |
+| `game_ticks` | Since 0.12.3. The ticks the whole game lasted (`game.tick` at the end): the environment steps the machine simulated. The game runs on after every learner has died, so this is at least the longest learner survival and usually more |
+| `learner_decisions` | Since 0.12.3. The decisions every learner copy made, which is the number of training rows the game contributes (one per entry of `rewards`): the learner interactions |
 | `vectors`, `indices`, `rewards` | `{pid: np.ndarray}` per learner |
 | `outcomes` | `{pid: {"return", "survival", "won", "kills", "opponent_kills"}}` per learner copy |
 | `telemetry` | The telemetry summary |
@@ -422,7 +424,7 @@ def step_epoch(self, on_progress: Callable[[int, int], None] | None = None) -> E
 7. `key = champion_key(stage, val_win_rate, val_return)` with the curriculum's current stage (0 without one). If there is no best yet or `key` beats `best_key`, store the key, `val_return`, a copy of the policy as `best_genome`, and `self.config.neural` as `best_neural`. So the champion is the strongest policy at the hardest stage reached, not a high scorer from an easy rung, and it always carries the architecture it was actually recorded at.
 8. **Growth on plateau.** `_since_best` counts iterations since the last validation improvement (reset to 0 in step 7 whenever a new best is found). If `grow_patience` is set and `_since_best` has reached it, and `grow_on_promotion > 0`, call `_grow_for_next_lesson(reason="plateau")` and reset `_since_best`.
 9. Merge the training telemetry, build `EpochStats` (with `showcase = episodes[0].get("recording")`), append, increment `epoch`.
-10. `_record_iteration(scores, entropy, train_survival, win_rate, val_return, seconds, extra, telemetry, showcase, val_win_rate, kill_rate, hunt_rate, loot_rate)` with `scores` = every learner's return in every training episode, and `extra` holding `policy_loss`, `value_loss`, `hidden_layers` (the policy's current hidden widths, as a string, so a grown network shows its growth in `learning.json`), `morph_kl` (from `_take_morph_kl()`), `normalised_entropy` (`entropy / _max_entropy()`), `learning_rate` (the step size this epoch used) and every key of `self.update_extras` (PPO's `kl`, `update_epochs`, `early_stopped`; nothing for REINFORCE).
+10. `_record_iteration(scores, entropy, train_survival, win_rate, val_return, seconds, extra, telemetry, showcase, val_win_rate, kill_rate, hunt_rate, loot_rate)` with `scores` = every learner's return in every training episode, and `extra` holding `policy_loss`, `value_loss`, `hidden_layers` (the policy's current hidden widths, as a string, so a grown network shows its growth in `learning.json`), `morph_kl` (from `_take_morph_kl()`), `normalised_entropy` (`entropy / _max_entropy()`), `learning_rate` (the step size this epoch used), since 0.12.3 `game_ticks` (the training games' environment steps, summed), `learner_decisions` (the training games' learner decisions, summed) and `validation_game_ticks` (the validation games' environment steps, summed, kept apart because those games do not train), and every key of `self.update_extras` (PPO's `kl`, `update_epochs`, `early_stopped`; nothing for REINFORCE). The three counts are recording only: they draw no random numbers, so every other column of a run is what it was before 0.12.3.
 
 The showcase is the game played by the policy *before* this epoch's update; `genome` is the policy *after* it.
 
@@ -532,6 +534,9 @@ A `LearnerSpec("neat", genome_dict)` or `LearnerSpec("voting", eight_genes)` wor
 | `extra_hidden_layers` | The policy's current hidden layer widths, as a string | Steps up at each growth event, flat otherwise |
 | `extra_morph_kl` | `KL(before||after)` of the most recent growth event, `NaN` when there was none this epoch | Near zero right after a growth event (the morph should preserve behaviour) |
 | `extra_learning_rate` | The policy step size the epoch used | Flat at `learning_rate` by default; the schedule's curve otherwise, restarting at every promotion under `lesson` |
+| `extra_game_ticks` | Since 0.12.3. Environment steps of the epoch's training games, summed | Proportional to the games per update times the game length; longer on the survival lessons |
+| `extra_learner_decisions` | Since 0.12.3. Learner decisions (training rows) of the epoch's training games, summed | Below `extra_game_ticks` (a learner stops deciding when it dies); grows as the learner survives longer |
+| `extra_validation_game_ticks` | Since 0.12.3. Environment steps of the epoch's greedy validation games, summed | Six games' worth in experiment 6 configurations; zero with `validation_games` 0 |
 
 **Grow the network as the curriculum climbs.**
 

@@ -283,4 +283,13 @@ about 17 to 21 games a second on 0.12.2 plus the outcome recording against the 5
 128 h cap and the 52 h projection of 6.2. By arm, wall hours from EXP6D_LOG.md: d_control 13.57, d_kl 12.80, d_sched
 6.71, d_both 8.39; the schedule arms stopped on the criterion early. Spent against the 296 h at 2026-12-14 15:29:
 pilot 0.64, 6A 22.33, 6B 12.43, 6C 14.51, 6D 41.46, in all 91.37 h; remaining 204.6 h. 6E (eight new 128-game cells)
-waits for the owner's choice of base configuration (analyses/EXP6D_RESULTS.md 5.3).
+waited for the owner's choice of base configuration (analyses/EXP6D_RESULTS.md 5.3); it was superseded on
+2026-12-21 by 6F (6.7).
+
+### 6.7 6F stage 1 plan (2026-12-21, approved, not launched)
+
+Within the 296 h authorisation, 204.6 h remaining. Calibration rerun about 0.45 h. Stage 1, 32 cells: expected about
+58 h (C64 13.4, C128 25.5, S64 6.6, S128 12.6, from 6D's measured cells), upper planning figure 91.2 h, manifest
+`max_hours` 95 h, escalation line 75 h enforced by the lead (no new cell past it without the owner),
+`max_hours_per_cell` 12 h. About 109 h remain after a stage at the cap. Stage 2 (S128g, about 12 to 32 h plus 6 to
+10 h of reference reruns) is not authorised; it is put to the owner after stage 1 (designs/EXP6F_DESIGN.md 8, 9).
