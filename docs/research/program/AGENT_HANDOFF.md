@@ -4,12 +4,12 @@ How to resume the research program from the repository alone. Read in this order
 [RESEARCH_STATUS.md](RESEARCH_STATUS.md), [RESEARCH_CHARTER.md](RESEARCH_CHARTER.md),
 [RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md), the 2026-12-12 and 2026-12-11 entries of
 [RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md), then the registries. Updated at every milestone; this revision is
-2026-12-12 (night: 7D complete, 6D running).
+2026-12-14 (evening: 6D complete, F-082; 6E waits for the owner's choice of base).
 
 ## Repository state
 
 - Release 0.12.2 is merged into local `main` (merge commits `d162f3c` and `01d3695`), tag `v0.12.2` local, not
-  pushed; `main` is at `44ad934` (docs) at this revision. 6D runs from this checkout on 0.12.2. Release 0.12.1 (tag
+  pushed; `main` is at `5b1bcf0` before the 6D results commit. 6D ran from this checkout on 0.12.2 and finished 2026-12-14 15:29; nothing is running. Release 0.12.1 (tag
   `v0.12.1` at `78b57dd`, chore `02d787b`) is the code 6A, 6B and 6C ran. `origin/main` was last recorded at
   `56e821c`; nothing after it is authorised for push.
 - Branch `release-0.12.2` (`a6afdb1`, worktree `/private/tmp/claude-501/hg-release`) and branch `merge-0.12.2`
@@ -35,7 +35,7 @@ HG_GOLDEN_FULL=1 MPLBACKEND=Agg python -m pytest tests/test_golden.py -q   # the
 python experiments/profile_training.py --quick --out results/profile_quick  # the machine's speed today
 ```
 
-**6D is running at this revision, so these gates may not run.** While a 6D cell runs, no training, benchmark,
+**Nothing is running at this revision, so these gates may run.** While any stage cell runs, no training, benchmark,
 pool-spawning test or full suite from this checkout: a single short single-process test file, niced, is the most
 that may share the machine, and nothing is written under `results/` by hand.
 
@@ -149,7 +149,7 @@ that may share the machine, and nothing is written under `results/` by hand.
 4. In parallel and without touching the running checkout's code: P1's architecture (7D's second pass, head to head,
    needs it); the retrospective reads of RQ-068 to RQ-076 over 6A to 6C; the 6A fail-rule documentation (item 10).
 5. The numba feasibility study on `proto-numba`, its end-to-end benchmark only in a gap with nothing else on the
-   machine (not while 6D runs).
+   machine (not while a stage runs; done 2026-12-12).
 
 ## Unresolved for the owner
 

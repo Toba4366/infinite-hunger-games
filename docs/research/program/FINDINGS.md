@@ -1957,6 +1957,34 @@ explanation:
     the far-sighted cold PPO's 10 of 75 p 0.010, the lesson line 6/29 confirmed from common.py line 394 (a design fact,
     no sample); grade supported; section 6 proposes extending the Reinterpretation with the 0.25 reading.
 
+### F-082 The lesson learning-rate schedule reached the win criterion about 1,450 iterations sooner on eight fresh seeds; target-KL alone did not help
+- Type: intervention effect (experiment 6D, confirmatory for the two main effects; the interaction exploratory by
+  registration). Split (rule 11) into F-082a (schedule, efficiency), F-082b (schedule, competence) and F-082c
+  (target-KL); exploratory analyses follow and carry no grade.
+- **F-082a** Grade: **supported** (one pre-registered experiment with an adequate design: eight fresh seeds S2, a
+  blocked 2 x 2, one code version 0.12.2, run-level interval). Under 64-game cold PPO with the lesson curriculum, a
+  learning rate that restarts at 1e-3 at each promotion and decays by exp(-0.005 x iterations in the lesson) reached
+  the win criterion 1,455 iterations sooner on the restricted mean at 3,150, averaged over target-KL on and off
+  (95 percent interval 1,188 to 1,723; Holm p < 0.001; category 1, meaningful at the lower bound against the
+  250-iteration margin); 16 of 16 runs met the criterion against 3 of 16. Consistent in direction with 6C's
+  exploratory lead at S1 (F-080); "confirmed" would need a further experiment.
+- **F-082b** Grade: **supported in direction only**. The same schedule raised solo wins of 75 by 4.81 on the main
+  effect (+3.19 to +6.43, Holm p < 0.001), category 4b: improvement shown, size against the 5-win margin
+  inconclusive. Exploratory simple effects: +3.38 against the plain control, +6.25 with target-KL on; the main effect
+  is lifted by the arm the schedule rescues.
+- **F-082c** Grade: **unsupported** as a lever. Target-KL 0.0145 had no average effect on wins (-1.44, -3.06 to
+  +0.18, category 5 for the average over the schedule levels only; 90 percent TOST -2.78 to -0.10); not an
+  equivalence claim for KL without the schedule, where the simple effect is -2.88 (-5.17 to -0.58, exploratory).
+- Interaction (exploratory, RQ-075, H-101): +2.88 wins as a difference of differences (-0.36 to +6.11, Holm p
+  0.158, category 4a); the paired check gives p 0.015, reported beside it. Not a finding.
+- Exploratory (no grade): KL alone stopped 45 percent of updates early (3.19 of 4 passes) and 5 of 8 d_kl runs never
+  reached beat 23; under the schedule the monitor fired on 10 percent; population rates of d_kl (0.167) and d_both
+  (0.218) were below the 0.25 line by one-sample references.
+- Consequence: no arm is confirmed by EXP6_DE_PLAN.md rule 3.4 (win difference at least 5); 6E's base by that rule is
+  the plain control, pending the owner (analyses/EXP6D_RESULTS.md 5.3).
+- Sources: analyses/EXP6D_RESULTS.md (independent statistical review and fact cross-check, 2026-12-14), the frozen
+  script analyses/scripts/exp6d/analysis.py (sha256 7bf02887...), results/d_*_s23..s30.
+
 ### F-081 On 150 fresh seeds the 64-game kind's teams were not shown to capture more than the frontier kind's; 35 champions are statistically above 1/24 solo and one team above 6/24
 - Type: measurement. Split (rule 11) into F-081a (the confirmatory test) and F-081b (the per-champion family); the
   exploratory analyses are listed after them and carry no grade.

@@ -3,6 +3,23 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-14 (6D analysis script frozen before the last cell)
+
+- **Lead.** The 6D stage-analysis script `analyses/scripts/exp6d/analysis.py` was written from
+  designs/EXP6D_STATS_REVIEW.md sections 1, 6, 7 and 10 only, and frozen at 14:23 on 2026-12-14, sha256
+  7bf0288795a48f6129b1a2c01801141ca88ee9b4aa22b50e06bb8ce3611fdbb2, while d_both_s30 (the 32nd cell) was still
+  running. The script refuses to run on fewer than 32 cells. Before freezing it was checked on synthetic data
+  only: the three blocked-ANOVA contrasts matched an ordinary least-squares fit with seed dummies (estimates,
+  standard errors and p on 21 df), and the log-rank matched scipy.stats.logrank unstratified. statsmodels could not
+  be used (its installed version fails to import against scipy 1.16). The progress log was read for monitoring
+  during the stage (descriptive arm means appear in the session reports); no test was run on them. The H-083
+  window-to-batch gap (review 6.4) is not in this script and is reported as not computed.
+- **Lead (logging helper fault, no effect on the experiment).** The scratchpad helper that fills EXP6D_LOG.md
+  skipped d_kl_s27 because its placeholder carried the previous cell's finish minute; the stamp was corrected by
+  hand to the orchestrator's 17:52 and the helper changed to match placeholders by cell name. Editing the helper
+  while a copy was running crashed that copy (bash reads scripts incrementally); the orchestrator, pid 49225, was
+  not touched and ran on.
+
 ## 2026-12-12 (night: 0.12.2 merged; 6D frozen; regrades applied)
 
 - **Lead (7D rule A applied as frozen).** Tier 1 finished 20:39 (51 min) and the anchor block 21:00, 1.2 h of

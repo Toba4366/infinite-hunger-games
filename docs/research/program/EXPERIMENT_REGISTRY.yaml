@@ -358,6 +358,27 @@ experiments:
   findings: [F-081]
   notes: "The tier-1 and anchor sections of the results page had an independent statistical review (four corrections, verdicts unchanged); the tier-2 appendix has not. Two record defects affect no number: the anchor folder's README names voters_default as the field in its header line, and each provenance.json carries the seed bank's status as fresh (the status change belongs to the results commit). Head-to-head games, non-transitivity and exploitability wait for P1 and 7F (analyses/EXP7D_RESULTS.md section 5)."
 
+- id: EXP-6D
+  name: Target-KL and the lesson learning-rate schedule crossed (2 x 2) for cold PPO on the fresh seeds S2
+  dates: launched 2026-12-12T21:57, finished 2026-12-14T15:29; one launch, 32 cells in sequence, one attempt each, no failure, stall, refusal or retry; progress watchdog 900 s never fired
+  launcher: experiments/orchestrate.py experiments/manifests/exp6d_interaction.yaml
+  code: "release 0.12.2; 31 config.json code fields record 5b1bcf0 (v0.12.2-2-g5b1bcf0); d_control_s23 launched on 44ad934 with a dirty tree and finished on 5b1bcf0; git diff --stat 44ad934 5b1bcf0 -- hunger_games experiments tests pyproject.toml is empty"
+  manifest: experiments/manifests/exp6d_interaction.yaml (sha256 f22724c386eb..., frozen 2026-12-12 before any S2 cell)
+  analysis: analyses/scripts/exp6d/analysis.py (sha256 7bf0288795a48f6129b1a2c01801141ca88ee9b4aa22b50e06bb8ce3611fdbb2, frozen 2026-12-14 14:23 before the 32nd cell finished)
+  ledger: results/exp6d_interaction.ledger.json
+  cells: 32 of 32
+  seeds: [23, 24, 25, 26, 27, 28, 29, 30]
+  arms: d_control (base cold PPO, rate 1e-3), d_kl (target_kl 0.0145, A*), d_sched (lr_schedule lesson, lr_lesson_decay 0.005, S*), d_both (both)
+  budget_basis: iterations (3,150 cap, stopping early on the criterion); 41.46 machine-hours by the ledger against a 128 h cap and a 52 h projection
+  outcome: "Schedule main effect: criterion 1,455 iterations sooner (1,188 to 1,723, Holm p < 0.001, category 1), solo wins +4.81 (3.19 to 6.43, Holm p < 0.001, category 4b, inconclusive on size); 16 of 16 schedule runs met the criterion against 3 of 16. Target-KL main effect: wins -1.44 (-3.06 to +0.18, category 5 for the average only), criterion -219 (category 4c). Interaction (exploratory): +2.88 wins (-0.36 to +6.11, Holm p 0.158, 4a). No arm confirmed by EXP6_DE_PLAN.md rule 3.4. See F-082 and analyses/EXP6D_RESULTS.md."
+  pages: [analyses/EXP6D_RESULTS.md, analyses/EXP6D_LOG.md, designs/EXP6D_STATS_REVIEW.md, designs/EXP6_DE_PLAN.md]
+  papers: []
+  status: completed
+  rules: 0.11.1 rules, one learner per game
+  serves: [RQ-057, RQ-075]
+  findings: [F-082]
+  notes: "Fresh control on 0.12.2, no reuse. The page had an independent statistical review (accurate after fixes) and a fact cross-check (one factual error, fixed). The H-083 window-to-batch gap was not computed. 6E's base configuration waits for the owner (analyses/EXP6D_RESULTS.md 5.3)."
+
 releases:
 - {version: 0.7.0, date: 2026-09-03, commit: f7fa886, changelog_lines: 904-1017, headline: train until it wins}
 - {version: 0.8.0, date: 2026-09-07, commit: 8ec28c5, changelog_lines: 809-903, headline: lessons, masks, combat, second experiment completed}

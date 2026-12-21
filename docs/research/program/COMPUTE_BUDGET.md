@@ -276,3 +276,11 @@ Tier 1 19:48 to 20:39 (51,900 games, 0.85 h), the anchor block 20:39 to 21:00 (3
 brawler fields play slower games), tier 2 21:01 to 21:49 (36,150 games, 0.8 h, admitted by rule A): 2.0 h of the 4 h,
 about 17 to 21 games a second on 0.12.2 plus the outcome recording against the 5 a second planned. Experiment 6's
 296 h are untouched by 7D: 49.91 h spent, 246.1 h remaining.
+
+### 6.6 6D actuals (2026-12-14)
+
+32 cells, 41.46 ledger hours (`results/exp6d_interaction.ledger.json`; 0.46 to 2.33 h a cell), against the manifest's
+128 h cap and the 52 h projection of 6.2. By arm, wall hours from EXP6D_LOG.md: d_control 13.57, d_kl 12.80, d_sched
+6.71, d_both 8.39; the schedule arms stopped on the criterion early. Spent against the 296 h at 2026-12-14 15:29:
+pilot 0.64, 6A 22.33, 6B 12.43, 6C 14.51, 6D 41.46, in all 91.37 h; remaining 204.6 h. 6E (eight new 128-game cells)
+waits for the owner's choice of base configuration (analyses/EXP6D_RESULTS.md 5.3).

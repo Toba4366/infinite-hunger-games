@@ -3,9 +3,10 @@
 The current state of the program in one page, for the owner and for whoever resumes it. Rewritten at every
 milestone; the history of changes is in git. For how to resume, see [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
 
-**As of 2026-12-12 night: 0.12.2 merged into `main` (01d3695, tag `v0.12.2` local, not pushed); `main` at 44ad934;
-6A, 6B and 6C complete (F-078 to F-080); 7D complete (2.0 h of its separate 4 h; C2 inconclusive, F-081); 6D running
-on 0.12.2 since 2026-12-12 21:57 under its frozen manifest.**
+**As of 2026-12-14 evening: 6D complete on 0.12.2 (32 of 32 cells, 41.46 h; F-082): the lesson schedule reached the
+criterion 1,455 iterations sooner (category 1) and added 4.81 solo wins (category 4b, inconclusive on size);
+target-KL alone did not help. No arm is confirmed by rule 3.4, so 6E's base waits for the owner. 6A to 6C and 7D
+complete (F-078 to F-081). 0.12.2 merged into `main` (tag `v0.12.2` local, not pushed).**
 
 ## Done
 
@@ -103,23 +104,20 @@ on 0.12.2 since 2026-12-12 21:57 under its frozen manifest.**
 
 ## Running
 
-- Experiment 6D on 0.12.2, launched 2026-12-12 21:57 by `python experiments/orchestrate.py
-  experiments/manifests/exp6d_interaction.yaml` under its frozen manifest (sha256 f22724c3...): arms `d_control`,
-  `d_kl`, `d_sched`, `d_both` at seeds 23 to 30, 32 cells; the first cell, `d_control_s23`, was running at this
-  revision. While it runs: no training, benchmark or pool-spawning test from this checkout; at most one short
-  single-process test file, niced.
+- Nothing is running. 6D finished 2026-12-14 15:29 (analyses/EXP6D_RESULTS.md, reviewed); 6E is not launched
+  until the owner chooses its base configuration.
 - 7D finished 21:49:41; its results page is written and its tier-2 appendix awaits an independent review.
 - Branch `dev-0.13.0` (worktree /private/tmp/claude-501/hg-dev, 557eae6) carries P2, P8, P3 and 7D's frozen
   cross-tournament manifests; not merged.
 - A numba feasibility prototype on its own branch `proto-numba` (worktree /private/tmp/claude-501/wt-numba), approved
   for investigation only (RESEARCH_DECISIONS.md 2026-12-12); its end-to-end benchmark runs only with nothing else on
-  the machine, so not while 6D runs.
+  the machine (done 2026-12-12 between stages; NUMBA_FEASIBILITY.md).
 
 ## Release plan (approved 2026-12-11, RESEARCH_DECISIONS.md item 3)
 
 6C ran on 0.12.1 under its frozen manifest (complete 2026-12-12 13:55). The candidate was then
 verified independently and merged (01d3695, tag `v0.12.2`, local); whether the merged tree's reprofile (item 11) was
-done is not recorded on this page. 6D runs on 0.12.2 since 21:57, and 6E follows on it, with their fresh controls at
+done is not recorded on this page. 6D ran on 0.12.2 (2026-12-12 21:57 to 2026-12-14 15:29), and 6E follows on it, with their fresh controls at
 seeds 23 to 30. Cross-version comparisons report observed wall clock, iterations, environment
 steps, games, source versions, and a labelled standardised estimate; the performance registry records the 1.25x at
 its workload (designs/MAINT_0122_PLAN.md 7; ENGINEERING_HEALTH.md 11). P2, P8 and P3 are built on an isolated
@@ -134,7 +132,8 @@ not 0.12.2, not any later release.
 
 ## Next
 
-1. 6D to completion on 0.12.2 (32 cells), then its stage analysis under the frozen statistics review, then 6E.
+1. 6E, once the owner chooses its base (analyses/EXP6D_RESULTS.md 5.3): its manifest is written, reviewed and hashed
+   after that choice, then launched on 0.12.2.
 2. The independent review of 7D's tier-2 appendix; the seed bank `confirmatory_T2_60000` marked `used` (used_by
    EXP-7D) in the commit that carries the results page.
 3. The owner's choices raised by 7D (below).
@@ -146,8 +145,8 @@ not 0.12.2, not any later release.
 
 - Authorised: plan A, 296 aggregate machine-hours for experiment 6 (2026-12-07); 7D at up to 4 h apart (2026-12-11).
   7D used 2.0 h of its 4 h (tier 1 0.85, anchor 0.35, tier 2 0.82; COMPUTE_BUDGET.md 6.5), none of it against the
-  296 h. Spent against the 296 h before 6D's launch at 21:57: 49.91 h (pilot 0.64 h under the earlier two-hour cap, 6A 22.33 h,
-  6B 12.43 h, 6C 14.51 h); 246.1 h remaining. 6C used 32 percent of its printed 45.0 h estimate and 36 percent of plan
+  296 h. Spent against the 296 h after 6D: 91.37 h (pilot 0.64 h under the earlier two-hour cap, 6A 22.33 h,
+  6B 12.43 h, 6C 14.51 h, 6D 41.46 h); 204.6 h remaining (COMPUTE_BUDGET.md 6.6). 6C used 32 percent of its printed 45.0 h estimate and 36 percent of plan
   A's 40 h cap, because every run stopped on the criterion. 6D (32 cells) and 6E (8 cells at 128 games) on 0.12.2
   project to about 78 h (COMPUTE_BUDGET.md 6.4). Savings are not authorisation for new campaigns (items 3 and 12); the
   owner asked on 2026-12-12 that the remaining compute be preserved until 6D, 6E and 7D are evaluated.
@@ -155,7 +154,9 @@ not 0.12.2, not any later release.
 
 ## Blockers and decisions for the owner
 
-- No blocker: 7D finished with no incident and 6D is running as approved.
+- **Decision for the owner: 6E's base configuration.** By the frozen rule 3.4 no 6D arm is confirmed (the schedule's
+  main effect on wins is 4.81 against a threshold of 5), so 6E runs on the plain control; the alternative is to run it
+  on the schedule configuration as an owner's decision taken after 6D's data (analyses/EXP6D_RESULTS.md 5.3).
 - Open, from 7D (analyses/EXP7D_RESULTS.md section 6 and its Review): whether H-071 is split into a kind half and a
   ranking half (the ranking half is not supported at C2; the status field still reads `untested`); whether RQ-059
   and H-082 move to a one-champion "supported" on `decay_slow_s22/ppo` (left as `not_supported`); whether F-081b's

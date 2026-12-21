@@ -8,6 +8,15 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+### Added
+- Experiment 6D's results (`docs/research/program/analyses/EXP6D_RESULTS.md`, its log `EXP6D_LOG.md`, and the
+  stage-analysis script `analyses/scripts/exp6d/analysis.py`, frozen before the last cell finished). The 2 x 2 of
+  target-KL and the lesson learning-rate schedule at eight fresh seeds, 32 runs on 0.12.2, 41.46 machine-hours: the
+  schedule reached the win criterion 1,455 iterations sooner (interval 1,188 to 1,723) and added 4.81 solo wins of 75
+  (3.19 to 6.43, inconclusive against the 5-win margin); target-KL 0.0145 alone did not help. Finding F-082, registry
+  entry EXP-6D, budget section 6.6. Asked for by the approved experiment-6 plan; reviewed by an independent
+  statistician and a fact cross-check before commit.
+
 ## 0.12.2 - 2026-12-12 (the progress watchdog, exact speedups, maintenance)
 
 ### Added

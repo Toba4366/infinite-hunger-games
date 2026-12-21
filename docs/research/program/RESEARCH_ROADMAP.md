@@ -23,7 +23,7 @@ batches (2.2 per hundred, above the paper's pre-stated one per hundred).
 Experiment 6: 6A screening null; 6B inconclusive on the primary, both schedules met the criterion at every seed (F-079);
 6C inconclusive on the primary for both lesson schedules, every run met the criterion, decay 0.005 the earliest
 (F-080); by the registered rule `decay_fast` is S\* and the 6D arms are recorded (RESEARCH_DECISIONS.md 2026-12-12);
-6D is running on 0.12.2 since 2026-12-12 21:57. Experiment 7D, the first-pass cross-tournament, is complete (2.0 h of
+6D is complete on 0.12.2 (2026-12-14 15:29; F-082, analyses/EXP6D_RESULTS.md): the lesson schedule reached the criterion 1,455 iterations sooner and added 4.81 solo wins (inconclusive against the 5-win margin); no arm is confirmed by rule 3.4, so 6E's base waits for the owner. Experiment 7D, the first-pass cross-tournament, is complete (2.0 h of
 its own 4 h): C2, the confirmatory test of H-071's ranking half, is inconclusive (+0.072, interval -0.029 to +0.173);
 on a fresh bank 35 of 173 one-learner champions are statistically above 1/24 solo and one team above 6/24 (F-081). 6A (target-KL) is a screening null at five seeds (F-078): k_strong fails, k_mild is inconclusive. On 2026-12-11 the owner approved the four decisions of 2026-12-08 with added requirements, registered
 nine exploratory questions (RQ-068 to RQ-076), fixed the release plan around 0.12.2, authorised the 7D
