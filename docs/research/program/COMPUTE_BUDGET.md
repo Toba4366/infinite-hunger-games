@@ -288,7 +288,9 @@ waited for the owner's choice of base configuration (analyses/EXP6D_RESULTS.md 5
 
 ### 6.7 6F stage 1 plan (2026-12-21, approved, not launched)
 
-Within the 296 h authorisation, 204.6 h remaining. Calibration rerun about 0.45 h. Stage 1, 32 cells: expected about
+Within the 296 h authorisation, 204.6 h remaining at approval. Calibration rerun done: 0.52 h of wall clock plus
+about 1 minute of profiling, so 91.91 h spent and about 204.1 h remaining at the launch of stage 1
+(analyses/EXP6F_CALIBRATION.md). Stage 1, 32 cells: expected about
 58 h (C64 13.4, C128 25.5, S64 6.6, S128 12.6, from 6D's measured cells), upper planning figure 91.2 h, manifest
 `max_hours` 95 h, escalation line 75 h enforced by the lead (no new cell past it without the owner),
 `max_hours_per_cell` 12 h. About 109 h remain after a stage at the cap. Stage 2 (S128g, about 12 to 32 h plus 6 to

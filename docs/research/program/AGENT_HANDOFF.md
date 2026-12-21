@@ -74,7 +74,8 @@ that may share the machine, and nothing is written under `results/` by hand.
   `d_control`, `d_kl`, `d_sched`, `d_both` at seeds 23 to 30, 32 cells on 0.12.2 (RESEARCH_DECISIONS.md 2026-12-12).
   7D's design and manifests are frozen by hash the same day.
 - Done: the 0.12.2 verification and merge (above); 7D's pre-run check passed (`designs/EXP7D_PRERUN_CHECK.md`).
-- Next (as of 2026-12-21): 6F stage 1, in the order listed in RESEARCH_STATUS.md, Next; no launch before the freeze.
+- Now (2026-12-21): 6F stage 1 frozen and launched from the freeze commit. Keep the main checkout clean while it runs
+  (docs in a separate worktree); escalation line 75 h; analysis with `--require-ledger` after the 32nd cell.
 - The erratum agent is applying the chance-line erratum and the run-level regrades to FINDINGS.md and the
   docs/results pages; the knowledge-management agent (this revision) owns the registries and status pages. Neither
   touches the other's files. Other parallel agents have left untracked drafts, none reviewed or committed yet:

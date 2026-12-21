@@ -32,6 +32,12 @@ that way: whenever code, docs or defaults change, add a line under
   superseded; EXP-6F, RQ-082 and RQ-083 registered). The factorial proposal carries a dated correction note; the
   6D page's resampling paragraph now says why the unblocked bootstrap is too wide here and that the direction is not
   general. No 6D verdict changed.
+- Experiment 6F, stage 1, frozen: `experiments/manifests/exp6f_stage1.yaml` (32 cells in randomised complete blocks),
+  `docs/research/program/analyses/scripts/exp6f/analysis.py` (the registered analysis, with protocol and ledger checks)
+  and the calibration record `analyses/EXP6F_CALIBRATION.md`: 6D's `d_sched_s28` rerun on 0.12.3 reproduced all 27
+  learning columns and the tournament exactly; its wall clock was 11.9 percent longer under recorded competing load,
+  and a quiet 30-iteration profiled run was within about 3 percent. Two independent reviews and a cross-check before
+  the freeze; hashes in RESEARCH_DECISIONS.md.
 - Experiment 6D's results (`docs/research/program/analyses/EXP6D_RESULTS.md`, its log `EXP6D_LOG.md`, and the
   stage-analysis script `analyses/scripts/exp6d/analysis.py`, frozen before the last cell finished). The 2 x 2 of
   target-KL and the lesson learning-rate schedule at eight fresh seeds, 32 runs on 0.12.2, 41.46 machine-hours: the

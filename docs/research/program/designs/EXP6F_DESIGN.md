@@ -1,8 +1,10 @@
 # Experiment 6F, stage 1: games per update crossed with the learning-rate schedule, on fresh seeds
 
-Status: **draft for review; to be frozen before launch.** Freezing means recording, in RESEARCH_DECISIONS.md and
+Status: **frozen 2026-12-21 before launch; the hashes are in RESEARCH_DECISIONS.md (2026-12-21, the freeze).** Independently reviewed twice: "freeze after fixes", then five small fixes requested and all applied. Freezing means recording, in RESEARCH_DECISIONS.md and
 before any stage-1 cell starts, the sha256 of four files: this page, `experiments/manifests/exp6f_stage1.yaml`, the
-analysis script `analyses/scripts/exp6f/analysis.py` and the calibration record. Approved by the owner on
+analysis script `analyses/scripts/exp6f/analysis.py` and the calibration record. It also records the git commit the
+stage launches from: version 0.12.3 with a clean tree, so every cell's ledger entry should show `dirty` false. The
+untracked files that made 6D's ledger flags dirty are kept out of the tree for the whole stage. Approved by the owner on
 2026-12-21: option F, stage 1, with the calibration rerun. It follows designs/EXP6F_FACTORIAL_PROPOSAL.md, kept as
 written apart from a dated correction note.
 
@@ -30,7 +32,8 @@ written apart from a dated correction note.
 **Base**, identical in every cell:
 - training: cold PPO, the combat lessons, 150 + 3,000 iterations, six workers, minibatch 256, four passes, no
   target-KL;
-- curriculum: lesson patience 1,000 iterations, `--until-win 0.5 --window 5`;
+- curriculum: lesson patience 1,000 iterations, the stall rule at its default `stall_windows` 2 (a run stops after
+  2,000 iterations on the final lesson without the criterion), `--until-win 0.5 --window 5`;
 - evaluation: 75 tournament games;
 - other settings: entropy bonus 0.001, retention games 5, discount 0.995.
 
@@ -48,8 +51,9 @@ This is 6D's base without the target-KL factor.
 - The 32 cells run one at a time (`max_concurrent` 1).
 - They run in eight blocks of four. Each block is one seed's four cells in a random order, and the blocks themselves
   are in a random order.
-- The permutation is drawn once with `numpy.random.default_rng(20261221)` and written into the manifest as an
-  explicit cell list. The orchestrator runs cells in file order and needs no code change for this.
+- The permutation is drawn once with `numpy.random.default_rng(20261221)`: first `rng.permutation` of the seeds
+  39 to 46 in ascending order gives the block order (45, 43, 44, 39, 46, 41, 40, 42); then one `rng.permutation` of
+  (C64, C128, S64, S128) per block, in block order. It is written into the manifest as an explicit cell list. The orchestrator runs cells in file order and needs no code change for this.
 - Machine drift is therefore spread evenly across the conditions, and drift between blocks falls into the seed term
   the analysis removes.
 
@@ -107,13 +111,15 @@ the looks per million interactions and the confirmation failures per cell are re
 
 ## 4. Censoring and common horizons
 
-Training stops at the criterion or at the 3,150-iteration cap. A run that hits the cap without meeting the criterion
-is administratively censored. Nothing is extrapolated beyond a run's own training.
+Training stops at the criterion, at the 3,150-iteration cap, or on the stall rule (2,000 iterations on the final
+lesson without the criterion). A run that stops at the cap or on the stall rule is administratively censored at its
+stop. Nothing is extrapolated beyond a run's own training. (In 6D every censored run ran to the cap; the stall rule
+never fired.)
 
-- **O2:** the horizon is tau_2 = 3,150 iterations. Every run enters as min(iterations to criterion, 3,150): the
-  restricted mean, as in 6D.
-- **O3:** tau_3 is the smallest cumulative training-interaction count at the cap among all censored runs in the
-  stage. Every run enters as min(its interactions to criterion, tau_3). A run that met the criterion only after tau_3
+- **O2:** tau_2 = min(3,150, the smallest iteration total among censored runs). Every run enters as min(iterations
+  to criterion, tau_2): the restricted mean.
+- **O3:** tau_3 is the smallest cumulative training-interaction count at the stop among all censored runs in the
+  stage (at the cap or on the stall rule). Every run enters as min(its interactions to criterion, tau_3). A run that met the criterion only after tau_3
   is censored at tau_3, read from its own cumulative record. Every run is observed up to tau_3, because tau_3 is no
   larger than any censored run's observed total and an uncensored run is observed until its criterion, so the
   comparison uses only observed data.
@@ -128,6 +134,20 @@ is administratively censored. Nothing is extrapolated beyond a run's own trainin
 
 On the constant-rate side, where most runs may be censored, the O3 and O4 tests come close to comparing the share of
 runs that pass the criterion within the horizon. The write-up says so.
+
+**Notes on the horizons.**
+- The taus are set by a prospective rule but take their values from the data. One censored run with few
+  interactions, or one that ran on a fast machine, sets the horizon for all 32 runs. So the script also reports tau_3,
+  tau_4 and the O3 and O4 contrasts recomputed without the single smallest censored run, as a sensitivity analysis,
+  together with the number of runs at tau per cell.
+- On the log scale, O3 and O4 contrasts are differences in log restricted values, that is, ratios of geometric means
+  of restricted time. They are not ratios of means.
+- The registered standard error pools the residual over all four cells. When a cell has every run at tau, its
+  residuals are zero and the pooled error is optimistic. The exact permutation and sign-flip p values are then the
+  safer read. A contrast whose runs are all at tau is reported as "not estimable" (no event or no variation), never as negligible (category 5).
+- The log-rank tests are unstratified within each schedule level and descriptive only.
+- O4 uses `seconds_to_criterion`; the wall-clock curves use the record's `cumulative_seconds`, which is a few percent
+  lower. The script reports the median ratio.
 
 ## 5. The registered analysis
 
@@ -146,10 +166,14 @@ margin.
 - The family has eight members, where 6D's had three, so the Holm thresholds differ from 6D's.
 
 **The interaction is read in three distinct ways and never confused:**
-1. **A meaningful interaction established:** category 1 or 3.
+1. **A meaningful interaction established:** category 1 (synergy: the 128-game benefit is larger with the schedule)
+   or 3 (interference).
 2. **A negligible interaction established:** category 5, with the whole interval inside plus or minus the margin.
 3. **Not resolved:** any other category, reported with its interval half-width against the margin as a statement of
    what eight seeds could resolve.
+
+Category 2 is reported as "established small, below the margin". Every family contrast carries a second tag, "non-zero
+detected at Holm" or "zero not excluded", so detecting an effect and establishing its size stay separate.
 
 An unresolved interaction is never read as the two factors acting independently.
 
@@ -163,7 +187,8 @@ An unresolved interaction is never read as the two factors acting independently.
 - for each main effect, an exact within-pair permutation: the tested label is swapped within each seed-and-other-
   factor pair, 2^16 arrangements;
 - for each interaction, an exact sign-flip of the eight per-seed interaction contrasts, 2^8 arrangements;
-- a seed-cluster bootstrap, resampling whole seed blocks, with studentised intervals.
+- a seed-cluster bootstrap, resampling whole seed blocks, with studentised intervals (B = 5,000, generator seed
+  20261221).
 
 No resampling is over runs or games.
 
@@ -184,7 +209,11 @@ runs, effect size, uncertainty, design and validity.
 
 **Missing data.** A run lost to an operational failure that cannot be recovered after its retry (section 9) is
 reported as missing. Its seed block is then analysed with the remaining cells by least squares, and the loss is
-stated.
+stated. The resampling checks then run on the complete seeds, labelled with their number. As a sensitivity analysis
+only, shown beside the registered one, a lost run enters O3, O4 and the curves censored at its last logged row:
+losing slow runs would otherwise bias the efficiency outcomes. That sensitivity is computed by hand after the stage from the failed attempt's `learning.json`, outside the frozen script, and labelled as such.
+
+**Provenance checks in the script.** The confirmatory run uses `--require-ledger`: the script refuses if the ledger is missing, a cell is absent from it, the chosen folder differs from the ledger's, or a cell's ledger entry is dirty. It also refuses a run whose recorded configuration differs from its cell (games per update, schedule and decay, no target-KL, seed, patience 1,000, stall windows 2).
 
 ## 6. Decision rules (frozen with this page)
 
@@ -203,8 +232,8 @@ stated.
 
 **Before stage 1.** `d_sched_s28`'s exact 6D command is rerun on the 0.12.3 tree as `cal_d_sched_s28`. It is cell
 `d_sched_s28` with `--name` changed; in 6D it took 0.45 h. The record (analyses/EXP6F_CALIBRATION.md) holds:
-- the source commit and the full command;
-- the hardware (model, cores, memory) and software (Python, numpy, numba absent, OS);
+- the source commit and the command, as in the 6D ledger, with only `--name` changed;
+- the hardware (model, cores, memory) and software (Python, numpy, numba installed but imported by nothing, OS);
 - the six workers;
 - the load average before and after, and the other processes using noticeable CPU;
 - trajectory equivalence: every learning column common to both records, at every iteration;
@@ -237,17 +266,26 @@ such, and never replaces a measurement.
 based on the significance of the stage-1 interaction alone.
 
 1. On the schedule side, the S128 - S64 simple effect on O1, O3 or O4 has an interval that includes effects at least
-   as large as the margin in some direction. Stage 2 would then have something to explain.
+   as large as the margin in some direction. Stage 2 would then have something to explain. The interval is the
+   unadjusted paired-t 95 percent interval over the eight seeds (7 degrees of freedom), which does not pool variance
+   across cells. O2 is reported but is not a criterion.
 2. The estimated interaction on O1, O3 or O4 is at least half its margin, whatever its p value.
 3. The realised rate per game shows S128 leaving lessons at markedly higher rates than S64: the median rate at
    promotion is at least 1.25 times S64's. In that case per-update and per-game clocks give different exposures.
 4. Curriculum progression or forced promotions differ between S128 and S64 by an amount S128g could explain: lessons
-   forced or reached, or lesson durations in games, differing by a quarter or more.
+   reached or forced, or lesson durations in iterations, differing by a quarter or more. A count that is 0 in S64 and
+   above 0 in S128 counts as met. Durations in training games are about twice as long at 128 games by construction, so
+   they are tested against a null ratio of 2 (outside 1.5 to 2.5) and are not a criterion on their own.
 
 Stage 2 is not recommended if:
-- the S128 - S64 simple effect is negligible on every outcome (category 5); or
+- the S128 - S64 simple effect is negligible (category 5, on the paired-t interval) on each of O1, O3 and O4; or
 - the realised rates at promotion are within 1.25 times of each other; or
-- S128g could not distinguish the remaining competing explanations.
+- S128g could not distinguish the remaining competing explanations. This is a judgement, stated with its reasons,
+  not a computed rule.
+
+The rate at promotion pools lessons, and it depends on how many iterations each lesson took, so S128 and S64 can differ
+on it mechanically when their lesson lengths in iterations differ. The script reports the rate per interaction as the
+summed learning rate over the summed learner decisions.
 
 **Its plan.** Eight cells at seeds S4, run after stage 1. Contemporaneous reference reruns are needed against drift.
 Recommended: rerun four stage-1 S128 cells, two from early blocks and two from late blocks, interleaved at random with
@@ -270,7 +308,10 @@ the runner's disk refusal is a failure, never a censoring.
 - The frozen retry rule is one automatic retry for `failed` and `stalled` (the orchestrator's limit of two attempts
   per invocation).
 - A second failure stops for diagnosis; it is not rerun again without the lead's diagnosis and a RESEARCH_DECISIONS
-  entry.
+  entry. The orchestrator counts attempts per invocation, so after a restart the lead passes `--skip` for any cell with
+  two attempts in the ledger.
+- A cell killed at `max_hours_per_cell` is classed stalled and retried once, which can cost up to another 12 h. That
+  is part of the escalation-line accounting.
 - Every attempt's log, folder and ledger entry are kept.
 - Each failure is classified as one of:
   - a genuine stall (log silence with stack dumps);
@@ -284,19 +325,23 @@ the runner's disk refusal is a failure, never a censoring.
 
 | Item | Expected | Upper planning figure |
 | --- | --- | --- |
-| Calibration | 0.45 h | 1 h |
+| Calibration (done: 0.50 h measured) | 0.45 h | 1 h |
 | C64 (6D `d_control`: 1.68 h mean, 2.30 h max) | 13.4 h | 8 x 2.5 = 20 h |
 | C128 (about 1.9 times C64) | 25.5 h | 8 x 5.0 = 40 h |
 | S64 (6D `d_sched`: 0.83 h mean, 1.21 h max) | 6.6 h | 8 x 1.3 = 10.4 h |
 | S128 | 12.6 h | 8 x 2.6 = 20.8 h |
-| **Stage 1** | **about 58 h** | **91.2 h** |
+| **Stage 1 (calibration not included)** | **about 58 h** | **91.2 h** |
 
+- The upper planning figures are plan figures, not bounds; for example, C128's 5.0 h is close to the expected time
+  of a run that reaches the cap (6D's capped controls took about 2.3 h; 1.9 times that is 4.4 h). The real control is
+  the escalation line below.
 - The manifest's `max_hours`, which the orchestrator checks against the cell estimates before launch, is set to
   **95 h**. That is the upper planning figure with a small margin, and 46 percent of what remains.
 - The orchestrator only warns when the hours used pass `max_hours`, so the lead enforces an **escalation line of
   75 h** (1.3 times the expectation): if the hours used reach 75 h before the stage ends, no new cell is started and
   the owner is asked.
-- The 9.3 h worst case for every C128 cell (74 h for those eight alone) would breach the line, and that is the
-  intended behaviour.
-- Remaining after a stage at the cap: about 109 h, for stage 2, failures and the rest of experiment 6.
+- The 9.3 h worst case for every C128 cell would reach 74 h for those eight alone, and with any other cell would
+  breach the line; that is the intended behaviour.
+- Remaining after the stage: about 113 h after the 91.2 h upper figure (about 109 h if the full 95 h cap and the
+  calibration were spent), for stage 2, failures and the rest of experiment 6.
 - Expenditure is tracked in COMPUTE_BUDGET.md at each block.

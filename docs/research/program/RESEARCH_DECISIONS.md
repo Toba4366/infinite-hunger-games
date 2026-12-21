@@ -3,6 +3,27 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-21 (the freeze: experiment 6F, stage 1)
+
+- **Lead.** Frozen before any stage-1 cell, in the owner's order: the S128g decay resolved (d = 0.010, not in stage 1);
+  the seeds S4 = 39 to 46 registered; 0.12.3 committed (ff5d273, tag v0.12.3 local); the calibration rerun done; the
+  design, manifest and analysis script finalised; two independent reviews of the package ("freeze after fixes", then
+  five small fixes, all applied) and a fact cross-check (eleven fixes, all applied); the budget verified. sha256:
+  - `designs/EXP6F_DESIGN.md` 843afe912e9f9720400e6bd73aa15ed2b8a7953820742fa459455cddfeb6f12a
+  - `experiments/manifests/exp6f_stage1.yaml` 51ed0dd10bf2483260b909131ea74654c0928871917e2390d1f5a13b38517ddf
+  - `analyses/scripts/exp6f/analysis.py` cb516d2ede2ad75221bec5adb37b5e51d72fcbf1bd64116d6f2517b8891c78d5
+  - `analyses/EXP6F_CALIBRATION.md` b827684b3a7ac48a5a50bab4e2e865cbea58ff8bbcb84343349291099db06a14
+  The stage launches from the commit that carries this entry, on a clean tree; the analysis runs with
+  `--require-ledger`.
+- **Lead.** Calibration result (analyses/EXP6F_CALIBRATION.md): all 27 shared learning columns and the tournament
+  results of `d_sched_s28` reproduced exactly on 0.12.3, so the release is behaviour-neutral and the machine computes
+  what it computed in 6D. Wall clock: 11.9 percent longer over the whole run, with competing load recorded (the lead's
+  own review agents early on, macOS services throughout); a separate 30-iteration run on a quiet machine, under a
+  profiler, was within about 3 percent of 6D on its early iterations. Lesson kept: nothing of the lead's runs beside a
+  stage-1 cell, and the tree stays clean.
+- **Lead.** Budget after the calibration: 0.52 h of wall clock for the rerun plus about 1 minute for the profile, so
+  91.91 h of 296 h spent and about 204.1 h remaining at the launch of stage 1.
+
 ## 2026-12-21 (the owner's approval: experiment 6F, option F, stage 1)
 
 - **Owner.** Approved option F, stage 1: the fresh 2 x 2 of games per update (64, 128) and the learning-rate schedule

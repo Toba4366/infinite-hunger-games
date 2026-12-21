@@ -401,20 +401,20 @@ experiments:
   notes: "Superseded by EXP-6F on the owner's decision of 2026-12-21 (RESEARCH_DECISIONS.md): the standalone amended 6E is not launched. Its objectives are carried by EXP-6F: 128 against 64 games per update on the lesson schedule is EXP-6F's S128 against S64, and its four outcomes (final competence, iterations, training interactions and machine-hours to the criterion) are EXP-6F's O1 to O4. The draft design, manifest and script stay as records."
 - id: EXP-6F
   name: Games per update (64, 128) crossed with the learning-rate schedule (constant, lesson) for cold PPO on the fresh seeds S4, stage 1
-  dates: approved 2026-12-21 (option F, stage 1); not launched
-  launcher: experiments/orchestrate.py experiments/manifests/exp6f_stage1.yaml (to be frozen)
+  dates: approved 2026-12-21 (option F, stage 1); frozen 2026-12-21
+  launcher: experiments/orchestrate.py experiments/manifests/exp6f_stage1.yaml
   code: release 0.12.3 (0.12.2 plus three recorded counts, behaviour-neutral)
-  manifest: experiments/manifests/exp6f_stage1.yaml (to be frozen with its sha256 before launch)
-  analysis: analyses/scripts/exp6f/analysis.py (to be frozen before launch)
+  manifest: experiments/manifests/exp6f_stage1.yaml (sha256 51ed0dd10bf2483260b909131ea74654c0928871917e2390d1f5a13b38517ddf, frozen 2026-12-21 before any cell)
+  analysis: analyses/scripts/exp6f/analysis.py (sha256 cb516d2ede2ad75221bec5adb37b5e51d72fcbf1bd64116d6f2517b8891c78d5, frozen 2026-12-21 before any cell; run with --require-ledger)
   ledger: results/exp6f_stage1.ledger.json
   cells: 0 of 32
   seeds: [39, 40, 41, 42, 43, 44, 45, 46]
   arms: C64 (64 games, constant 1e-3), C128 (128 games, constant), S64 (64 games, lesson schedule 0.005), S128 (128 games, lesson schedule 0.005)
   budget_basis: iterations (3,150 cap, stopping early on the criterion); expected about 58 h, manifest cap 95 h, escalation line 75 h, within the 296 h experiment-6 authorisation
   outcome: "not run"
-  pages: [designs/EXP6F_DESIGN.md, designs/EXP6F_FACTORIAL_PROPOSAL.md, designs/LR_DECAY_PER_GAME.md]
+  pages: [designs/EXP6F_DESIGN.md, analyses/EXP6F_CALIBRATION.md, designs/EXP6F_FACTORIAL_PROPOSAL.md, designs/LR_DECAY_PER_GAME.md]
   papers: []
-  status: planned
+  status: frozen
   rules: 0.11.1 rules, one learner per game
   serves: [RQ-078, RQ-048, RQ-057, RQ-006]
   findings: []

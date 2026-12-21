@@ -1,0 +1,108 @@
+# Experiment 6F, stage 1: games per update (64, 128) crossed with the learning-rate schedule (constant, lesson).
+name: exp6f_stage1
+description: >
+  Cold PPO on the combat lessons, 150 + 3,000 iterations, on 0.12.3, the fresh seeds S4 = 39 to 46. Four groups:
+  f_c64 (64 games per update, constant rate 1e-3), f_c128 (128 games, constant), f_s64 (64 games, lesson schedule
+  0.005), f_s128 (128 games, lesson schedule 0.005). No target-KL. Design, outcomes, censoring horizons, analysis and
+  decision rules: docs/research/program/designs/EXP6F_DESIGN.md. Approved by the owner 2026-12-21 (option F, stage 1);
+  supersedes the standalone 6E. The cells run one at a time in randomised complete blocks: each block is one seed's
+  four cells in random order, the blocks in random order, drawn with numpy.random.default_rng(20261221).
+
+base:
+  methods: ppo
+  curriculum: lessons_combat
+  iterations: 150
+  extend_iterations: 3000
+  games: 75
+  workers: 6
+  lesson_patience: 1000
+  cold_set: {episodes_per_epoch: 64, entropy_bonus: 0.001, retention_games: 5}
+  config: {reward.discount: 0.995}
+  flags: --until-win 0.5 --window 5 --min-free-gb 5
+
+# No shared seed list: every cell is listed explicitly below, in the randomised order.
+groups:
+  # 64 games per update, constant learning rate (C64).
+  f_c64:
+    role: control
+    estimated_hours: 2.5
+  # 128 games per update, constant learning rate (C128).
+  f_c128:
+    role: treatment
+    cold_set: {episodes_per_epoch: 128}
+    estimated_hours: 5.0
+  # 64 games per update, lesson schedule (S64).
+  f_s64:
+    role: treatment
+    cold_set: {lr_schedule: lesson, lr_lesson_decay: 0.005}
+    estimated_hours: 1.3
+  # 128 games per update, lesson schedule (S128).
+  f_s128:
+    role: treatment
+    cold_set: {episodes_per_epoch: 128, lr_schedule: lesson, lr_lesson_decay: 0.005}
+    estimated_hours: 2.6
+
+# The 32 cells in run order (randomised complete blocks, default_rng(20261221)).
+cells:
+  - {name: f_s64_s45, group: f_s64, seed: 45}  # block 1
+  - {name: f_c64_s45, group: f_c64, seed: 45}
+  - {name: f_c128_s45, group: f_c128, seed: 45}
+  - {name: f_s128_s45, group: f_s128, seed: 45}
+  - {name: f_s64_s43, group: f_s64, seed: 43}  # block 2
+  - {name: f_c128_s43, group: f_c128, seed: 43}
+  - {name: f_c64_s43, group: f_c64, seed: 43}
+  - {name: f_s128_s43, group: f_s128, seed: 43}
+  - {name: f_s64_s44, group: f_s64, seed: 44}  # block 3
+  - {name: f_c128_s44, group: f_c128, seed: 44}
+  - {name: f_s128_s44, group: f_s128, seed: 44}
+  - {name: f_c64_s44, group: f_c64, seed: 44}
+  - {name: f_s128_s39, group: f_s128, seed: 39}  # block 4
+  - {name: f_s64_s39, group: f_s64, seed: 39}
+  - {name: f_c64_s39, group: f_c64, seed: 39}
+  - {name: f_c128_s39, group: f_c128, seed: 39}
+  - {name: f_s64_s46, group: f_s64, seed: 46}  # block 5
+  - {name: f_c128_s46, group: f_c128, seed: 46}
+  - {name: f_s128_s46, group: f_s128, seed: 46}
+  - {name: f_c64_s46, group: f_c64, seed: 46}
+  - {name: f_c128_s41, group: f_c128, seed: 41}  # block 6
+  - {name: f_s128_s41, group: f_s128, seed: 41}
+  - {name: f_c64_s41, group: f_c64, seed: 41}
+  - {name: f_s64_s41, group: f_s64, seed: 41}
+  - {name: f_c64_s40, group: f_c64, seed: 40}  # block 7
+  - {name: f_s64_s40, group: f_s64, seed: 40}
+  - {name: f_c128_s40, group: f_c128, seed: 40}
+  - {name: f_s128_s40, group: f_s128, seed: 40}
+  - {name: f_s64_s42, group: f_s64, seed: 42}  # block 8
+  - {name: f_c64_s42, group: f_c64, seed: 42}
+  - {name: f_s128_s42, group: f_s128, seed: 42}
+  - {name: f_c128_s42, group: f_c128, seed: 42}
+
+budget:
+  # Upper planning figures (EXP6F_DESIGN.md 9): 8 x (2.5 + 5.0 + 1.3 + 2.6) = 91.2 h; the orchestrator checks this
+  # sum against max_hours before launch only. The lead's escalation line is 75 h of hours used.
+  max_hours: 95
+  max_concurrent: 1
+  # Above the 9.3 h worst case of a 128-game run on beat 23 to the cap.
+  max_hours_per_cell: 12
+  # 0.12.2's progress watchdog: fifteen minutes of log silence classes a cell stalled.
+  progress_timeout: 900
+  min_free_gb: 5
+
+# One automatic retry for a failed or stalled cell (the orchestrator's limit); a second failure stops for diagnosis.
+retry:
+  failed: true
+  stalled: true
+
+analysis:
+  after_cell:
+    - python3 experiments/analyze_promotions.py {run}
+    - python3 experiments/analyze_retention.py {run}
+    - python3 experiments/analyze_behaviour.py {run} --workers 6
+  after_manifest:
+    - python3 experiments/check_runs.py --legacy {results}
+
+metadata:
+  experiment: EXP-6F
+  questions: [RQ-078, RQ-048, RQ-057, RQ-006]
+  registered: 2026-12-21
+  status: confirmatory

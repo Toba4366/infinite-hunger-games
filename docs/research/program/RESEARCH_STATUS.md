@@ -5,7 +5,7 @@ milestone; the history of changes is in git. For how to resume, see [AGENT_HANDO
 
 **As of 2026-12-21: 6D complete on 0.12.2 (32 of 32 cells, 41.46 h; F-082): the lesson schedule reached the
 criterion 1,455 iterations sooner (category 1) and added 4.81 solo wins (category 4b, inconclusive on size);
-target-KL alone did not help. No arm is confirmed by rule 3.4; on 2026-12-21 the owner approved experiment 6F, stage 1 (games per update 64 and 128 crossed with the constant rate and the lesson schedule, 32 runs on the fresh seeds S4 = 39 to 46), which supersedes the standalone 6E; it is being prepared for freezing (designs/EXP6F_DESIGN.md), not launched. 6A to 6C and 7D
+target-KL alone did not help. No arm is confirmed by rule 3.4; on 2026-12-21 the owner approved experiment 6F, stage 1 (games per update 64 and 128 crossed with the constant rate and the lesson schedule, 32 runs on the fresh seeds S4 = 39 to 46), which supersedes the standalone 6E; it was frozen on 2026-12-21 (designs/EXP6F_DESIGN.md; RESEARCH_DECISIONS.md, the freeze) and launches from the commit that carries the freeze. 6A to 6C and 7D
 complete (F-078 to F-081). 0.12.2 merged into `main` (tag `v0.12.2` local, not pushed).**
 
 ## Done
@@ -105,7 +105,9 @@ complete (F-078 to F-081). 0.12.2 merged into `main` (tag `v0.12.2` local, not p
 ## Running
 
 - Nothing is running. 6D finished 2026-12-14 15:29 (analyses/EXP6D_RESULTS.md, reviewed); 6E is not launched;
-  it is superseded by 6F, stage 1, approved 2026-12-21 and being prepared (calibration rerun, reviews, freeze).
+  it is superseded by 6F. **6F stage 1 runs from the freeze commit** (32 cells, one at a time, ledger
+  `results/exp6f_stage1.ledger.json`). While it runs, the working tree stays clean: documentation work happens in a
+  separate git worktree on a branch and is merged after the stage. Nothing else of the lead's runs beside a cell.
 - 7D finished 21:49:41; its results page is written and its tier-2 appendix awaits an independent review.
 - Branch `dev-0.13.0` (worktree /private/tmp/claude-501/hg-dev, 557eae6) carries P2, P8, P3 and 7D's frozen
   cross-tournament manifests; not merged.
