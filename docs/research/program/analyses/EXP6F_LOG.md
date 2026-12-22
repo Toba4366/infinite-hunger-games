@@ -144,3 +144,28 @@ they are found and left for the analysis and the owner to rule on.
   for the four block 2 cells, all inside the 2 s rounding band, so there is no
   sub-threshold sleep (2 to 60 s) to record. `sleep_adjust.py`, rerun over the
   eight completed cells, flags only f_s64_s45.
+- 04:53:23. f_s64_s44 completed: criterion met at iteration 1,406, solo
+  tournament win rate 0.093, `train_seconds` 3,884.7 s (1.08 h), orchestrator
+  1.09 h; wall span less monotonic seconds 0.2 s, no sleep. 04:53:29
+  f_c128_s44 started.
+- 10:56:14. f_c128_s44 completed, censored at 3,060 iterations: it stopped
+  after two patience windows on the final lesson without the criterion. Solo
+  tournament win rate 0.160, `train_seconds` 21,718.2 s (6.03 h), orchestrator
+  6.05 h; wall span less monotonic seconds 1.2 s, no sleep. The length is the
+  run's course, not a slowdown: 2,000 of its iterations were on the
+  23-opponent lesson (median 6.9 s each, against 6.7 and 6.8 s for f_c128_s45
+  and f_c128_s43, which spent 26 and 22 iterations there). Within the 12 h
+  per-cell limit. 10:56:19 f_s128_s44 started.
+- 13:28:53. f_s128_s44 completed: criterion met at iteration 2,372, solo
+  tournament win rate 0.107, `train_seconds` 9,109.0 s (2.53 h), orchestrator
+  2.54 h; wall span less monotonic seconds 0.5 s, no sleep. 13:29:00
+  f_c64_s44 started, the last cell of block 3 (seed 44).
+- 15:32:27. f_c64_s44 completed: criterion met at iteration 3,123, the first
+  C64 run of the stage to meet it; solo tournament win rate 0.120,
+  `train_seconds` 7,358.6 s (2.04 h), orchestrator 2.06 h; wall span less
+  monotonic seconds 1.0 s, no sleep. Block 3 (seed 44) is complete: 11.74 h
+  active, 11.74 h elapsed, the slowest block so far, mostly from f_c128_s44's
+  6.05 h. The power log's last sleep entry is 15:02:47 on 2026-12-21, ended by
+  the wake at 15:13:02 (the later user-activity wake at 02:03:30 on 2026-12-22
+  has no sleep before it), and all four block 3 cells sit inside the 2 s rounding band, so there is no
+  sub-threshold sleep to record. 15:32:32 f_s128_s39 started, block 4 (seed 39).
