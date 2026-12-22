@@ -295,3 +295,20 @@ about 1 minute of profiling, so 91.91 h spent and about 204.1 h remaining at the
 `max_hours` 95 h, escalation line 75 h enforced by the lead (no new cell past it without the owner),
 `max_hours_per_cell` 12 h. About 109 h remain after a stage at the cap. Stage 2 (S128g, about 12 to 32 h plus 6 to
 10 h of reference reruns) is not authorised; it is put to the owner after stage 1 (designs/EXP6F_DESIGN.md 8, 9).
+
+Launched 2026-12-21 13:53:39 from a06797a. Two figures are kept separately, as the owner directed on
+2026-12-22: active compute time, the orchestrator's monotonic clock (excludes system sleep on macOS), and elapsed
+wall-clock time from the ledger's start and end stamps, including interruptions. Spend against the 296 h is
+counted on elapsed wall clock, the larger figure. Only f_s64_s45 differs by more than rounding (2,230.5 s asleep,
+analyses/EXP6F_LOG.md, deviation 1).
+
+| Block | Seed | Cells | Active (h) | Elapsed (h) | Interruptions (h) | Cumulative elapsed | Remaining of 296 h |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 45 | f_s64 1.19 (1.81 elapsed), f_c64 1.73, f_c128 2.03, f_s128 1.44 | 6.40 | 7.02 | 0.62 | 7.02 | about 197.1 h |
+| 2 | 43 | f_s64 0.97, f_c128 2.46, f_c64 1.83, f_s128 1.60 | 6.87 | 6.87 | 0.00 | 13.89 | about 190.2 h |
+
+Block 1 against the plan's per-block expectation (58 h / 8 = 7.25 h): 6.40 h active, 7.02 h elapsed. The
+orchestrator's own between-cell gaps (about 5 s each) are not counted in either figure.
+Block 2: 6.87 h active and 6.87 h elapsed (the four cells differ by 2.0 s in all, rounding), no sleep. Two blocks
+average 6.95 h elapsed, which projects to about 55.6 h for the stage, under the 58 h expectation and the 75 h
+escalation line; the C64 and C128 cells dominate and vary by seed, so this projection is rough.

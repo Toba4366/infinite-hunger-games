@@ -3,6 +3,60 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-22 (the owner's ruling: experiment 6F, deviation 1, system sleep and outcome O4)
+
+Approved post-launch protocol deviation. During the first cell, f_s64_s45, macOS put the machine to sleep 15
+times (analyses/EXP6F_LOG.md, deviation 1). Training is unaffected; the runner's wall clock counted the time
+asleep. The owner's ruling, recorded as given:
+
+1. O4 uses sleep-adjusted training time. The recorded wall-clock value is kept and reported as a sensitivity
+   analysis.
+2. Before correcting, verify that the logged sleep overlaps the training window, and reconcile the corrected
+   time with the orchestrator's monotonic clock. Done for f_s64_s45 (EXP6F_LOG.md, 2026-12-22): all 15 sleeps
+   lie inside the training window; suspended time 2,230.5 s by the clocks against 2,264 s in the power log, the
+   33.5 s gap explained by the power log stamping sleep entry about 2 s before suspension; corrected O4 4,239.2 s
+   (1.178 h) against 6,469.7 s recorded.
+3. One rule with the same boundaries for all 32 runs, whatever the condition: suspended = the cell's wall-clock
+   span minus its monotonic span, both from the ledger; when that exceeds 60 s and the power log places every
+   sleep inside the training window, O4 is reduced by it; otherwise O4 is unchanged. The training window is the
+   span the runner times, from the first iteration to the stop, less the first-budget save. For a run that met
+   the criterion O4 is `seconds_to_criterion`; for a censored run (cap or stall) it is `train_seconds` to the
+   stop; both are timed over that same window, so the rule covers censored runs unchanged. The suspended time is
+   computed and flagged by analyses/scripts/exp6f/sleep_adjust.py; the power-log check of a flagged cell is done
+   by hand and recorded in EXP6F_LOG.md. A detected sleep between 2 s (the rounding of the ledger's whole-second
+   stamps) and 60 s is listed as sub-threshold and documented in the run log, without a correction. Any later
+   sleep incident is handled by the same rule once independently verified.
+4. Original data, the four frozen files and their hashes are preserved. analysis.py is not edited. The
+   correction is applied by analyses/scripts/exp6f/analysis_o4_sleep.py, which imports the frozen script, wraps
+   its row builder `read_run`, replaces the O4 field of the verified cells and refuses any other change, then
+   runs the frozen `main()`. Every other outcome and field (O1 to O3, the per-step time rates, the curves) stays
+   identical to the frozen analysis. The frozen script is also run unchanged on the recorded times as the
+   sensitivity analysis. The cell is not rerun, since its corrected time is established to within 34 s.
+5. Budget accounting reports active compute time (the orchestrator's monotonic clock) and elapsed wall-clock
+   time including interruptions, separately (COMPUTE_BUDGET.md 6.7).
+6. Stage 1 continues as planned.
+
+Second ruling, same day, recorded as given: approved; the clock-based correction is justified and no rerun is
+necessary. The wrapper modifies only O4 inputs, all other outcomes identical to the frozen analysis (point 4).
+The results report states whether the corrected and uncorrected analyses give different statistical
+classifications or practical recommendations. Any detected sleep under the 60 s threshold is documented (point
+3). The timing definitions cover censored runs (point 3). The thermal emergency is documented as a potential
+performance confound (EXP6F_LOG.md). tau_4 is checked against the frozen definition: `horizons` sets tau_4 to
+the smallest O4 among censored runs, reading the O4 column the wrapper has already corrected, so the corrected
+tau_4 follows the frozen definition with corrected inputs; f_s64_s45 met the criterion, so it is not censored and its
+O4 does not enter tau_4; it enters the analysis as min(corrected O4, tau_4). tau_4 itself changes only if a
+censored run is corrected. What the correction changes in the frozen mechanics, on the data so far: tau_4 is
+currently f_c64_s45's 6,193.8 s (1.7205 h). The recorded O4 of f_s64_s45 (1.797 h) lies above it, so the
+uncorrected analysis caps it at tau_4 with its event flag False, counting the run as censored on O4; the corrected
+1.178 h lies below it, so the corrected analysis counts it as an event at its own value. The correction therefore
+changes the run's event status and capped value, not only its raw O4, and the results report names this. If a
+later censored cell has a smaller O4, tau_4 moves and this is re-stated. The deviation record, the two
+scripts and the budget updates may be committed after the independent cross-check passes, with the security
+review, at the next block boundary.
+
+Lead's notes: the wall-clock training curves (`cumulative_seconds`) of f_s64_s45 still include the sleep and are
+marked so in any figure. Correction to the run log: `caffeinate` started at 15:13:22, not 15:05.
+
 ## 2026-12-21 (the freeze: experiment 6F, stage 1)
 
 - **Lead.** Frozen before any stage-1 cell, in the owner's order: the S128g decay resolved (d = 0.010, not in stage 1);

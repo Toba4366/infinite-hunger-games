@@ -1,0 +1,146 @@
+# Experiment 6F stage 1: run log
+
+The operational record of stage 1, kept while it runs. The frozen design is
+`designs/EXP6F_DESIGN.md`; nothing here changes it. Deviations are recorded as
+they are found and left for the analysis and the owner to rule on.
+
+## 2026-12-21
+
+- 13:53:39. Launched from the freeze commit a06797a with a clean tree:
+  `python3 experiments/orchestrate.py experiments/manifests/exp6f_stage1.yaml`,
+  32 cells, estimate 91.20 h against the 95 h cap. First cell f_s64_s45.
+- 15:02. Deviation 1, system sleep during f_s64_s45. The macOS power log shows
+  15 sleep entries between launch and the wake at 15:13:02 (14 "Maintenance
+  Sleep", one "Dark Wake Thermal Emergency" at 14:39:35 for 199 s; their
+  recorded durations sum to 2,264 s), the longest of the first 14 being 489 s
+  from 14:53:53 to 15:02:02 (the 15th, 615 s, is the longest overall), while
+  on AC power. At 15:02 only the first 14 had been seen; the
+  15th began at 15:02:47. The run log shows the matching stall: iteration 939 took 491.2 s
+  against about 3.8 s for its neighbours. A suspended process resumes exactly
+  where it stopped, so the training trajectory, the criterion iteration and the
+  tournament are unaffected; the run's wall-clock time (outcome O4) is
+  inflated by the time asleep. Response: `caffeinate -i -s -w <orchestrator
+  pid>`, holding the system-sleep assertions for the life of the orchestrator
+  (confirmed in `pmset -g assertions`). Correction made on 2026-12-22: the
+  process start time (`ps -o lstart`) is 15:13:22, not 15:05 as first written;
+  the machine was asleep again from 15:02:47 to 15:13:02, and that sleep is one
+  of the 15 already counted. No experiment file
+  was edited and the cell was not stopped. The power-log extract is kept
+  beside the results. How O4 treats this run (as recorded, adjusted by the
+  logged sleep intervals, or a timing-only rerun after the stage) is put to
+  the owner; the analysis will report it either way.
+- 15:42:12. f_s64_s45 completed: criterion met at iteration 1,316, solo
+  tournament win rate 0.200. Two clocks disagree because of deviation 1. The
+  runner's `train_seconds` is 6,469.7 s (1.80 h), taken from `time.time()`,
+  which counts the time asleep; the orchestrator reports 1.19 h, taken from
+  `time.monotonic()`, which on macOS does not advance during sleep. The gap,
+  about 0.6 h, agrees with the 2,264 s of logged sleep. So a sleep-excluded
+  figure for this run already exists in the ledger. The two clocks do not
+  necessarily time the same span of work, so the exact comparison is left
+  for the analysis.
+  No sleep entries in the power log since the wake at 15:13:02.
+  15:42:18 f_c64_s45 started.
+- 17:26:20. f_c64_s45 completed, censored at 3,150 iterations without the
+  criterion, solo tournament win rate 0.107. With no sleep during this run the
+  two clocks agree: `train_seconds` 6,193.8 s (1.72 h), orchestrator 1.73 h.
+  This supports reading the 0.6 h gap in f_s64_s45 as the time asleep.
+  17:26:25 f_c128_s45 started.
+- 19:28:29. f_c128_s45 completed: criterion met at iteration 2,261, solo
+  tournament win rate 0.133, `train_seconds` 7,278.6 s (2.02 h), orchestrator
+  2.03 h. 19:28:34 f_s128_s45 started, the last cell of block 1 (seed 45).
+- 20:55:12. f_s128_s45 completed: criterion met at iteration 1,167, solo
+  tournament win rate 0.227, `train_seconds` 5,153.7 s (1.43 h), orchestrator
+  1.44 h. Block 1 (seed 45) complete: 7.02 h elapsed over its four cells (7.03 h
+  from first start to last end, counting the gaps between cells), 6.40 h of
+  active compute by the orchestrator's clock. 20:55:18 f_s64_s43 started, block 2 (seed 43).
+- 21:53:44. f_s64_s43 completed: criterion met at iteration 1,341, solo
+  tournament win rate 0.147, `train_seconds` 3,461.7 s (0.96 h), orchestrator
+  0.97 h. 21:53:50 f_c128_s43 started.
+
+## 2026-12-22
+
+- 00:21:23. f_c128_s43 completed: criterion met at iteration 1,555, solo
+  tournament win rate 0.200, `train_seconds` 8,808.0 s (2.45 h), orchestrator
+  2.46 h. 00:21:29 f_c64_s43 started.
+- 02:11:27. f_c64_s43 completed, censored at 3,150 iterations without the
+  criterion, solo tournament win rate 0.093, `train_seconds` 6,550.2 s
+  (1.82 h), orchestrator 1.83 h. 02:11:33 f_s128_s43 started, the last cell of
+  block 2 (seed 43).
+- 2026-12-22. The owner's ruling on deviation 1 (RESEARCH_DECISIONS.md,
+  2026-12-22): O4 uses sleep-adjusted training time, with the recorded time
+  kept as a sensitivity analysis. Verification for f_s64_s45:
+  - Training window, defined here once: the span the runner's
+    `train_seconds` times, that is, from the first iteration to the criterion
+    less the first-budget save. `train_seconds` runs from the first iteration (13:53:40)
+    to the criterion (15:41:44), less the save of the first-budget folder
+    between iterations 149 (13:58:22) and 150 (13:58:38), which the runner
+    restarts its clock around: 6,484 s of span less about 15 s, against the
+    recorded 6,469.7 s.
+  - Every one of the 15 sleeps, 13:58:37 to 15:13:02, lies inside that window.
+    The first, logged 13:58:37 for 13 s, shows up inside iteration 151, which
+    took 13.4 s against 0.6 s for iterations 149 and 150, so it fell after the
+    save, not during it. The last wake is 28 minutes before the criterion.
+    None falls in setup, the save, or the final tournament.
+  - Reconciliation. The cell's wall span is 6,513 s and its monotonic span
+    4,282.5 s, so it was suspended 2,230.5 s. The power log's sleep durations
+    sum to 2,264 s, 33.5 s more, about 2.2 s per sleep: the run log shows the
+    process finishing an iteration 1 to 2 s after each "Entering Sleep" line,
+    so the log's entry stamp precedes the actual suspension. Because no sleep
+    falls outside the training window, the monotonic figure is the suspended
+    time within it.
+  - Corrected O4: 6,469.7 - 2,230.5 = 4,239.2 s (1.178 h); with the power-log
+    sum instead, 4,205.7 s (1.168 h). The two differ by 0.008 on the log
+    scale, against the practical margin log 1.25 = 0.223. Recorded: 6,469.7 s
+    (1.797 h).
+  - Every other completed cell: suspended within about 1.3 s either way
+    (-0.4 to 1.3 s), the rounding of the ledger's whole-second stamps; no
+    correction.
+  The rule is applied by `analyses/scripts/exp6f/sleep_adjust.py`, which
+  reads the ledger and run summaries and writes a table; it changes no run
+  folder and no frozen file. The power-log check is done by hand for each
+  flagged cell; the script only flags them. After the owner's second ruling
+  the correction touches O4 alone: `analyses/scripts/exp6f/analysis_o4_sleep.py`
+  wraps the frozen `read_run` and replaces only the O4 field of verified
+  cells, so O1 to O3, the per-step time rates (which for f_s64_s45 still
+  include the sleep) and the curves stay as the frozen script computes them.
+  Tested on f_s64_s45's real run folder: against the frozen row only O4
+  differs (1.7971 h to 1.1776 h), and a request to correct an unflagged cell
+  is refused.
+- Deviation 1, potential performance confound: thermal emergency. One of the
+  15 sleeps (14:39:35, 199 s) was entered for "Dark Wake Thermal Emergency",
+  and the power log has five "Ignored DarkWake thermal emergency signal"
+  entries from 14:44:55 to 14:53:44. Heat can lower clock speed, which would
+  slow the cell beyond the time asleep and would not be removed by the sleep
+  correction. Check on the 23-opponent lesson, which covers its "beat 23"
+  and "generalise" phases (iterations 792 to 1,315), counting iterations under
+  30 s as not interrupted by sleep: median 6.0 s before 14:39:35 (78 of 79
+  iterations), 3.7 s in the thermal window 14:39:35 to 15:13:02 (71 of 77)
+  and 3.6 s after the wake (367 of 368). The window is not slower than the
+  period after the wake, and faster than the period before it, so no extra
+  slowdown is detectable at that resolution. Caveat: some iterations under
+  30 s may still contain a short sleep, and the phases differ in work per
+  iteration. `pmset -g
+  therm` reports no thermal or performance warning level recorded. The lid
+  state was not recorded. The power log also shows an earlier thermal
+  emergency sleep at 12:56:51 (848 s), before launch and near the end of the
+  calibration rerun; its bearing on the calibration timing is not assessed
+  here. The confound is reported with the O4 results.
+
+- Note for readers of runs.csv: `cumsec_over_result_seconds` is a frozen
+  diagnostic computed from the trainer's cumulative clock over the recorded
+  hours. Both include the sleep for f_s64_s45, and the wrapper leaves the
+  diagnostic as the frozen script computes it, so for that run it sits beside
+  a corrected O4 of 1.1776 h while being a ratio against 1.797 h. That is by
+  design, not an inconsistency.
+- 03:47:51. f_s128_s43 completed: criterion met at iteration 1,101, solo
+  tournament win rate 0.133, `train_seconds` 5,733.8 s (1.59 h), orchestrator
+  1.60 h. Block 2 (seed 43) is complete: 6.87 h active, 6.87 h elapsed.
+  03:47:56 f_s64_s44 started, block 3 (seed 44).
+- Block 2 sleep check. The power log shows no sleep entry since the wake at
+  15:13:02 on 2026-12-21. Its one wake line in block 2, at 02:03:30
+  ("DarkWake to FullWake ... due to UserActivity"), is user input (a keypress or similar) turning the
+  display on while the system was already awake, not a return from sleep. The
+  ledger agrees: wall span less monotonic seconds is 1.0, 1.2, -0.4 and 0.2 s
+  for the four block 2 cells, all inside the 2 s rounding band, so there is no
+  sub-threshold sleep (2 to 60 s) to record. `sleep_adjust.py`, rerun over the
+  eight completed cells, flags only f_s64_s45.

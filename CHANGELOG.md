@@ -8,6 +8,14 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+### Added
+- Experiment 6F stage 1's run log (`docs/research/program/analyses/EXP6F_LOG.md`) and deviation 1: the machine
+  slept for 2,230.5 s during f_s64_s45 (15 sleeps, one a thermal emergency). The owner ruled on 2026-12-22 that
+  outcome O4 uses sleep-adjusted training time, with the recorded time kept as a sensitivity analysis.
+  `analyses/scripts/exp6f/sleep_adjust.py` measures each run's suspended time from the orchestrator ledger;
+  `analyses/scripts/exp6f/analysis_o4_sleep.py` runs the frozen `analysis.py` unchanged with only O4 replaced for
+  verified cells. The budget page now reports active compute and elapsed wall clock separately.
+
 ## 0.12.3 - 2026-12-21 (environment-step and learner-interaction counts; the S128g decay corrected)
 
 ### Added
