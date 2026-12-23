@@ -169,3 +169,28 @@ they are found and left for the analysis and the owner to rule on.
   the wake at 15:13:02 (the later user-activity wake at 02:03:30 on 2026-12-22
   has no sleep before it), and all four block 3 cells sit inside the 2 s rounding band, so there is no
   sub-threshold sleep to record. 15:32:32 f_s128_s39 started, block 4 (seed 39).
+- 17:15:54. f_s128_s39 completed: criterion met at iteration 1,141, solo
+  tournament win rate 0.160, `train_seconds` 6,159.0 s (1.71 h), orchestrator
+  1.72 h; wall span less monotonic seconds 0.1 s, no sleep. 17:16:00
+  f_s64_s39 started.
+- 18:01:01. f_s64_s39 completed: criterion met at iteration 1,023, solo
+  tournament win rate 0.040, `train_seconds` 2,661.0 s (0.74 h), orchestrator
+  0.75 h; wall span less monotonic seconds 0.3 s, no sleep. 18:01:06
+  f_c64_s39 started.
+- 19:23:12. f_c64_s39 completed: criterion met at iteration 1,971, solo
+  tournament win rate 0.053, `train_seconds` 4,879.8 s (1.36 h), orchestrator
+  1.37 h; wall span less monotonic seconds 0.2 s, no sleep. 19:23:18
+  f_c128_s39 started, the last cell of block 4 (seed 39).
+
+## 2026-12-23
+
+- 00:30:48. f_c128_s39 completed, censored at 2,650 iterations: it stopped
+  after two patience windows on the final lesson without the criterion. Solo
+  tournament win rate 0.133, `train_seconds` 18,403.6 s (5.11 h), orchestrator
+  5.12 h; wall span less monotonic seconds 0.9 s, no sleep. As with
+  f_c128_s44, 2,000 of its iterations were on the 23-opponent lesson, at a
+  normal median of 7.0 s each. Block 4 (seed 39) is complete: 8.97 h active,
+  8.97 h elapsed. The power log's last sleep entry is still 15:02:47 on
+  2026-12-21, and all four block 4 cells sit inside the 2 s rounding band, so
+  there is no sub-threshold sleep to record. 00:30:53 f_s64_s46 started,
+  block 5 (seed 46).

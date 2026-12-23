@@ -307,6 +307,7 @@ analyses/EXP6F_LOG.md, deviation 1).
 | 1 | 45 | f_s64 1.19 (1.81 elapsed), f_c64 1.73, f_c128 2.03, f_s128 1.44 | 6.40 | 7.02 | 0.62 | 7.02 | about 197.1 h |
 | 2 | 43 | f_s64 0.97, f_c128 2.46, f_c64 1.83, f_s128 1.60 | 6.87 | 6.87 | 0.00 | 13.89 | about 190.2 h |
 | 3 | 44 | f_s64 1.09, f_c128 6.05, f_s128 2.54, f_c64 2.06 | 11.74 | 11.74 | 0.00 | 25.63 | about 178.5 h |
+| 4 | 39 | f_s128 1.72, f_s64 0.75, f_c64 1.37, f_c128 5.12 | 8.97 | 8.97 | 0.00 | 34.60 | about 169.5 h |
 
 Block 1 against the plan's per-block expectation (58 h / 8 = 7.25 h): 6.40 h active, 7.02 h elapsed. The
 orchestrator's own between-cell gaps (about 5 s each) are not counted in either figure.
@@ -317,3 +318,6 @@ Block 3: 11.74 h active and 11.74 h elapsed, no sleep; f_c128_s44 ran 6.05 h, ce
 the 23-opponent lesson at normal speed per iteration. Three blocks average 8.54 h elapsed, which projects to about
 68.3 h for the stage: still under the 75 h escalation line, but above the 58 h expectation. The projection is
 recomputed at each block boundary, and the owner is told before it reaches 75 h.
+Block 4: 8.97 h active and 8.97 h elapsed, no sleep; f_c128_s39 ran 5.12 h, censored after 2,000 iterations on the
+23-opponent lesson, the same course as f_c128_s44. Four blocks average 8.65 h elapsed, which projects to about
+69.2 h for the stage, under the 75 h escalation line.
