@@ -215,3 +215,22 @@ they are found and left for the analysis and the owner to rule on.
   power log's last sleep entry is still 15:02:47 on 2026-12-21, and all four
   block 5 cells sit inside the 2 s rounding band, so there is no sub-threshold
   sleep to record. 09:21:34 f_c128_s41 started, block 6 (seed 41).
+- 12:54:36. f_c128_s41 completed: criterion met at iteration 2,171, solo
+  tournament win rate 0.160, `train_seconds` 12,734.5 s (3.54 h), orchestrator
+  3.55 h; wall span less monotonic seconds 0.2 s, no sleep. 12:54:42
+  f_s128_s41 started.
+- 14:10:09. f_s128_s41 completed: criterion met at iteration 1,033, solo
+  tournament win rate 0.160, `train_seconds` 4,484.0 s (1.25 h), orchestrator
+  1.26 h; wall span less monotonic seconds 0.4 s, no sleep. 14:10:15
+  f_c64_s41 started.
+- 16:33:00. f_c64_s41 completed, censored at the 3,150-iteration cap without
+  the criterion; solo tournament win rate 0.107, `train_seconds` 8,518.3 s
+  (2.37 h), orchestrator 2.38 h; wall span less monotonic seconds -0.3 s, no
+  sleep. 16:33:06 f_s64_s41 started, the last cell of block 6 (seed 41).
+- 17:15:02. f_s64_s41 completed: criterion met at iteration 1,297, solo
+  tournament win rate 0.107, `train_seconds` 2,473.0 s (0.69 h), orchestrator
+  0.70 h; wall span less monotonic seconds 0.4 s, no sleep. Block 6 (seed 41)
+  is complete: 7.89 h active, 7.89 h elapsed. The power log's last sleep entry
+  is still 15:02:47 on 2026-12-21, and all four block 6 cells sit inside the
+  2 s rounding band, so there is no sub-threshold sleep to record. 17:15:07
+  f_c64_s40 started, block 7 (seed 40).
