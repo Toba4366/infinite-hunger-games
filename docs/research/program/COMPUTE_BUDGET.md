@@ -311,6 +311,7 @@ analyses/EXP6F_LOG.md, deviation 1).
 | 5 | 46 | f_s64 0.49, f_c128 5.43, f_s128 1.04, f_c64 1.88 | 8.84 | 8.84 | 0.00 | 43.44 | about 160.7 h |
 | 6 | 41 | f_c128 3.55, f_s128 1.26, f_c64 2.38, f_s64 0.70 | 7.89 | 7.89 | 0.00 | 51.32 | about 152.8 h |
 | 7 | 40 | f_c64 1.87, f_s64 0.93, f_c128 1.96, f_s128 0.59 | 5.34 | 5.34 | 0.00 | 56.66 | about 147.4 h |
+| 8 | 42 | f_s64 0.78, f_c64 2.58, f_s128 1.13, f_c128 3.59 | 8.07 | 8.07 | 0.00 | 64.74 | about 139.4 h |
 
 Block 1 against the plan's per-block expectation (58 h / 8 = 7.25 h): 6.40 h active, 7.02 h elapsed. The
 orchestrator's own between-cell gaps (about 5 s each) are not counted in either figure.
@@ -330,3 +331,8 @@ Block 6: 7.89 h active and 7.89 h elapsed, no sleep. Six blocks average 8.55 h e
 68.4 h for the stage, under the 75 h escalation line.
 Block 7: 5.34 h active and 5.34 h elapsed, no sleep, the fastest block. Seven blocks average 8.09 h elapsed, which
 projects to about 64.8 h for the stage, under the 75 h escalation line.
+Block 8: 8.07 h active and 8.07 h elapsed, no sleep inside any cell; f_c128_s42 ran 3.59 h to the 3,150-iteration
+cap. Stage 1 total: 64.11 h active and 64.74 h elapsed over 32 cells (the difference, 0.62 h, is f_s64_s45's sleep),
+against the plan's 57 to 61 h expectation and under the 75 h escalation line; about 139.4 h of the 296 h remain.
+The machine slept at 06:40:58 on 2026-12-24, 17 s after the last cell ended at 06:40:41 and caffeinate exited with
+the orchestrator; that sleep is outside every cell and is not counted.

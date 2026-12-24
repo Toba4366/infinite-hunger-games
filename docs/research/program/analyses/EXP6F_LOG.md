@@ -254,3 +254,80 @@ they are found and left for the analysis and the owner to rule on.
   15:02:47 on 2026-12-21, and all four block 7 cells sit inside the 2 s
   rounding band, so there is no sub-threshold sleep to record. 22:36:02
   f_s64_s42 started, block 8 (seed 42), the last block.
+- 2026-12-23, during block 8. Independent code review of the two correction
+  scripts, before either is run on the full stage. No defect that changes a
+  result: the frozen `main()` looks `read_run` up in its module at call time,
+  so it calls the wrapper; tau_4 is computed by the frozen `horizons()` from
+  the substituted rows; for cells not listed with `--verified` the wrapper
+  returns the frozen row untouched; `sec_per_iteration`, `sec_per_env_step`
+  and `cumsec_over_result_seconds` keep the recorded time, as noted above.
+  Four hardening gaps were fixed:
+  - The wrapper now checks that the table's recorded O4 matches the frozen
+    row's O4 within 0.5 s, and that the corrected value is finite, positive,
+    no larger than the recorded one, and smaller by the suspended time within
+    0.2 s. A stale table or a different attempt is refused.
+  - Its "fields other than O4 changed" check could never fire (it compared the
+    row with a copy taken one line earlier) and was removed; O4 is the only
+    field the wrapper assigns.
+  - Listed cells are now looked up with the frozen `find_runs()` before the
+    analysis writes anything, so a missing cell no longer leaves a
+    complete-looking output folder.
+  - `sleep_adjust.py` finds each run folder by name under `--results`, as the
+    frozen script does, refuses an empty ledger, and its docstring now states
+    that for a run that met the criterion the window ends at the criterion
+    iteration, so a sleep in the final tournament or the saving afterwards
+    fails the manual check.
+  Tested on the 28 completed cells: the table's recorded O4 for f_s64_s45
+  (6,469.7 s) matches the frozen row (6,469.71 s); NaN, negative and
+  inconsistent corrections and an unflagged cell are refused; a listed cell
+  with no finished run stops the wrapper with exit code 1 before any output
+  folder is created. The full analysis was not run. Hashes (sha256) of the
+  versions to be used:
+  - `analysis_o4_sleep.py`
+    f5c94dafceabe17f481390a3acb7620819a6c1099a82b9e87446a4b5da849b24
+  - `sleep_adjust.py`
+    96607c58d45db0a423fb42895e7a7e34c100ab7ee073be934d6d065420a95f25
+  - `analysis.py`, unchanged since the freeze,
+    cb516d2ede2ad75221bec5adb37b5e51d72fcbf1bd64116d6f2517b8891c78d5
+- 23:22:42. f_s64_s42 completed: criterion met at iteration 1,416, solo
+  tournament win rate 0.120, `train_seconds` 2,757.1 s (0.77 h), orchestrator
+  0.78 h; wall span less monotonic seconds 0.6 s, no sleep. 23:22:47
+  f_c64_s42 started.
+- 01:57:41 (2026-12-24). f_c64_s42 completed: censored at the 3,150-iteration
+  cap, solo tournament win rate 0.067, `train_seconds` 9,247.0 s (2.57 h),
+  orchestrator 2.58 h; wall span less monotonic seconds 0.6 s, no sleep. The
+  longest C64 run so far because 1,713 of its iterations were on the 23-opponent
+  lesson; no thermal or performance warning in `pmset -g therm`. 01:57:46
+  f_s128_s42 started.
+- 03:05:22. f_s128_s42 completed: criterion met at iteration 990, solo
+  tournament win rate 0.107, `train_seconds` 4,012.2 s (1.11 h), orchestrator
+  1.13 h; wall span less monotonic seconds 0.9 s, no sleep. 03:05:27 f_c128_s42
+  started, the last cell of the stage.
+- 06:40:41. f_c128_s42 completed: censored at the 3,150-iteration cap (643
+  iterations on the 23-opponent lesson, no patience stop), solo tournament win
+  rate 0.120, `train_seconds` 12,866.3 s (3.57 h), orchestrator 3.59 h; wall
+  span less monotonic seconds 0.6 s, no sleep. The orchestrator reported 32 of
+  32 done, 0 failed, and exited; caffeinate exited with it. Block 8 and stage 1
+  complete.
+- Stage 1 summary of the run (not the analysis): criterion met by S64 8 of 8,
+  S128 8 of 8, C128 4 of 8, C64 3 of 8. Totals 64.11 h active, 64.74 h elapsed
+  (COMPUTE_BUDGET.md section 6.7). No cell failed, stalled or was rerun. The
+  power log's only sleep inside a cell is f_s64_s45's (deviation 1); a 252 s
+  idle sleep began at 06:40:58, 17 s after the last cell ended, outside every
+  training window.
+- Sleep check over all 32 cells (`sleep_adjust.py`, sha256
+  96607c58d45db0a423fb42895e7a7e34c100ab7ee073be934d6d065420a95f25): only
+  f_s64_s45 flagged (2,230.5 s, deviation 1); no cell in the 2 to 60 s
+  sub-threshold band; the largest gap among the other 31 cells is 1.3 s,
+  rounding.
+- Post-stage analyses, both with `--require-ledger` over 32 of 32 runs, outputs
+  kept in the git-ignored `results/exp6f_analysis/`: the frozen `analysis.py`
+  unchanged (sha256 cb516d2e...c78d5, the uncorrected sensitivity analysis) and
+  `analysis_o4_sleep.py` (primary for O4), which applied one correction,
+  f_s64_s45 O4 1.7971 h to 1.1776 h. tau_4 is 1.7205 h in both (the smallest
+  censored O4, f_c64_s45), so f_s64_s45 moves from censored to an event at tau_4
+  (S64 O4 events 7 to 8 of 8). Only O4 quantities differ between the two
+  outputs. Classifications that change: the confirmatory O4 interaction, 4c to
+  4a inconclusive; the stage-2 stop-a O4 S128-S64 category, 4c to 3 harm. The
+  stage-2 aggregate is the same in both: criteria 1 to 4 met, no stop rule
+  firing. The results page interprets these.

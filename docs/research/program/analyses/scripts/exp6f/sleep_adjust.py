@@ -21,6 +21,8 @@ criterion and `train_seconds` (to the cap or the stall stop) for one that did no
 runner over the training window, from the first iteration to the stop, less the first-budget save. The
 suspended time is taken over the cell's whole life, which equals the time suspended within the training
 window only when the power log shows no sleep outside it; that is the manual check for a flagged cell.
+For a run that met the criterion the window ends at the criterion iteration, so a sleep during setup, the
+first-budget save, the final tournament or the saving afterwards falls outside it and fails the check.
 A detected sleep between ROUNDING and THRESHOLD seconds is reported as sub-threshold and documented in
 EXP6F_LOG.md, without a correction.
 
@@ -58,7 +60,8 @@ def main() -> None:
         if not done:  # a cell that has not completed has nothing to correct yet
             continue
         attempt = done[-1]  # the attempt whose folder the analysis reads
-        summary = json.loads((Path(cell["folder"]) / "summary.json").read_text())  # that run's summary
+        folder = args.results / Path(cell["folder"]).name  # the run folder by name, as analysis.py finds it
+        summary = json.loads((folder / "summary.json").read_text())  # that run's summary
         result = summary["table"][0]  # the single variant's row
         reached = bool(result["reached_criterion"])  # did the run meet the win criterion
         recorded = float(result["seconds_to_criterion"] if reached else result["train_seconds"])  # O4 as recorded
@@ -76,6 +79,8 @@ def main() -> None:
                 "o4_corrected_s": round(recorded - asleep, 1) if flagged else round(recorded, 1),  # the primary
             }
         )
+    if not rows:  # nothing has completed, so there is no table to write
+        raise SystemExit("no completed cells in the ledger")
     with args.out.open("w", newline="") as handle:  # write the table
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))  # columns from the first row
         writer.writeheader()  # the header line
