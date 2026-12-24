@@ -234,3 +234,23 @@ they are found and left for the analysis and the owner to rule on.
   is still 15:02:47 on 2026-12-21, and all four block 6 cells sit inside the
   2 s rounding band, so there is no sub-threshold sleep to record. 17:15:07
   f_c64_s40 started, block 7 (seed 40).
+- 19:07:04. f_c64_s40 completed: criterion met at iteration 2,168, solo
+  tournament win rate 0.133, `train_seconds` 6,670.5 s (1.85 h), orchestrator
+  1.87 h; wall span less monotonic seconds 0.1 s, no sleep. 19:07:10
+  f_s64_s40 started.
+- 20:02:55. f_s64_s40 completed: criterion met at iteration 1,510, solo
+  tournament win rate 0.080, `train_seconds` 3,300.0 s (0.92 h), orchestrator
+  0.93 h; wall span less monotonic seconds 0.6 s, no sleep. 20:03:00
+  f_c128_s40 started.
+- 22:00:42. f_c128_s40 completed: criterion met at iteration 1,714, solo
+  tournament win rate 0.147, `train_seconds` 7,016.3 s (1.95 h), orchestrator
+  1.96 h; wall span less monotonic seconds 0.2 s, no sleep. 22:00:48
+  f_s128_s40 started, the last cell of block 7 (seed 40).
+- 22:35:57. f_s128_s40 completed: criterion met at iteration 646, the fewest
+  of the stage so far; solo tournament win rate 0.080, `train_seconds`
+  2,069.2 s (0.57 h), orchestrator 0.59 h; wall span less monotonic seconds
+  0.3 s, no sleep. Block 7 (seed 40) is complete: 5.34 h active, 5.34 h
+  elapsed, the fastest block so far. The power log's last sleep entry is still
+  15:02:47 on 2026-12-21, and all four block 7 cells sit inside the 2 s
+  rounding band, so there is no sub-threshold sleep to record. 22:36:02
+  f_s64_s42 started, block 8 (seed 42), the last block.

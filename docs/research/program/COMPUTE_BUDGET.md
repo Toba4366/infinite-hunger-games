@@ -310,6 +310,7 @@ analyses/EXP6F_LOG.md, deviation 1).
 | 4 | 39 | f_s128 1.72, f_s64 0.75, f_c64 1.37, f_c128 5.12 | 8.97 | 8.97 | 0.00 | 34.60 | about 169.5 h |
 | 5 | 46 | f_s64 0.49, f_c128 5.43, f_s128 1.04, f_c64 1.88 | 8.84 | 8.84 | 0.00 | 43.44 | about 160.7 h |
 | 6 | 41 | f_c128 3.55, f_s128 1.26, f_c64 2.38, f_s64 0.70 | 7.89 | 7.89 | 0.00 | 51.32 | about 152.8 h |
+| 7 | 40 | f_c64 1.87, f_s64 0.93, f_c128 1.96, f_s128 0.59 | 5.34 | 5.34 | 0.00 | 56.66 | about 147.4 h |
 
 Block 1 against the plan's per-block expectation (58 h / 8 = 7.25 h): 6.40 h active, 7.02 h elapsed. The
 orchestrator's own between-cell gaps (about 5 s each) are not counted in either figure.
@@ -327,3 +328,5 @@ Block 5: 8.84 h active and 8.84 h elapsed, no sleep; f_c128_s46 ran 5.43 h to th
 average 8.69 h elapsed, which projects to about 69.5 h for the stage, under the 75 h escalation line.
 Block 6: 7.89 h active and 7.89 h elapsed, no sleep. Six blocks average 8.55 h elapsed, which projects to about
 68.4 h for the stage, under the 75 h escalation line.
+Block 7: 5.34 h active and 5.34 h elapsed, no sleep, the fastest block. Seven blocks average 8.09 h elapsed, which
+projects to about 64.8 h for the stage, under the 75 h escalation line.
