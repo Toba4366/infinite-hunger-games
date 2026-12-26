@@ -4,10 +4,35 @@ How to resume the research program from the repository alone. Read in this order
 [RESEARCH_STATUS.md](RESEARCH_STATUS.md), [RESEARCH_CHARTER.md](RESEARCH_CHARTER.md),
 [RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md), the 2026-12-12 and 2026-12-11 entries of
 [RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md), then the registries. Updated at every milestone; this revision is
-2026-12-21 (6D complete, F-082, corrections applied; 6F stage 1 approved and in preparation;
-the standalone 6E superseded).
+2026-12-25 (6F stage 1 complete, F-083, analysed under the frozen script and the O4 sleep wrapper;
+stage 2 designed and awaiting the owner; the curriculum-aware optimisation roadmap drafted; the sections below dated
+earlier are kept as history).
 
-## Repository state
+## Current state (2026-12-25)
+
+- Nothing is running and nothing is authorised to launch. 6F stage 1 finished 2026-12-24: 32 of 32 cells on 0.12.3,
+  64.11 h active, 64.74 h elapsed. Registered as EXP-6F (complete, stage 1) and F-083; stage 2 as EXP-6F-S2 (proposed).
+- Read, in order: RESEARCH_DECISIONS.md top entry (2026-12-25, the owner's instruction), analyses/EXP6F_RESULTS.md,
+  analyses/EXP6D_6F_COMPARISON.md, analyses/RETRO_CURRICULUM_OPT.md, designs/EXP6F_STAGE2_DESIGN.md,
+  designs/CURRICULUM_OPT_ROADMAP.md, designs/STATISTICAL_REPORTING_STANDARD.md, designs/INSTRUMENTATION_PLAN.md.
+- Frozen, do not edit: designs/EXP6F_DESIGN.md, analyses/scripts/exp6f/analysis.py (sha256 cb516d2e...c78d5). The O4
+  sleep correction is a wrapper (analyses/scripts/exp6f/analysis_o4_sleep.py); the sleep-corrected output
+  (`results/exp6f_analysis/an_corrected`) is primary for O4 and the frozen output (`an_frozen`) is the sensitivity
+  analysis. Registered verdicts are quoted exactly in F-083; do not restate them differently.
+- New registry ids this revision: F-083; EXP-6F-S2; RQ-084 to RQ-089 (RQ-079 to RQ-081 gain an `expansion` field);
+  H-104 to H-115 (all proposed); TD-077 to TD-079 (time.time includes system sleep; the discarded gradient norm; the
+  "stall" label clash). F-082 carries a dated note on the stopping-rule confound.
+- Awaiting the owner: see RESEARCH_STATUS.md, "Awaiting the owner (2026-12-25)": stage 2 approval and its seed and
+  contrast plan; which remaining-budget figure is authoritative (135.9 h elapsed or 140.0 h active); the reporting
+  standard's changes to permanent documents; the instrumentation plan and its default; the curriculum roadmap's
+  allocation.
+- Do not: launch stage 2 or any campaign, apply the reporting standard to FINDINGS rules or the charter, change a
+  default in `config.py`, or re-grade a finding, before the owner decides. Never pool 6D and 6F without an independently
+  reviewed justification (descriptive counts only).
+- Reviewed independently (PASS WITH FIXES, fixes applied): every 2026-12-25 page, analyses/EXP6D_6F_COMPARISON.md
+  included; the final fact cross-check runs over the whole package before commit.
+
+## Repository state (2026-12-21, earlier)
 
 - Release 0.12.2 is merged into local `main` (merge commits `d162f3c` and `01d3695`), tag `v0.12.2` local, not
   pushed; `main` is at `5b1bcf0` before the 6D results commit. 6D ran from this checkout on 0.12.2 and finished 2026-12-14 15:29; nothing is running. Release 0.12.1 (tag
@@ -136,6 +161,10 @@ that may share the machine, and nothing is written under `results/` by hand.
 
 ## Budget
 
+- Update 2026-12-25: spent against the 296 h, 156.02 h active or 160.08 h elapsed; remaining 140.0 h active or 135.9 h
+  elapsed (COMPUTE_BUDGET.md section 6.7). The owner decides which clock is authoritative. The lines below are the
+  2026-12-12 record.
+
 - Experiment 6: plan A, 296 aggregate machine-hours; spent 49.91 h at 2026-12-12 19:00, 246.1 h remaining (pilot
   0.64 h under the earlier two-hour cap, 6A 22.33 h, 6B 12.43 h, 6C 14.51 h); 6D and 6E project to about 78 h on
   0.12.2 (COMPUTE_BUDGET.md 6.4); 6D is spending against the 246.1 h since 21:57. 7D: 2.0 h used of its own 4 h,
@@ -154,6 +183,10 @@ that may share the machine, and nothing is written under `results/` by hand.
    machine (not while a stage runs; done 2026-12-12).
 
 ## Unresolved for the owner
+
+- (2026-12-25) The seven items listed in RESEARCH_STATUS.md under "Awaiting the owner (2026-12-25)": stage 2 and its
+  seed and contrast plan; the authoritative remaining-budget figure; the reporting-standard changes; the
+  instrumentation plan and its default; the curriculum roadmap and allocation; the 6F errata; H-100's status.
 
 - From 7D (analyses/EXP7D_RESULTS.md section 6 and its Review): whether H-071 is split (its ranking half is not
   supported at C2; the status field still reads `untested`); whether RQ-059 and H-082 move to a one-champion

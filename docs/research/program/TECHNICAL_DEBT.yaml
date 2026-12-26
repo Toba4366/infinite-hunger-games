@@ -1329,3 +1329,54 @@ debt:
   target: "after experiment 6, within the authorisation or by owner decision"
   age: 0
   reason_deferred: "no new campaign is authorised beyond the existing ones (RESEARCH_DECISIONS.md 2026-12-11, item 12); 6B is running"
+- id: TD-077
+  description: "The trainers' timers use time.time(), which keeps counting while the machine sleeps. The learner's per-iteration seconds, cumulative_seconds and train_seconds (hunger_games/training/reinforce.py, common.py, imitation.py, genetic.py, neat.py) therefore include system sleep, and the descriptive timing columns of 6F still include 2,230.5 s of sleep in f_s64_s45. O4 (hours to the criterion) needed an external sleep correction from the power log (analyses/scripts/exp6f/analysis_o4_sleep.py) after deviation 1. The orchestrator's ledger uses monotonic seconds for active time, so the two clocks already differ in the records. The instrumentation plan proposes a monotonic-clock column beside the wall column (designs/INSTRUMENTATION_PLAN.md sections 1 and 2, item 15, and a 60-second sleep test to confirm the monotonic reading does not advance while the machine sleeps; that has not been run)."
+  introduced: 2026-12-25
+  files: [hunger_games/training/reinforce.py, hunger_games/training/common.py, hunger_games/training/imitation.py, hunger_games/training/genetic.py, hunger_games/training/neat.py, docs/research/program/designs/INSTRUMENTATION_PLAN.md, docs/research/program/analyses/EXP6F_RESULTS.md]
+  category: reproducibility
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "any timing outcome (O4, hours or iteration seconds) is wrong by the length of any sleep and needs an external correction; the 6F O4 interaction reads 4a corrected and 4c uncorrected", computational: none, maintainability: "two clocks in the records with no column that says which"}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Add a time.monotonic() column beside each time.time() timer (phase timers in the PPO iteration), keep the wall column unchanged, confirm the monotonic clock with a short sleep test, and use the monotonic column for any future time outcome; the version number and any default are the owner's decision (instrumentation plan section 7)."
+  alternatives: ["a power-log sleep correction for every timed experiment (the 6F method; fragile)", "pause the machine from sleeping with caffeinate (an operational fix; did not prevent the 6F sleep)"]
+  owner: lead
+  status: open
+  target: "with the instrumentation plan, if the owner approves it"
+  age: 0
+  reason_deferred: "touches three or more files and needs the owner's approval first (designs/INSTRUMENTATION_PLAN.md section 7); no code is changed while stage 2 is undecided"
+- id: TD-078
+  description: "ReinforceTrainer._clip (hunger_games/training/reinforce.py, lines 897 to 907) computes the combined gradient norm to decide whether to clip and then discards it. It is called per minibatch for the policy and for the value network (ppo.py), so no run records the gradient norm, the number of clipped steps or the clipped share. The owner's instrumentation list (RESEARCH_DECISIONS.md 2026-12-25 item 8) asks for gradient norms and the clip fraction; the instrumentation plan (item 9) proposes keeping the pre-clip norm and aggregating over the minibatches of an iteration."
+  introduced: 2026-12-25
+  files: [hunger_games/training/reinforce.py, hunger_games/training/ppo.py, docs/research/program/designs/INSTRUMENTATION_PLAN.md]
+  category: scientific validity
+  severity: low
+  likelihood: high
+  consequences: {scientific: "the stagnation and recovery questions (RQ-084 to RQ-086) cannot use gradient norms or the clipped share; neither can be reconstructed from saved runs", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Return the pre-clip norm (and whether the step was clipped) from _clip, aggregate mean, maximum and clipped share per iteration into the learning record under the instrumentation plan's field names; behaviour-neutral, so the golden baseline must still pass."
+  alternatives: ["leave it and compute norms offline from a replayed update (costly, and not available for finished runs)"]
+  owner: lead
+  status: open
+  target: "with the instrumentation plan, if the owner approves it"
+  age: 0
+  reason_deferred: "touches three or more files and needs the owner's approval first (designs/INSTRUMENTATION_PLAN.md section 7); no code is changed while stage 2 is undecided"
+- id: TD-079
+  description: "The analysis output of experiment 6F labels two C128 runs 'stopped early (stall)'. They were stopped by the registered final-lesson patience rule, a censoring rule of the design, and nothing stalled. The word clashes with the orchestrator's operational 'stalled' classification (a cell with no progress, the subject of TD-045, TD-063 and the watchdog items) and with the pool's stall detection, so a reader can take the two runs for operational failures. The frozen script is not edited (analyses/scripts/exp6f/analysis.py); analyses/EXP6F_RESULTS.md names the two runs and states the distinction; there was no operational failure in the 32 runs."
+  introduced: 2026-12-25
+  files: [docs/research/program/analyses/scripts/exp6f/analysis.py, docs/research/program/analyses/EXP6F_RESULTS.md, experiments/orchestrate.py]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: "none; the registered censoring is applied correctly, only the label misleads", computational: none, maintainability: "a reader or a later script may count the two runs as operational stalls"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "In any new analysis script print 'stopped by the final-lesson patience rule (a registered censoring rule)' instead of 'stall' (EXP6F_RESULTS.md section 10.3, erratum 2); leave the frozen script unedited and keep the page's note."
+  alternatives: ["rename the orchestrator classification instead (larger change, touches the ledger schema)"]
+  owner: lead
+  status: open
+  target: "with the instrumentation plan, if the owner approves it"
+  age: 0
+  reason_deferred: "touches three or more files and needs the owner's approval first (designs/INSTRUMENTATION_PLAN.md section 7); no code is changed while stage 2 is undecided"

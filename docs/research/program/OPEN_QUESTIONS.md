@@ -320,3 +320,16 @@ the larger open item and is in TD-076. Nothing here is authorised compute.
 **Registered 2026-12-12: RQ-077, learning efficiency as a primary outcome.** The ladder-speedup item raised by 6C above is
 now registered as RQ-077 (status proposed, domain B), at the owner's instruction of 2026-12-12 evening, with the
 design motivation in designs/EFFICIENCY_EXPERIMENT_NOTE.md. It is motivation for a future design, not a finding.
+
+**Registered 2026-12-25: the curriculum-aware optimisation questions.** On the owner's instruction of 2026-12-25
+(RESEARCH_DECISIONS.md item 7), RQ-079 (forced promotions and mastery), RQ-080 (learning-rate floor) and RQ-081
+(initial rate, decay and lesson-specific decay) are expanded, with their original text kept and the expansion in a new
+`expansion` field, and six questions are registered, all status proposed, priority 3, exploratory origin, none
+authorised: RQ-084 (can stagnation be detected online), RQ-085 (adaptive patience within an absolute cap), RQ-086
+(recovery schedules after stagnation), RQ-087 (remediation after a forced promotion), RQ-088 (joint adaptation of rate,
+batch, target-KL and patience, long term) and RQ-089 (optimiser-state reset at promotion). What would close them is
+the staged plan in designs/CURRICULUM_OPT_ROADMAP.md; the first steps cost no compute (the retrospective scripts
+rerun with the new stagnation definitions, per-run floor shares, a mastery check on forced exits). RQ-082 (cadence and
+patience matched by samples) overlaps the batch half of stage 8 and is counted once. Hypotheses H-104 to H-115 are
+registered with them. 6F stage 1 (F-083) bears on RQ-078 and RQ-082: the batch-size penalty on interactions is
+established under the current curriculum rules, and the isolated batch effect is still open.

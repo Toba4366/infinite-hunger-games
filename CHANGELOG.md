@@ -15,6 +15,13 @@ that way: whenever code, docs or defaults change, add a line under
   `analyses/scripts/exp6f/sleep_adjust.py` measures each run's suspended time from the orchestrator ledger;
   `analyses/scripts/exp6f/analysis_o4_sleep.py` runs the frozen `analysis.py` unchanged with only O4 replaced for
   verified cells. The budget page now reports active compute and elapsed wall clock separately.
+- Experiment 6F stage 1 complete (32 of 32 runs) with its results page (`analyses/EXP6F_RESULTS.md`), the 6D-6F
+  comparison, a retrospective curriculum and optimisation analysis over 99 earlier runs, the stage 2 design review,
+  a statistical reporting standard, a curriculum-aware optimisation roadmap and an instrumentation plan (all under
+  `docs/research/program/`), asked for by the owner's review of 2026-12-25; each reviewed independently and
+  cross-checked. `tests/test_lr_decay_clock.py` pins the schedule arithmetic behind stage 2's decay value: d = 0.010
+  at 128 games per update gives the same decay per training game as d = 0.005 at 64 (the code decays once per
+  update). Full suite 283 passed, 1 skipped.
 
 ## 0.12.3 - 2026-12-21 (environment-step and learner-interaction counts; the S128g decay corrected)
 

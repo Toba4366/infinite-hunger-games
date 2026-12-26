@@ -1549,7 +1549,7 @@ questions:
   theoretical_background: Games from one champion are clustered; a binomial over pooled games understates the variance. A seed-level test or a random-effects model is the standard.
   literature: LITERATURE_REVIEW.md, clustered data (pending)
   related_experiments: [EXP-4.3, EXP-5.3, EXP-5b.1]
-  hypotheses: [H-077]
+  hypotheses: [H-077, H-106]
   alternative_hypotheses: []
   existing_evidence: [docs/results/frontier/README.md line 114 (thirteen cold learners forced through the first survival lesson; ten of them at seeds 20 and 21: a seed effect on the earliest lesson), docs/results/frontier/pooled_tests.csv, docs/results/frontier/README.md (within-setting spread 4, 7, 1, 10 as large as between settings), RESEARCH_CHARTER.md Standards, "analyses/RETRO_LEARNING_DYNAMICS.md (exploratory): six of the eleven frontier reward settings share byte-identical trajectories through the survival lessons per seed, so F-028's seed effect is mostly duplication; after divergence no lesson shows a seed effect (log-rank p 0.16 to 0.996), and the residual sd of cold solo wins is about 2.5 at 30 df with the seed variance component 0", "analyses/EXP6A_RESULTS.md (the run is the unit for the primary tests, section 1.5; pooled-rate figures are kept as a panel-level description only, not a second test; the control's own solo-win sd re-estimates at 3.56 over five runs, pooled within-arm residual sd 3.58 over twelve df, both under the 4.0 that would escalate 6D's seed count, F-078)"]
   evidence_gaps: [no seed-level or random-effects analysis anywhere]
@@ -2273,19 +2273,20 @@ questions:
   engineering_prerequisites: ["optional: a per-game decay option for the schedule, to separate the batch from the decay clock"]
   status: proposed
   artefacts: []
-  findings: [F-082]
+  findings: [F-082, F-083]
   domain: B
   audit_category: proposed_untested
   limitations: ["two levels of each factor"]
   uncertainties: ["whether 6E (schedule only) is run first and its eight b128 cells are reused"]
   follow_ups: []
+  update_2026_12_25: "Stage 1 of EXP-6F answered the crossing at 64 and 128 games (F-083): the batch main effect on interactions to the criterion is a harm (ratio 1.327, Holm p 0.0027, not shown beyond 25 percent); the batch-by-schedule interaction on interactions is non-zero (Holm p 0.031) and partly mechanical; competence, update and time effects are inconclusive. The question stays open for the isolated batch effect (RQ-082) and for stage 2 (S128g), which is designed and not authorised."
   note: "registered on the owner's instruction of 2026-12-21; a proposal, not authorised"
 - id: RQ-079
   question: "What do forced promotions do to curriculum mastery: does a run forced through a lesson by the patience rule carry an unmastered skill into later lessons, and does the schedule's near-absence of forced promotions explain part of its efficiency gain?"
   motivation: "6D: forced promotions were 10 in 6 control runs, 12 in 7 d_kl runs, 1 in 1 d_sched run and 6 in 4 d_both runs (analyses/EXP6D_RESULTS.md 2.2); the schedule arms were almost never forced through a beat lesson."
   significance: "Separates the curriculum's own failure mode (promotion without mastery) from the learning-rate lever; bears on the patience rule and the mastery criterion."
   related_experiments: [EXP-6A, EXP-6B, EXP-6C, EXP-6D]
-  hypotheses: []
+  hypotheses: [H-107, H-115]
   independent_variables: ["forced against merit promotion (observational, or by manipulating the patience)", "lesson"]
   dependent_variables: ["skill at exit and on later revisits (retention panel)", "time in the next lesson", "final competence"]
   compute: "not estimated; a future direction, not authorised"
@@ -2299,13 +2300,14 @@ questions:
   limitations: []
   uncertainties: []
   follow_ups: []
+  expansion: "Expanded 2026-12-25 on the owner's instruction (RESEARCH_DECISIONS.md 2026-12-25 item 7; designs/CURRICULUM_OPT_ROADMAP.md section 6). The original question above is kept. Expanded wording: measure mastery at lesson exit independently of the promotion trigger (fresh evaluation seeds, definition 3.3 of the roadmap), for forced against earned exits, then manipulate patience (shorter patience on hunt 1 passive, and an adaptive rule within an absolute cap) with the rate schedule held fixed. Outcomes: fresh skill at exit, retention one and two lessons later, time in the next lesson, final O1 to O4. Retrospective note, qualified to the no-KL 64-game cohort (analyses/RETRO_CURRICULUM_OPT.md): the schedule moved forced promotions from the beat lessons to hunt 1 passive (0 of 56 against 22 of 61 forced in beat lessons; 4 of 21 against 1 of 21 in hunt 1 passive), where the window statistic was near zero; this is not seen with target-KL (d_both 4 against d_kl 5 forced at hunt 1 passive), and hunt 1 passive is a forced-promotion hotspot across arms; the within-stratum association of forced promotion with solo wins is not detected at 5 and 18 forced runs; retention matrices are unexamined. This looks like an exploration problem rather than a rate problem and is an association, not a cause. Links: RQ-083, RQ-NEW adaptive patience (RQ-085), H-083, H-107, roadmap stage 5."
   note: "registered as a future research direction on the owner's instruction of 2026-12-21 (RESEARCH_DECISIONS.md); exploratory origin"
 - id: RQ-080
   question: "Does a floor on the lesson learning-rate schedule (for example 1e-4) keep its efficiency gain while removing the long-lesson tail where the rate falls to about 1e-5 or below?"
   motivation: "6C and 6D: the schedule has no floor; its lowest rates reached 7e-6 to 3e-4 across both schedule arms in 6D (analyses/EXP6D_RESULTS.md 2.3), and 6C's decay_fast reached 6.7e-6 on long lessons; 6C proposed a floor as a separate lever."
   significance: "A floor is a one-parameter change that could protect long lessons from starving without touching the short ones."
   related_experiments: [EXP-6C, EXP-6D]
-  hypotheses: []
+  hypotheses: [H-108]
   independent_variables: ["schedule floor (none, 1e-4)"]
   dependent_variables: ["iterations, interactions and hours to the criterion", "forced promotions", "final competence"]
   compute: "not estimated; a future direction, not authorised"
@@ -2319,6 +2321,7 @@ questions:
   limitations: []
   uncertainties: []
   follow_ups: []
+  expansion: "Expanded 2026-12-25 on the owner's instruction (RESEARCH_DECISIONS.md 2026-12-25 item 7; designs/CURRICULUM_OPT_ROADMAP.md section 6). The original question above is kept. Expanded wording: does a floor on the lesson schedule's rate (none, 1e-4) change efficiency or competence, and how much of the run does it bind? Retrospective note (analyses/RETRO_CURRICULUM_OPT.md section 2): on existing data a 1e-5 or 3e-5 floor binds only in the 12 forced lessons (9 runs; at most 1.2 percent of a run's summed rate), a 1e-4 floor in 20 lessons of 15 of 37 schedule runs but in 3 of 16 6F runs; the 1e-5 and 3e-5 arms would be hard to distinguish from no floor and are dropped. First candidates are a 1e-4 floor and a restart. A whole-run screen at 8 seeds would have about 2 touched runs, so the arm is deferred and folded into the recovery screen (roadmap stage 7). Hypothesis H-108."
   note: "registered as a future research direction on the owner's instruction of 2026-12-21 (RESEARCH_DECISIONS.md); exploratory origin"
 - id: RQ-081
   question: "Should the learning-rate decay differ by lesson (lesson-specific decay rates, or decay tied to the lesson's difficulty or length) rather than one decay constant for every lesson?"
@@ -2339,6 +2342,7 @@ questions:
   limitations: []
   uncertainties: []
   follow_ups: []
+  expansion: "Expanded 2026-12-25 on the owner's instruction (RESEARCH_DECISIONS.md 2026-12-25 item 7; designs/CURRICULUM_OPT_ROADMAP.md section 6). The original question above is kept. Expanded wording: how sensitive are iterations, interactions and hours to the criterion to the initial rate (3e-4 to 3e-3) and to the half-life (70 to 280 iterations), and should the decay differ by lesson group? Order: one-factor neighbours first, lesson-specific decay only after a response to decay is shown. Every report states the decay unit (per update, per game, per interaction; designs/LR_DECAY_PER_GAME.md). Retrospective note (analyses/RETRO_CURRICULUM_OPT.md): the schedule's savings concentrate in beat 1, beat 3, beat 23 and the final lesson; hunt 1 passive is not reliably shortened (+103 and +303 updates in two of five comparisons) and is a forced-promotion hotspot across arms, so it is a candidate lesson for a different decay, not evidence that the schedule harms it. Roadmap stages 4 and 6."
   note: "registered as a future research direction on the owner's instruction of 2026-12-21 (RESEARCH_DECISIONS.md); exploratory origin"
 - id: RQ-082
   question: "Does the effect of the games per update change when the curriculum's evaluation cadence and lesson patience are matched by training games or by environment interactions instead of by iterations?"
@@ -2348,17 +2352,18 @@ questions:
   hypotheses: []
   independent_variables: ["games per update", "the unit the curriculum counts in (iterations, games, interactions)"]
   dependent_variables: ["iterations, interactions and hours to the criterion", "forced promotions", "final competence"]
-  compute: "not estimated; needs a runner option to count patience and cadence in games, a code change and a new version"
+  compute: "about 34 to 60 h for the cadence and patience arms V, W and A, plus a code change (designs/EXP6F_STAGE2_DESIGN.md section 5); not authorised"
   depends_on: [RQ-078]
   priority: 3
   status: proposed
-  artefacts: []
-  findings: []
+  artefacts: [designs/EXP6F_STAGE2_DESIGN.md section 5, analyses/EXP6F_RESULTS.md]
+  findings: [F-083]
   domain: B
   audit_category: proposed_untested
   limitations: []
   uncertainties: []
   follow_ups: []
+  update_2026_12_25: "Owner item 4 (RESEARCH_DECISIONS.md 2026-12-25): propose a later experiment on sample-matched evaluation cadence and patience, independent of decay, one factor at a time. Follow-up cadence experiment arms V, W and A are described in designs/EXP6F_STAGE2_DESIGN.md; it is the batch half of roadmap stage 8 and counted once. Stage 2 (S128g) isolates the decay clock at 128 games and leaves cadence, patience and evaluation opportunities confounded with the batch."
   note: "registered on the owner's instruction of 2026-12-21 (RESEARCH_DECISIONS.md)"
 - id: RQ-083
   question: "Why does the validation window that triggers a lesson confirmation read higher than the fresh confirmation batch: selection of favourable windows, repeated evaluation and optional stopping, evaluation noise, a difference in evaluation protocol, policy non-stationarity, overfitting to recurring validation conditions, or the forced-promotion mechanism?"
@@ -2380,3 +2385,123 @@ questions:
   uncertainties: []
   follow_ups: []
   note: "registered on the owner's instruction of 2026-12-21; H-083 stays an unresolved mechanism hypothesis"
+- id: RQ-084
+  question: "Can a lesson's stagnation be detected online, from the validation score alone, early enough and reliably enough to act on?"
+  motivation: "The best-so-far stagnation definition tried in the retrospective was not selective (58.7 percent of schedule updates flagged; 58.7 percent of schedule-run updates and 73.0 percent of constant 64-game updates, the same share at the same time in a lesson in both arms by the other reading, analyses/RETRO_CURRICULUM_OPT.md); every adaptive lever in the programme needs a trigger that fires before a forced promotion and rarely otherwise. Registered on the owner's 2026-12-25 instruction (RESEARCH_DECISIONS.md item 7, the curriculum-aware optimisation programme) and designs/CURRICULUM_OPT_ROADMAP.md section 6."
+  significance: "Gates stages 5 and 7 of the roadmap: an adaptive rule with a non-selective trigger confounds a broken detector with a null."
+  related_experiments: [EXP-6D, EXP-6F]
+  hypotheses: [H-109]
+  independent_variables: ["the three selectivity conditions of roadmap section 3.1 for each of definitions 3.1a to 3.1d", "precision and recall against a later-progress label", "false-trigger rate under a shuffled null"]
+  dependent_variables: ["iterations, interactions and hours to the criterion", "forced promotions", "solo wins of 75", "mastery at lesson exit"]
+  compute: "on existing data first (the retrospective scripts rerun with the new definitions), at no compute cost"
+  depends_on: [RQ-079]
+  priority: 3
+  status: proposed
+  artefacts: [designs/CURRICULUM_OPT_ROADMAP.md, analyses/RETRO_CURRICULUM_OPT.md]
+  findings: []
+  domain: B
+  audit_category: proposed_untested
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered 2026-12-25 as RQ-NEW-1 of the roadmap page; exploratory origin; a proposal, not authorised"
+- id: RQ-085
+  question: "Does extending patience while the learner makes meaningful progress, and shortening it on stagnation, within an absolute per-lesson cap, beat a fixed patience on O1 to O4 and on mastery at exit?"
+  motivation: "Forced promotions are a hotspot at hunt 1 passive and the patience rule is counted in iterations; the owner asked for forced promotions and adaptive patience within an absolute cap. Registered on the owner's 2026-12-25 instruction (RESEARCH_DECISIONS.md item 7, the curriculum-aware optimisation programme) and designs/CURRICULUM_OPT_ROADMAP.md section 6."
+  significance: "Tests whether adaptation buys anything over the best fixed patience."
+  related_experiments: [EXP-6D, EXP-6F]
+  hypotheses: [H-110]
+  independent_variables: ["fixed against adaptive patience", "absolute cap"]
+  dependent_variables: ["iterations, interactions and hours to the criterion", "forced promotions", "solo wins of 75", "mastery at lesson exit"]
+  compute: "roadmap stage 5 (24 cells, 20.6 h expected, 28.6 h conservative), conditional on a passing detector; not authorised"
+  depends_on: [RQ-079, RQ-084]
+  priority: 3
+  status: proposed
+  artefacts: [designs/CURRICULUM_OPT_ROADMAP.md, analyses/RETRO_CURRICULUM_OPT.md]
+  findings: []
+  domain: B
+  audit_category: proposed_untested
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered 2026-12-25 as RQ-NEW-2 of the roadmap page; exploratory origin; a proposal, not authorised"
+- id: RQ-086
+  question: "After stagnation, do rate recovery schedules (damped cyclical, warm restarts, event-triggered restarts with decreasing, constant or increasing amplitude, partial resets, recovery budgets) restore progress, and at what cost in interactions?"
+  motivation: "The owner named damped cyclical rates, cosine with warm restarts, event-triggered restarts and partial resets as recovery schedules; the 1e-4 floor arm of RQ-080 is folded in here. Registered on the owner's 2026-12-25 instruction (RESEARCH_DECISIONS.md item 7, the curriculum-aware optimisation programme) and designs/CURRICULUM_OPT_ROADMAP.md section 6."
+  significance: "Competing explanation: stalls are plasticity or sampling limits that a rate does not move."
+  related_experiments: [EXP-6D, EXP-6F]
+  hypotheses: [H-111, H-112]
+  independent_variables: ["recovery schedule type and amplitude", "floor (none, 1e-4)"]
+  dependent_variables: ["iterations, interactions and hours to the criterion", "forced promotions", "solo wins of 75", "mastery at lesson exit"]
+  compute: "roadmap stage 7 (24 cells, 20.6 h expected, 28.6 h conservative), conditional on a passing detector; not authorised"
+  depends_on: [RQ-080, RQ-084]
+  priority: 3
+  status: proposed
+  artefacts: [designs/CURRICULUM_OPT_ROADMAP.md, analyses/RETRO_CURRICULUM_OPT.md]
+  findings: []
+  domain: B
+  audit_category: proposed_untested
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered 2026-12-25 as RQ-NEW-3 of the roadmap page; exploratory origin; a proposal, not authorised"
+- id: RQ-087
+  question: "Does returning to an earlier lesson after a forced promotion with low mastery (a remediation step) improve final competence enough to repay its interactions?"
+  motivation: "The owner listed curriculum remediation; forced exits may carry unmastered skills (RQ-079). Registered on the owner's 2026-12-25 instruction (RESEARCH_DECISIONS.md item 7, the curriculum-aware optimisation programme) and designs/CURRICULUM_OPT_ROADMAP.md section 6."
+  significance: "Separates forced-exit harm from the rate lever."
+  related_experiments: [EXP-6D, EXP-6F]
+  hypotheses: []
+  independent_variables: ["remediation step (none, return to the previous lesson)"]
+  dependent_variables: ["iterations, interactions and hours to the criterion", "forced promotions", "solo wins of 75", "mastery at lesson exit"]
+  compute: "roadmap stage 5, second step; not authorised"
+  depends_on: [RQ-079]
+  priority: 3
+  status: proposed
+  artefacts: [designs/CURRICULUM_OPT_ROADMAP.md, analyses/RETRO_CURRICULUM_OPT.md]
+  findings: []
+  domain: B
+  audit_category: proposed_untested
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered 2026-12-25 as RQ-NEW-4 of the roadmap page; exploratory origin; a proposal, not authorised"
+- id: RQ-088
+  question: "After each lever is isolated, do rate, batch, target-KL and patience adapt jointly better than the best single-lever recipe, and is the interaction positive?"
+  motivation: "The owner named joint adaptation of rate, batch, target-KL and patience as the long-run aim, after each mechanism is isolated. Registered on the owner's 2026-12-25 instruction (RESEARCH_DECISIONS.md item 7, the curriculum-aware optimisation programme) and designs/CURRICULUM_OPT_ROADMAP.md section 6."
+  significance: "Long-term; the factorial of roadmap section 5 serves as the integrated test."
+  related_experiments: [EXP-6D, EXP-6F]
+  hypotheses: [H-114]
+  independent_variables: ["rate, batch, target-KL and patience policies, each fixed or adaptive"]
+  dependent_variables: ["iterations, interactions and hours to the criterion", "forced promotions", "solo wins of 75", "mastery at lesson exit"]
+  compute: "long term; not scheduled"
+  depends_on: [RQ-082, RQ-085, RQ-086]
+  priority: 3
+  status: proposed
+  artefacts: [designs/CURRICULUM_OPT_ROADMAP.md, analyses/RETRO_CURRICULUM_OPT.md]
+  findings: []
+  domain: B
+  audit_category: proposed_untested
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered 2026-12-25 as RQ-NEW-5 of the roadmap page; exploratory origin; a proposal, not authorised"
+- id: RQ-089
+  question: "Does zeroing Adam's moment estimates at promotion change early-lesson progress, separately from the rate reset?"
+  motivation: "Literature on optimiser-state resets (roadmap section 2.7); the rate restarts at each promotion while the optimiser's moments carry over, so the two resets are confounded in the existing schedule. Registered on the owner's 2026-12-25 instruction (RESEARCH_DECISIONS.md item 7, the curriculum-aware optimisation programme) and designs/CURRICULUM_OPT_ROADMAP.md section 6."
+  significance: "Small and cheap; first check what the code already does (the lead's note at the end of the roadmap page)."
+  related_experiments: [EXP-6D, EXP-6F]
+  hypotheses: []
+  independent_variables: ["optimiser-state reset at promotion (off, on)"]
+  dependent_variables: ["iterations, interactions and hours to the criterion", "forced promotions", "solo wins of 75", "mastery at lesson exit"]
+  compute: "small; not authorised"
+  depends_on: [RQ-081]
+  priority: 3
+  status: proposed
+  artefacts: [designs/CURRICULUM_OPT_ROADMAP.md, analyses/RETRO_CURRICULUM_OPT.md]
+  findings: []
+  domain: B
+  audit_category: proposed_untested
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered 2026-12-25 as RQ-NEW-6 of the roadmap page; exploratory origin; a proposal, not authorised"

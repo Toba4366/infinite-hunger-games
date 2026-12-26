@@ -3,6 +3,59 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-25 (the owner's review of 6F stage 1; the curriculum-aware optimisation mandate)
+
+The owner reviewed the stage 1 results (32 of 32 runs, analyses/EXP6F_LOG.md) and supports moving toward stage 2,
+subject to these requirements. Recorded in the owner's terms; the work that answers each is listed after.
+
+1. **6F conclusions.** Keep every registered confirmatory verdict. The owner's reading: batch 128 against 64 carries
+   a statistically established sample-efficiency penalty (O3, about 32.7% more interactions on the restricted
+   geometric mean) under the tested conditions; the +2.625 solo-win estimate is inconclusive after Holm; neither an
+   update-efficiency gain (O2) nor a time increase (O4) is established; the batch-by-schedule interaction warrants
+   investigation. Inconclusive is not zero. S64 stays the preferred configuration for later optimisation research;
+   no claim that 64 games is optimal or that larger batches are ineffective.
+2. **6D against 6F.** Document where they agree and differ. All 32 schedule runs across both met the criterion
+   against 10 of 32 without the schedule: descriptive, not pooled without an independently reviewed justification.
+   The schedule is described primarily as an efficiency improvement with a possibly configuration-dependent
+   competence effect. Investigate why 6D's competence gain was not reproduced at that size in 6F (batch size,
+   target-KL, seeds, curriculum progression, checkpoint selection and stopping, learning-rate exposure, experience
+   before the criterion).
+3. **Stage 2 design review.** The owner supports the sample-matched learning-rate condition. Verify the decay value
+   from the implementation (equation; decay per update, per game and per interaction; trajectories; tests) before
+   freezing. The design already carries d = 0.010 (designs/LR_DECAY_PER_GAME.md); this is to be re-verified.
+4. **Batch size against curriculum timing.** State which mechanisms stage 2 isolates and which stay confounded
+   (interactions between evaluations, chances to show mastery, exposure before forced promotion, decay per
+   interaction, update frequency). Propose a later experiment on sample-matched evaluation cadence and patience,
+   independent of decay. One factor at a time.
+5. **Reporting standard.** Every substantive confirmatory comparison reports estimate in units, relative effect,
+   interval (labelled adjusted or not), raw and adjusted p, reference and practical threshold, number of runs,
+   experimental unit, method, power or precision limits, evidence class, implications. Holm stays for registered
+   families; Benjamini-Hochberg for large exploratory families is to be investigated and fixed in advance, never
+   chosen after results. Distinguish non-zero, beyond-threshold, equivalence, inconclusive and unsupported. The O3
+   result establishes harm, not harm beyond the 25% threshold. Update the methodology documentation and templates.
+6. **Verification before the stage 1 report.** Clarify the two early stops labelled stall; check whether the sleep
+   correction reaches the descriptive timing metrics or those use sleep-free timers; keep the frozen analysis and
+   correct only through wrappers or errata; describe time and interaction ratios as restricted geometric-mean
+   comparisons; obtain independent scientific review. No silent change to registered verdicts or history.
+7. **Curriculum-aware optimisation programme** (with the owner's two earlier mandate texts, given again on this
+   date because they had not been recorded): learning-rate floors (none, 1e-5, 3e-5, 1e-4; check how often they
+   would bind), promotion resets against global decay, initial rates and lesson-specific decay (half-lives), forced
+   promotions and adaptive patience within an absolute cap, stagnation detection, recovery schedules (damped
+   cyclical rates, cosine with warm restarts, event-triggered restarts, partial resets), curriculum remediation,
+   H-083 promotion measurement, and in the long run joint adaptation of rate, batch, target-KL and patience after
+   each mechanism is isolated. RQ-079, RQ-080 and RQ-081 are expanded accordingly.
+8. **Instrumentation.** Record effective rate, floor activation, recovery interventions, time since promotion and
+   since improvement, transitions, KL, entropy, gradient norms, clip fraction, epochs completed, evaluation and
+   confirmation opportunities, promotions, retention, sample and compute spend; reproducible, configurable, cheap.
+9. **Budget.** About 139.35 machine-hours of the 296 h remain; verify against the ledger. Prepare a corrected stage
+   2 design, power and precision, expected and conservative cost, a decision on contemporaneous reference runs, a
+   prioritised roadmap, which questions existing data can answer, and an allocation between follow-ups and
+   replication. **Not authorised:** launching stage 2 or any substantial campaign before its design and allocation
+   are approved.
+10. **Programme.** The standing mandates continue; independent agents for methodology, design, historical
+    analysis, experiment 7, curriculum-aware optimisation, technical debt, performance, reliability, review,
+    literature and documentation; registries, roadmap and ledger updated.
+
 ## 2026-12-22 (the owner's ruling: experiment 6F, deviation 1, system sleep and outcome O4)
 
 Approved post-launch protocol deviation. During the first cell, f_s64_s45, macOS put the machine to sleep 15

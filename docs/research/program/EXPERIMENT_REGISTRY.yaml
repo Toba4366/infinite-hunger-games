@@ -401,24 +401,40 @@ experiments:
   notes: "Superseded by EXP-6F on the owner's decision of 2026-12-21 (RESEARCH_DECISIONS.md): the standalone amended 6E is not launched. Its objectives are carried by EXP-6F: 128 against 64 games per update on the lesson schedule is EXP-6F's S128 against S64, and its four outcomes (final competence, iterations, training interactions and machine-hours to the criterion) are EXP-6F's O1 to O4. The draft design, manifest and script stay as records."
 - id: EXP-6F
   name: Games per update (64, 128) crossed with the learning-rate schedule (constant, lesson) for cold PPO on the fresh seeds S4, stage 1
-  dates: approved 2026-12-21 (option F, stage 1); frozen 2026-12-21
+  dates: approved 2026-12-21 (option F, stage 1); frozen 2026-12-21; stage 1 ran 2026-12-21 to 2026-12-24 (launched 2026-12-21 13:53 from the freeze commit a06797a)
   launcher: experiments/orchestrate.py experiments/manifests/exp6f_stage1.yaml
   code: release 0.12.3 (0.12.2 plus three recorded counts, behaviour-neutral)
   manifest: experiments/manifests/exp6f_stage1.yaml (sha256 51ed0dd10bf2483260b909131ea74654c0928871917e2390d1f5a13b38517ddf, frozen 2026-12-21 before any cell)
   analysis: analyses/scripts/exp6f/analysis.py (sha256 cb516d2ede2ad75221bec5adb37b5e51d72fcbf1bd64116d6f2517b8891c78d5, frozen 2026-12-21 before any cell; run with --require-ledger)
   ledger: results/exp6f_stage1.ledger.json
-  cells: 0 of 32
+  cells: 32 of 32
   seeds: [39, 40, 41, 42, 43, 44, 45, 46]
   arms: C64 (64 games, constant 1e-3), C128 (128 games, constant), S64 (64 games, lesson schedule 0.005), S128 (128 games, lesson schedule 0.005)
   budget_basis: iterations (3,150 cap, stopping early on the criterion); expected about 58 h, manifest cap 95 h, escalation line 75 h, within the 296 h experiment-6 authorisation
-  outcome: "not run"
-  pages: [designs/EXP6F_DESIGN.md, analyses/EXP6F_CALIBRATION.md, designs/EXP6F_FACTORIAL_PROPOSAL.md, designs/LR_DECAY_PER_GAME.md]
+  outcome: "Stage 1 complete 2026-12-24, 32 of 32 cells, no failure or rerun; 64.11 h active and 64.74 h elapsed (the 0.62 h difference is system sleep in f_s64_s45, deviation 1). Criterion met S64 8/8, S128 8/8, C128 4/8, C64 3/8. Confirmatory family (Holm over eight): O3 batch main effect harm established (restricted geometric-mean ratio 1.327, 1.157 to 1.523, Holm p 0.0027) but not beyond the 25 percent threshold; O3 interaction non-zero (Holm p 0.031), size unresolved and partly mechanical (the constant side is censored at the horizon); O1 (+2.625 wins, Holm p 0.080), O2 and O4 main effects inconclusive (4a); the O2 and corrected O4 interactions inconclusive (4a); the O1 interaction unresolved (4c, no meaningful improvement; harm not excluded). O4 primary is sleep-corrected (f_s64_s45), the frozen uncorrected output is the sensitivity analysis; the O4 interaction reads 4a corrected and 4c uncorrected, the stage-2 stop-a O4 S128-S64 contrast reads 3 corrected and 4c uncorrected, the stage-2 aggregate is identical. The design's adoption rule does not adopt 128 games per update. Stage 2 (S128g) is designed, not authorised."
+  pages: [designs/EXP6F_DESIGN.md, analyses/EXP6F_CALIBRATION.md, designs/EXP6F_FACTORIAL_PROPOSAL.md, designs/LR_DECAY_PER_GAME.md, analyses/EXP6F_LOG.md, analyses/EXP6F_RESULTS.md, analyses/EXP6D_6F_COMPARISON.md, designs/EXP6F_STAGE2_DESIGN.md]
+  log_commit: "ae5957a (docs(research): experiment 6F stage 1 complete, 32 of 32 runs; carries the final stage log analyses/EXP6F_LOG.md)"
+  analysis_outputs: [results/exp6f_analysis/an_corrected (O4 sleep-corrected, primary for O4), results/exp6f_analysis/an_frozen (uncorrected, sensitivity)]
+  sleep_wrapper: analyses/scripts/exp6f/analysis_o4_sleep.py (sha256 f5c94daf...49b24)
   papers: []
-  status: frozen
+  status: complete (stage 1); stage 2 designed, not authorised
   rules: 0.11.1 rules, one learner per game
   serves: [RQ-078, RQ-048, RQ-057, RQ-006]
+  findings: [F-083]
+  notes: "Deviation 1 (system sleep during f_s64_s45, ruled 2026-12-22) and a thermal-emergency record for the same run; two C128 runs stopped by the registered final-lesson patience rule (the analysis output labels them stall; a registered censoring rule, not an operational stall, TD-079). Stage 2 (arm S128g, decay 0.010 per update, matched per training game, with S128 and S64 comparators; seeds 39 to 46) is designed in designs/EXP6F_STAGE2_DESIGN.md (expected about 17 h, conservative about 33 h elapsed) and awaits the owner: nothing is launched. Carries EXP-6E's objectives (superseded). Randomised complete-block order (numpy default_rng 20261221). The calibration rerun of 6D's d_sched_s28 precedes it. The decay-matched cell S128g (d 0.010, corrected from 0.0025) is a possible stage 2, decided after stage 1 by the criteria registered in designs/EXP6F_DESIGN.md section 8."
+- id: EXP-6F-S2
+  name: "Experiment 6F stage 2: S128g, the lesson schedule at 128 games per update with decay matched per training game"
+  dates: "proposed 2026-12-25; not approved"
+  design: designs/EXP6F_STAGE2_DESIGN.md (decay 0.010 per update verified from the code; designs/LR_DECAY_PER_GAME.md)
+  seeds: [39, 40, 41, 42, 43, 44, 45, 46]
+  arms: "S128g (128 games, lesson schedule decay 0.010) against S128 and S64 comparators; contrasts and multiplicity as in the stage 2 design section 7"
+  cells: 0 of 8 new (four reference reruns are costed separately, the owner's decision on contemporaneous references)
+  outcome: "not run"
+  pages: [designs/EXP6F_STAGE2_DESIGN.md, designs/EXP6F_DESIGN.md]
+  status: proposed (designed, not authorised, awaiting the owner's approval and seed and contrast plan)
+  serves: [RQ-078, RQ-082]
   findings: []
-  notes: "Carries EXP-6E's objectives (superseded). Randomised complete-block order (numpy default_rng 20261221). The calibration rerun of 6D's d_sched_s28 precedes it. The decay-matched cell S128g (d 0.010, corrected from 0.0025) is a possible stage 2, decided after stage 1 by the criteria registered in designs/EXP6F_DESIGN.md section 8."
+  notes: "Manifest and analysis script not yet written, nothing frozen. At 8 seeds the design can detect large effects only; it cannot show an effect on O2, O3 or O4 to be smaller than the margins (stage 2 design section 7)."
 releases:
 - {version: 0.7.0, date: 2026-09-03, commit: f7fa886, changelog_lines: 904-1017, headline: train until it wins}
 - {version: 0.8.0, date: 2026-09-07, commit: 8ec28c5, changelog_lines: 809-903, headline: lessons, masks, combat, second experiment completed}

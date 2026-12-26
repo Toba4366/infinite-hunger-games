@@ -1957,6 +1957,61 @@ explanation:
     the far-sighted cold PPO's 10 of 75 p 0.010, the lesson line 6/29 confirmed from common.py line 394 (a design fact,
     no sample); grade supported; section 6 proposes extending the Reinterpretation with the 0.25 reading.
 
+### F-083 On eight fresh seeds, 128 games per update used about 33 percent more learner interactions to the win criterion than 64 (restricted geometric mean); harm established but not shown beyond 25 percent; no competence, update or time effect was established
+- Type: intervention effect (experiment 6F stage 1, confirmatory: eight registered comparisons, Holm over eight).
+  Split (rule 11) into F-083a (interactions to the criterion), F-083b (the other main effects) and F-083c (the
+  batch-by-schedule interaction); descriptive and exploratory results follow and carry no grade. Registered verdicts are
+  recorded here exactly as analyses/EXP6F_RESULTS.md gives them; nothing is re-graded.
+- **F-083a** Grade: **supported** (one pre-registered experiment, adequate design: eight fresh seeds S4, a blocked
+  2 x 2 with randomised order, one code version 0.12.3, run-level interval; "confirmed" would need replication).
+  Under 64-game against 128-game cold PPO on the lesson curriculum, with the curriculum's rules counted in iterations,
+  averaged over the constant and the lesson learning-rate schedule, the 128-game runs used about 32.7 percent more
+  learner interactions to the win criterion on the restricted geometric mean (ratio 1.327, unadjusted 95 percent
+  interval 1.157 to 1.523; raw p 0.00033, Holm p 0.0027; category 3, harm; 32 runs, 8 seeds). Harm is established on
+  the registered blocked model; the exact check sits near the Holm line (permutation p 0.00586 x 8 = 0.047). A harm
+  beyond the 25 percent threshold is not established: the interval's lower end, 1.157, is below 1.25. For this outcome
+  the horizon caps 14 of the 16 constant-side runs, so the ratio is a restricted comparison, not a ratio of times or
+  means. It is a total effect under the current curriculum rules, not an isolated batch-size effect (RQ-082). The 1.327
+  averages over an interaction and is compressed toward 1 on the constant side by the cap, so it is not a ratio of real
+  interaction needs. Unadjusted secondary simple effects: S128/S64 1.640 (1.240 to 2.169), C128/C64 1.074 (0.946 to
+  1.221).
+- **F-083b** Grade: **unsupported** for each claim as stated (never evidence of no effect). Solo wins +2.625 of 75 for
+  128 over 64 (interval +0.61 to +4.64, Holm p 0.080, category 4a): inconclusive after Holm; a gain of 5 wins or more
+  is excluded at the unadjusted level and a smaller gain is not established. Iterations to the criterion (O2): 156
+  fewer (-114 to +426, Holm p 0.73, 4a), not established. Hours to the criterion (O4), sleep-corrected (primary):
+  restricted geometric-mean ratio 1.246 (1.052 to 1.476), Holm p 0.080, 4a; frozen uncorrected (sensitivity): 1.217
+  (1.008 to 1.469), Holm p 0.21, 4a. No update-efficiency gain and no time increase is established.
+- **F-083c** Grade: **preliminary** (proposed by the results page; the reviewer may prefer supported or unsupported).
+  Interactions: the 128-game penalty is larger on the schedule side, restricted geometric-mean ratio of ratios 1.526
+  (1.159 to 2.010), Holm p 0.031, category 3 on interactions; the size is not resolved (half-width 1.23 times the
+  margin) and the result is partly mechanical, because the constant side is censored at the horizon. O1 interaction
+  -1.0 wins (-5.04 to +3.04, 4c) and O2 interaction -122 iterations (4a): not resolved. O4 interaction,
+  sleep-corrected (primary): ratio 1.463 (1.042 to 2.053), Holm p 0.119, 4a; uncorrected (sensitivity): 1.395 (0.957
+  to 2.034), Holm p 0.32, 4c. Both readings are unresolved. "Not resolved" is never read as "the factors act
+  independently".
+- Sleep correction and which classifications differ: the O4 sleep correction (f_s64_s45, 2,230.5 s of system sleep) is
+  the primary O4 analysis and the frozen uncorrected output is the sensitivity analysis. The classifications that differ
+  between them are the O4 interaction (4a corrected, 4c uncorrected) and the stage-2 stop-a O4 S128 minus S64 contrast
+  (category 3 corrected, 4c uncorrected); the stage-2 aggregate is identical in both. No O1, O2 or O3 result changes.
+- Descriptive (no grade): criterion attainment S64 8 of 8, S128 8 of 8, C128 4 of 8, C64 3 of 8; forced promotions per
+  run 0, 0.25, 0.375, 0.875 (S64, S128, C128, C64); two C128 runs stopped by the final-lesson patience rule, a
+  registered censoring rule and not a failure (the analysis output labels them "stall"; the label clashes with the
+  orchestrator's operational "stalled", TECHNICAL_DEBT.yaml TD-079); no operational
+  failure in 32 runs.
+- Exploratory (no grade): schedule main effect on iterations 1,189 fewer, on the restricted geometric mean of
+  interactions 0.571; S128 minus S64 on interactions 1.640 (1.240 to 2.169, unadjusted).
+- Verification: the sleep correction touches O4 only; the descriptive timing columns still include 2,230.5 s of sleep
+  in f_s64_s45; a thermal emergency was logged during that run and is a possible, unmeasured confound for its timing,
+  not for O1 to O3 (analyses/EXP6F_RESULTS.md sections 6 and 7).
+- Consequence: the design's adoption rule (designs/EXP6F_DESIGN.md section 6) does not adopt 128 games per update; 64
+  games stays the default and S64 the preferred configuration for later optimisation, with no claim that 64 is
+  optimal or that larger batches are ineffective (the owner's reading, RESEARCH_DECISIONS.md 2026-12-25).
+- Sources: analyses/EXP6F_RESULTS.md, analyses/EXP6F_LOG.md, analyses/EXP6D_6F_COMPARISON.md, the frozen script
+  analyses/scripts/exp6f/analysis.py (sha256 cb516d2e...c78d5), the sleep wrapper
+  analyses/scripts/exp6f/analysis_o4_sleep.py (sha256 f5c94daf...49b24), results/exp6f_analysis/an_corrected and
+  an_frozen, results/f_{c64,c128,s64,s128}_s39..s46.
+- Bears on: RQ-078, RQ-082, RQ-048, RQ-057, RQ-006, H-100, H-011, H-068, F-082.
+
 ### F-082 The lesson learning-rate schedule reached the win criterion about 1,450 iterations sooner on eight fresh seeds; target-KL alone did not help
 - Type: intervention effect (experiment 6D, confirmatory for the two main effects; the interaction exploratory by
   registration). Split (rule 11) into F-082a (schedule, efficiency), F-082b (schedule, competence) and F-082c
@@ -1981,6 +2036,15 @@ explanation:
   reached beat 23; under the schedule the monitor fired on 10 percent; d_kl's population rate (0.167) was statistically below the 0.25 line
   (one-sample reference, Holm over four arms 0.004); d_both's (0.218) was observed below it, not statistically (0.111
   after adjustment); corrected 2026-12-21.
+- Note (2026-12-25, added after 6F stage 1; the text above is unchanged): analyses/EXP6D_6F_COMPARISON.md section 3.5
+  adds a caveat that F-082b does not carry. Schedule runs stop at the win criterion and controls run to the cap, so the
+  competence comparison (solo wins) is not at equal training: the schedule runs had about half the training of the
+  censored constant-rate runs. The direction of any bias is unknown, because it depends on whether more training raises
+  or lowers a policy's tournament wins (H-104). The 6F design states this confound (designs/EXP6F_DESIGN.md); the 6D
+  results page and this entry did not. F-082b's grade is unchanged. Two further points from the same page: 6D's headline
+  +4.81 includes about 1.43 wins that come arithmetically from the target-KL arm, which 6F could not reproduce; and 6F's
+  S64 minus C64 simple effect (+0.75, blocked) does not reproduce 6D's +3.38 at that size (the difference, 2.62, has an
+  interval of about -0.2 to +5.5: not shown to differ, not shown to agree). Pointer: F-083.
 - Consequence: no arm is confirmed by EXP6_DE_PLAN.md rule 3.4 (win difference at least 5); 6E's base by that rule is
   the plain control, pending the owner (analyses/EXP6D_RESULTS.md 5.3).
 - Sources: analyses/EXP6D_RESULTS.md (independent statistical review and fact cross-check, 2026-12-14), the frozen

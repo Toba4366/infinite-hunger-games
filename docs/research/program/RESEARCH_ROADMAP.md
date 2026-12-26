@@ -41,7 +41,10 @@ cross-tournament at up to four machine-hours, and opened the 0.13.0 branch for P
 | Exp 7D | Cross-tournament of the existing champions, up to 4 machine-hours under its own authorisation, tracked apart from the 296 h | P2, P3 and P8 independently validated; the design frozen and reviewed; the pre-run check of the power analysis (173 distinct tier-1 champions, 11 anchors) and lineage dependence | done 2026-12-12 19:48 to 21:49 (2.0 h of 4: tier 1 0.85, anchor 0.35, tier 2 0.82 under rule A): C2 inconclusive (category 4a); 35 champions above 1/24 solo and one team above 6/24 after Holm (F-081, [analyses/EXP7D_RESULTS.md](analyses/EXP7D_RESULTS.md)); the tier-2 appendix awaits review; the second pass (head to head) waits for P1 |
 | Exp 6D | The 2 x 2 factorial, k_mild target-KL (target_kl 0.0145) by the lesson schedule at decay 0.005 (S\* `decay_fast`, selected 2026-12-12 over 6B's `linear` by 11.4 against 10.8 mean wins): arms `d_control`, `d_kl`, `d_sched`, `d_both`, on seeds 23 to 30, 32 cells, entirely on 0.12.2 with fresh controls; selection for investigation is not evidence of efficacy; the restricted-mean criterion time tests the 6B and 6C efficiency lead on fresh seeds | a statistics review before the freeze (main effects, interaction, seed blocking, interaction power, minimum meaningful effects, interval precision, corrections, outcomes, superiority against no-benefit) | approved 2026-12-11 (item 1); manifest frozen 2026-12-12 (sha256 f22724c3...); complete 2026-12-14 15:29 (41.46 h); 6D and 6E together about 78 h ([COMPUTE_BUDGET.md](COMPUTE_BUDGET.md) 6.4) |
 | Exp 6E | 128-game rollout batches on seeds 23 to 30, eight cells, on 0.12.2 | the 6D freeze; the same statistics review | superseded 2026-12-21 by Exp 6F (the owner's decision); not launched |
-| Exp 6F stage 1 | Games per update (64, 128) crossed with the rate (constant, lesson 0.005), 32 cells on the fresh seeds S4 = 39 to 46, randomised complete blocks, on 0.12.3; carries 6E's objectives | the calibration rerun, independent scientific and engineering review, the freeze ([designs/EXP6F_DESIGN.md](designs/EXP6F_DESIGN.md)) | approved 2026-12-21; expected about 58 h, cap 95 h ([COMPUTE_BUDGET.md](COMPUTE_BUDGET.md) 6.7) |
+| Exp 6F stage 1 | Games per update (64, 128) crossed with the rate (constant, lesson 0.005), 32 cells on the fresh seeds S4 = 39 to 46, randomised complete blocks, on 0.12.3; carries 6E's objectives | the calibration rerun, independent scientific and engineering review, the freeze ([designs/EXP6F_DESIGN.md](designs/EXP6F_DESIGN.md)) | complete 2026-12-24 (32 of 32 cells, 64.11 h active, 64.74 h elapsed; F-083, [analyses/EXP6F_RESULTS.md](analyses/EXP6F_RESULTS.md)): 128 games per update used about 33 percent more interactions to the criterion (harm established, not shown beyond 25 percent); solo wins, iterations and hours inconclusive |
+| Exp 6F stage 2 (S128g) | The lesson schedule at 128 games with the decay matched per training game (0.010 per update), against S128 and S64, seeds 39 to 46 | the owner's approval of the design and of the seed and contrast plan ([designs/EXP6F_STAGE2_DESIGN.md](designs/EXP6F_STAGE2_DESIGN.md)) | designed, **awaiting approval, not authorised**; about 17 h expected, 33 h conservative (elapsed) |
+| Cadence and patience follow-up (RQ-082) | Evaluation cadence and lesson patience matched by training games, independent of decay, one factor at a time (arms V, W and A) | stage 2 read; a code change and a new version | proposed only; about 34 to 60 h plus code; the batch half of curriculum stage 8, counted once |
+| Curriculum-aware optimisation programme | Ten staged questions on floors, promotion resets, initial rate and decay, forced promotion and adaptive patience, stagnation detection, recovery schedules, remediation and joint adaptation (see the section below) | the owner's approval of the roadmap, its allocation and each stage's gate | draft ([designs/CURRICULUM_OPT_ROADMAP.md](designs/CURRICULUM_OPT_ROADMAP.md)); stage 1 (retrospective) done; nothing launched |
 | Learning-efficiency experiment (RQ-077) | A future experiment with learning efficiency as a primary outcome (time to criterion, environment interactions, version-labelled wall clock, graduation probability, learning curves, final competence), motivated by 6B and 6C's consistent screening-grade speedups against shared controls; design motivation in [designs/EFFICIENCY_EXPERIMENT_NOTE.md](designs/EFFICIENCY_EXPERIMENT_NOTE.md) | 6D's fresh-control restricted mean read first; environment-step counting; an independently reviewed design; compute by the owner after 6D, 6E and 7D are evaluated | proposed 2026-12-12 (the owner's instruction) |
 | v0.13.0 branch | P2 per-game and per-copy outcome data, P8 held-out seed bank, P3 cross-tournament with provenance, built now on an isolated branch with the owner's field lists; never merged into a running stage's code | independent validation of each | approved 2026-12-11 (item 7); building |
 | Statistical audit | TD-036 widened to a research-wide audit by an independent methodology agent: every finding classified unchanged, strengthened, weakened, regraded, retracted, needs data or needs replication | the auditor did not write what it audits | done 2026-12-11: `analyses/STATS_AUDIT.md` (five auditors, a synthesiser, an adversarial critic in its section 8); applied to FINDINGS.md the same day, every original kept; see the paragraph under "How the roadmap changes" |
@@ -49,6 +52,42 @@ cross-tournament at up to four machine-hours, and opened the 0.13.0 branch for P
 | P1 architecture | A frozen champion as an opponent-pool member: architecture designed now, implementation after 6E; also the heterogeneous-slots games 7D's second pass needs for head-to-head ranking (RQ-050, RQ-066) | design review | approved 2026-12-11 (item 9) |
 | 6A fail-rule note | The fail rule (an arm fails when its entire interval lies below +5 wins) documented with its timing and a sensitivity analysis | review | required 2026-12-11 (item 10); owed |
 | Exp 7 design | Copy counts, self-play compositions, opponent pools, the cross-tournament | independent design review; stronger prospective screening rules than 6D's point-estimate rule | drafted, reviewed; waits on P2, P3, P8 and P1 |
+
+## Curriculum-aware optimisation programme (draft, 2026-12-25)
+
+Set by the owner's instruction of 2026-12-25 (RESEARCH_DECISIONS.md item 7). The question: given a curriculum with a
+promotion rule, how should the learning rate, the patience, the batch and the target-KL behave, lesson by lesson, so
+the learner reaches the win criterion with less experience and without carrying unmastered skills forward? The
+draft is [designs/CURRICULUM_OPT_ROADMAP.md](designs/CURRICULUM_OPT_ROADMAP.md); nothing in it is adopted, frozen,
+authorised or launched. Questions: RQ-079 to RQ-081 (expanded) and RQ-084 to RQ-089 (new); hypotheses H-107 to H-115.
+Retrospective evidence: [analyses/RETRO_CURRICULUM_OPT.md](analyses/RETRO_CURRICULUM_OPT.md), association over
+finished runs, exploratory.
+
+| Stage | What | Cells and cost (elapsed) | Gate and status |
+| --- | --- | --- | --- |
+| 1 retrospective | Floors, stagnation, forced promotion and per-lesson savings on 99 existing runs | 0 h | done; still owed: per-run floor shares, the retrospective on definitions 3.1a to 3.1d, a mastery check on forced exits |
+| 2 floors | Learning-rate floor (none, 1e-4) | 0 h as a stage | deferred; low value after the retrospective (3e-5 and 1e-5 floors bind only in 12 forced lessons and are dropped; a 1e-4 arm touches about 2 of 8 runs); the 1e-4 arm is folded into stage 7 |
+| 3 ablation | Schedule and promotion-reset ablation including a global decay without resets, with the one shared S64 reference (8 new seeds, 47 to 54) | 24 cells, 20.6 h expected, 28.6 h conservative | proceed, if the owner approves |
+| 4 sensitivity | Initial rate and half-life neighbours | 16 cells, 13.8 to 19.0 h | conditional on stage 3 |
+| 5 patience and remediation | Forced promotion, adaptive patience within an absolute cap, remediation; redirected to hunt 1 passive by the retrospective | 24 cells, 20.6 to 28.6 h | conditional on its first step (kills per game from existing logs) and on a passing stagnation detector |
+| 6 lesson-specific | Decay by lesson group | 0 h | deferred; low value until a response to decay is shown (stage 4); hunt 1 passive is a candidate lesson |
+| 7 recovery screening | Damped cyclical, warm restarts, event-triggered restarts, partial resets, the 1e-4 floor | 24 cells, 20.6 to 28.6 h | conditional on a passing detector |
+| 8 batch, target-KL, cadence | Adaptive batch and target-KL; the cadence follow-up above | 34 to 60 h as designed | deferred; low value for target-KL with the schedule on (the stop is inactive after about 100 updates into a lesson in d_both); counted once with the cadence follow-up |
+| 9 integrated adaptive PPO | The owner's factorial: patience (fixed, adaptive) by schedule (standard, recovery), S64 base | 24 cells, 20.6 to 28.6 h; proposed cap 40 h, 4 h a cell | only if stages 5 and 7 each show a lever; serves as the integrated test |
+| 10 independent confirmation | The adopted recipe against S64, 12 seeds each, fresh seeds, ideally on a second host | 24 cells, 20.6 to 28.6 h; reserved | only after stage 9; never spent on a lever that was only exploratory |
+
+Decision gates: a stagnation detector must pass the three selectivity conditions (H-109) before stage 5 or 7 runs
+adaptive arms; stage 9 runs only if stages 5 and 7 each help alone; stage 10 only after stage 9; every stage stops at
+its conservative cost. Allocation against the shared pool: the expected total of 116.8 h fits the expected pool
+(118.9 h after stage 2) with about 2 h to spare, and the conservative total (162.0 h) does not fit the conservative
+pool (102.9 h), so the proposal is to hold back the stage 10 reserve, run the others in order, drop stage 4 first and
+cut stage 7 to four arms if needed. Which remaining-budget figure is authoritative (135.9 h elapsed or 140.0 h
+active) is the owner's decision and changes these pools (RESEARCH_STATUS.md, Awaiting the owner).
+
+**Follow-up experiment, sample-matched cadence.** The owner asked for an experiment on evaluation cadence and
+patience matched by training games or interactions, independent of decay, one factor at a time (RQ-082). It is the
+batch half of stage 8 and needs a code change; it cannot be afforded alongside stages 5 to 7 and displaces them
+together, which is the owner's decision.
 
 ## Then
 

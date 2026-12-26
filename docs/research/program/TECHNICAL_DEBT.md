@@ -120,6 +120,17 @@ See [ENGINEERING_HEALTH.md](ENGINEERING_HEALTH.md) for the checkpoint's full ass
 | TD-004 | README claims rows 1 and 3 and the sizes row overstate the evidence | documentation |
 | TD-027 | Experiment-4 retention panel measured greedy against a sampled promotion measure (resolved forward in 0.10.0) | scientific validity |
 
+## Added 2026-12-25 (after 6F stage 1)
+
+Three items from the 6F results and the instrumentation plan, all open, owner lead, none urgent. The YAML now holds 79
+entries (TD-001 to TD-079).
+
+| Id | Debt | Category | Severity |
+| --- | --- | --- | --- |
+| TD-077 | The trainers' timers use `time.time()`, which counts system sleep; O4 needed an external correction; a monotonic-clock column is proposed in designs/INSTRUMENTATION_PLAN.md | reproducibility | medium |
+| TD-078 | `ReinforceTrainer._clip` computes the gradient norm and discards it, so no run records gradient norms or the clipped share | scientific validity | low |
+| TD-079 | The 6F analysis label "stall" for two runs stopped by the registered final-lesson patience rule clashes with the orchestrator's operational "stalled" | documentation | low |
+
 ## Low severity
 
 TD-005, TD-006, TD-007, TD-015, TD-016, TD-020, TD-032, TD-040, TD-047, TD-048, TD-049, TD-050, TD-062

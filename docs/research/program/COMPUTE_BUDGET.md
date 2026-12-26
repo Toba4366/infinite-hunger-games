@@ -336,3 +336,22 @@ cap. Stage 1 total: 64.11 h active and 64.74 h elapsed over 32 cells (the differ
 against the plan's 57 to 61 h expectation and under the 75 h escalation line; about 139.4 h of the 296 h remain.
 The machine slept at 06:40:58 on 2026-12-24, 17 s after the last cell ended at 06:40:41 and caffeinate exited with
 the orchestrator; that sleep is outside every cell and is not counted.
+
+**Ledger verification, 2026-12-25 (the owner's item 9).** Every orchestrator ledger under `results/` was summed two
+ways: active (monotonic seconds) and elapsed (wall span from each attempt's start and end stamps).
+
+| Stage | Ledger attempts | Active (h) | Elapsed (h) | Note |
+| --- | --- | --- | --- | --- |
+| Pilot | 4 | 0.64 | 0.64 | |
+| 6A | 11 | 22.33 | 22.33 | |
+| 6B | 10 | 12.43 | 15.84 | cosine_s16 slept about 3.41 h (lid closed; analyses/EXP6B_LOG.md); counted at active time when spent |
+| 6C | 10 | 14.51 | 14.51 | |
+| 6D | 32 | 41.46 | 41.48 | d_kl_s30 differs by 35 s, below the 60 s threshold; not noted before, recorded here |
+| 6F calibration | (not in a ledger) | 0.54 | 0.54 | 0.52 h rerun plus about 1 minute of profiling |
+| 6F stage 1 | 32 | 64.11 | 64.74 | f_s64_s45's sleep, deviation 1 |
+| **All** | | **156.02** | **160.08** | |
+
+The running figure of about 139.4 h remaining (139.35 h) mixes the two clocks: 6B is counted at active time and 6F
+stage 1 at elapsed time. On one clock throughout, about 139.98 h remain on active time and about 135.92 h on elapsed
+time. Earlier stage totals are left as recorded; the lead proposes the elapsed figure, 135.9 h, as the conservative
+planning number from here, and the owner decides which figure is authoritative.

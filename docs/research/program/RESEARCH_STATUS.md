@@ -3,6 +3,19 @@
 The current state of the program in one page, for the owner and for whoever resumes it. Rewritten at every
 milestone; the history of changes is in git. For how to resume, see [AGENT_HANDOFF.md](AGENT_HANDOFF.md).
 
+**As of 2026-12-25: 6F stage 1 is complete (32 of 32 runs, 2026-12-21 to 2026-12-24, 64.11 h active and 64.74 h
+elapsed, no failure) and is recorded as F-083 (analyses/EXP6F_RESULTS.md). 128 games per update used about 33 percent
+more learner interactions to the win criterion than 64 (restricted geometric-mean ratio 1.327, 1.157 to 1.523, Holm p
+0.0027): harm is established, harm beyond the 25 percent threshold is not. Solo wins (+2.625 of 75, Holm p 0.080),
+iterations and hours are inconclusive. The batch-by-schedule interaction on interactions is non-zero (Holm p 0.031),
+size unresolved and partly mechanical. 64 games stays the default and S64 the preferred configuration. Across 6D and
+6F, 32 of 32 schedule runs met the criterion against 10 of 32 without (descriptive, not pooled). Stage 2 (S128g) is
+designed and awaits approval; nothing is running or authorised. The owner's instruction of 2026-12-25
+(RESEARCH_DECISIONS.md) opened a curriculum-aware optimisation programme, drafted in designs/CURRICULUM_OPT_ROADMAP.md
+(RQ-079 to RQ-081 expanded, RQ-084 to RQ-089 and H-104 to H-115 registered as proposals).**
+
+Earlier headline, kept for the record:
+
 **As of 2026-12-21: 6D complete on 0.12.2 (32 of 32 cells, 41.46 h; F-082): the lesson schedule reached the
 criterion 1,455 iterations sooner (category 1) and added 4.81 solo wins (category 4b, inconclusive on size);
 target-KL alone did not help. No arm is confirmed by rule 3.4; on 2026-12-21 the owner approved experiment 6F, stage 1 (games per update 64 and 128 crossed with the constant rate and the lesson schedule, 32 runs on the fresh seeds S4 = 39 to 46), which supersedes the standalone 6E; it was frozen on 2026-12-21 (designs/EXP6F_DESIGN.md; RESEARCH_DECISIONS.md, the freeze) and launches from the commit that carries the freeze. 6A to 6C and 7D
@@ -104,7 +117,8 @@ complete (F-078 to F-081). 0.12.2 merged into `main` (tag `v0.12.2` local, not p
 
 ## Running
 
-- Nothing is running. 6D finished 2026-12-14 15:29 (analyses/EXP6D_RESULTS.md, reviewed); 6E is not launched;
+- **2026-12-25: nothing is running.** 6F stage 1 finished 2026-12-24 (32 of 32 cells; analyses/EXP6F_LOG.md, analyses/EXP6F_RESULTS.md, both analyses run). The next stage needs the owner. Older entry follows, from 2026-12-21.
+- (2026-12-21) Nothing is running. 6D finished 2026-12-14 15:29 (analyses/EXP6D_RESULTS.md, reviewed); 6E is not launched;
   it is superseded by 6F. **6F stage 1 runs from the freeze commit** (32 cells, one at a time, ledger
   `results/exp6f_stage1.ledger.json`). While it runs, the working tree stays clean: documentation work happens in a
   separate git worktree on a branch and is merged after the stage. Nothing else of the lead's runs beside a cell.
@@ -134,6 +148,10 @@ not 0.12.2, not any later release.
 
 ## Next
 
+0. (2026-12-25) The owner's decisions above. In parallel, off the running code and with no compute: the retrospective
+   items still owed from analyses/RETRO_CURRICULUM_OPT.md (per-run floor shares, definitions 3.1a to 3.1d, a mastery
+   check on forced exits); the 6D-against-6F comparison is reviewed (analyses/EXP6D_6F_COMPARISON.md, PASS WITH FIXES,
+   fixes applied); H-105 on data already on disk; H-106 needs a small champion replay. The items below are the earlier list, kept for the record.
 1. 6F, stage 1, in the owner's order (RESEARCH_DECISIONS.md 2026-12-21): the S128g decay resolved (done:
    d = 0.010, designs/LR_DECAY_PER_GAME.md; not in stage 1); the seeds S4 registered (done); 0.12.3 committed; the
    calibration rerun of `d_sched_s28`; the design, manifest and analysis script finalised; independent scientific and
@@ -154,9 +172,42 @@ not 0.12.2, not any later release.
   A's 40 h cap, because every run stopped on the criterion. 6D (32 cells) and 6E (8 cells at 128 games) on 0.12.2
   project to about 78 h (COMPUTE_BUDGET.md 6.4). Savings are not authorisation for new campaigns (items 3 and 12); the
   owner asked on 2026-12-12 that the remaining compute be preserved until 6D, 6E and 7D are evaluated.
+- Update 2026-12-25 (COMPUTE_BUDGET.md section 6.7, ledger verification): spent against the 296 h, 156.02 h active or
+  160.08 h elapsed (6F stage 1 64.11 h active, 64.74 h elapsed; calibration 0.54 h); remaining 140.0 h on active time
+  or 135.9 h on elapsed time. Which figure is authoritative is the owner's decision (above). 6F stage 2 would take
+  about 17 h expected and 33 h conservative.
 - Machine: Apple M1, 8 cores, 16 GB; 79 GB of disk free after the 2026-12-11 restart (results/ about 8.7 GB).
 
 ## Blockers and decisions for the owner
+
+### Awaiting the owner (2026-12-25)
+
+1. **6F stage 2 (S128g).** Approval of the design (designs/EXP6F_STAGE2_DESIGN.md; decay 0.010 per update verified from
+   the code, matched per training game, not per interaction), of the seed plan (seeds 39 to 46 again, or new seeds), of
+   the contrast plan (which contrasts are confirmatory) and of the decision on contemporaneous reference reruns
+   (about 17 h expected, 33 h conservative). Not authorised; nothing is launched.
+2. **Which remaining-budget figure is authoritative.** The ledger sum (COMPUTE_BUDGET.md section 6.7) gives 156.02 h
+   active and 160.08 h elapsed of the 296 h, so 140.0 h (139.98) remain on active time or 135.9 h (135.92) on elapsed
+   time. The earlier 139.35 h mixed the two clocks. The lead proposed elapsed time; the curriculum roadmap's pools use
+   135.9 h.
+3. **The reporting-standard changes to permanent documents** (designs/STATISTICAL_REPORTING_STANDARD.md section 8):
+   a bullet in RESEARCH_CHARTER.md Standards and one escalation sentence, rules 13 to 16 in FINDINGS.md (five evidence
+   terms, interval labels, multiplicity families, restricted values) with a sentence under "unsupported", and a
+   "Statistical summary" block in the results-page template; plus the decision recorded in RESEARCH_DECISIONS.md, the
+   default for the adjusted category interval and the follow-up audit of "supported" findings that rest on non-zero
+   evidence alone. None is applied; the standard applies to designs written after approval.
+4. **The instrumentation plan** (designs/INSTRUMENTATION_PLAN.md): approval of the field list and the three levels,
+   the default (recommended `"off"` until approved; `"basic"` on only if its measured overhead is under 0.5 percent),
+   whether a monotonic-clock column is added (TD-077), and the version number (0.12.4 or 0.13.0). It touches three
+   or more files, so it needs approval before any code is written.
+5. **The curriculum-aware optimisation roadmap** (designs/CURRICULUM_OPT_ROADMAP.md): approval of the stages, gates and
+   allocation between follow-ups and replication, and of the shared S64 reference and new seeds (47 and up). Also
+   whether the cadence follow-up (34 to 60 h) displaces stages 5 to 7.
+6. **Errata proposed on the 6F results page** (analyses/EXP6F_RESULTS.md section 10.3): the timing-column erratum
+   line and the wording of the "stall" label (TD-079); the frozen script is not edited.
+7. **H-100's status** (still `untested`; the 6F evidence is added to its note) and whether F-082b carries the
+   stopping-rule caveat as a grade change (not proposed: the grade is unchanged; H-104 is the test).
+
 
 - **Decided 2026-12-21: 6E's base** is the lesson schedule, a prospective amendment; rule 3.4 and the 6D verdicts
   stand (RESEARCH_DECISIONS.md 2026-12-21).
