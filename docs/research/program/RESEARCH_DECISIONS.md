@@ -3,6 +3,74 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-25 (the owner's approvals: 6F stage 2 launch, budget, reporting standard, instrumentation, programme)
+
+The owner approved all five outstanding decisions, with requirements. Recorded in the owner's terms.
+
+1. **6F stage 2 approved for execution.** S128g (128 games per update, lesson schedule, decay 0.010) at the eight
+   registered seeds; S128g against S128 primary, against S64 secondary; the four contemporaneous S128 reference runs
+   kept for timing calibration and drift, their selection and order registered before launch, never counted as
+   independent replications. Objective: whether a larger decay at a fixed batch size mitigates the sample-efficiency
+   penalty of larger batches under the schedule. State that it matches decay per training game, not per
+   interaction, and does not isolate evaluation cadence, patience or update frequency. Inconclusive is not
+   equivalence. Register prospective criteria for a fresh-seed confirmation.
+2. **Statistical family before freezing:** primary and secondary contrasts and outcomes, the number of confirmatory
+   hypotheses, which tests share a correction family, whether secondary comparisons are confirmatory, thresholds,
+   interval method, seed-blocked procedures, benefit, harm, equivalence and inconclusive criteria; an independent
+   statistical reviewer approves the final design and analysis implementation. Stage 1 results and verdicts stay
+   frozen.
+3. **Budget.** 135.92 elapsed machine-hours is the official remaining budget. Record elapsed, active, sleep and
+   interruptions, training, evaluation and confirmation, calibration and benchmark, recovery and rerun time
+   separately; elapsed for authorisation, active for efficiency comparisons. Stage 2 ceiling 33 h (about 17
+   expected plus up to 16 contingency): a ceiling, not a target; pause and escalate before exceeding it. 40 h
+   reserved for confirmation and high-value replication; the remaining 62.92 h (if stage 2 uses its full ceiling)
+   for prioritised exploratory research; unused contingency returns to the unallocated budget. Neither reserve
+   authorises a campaign.
+4. **Interpretation of experiment 6.** S64 stays the working configuration; curriculum-aware scheduling is the
+   strongest evidence-supported direction; the 32 of 32 against 10 of 32 totals are descriptive, not pooled;
+   efficiency evidence is stronger than competence evidence; keep apart the average batch effect, the conditional
+   effects, the interaction, detected harm and harm beyond threshold; larger batches are not universally harmful.
+5. **Reporting standard approved:** incorporate it into the charter, design templates, analysis procedures and the
+   grading framework, prospectively; the historical record is kept.
+6. **Instrumentation approved in principle, after stage 2,** through the reviewed engineering process; optional
+   diagnostics off by default; behavioural equivalence, checkpoint compatibility and overhead measured; only
+   measurements that serve registered questions.
+7. **Curriculum-aware optimisation track:** floor 1e-4 the primary candidate, 3e-5 and 1e-5 deferred; schedule and
+   reset ablations against global decay; Adam optimiser-state resets registered as a separate intervention;
+   lesson-specific optimisation only after showing a shared-schedule shortfall.
+8. **Adaptive patience and stagnation:** hunt 1 passive prioritised, an exploration bottleneck treated as a
+   hypothesis among alternatives (reward, observations, curriculum difficulty, rate exposure, value estimation,
+   optimisation); redesign and retrospectively validate the stagnation metric before using it as a trigger; define
+   progress, stagnation, mastery, recovery, forgetting and floor exposure; separate rate recovery from adaptive
+   patience before combining; absolute resource cap.
+9. **Evaluation cadence and patience** as a dedicated follow-up experiment, not added to stage 2.
+10. **Experiment 7 and multi-agent research** a next major priority; the champion payoff matrix as a central
+    artefact; review 7D; an independent fresh-panel evaluation of the six-copy champion with 63 of 150, accounting
+    for the winner's curse, prepared for authorisation from the replication reserve.
+11. **Replication portfolio,** prioritised (teacher-anchored PPO fine-tuning, reward horizon by batch by GAE lambda,
+    cold REINFORCE batch size, reward shaping, GA and NEAT after an implementation audit, stronger imitation
+    baselines, curriculum-aware confirmation, tournament confirmation); the 40 h reserve allocated by a reviewed plan.
+12. **Generalisation and behaviour:** held-out environments and opponents; individual against population
+    competence; behavioural descriptors.
+13. **Roadmap:** preserve and advance every original domain, with a dependency graph; not a PPO-tuning project.
+14. **Manuscript:** a provisional manuscript on curriculum-aware optimisation (working title given by the owner),
+    plus outlines on mastery validation and individual against population competence; no novelty claim before an
+    adequate literature review; no submission without authorisation.
+15. **Engineering Excellence** continues; review numba against the real workload; nothing behaviour-changing in an
+    active confirmatory experiment; no contention during stage 2.
+16. **Parallel workstreams** continue through the agent organisation.
+17. **Launch authorisation:** after the final pre-launch review (integration, the family and rules, seeds and
+    calibration selection, the 0.010 implementation, the allocation, freeze with hashes and provenance, tests and
+    reviews, a local commit), launch stage 2 within 33 h without further approval if nothing blocks. **Not
+    authorised:** later substantial experiments, exceeding the allocation, financial cost, pushing.
+18. **Next milestone report** with the items the owner listed.
+
+**Stage 2 freeze (2026-12-26).** `designs/EXP6F_STAGE2_FROZEN_PLAN.md` sha256
+f919e432af6c0044527b74eb7391c8c61a1865850977f026ca8890fe9420863c; the manifest, analysis script, sleep tool and
+test hashes are listed in the plan. Code unchanged from a06797a (0.12.3). Full suite 305 passed, 1 skipped; ruff
+clean. The statistical family above was approved by the independent statistical reviewer before the freeze and is
+not to be redefined after results are seen.
+
 ## 2026-12-25 (the owner's review of 6F stage 1; the curriculum-aware optimisation mandate)
 
 The owner reviewed the stage 1 results (32 of 32 runs, analyses/EXP6F_LOG.md) and supports moving toward stage 2,

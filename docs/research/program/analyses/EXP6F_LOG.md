@@ -331,3 +331,23 @@ they are found and left for the analysis and the owner to rule on.
   4a inconclusive; the stage-2 stop-a O4 S128-S64 category, 4c to 3 harm. The
   stage-2 aggregate is the same in both: criteria 1 to 4 met, no stop rule
   firing. The results page interprets these.
+
+## Stage 2
+
+- 2026-12-26, freeze. Plan `designs/EXP6F_STAGE2_FROZEN_PLAN.md` sha256
+  f919e432af6c0044527b74eb7391c8c61a1865850977f026ca8890fe9420863c; manifest
+  `exp6f_stage2.yaml` sha256 db645275...e668370; analysis script sha256
+  a150936f...d4634c; sleep tool sha256 2baeb9d4...fd10. Twelve cells: eight
+  g_s128g (128 games, lesson schedule, decay 0.010, seeds 39 to 46) and four
+  g_ref128 reference reruns (seeds 39, 44, 40, 42, drawn with
+  `numpy.random.default_rng(20261225)`), in the registered order. Ceiling 33
+  elapsed machine-hours; the dry run estimates 31.2 h. The worktree had been
+  damaged by the macOS temporary-folder cleaner at midnight (tracked files
+  under `docs/results/` and the worktree's `.git` link deleted); it was moved
+  to the home folder and restored from git before the freeze, and the full
+  suite then passed. The pre-commit quality review asked for two refusals in
+  the analysis script, which change no result for valid input: a corrections
+  table given with no verified cell, and a category label the rules do not
+  define, are now errors rather than silent defaults (both tested). Full
+  suite after that: 305 passed, 1 skipped; ruff clean.
+

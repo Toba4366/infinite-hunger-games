@@ -1,0 +1,81 @@
+# Experiment 6F, stage 2: the S128g cell (128 games per update, lesson schedule, decay 0.010) with four S128 reference reruns.
+name: exp6f_stage2
+description: >
+  Cold PPO on the combat lessons, 150 + 3,000 iterations, on 0.12.3 (code unchanged since stage 1), the seeds S4 = 39 to
+  46. Two groups: g_s128g (128 games per update, lesson schedule, decay 0.010, one cell a seed) and g_ref128 (four
+  stage-1 f_s128 cells rerun with the identical f_s128 configuration, for timing calibration, machine drift and a
+  determinism check; never data in a contrast). Design, outcomes, fixed horizons, analysis and decision rules:
+  docs/research/program/designs/EXP6F_STAGE2_FROZEN_PLAN.md. Authorised by the owner 2026-12-25. The twelve cells run
+  one at a time in a randomised order drawn with numpy.random.default_rng(20261225), the code recorded below the groups.
+
+base:
+  methods: ppo
+  curriculum: lessons_combat
+  iterations: 150
+  extend_iterations: 3000
+  games: 75
+  workers: 6
+  lesson_patience: 1000
+  cold_set: {episodes_per_epoch: 64, entropy_bonus: 0.001, retention_games: 5}
+  config: {reward.discount: 0.995}
+  flags: --until-win 0.5 --window 5 --min-free-gb 5
+
+groups:
+  # 128 games per update, lesson schedule, decay 0.010 (S128g).
+  g_s128g:
+    role: treatment
+    cold_set: {episodes_per_epoch: 128, lr_schedule: lesson, lr_lesson_decay: 0.010}
+    estimated_hours: 2.6
+  # The f_s128 configuration exactly (decay 0.005), rerun as a reference.
+  g_ref128:
+    role: control
+    cold_set: {episodes_per_epoch: 128, lr_schedule: lesson, lr_lesson_decay: 0.005}
+    estimated_hours: 2.6
+
+# The twelve cells in run order. Drawn with this code (numpy.random.default_rng(20261225)):
+#   rng = numpy.random.default_rng(20261225)
+#   early = [45, 43, 44, 39]   # blocks 1-4 of stage 1
+#   late = [46, 41, 40, 42]    # blocks 5-8 of stage 1
+#   ref = list(rng.choice(early, 2, replace=False)) + list(rng.choice(late, 2, replace=False))
+#   cells = [("g_s128g", s) for s in range(39, 47)] + [("g_ref128", s) for s in ref]
+#   order = rng.permutation(len(cells))
+# Drawn reference seeds: 39 and 44 (early), 40 and 42 (late).
+cells:
+  - {name: g_ref128_s42, group: g_ref128, seed: 42}
+  - {name: g_ref128_s39, group: g_ref128, seed: 39}
+  - {name: g_s128g_s43, group: g_s128g, seed: 43}
+  - {name: g_s128g_s39, group: g_s128g, seed: 39}
+  - {name: g_ref128_s40, group: g_ref128, seed: 40}
+  - {name: g_s128g_s44, group: g_s128g, seed: 44}
+  - {name: g_s128g_s46, group: g_s128g, seed: 46}
+  - {name: g_s128g_s40, group: g_s128g, seed: 40}
+  - {name: g_ref128_s44, group: g_ref128, seed: 44}
+  - {name: g_s128g_s45, group: g_s128g, seed: 45}
+  - {name: g_s128g_s42, group: g_s128g, seed: 42}
+  - {name: g_s128g_s41, group: g_s128g, seed: 41}
+
+budget:
+  # The owner's ceiling, elapsed hours: 12 x 2.6 = 31.2 h estimated, 33 h allowed.
+  max_hours: 33
+  max_concurrent: 1
+  max_hours_per_cell: 12
+  progress_timeout: 900
+  min_free_gb: 5
+
+retry:
+  failed: true
+  stalled: true
+
+analysis:
+  after_cell:
+    - python3 experiments/analyze_promotions.py {run}
+    - python3 experiments/analyze_retention.py {run}
+    - python3 experiments/analyze_behaviour.py {run} --workers 6
+  after_manifest:
+    - python3 experiments/check_runs.py --legacy {results}
+
+metadata:
+  experiment: EXP-6F-S2
+  questions: [RQ-078, RQ-048, RQ-057, RQ-006]
+  registered: 2026-12-25
+  status: confirmatory

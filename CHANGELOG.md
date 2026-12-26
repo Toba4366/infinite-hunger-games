@@ -9,6 +9,13 @@ that way: whenever code, docs or defaults change, add a line under
 ## Unreleased
 
 ### Added
+- Experiment 6F stage 2, frozen (launch authorised): `experiments/manifests/exp6f_stage2.yaml` (eight runs of 128 games
+  per update with the lesson schedule at decay 0.010, seeds 39 to 46, plus four reference reruns of stage 1's S128 for
+  timing and drift, never counted as replications), the analysis script and stage 2 sleep tool under
+  `docs/research/program/analyses/scripts/exp6f_stage2/`, their tests `tests/test_exp6f_stage2_analysis.py`, and the
+  plan `designs/EXP6F_STAGE2_FROZEN_PLAN.md` with every hash. Approved by the owner on 2026-12-25 within a 33 elapsed
+  machine-hour ceiling; the statistical family (two Holm families of four, O3 the named primary outcome) was approved by an
+  independent statistical reviewer before the freeze. No simulator or trainer code changed.
 - Experiment 6F stage 1's run log (`docs/research/program/analyses/EXP6F_LOG.md`) and deviation 1: the machine
   slept for 2,230.5 s during f_s64_s45 (15 sleeps, one a thermal emergency). The owner ruled on 2026-12-22 that
   outcome O4 uses sleep-adjusted training time, with the recorded time kept as a sensitivity analysis.
