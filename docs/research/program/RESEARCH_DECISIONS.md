@@ -3,6 +3,82 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-26 (the owner's expanded mandate: stage 2 accepted, deadline-driven planning, campaigns A to I, simulator expansion, thermal management)
+
+The owner reviewed the stage 2 results and revised the standing mandate. Recorded in the owner's terms; the work that
+answers each item is tracked in RESEARCH_STATUS.md and the June 14 roadmap.
+
+1. **6F stage 2 accepted.** Results package and F-084a, F-084b approved. S64 retained as the preferred working
+   configuration. Matching decay per training game did not resolve S128's disadvantage, but the decay clock is not
+   shown to have no effect. Preserve every registered verdict, the primary/secondary distinction, statistical vs
+   practical significance, unadjusted vs adjusted intervals, the conflicting bootstrap evidence, the equivalence
+   scope, and the full record. A fresh-seed S128g vs S128 confirmation is deferred and registered as a possible
+   replication. Next mechanisms, each isolated, never one combined treatment: optimizer-update frequency; minibatch
+   size and optimizer epochs; evaluation and confirmation cadence; curriculum patience in iterations vs samples;
+   gradient variance and update geometry; their interactions. The approved instrumentation proceeds with its
+   behaviour-neutral validation.
+2. **Fixed budget replaced by deadline-driven planning.** The 118.95 h remaining is kept as historical accounting and
+   is no longer a cap. Measurements continue (elapsed, active, CPU and accelerator hours, training, evaluation,
+   sleep, memory, disk, benchmark cost, efficiency, expected vs actual). Standing authorisation to run independently
+   reviewed, in-scope experiments on this machine without per-experiment compute approval, after: scientific value,
+   design and independent review, expected and conservative runtimes, resource and failure limits, fit to the June 14
+   schedule, frozen configurations and statistics, machine availability. Experiment-level limits stay. No paid
+   resources, no interference with unrelated applications, no overriding OS protections, no unsafe power or thermal
+   changes without approval. Coordinate concurrency. Escalate if the roadmap is unlikely to meet the deadline.
+3. **Completion matrix** of concepts and questions, implementation status (missing, partial, implemented, validated,
+   integrated) separate from evidence status (untested, exploratory, preliminary, confirmed within scope,
+   independently replicated, inconclusive, unsupported, requires replication), with the fields the owner listed.
+   Every coursework concept gets an explicit disposition; every missing technique an implementation plan.
+4. **Campaigns A to I** (optimizers and update geometry; explicit and stochastic regularization; initialization,
+   activation, normalization and scaling; learning algorithms and objectives; curriculum-aware optimization;
+   spatial, relational and temporal architectures; representation learning and interpretability; adaptation and
+   efficiency; generative and latent-variable modelling), grouped by shared infrastructure without dropping any
+   technique. The 1e-4 floor stays the leading candidate. Stagnation or floor exposure may trigger recovery
+   (oscillation, reheating, remediation) before forced promotion, under a common resource horizon.
+5. **Validation across campaigns:** audit prior evidence first; revisit weak, confounded, mis-unit, imprecise or
+   narrow results; screening, factorial, ablation, sensitivity and confirmation designs; negative, inconclusive and
+   equivalence results are valuable; an underpowered study does not resolve its question.
+6. **Mechanism diagnostics** (gradients, Jacobians, curvature, spectra, activations, update ratios, entropy, KL,
+   explained variance, clip fractions, visitation, diversity, landscape slices, representation similarity), used to
+   test mechanisms, with interventions where feasible.
+7. **Simulator expansion approved** as versioned, configurable extensions; the current environment frozen as a
+   benchmark; fixed-policy and retrained-policy evaluations for substantial mechanics.
+8. **Attributes:** strength, intelligence, body size first; others where they pose questions. **No swimming
+   attribute.** Heterogeneous, correlated endowments; inherent vs acquired; no universally superior attribute;
+   balancing values are reviewed experimental parameters.
+9. **Intelligence-dependent perception and beliefs:** candidate belief models (priors, persistence,
+   recovery-aware, filtering, learned), persistent entity records, no hidden-state leakage.
+10. **Storage and chests:** inventory, carrying capacity, ownership, theft, sharing approved. **No crafting system.**
+    Chests are limited consumable deployment resources (found, sponsored, or placed at the central supply);
+    naturally placed chests start unclaimed and must be emptied before being moved; a full lifecycle rule set is to
+    be proposed.
+11. **Biomes and climate** from multiple spatial fields; no crafting needed for fires; specialization must be learned.
+12. **Experiment 7 and populations; alliances** (sharing, assistance, loyalty, reputation, betrayal); enforced vs
+    learned cooperation kept apart.
+13. **Sponsors and Gamemakers:** rule-based institutional baselines before a learned designer; entertainment,
+    fairness, uncertainty and cost as separate configurable quantities; no fabricated human-preference data.
+14. **Architecture-environment interactions** studied for mechanism, not only averages.
+15. **Generalization and replication** throughout the programme; the 40 h reserve becomes a dynamic part of the plan.
+16. **Flagship agent** with benchmark tiers that separate learned quality from mechanical advantages; original assets;
+    success is not a 100 percent win rate.
+17. **The organisation** continues, with independent review lanes and Engineering Excellence between releases.
+18. **June 14, 2027 roadmap** with estimates, dependencies, critical path and an honest feasibility assessment; no
+    silent scope removal; a finite catalogue of questions to resolve, with new extensions marked post-June 14.
+19. **June 14 completion criteria:** the fourteen deliverables the owner listed.
+20. **After June 14:** the owner's review, writing and targeted follow-up; literature continues before then without
+    displacing the research.
+21. **Immediate execution** in the owner's order, then continued execution without routine approvals. Escalate
+    material scientific deviations, irreversible changes, publication, remote pushes, paid resources, operational
+    concerns, and threats to the deadline.
+22. **Thermal management** becomes a permanent orchestration responsibility: a mandatory 210 s cooldown between
+    individual runs (one configuration, one seed); during it workers idle and no heavy work starts. Thermal state
+    from a supported interface (ProcessInfo.thermalState preferred), optional temperature diagnostics, no reliance on
+    undocumented sensors. After the cooldown: nominal proceed; fair extend and recheck about every 30 s; serious
+    hold new runs; critical hold and checkpoint-based intervention where supported; fall back to the fixed cooldown
+    if monitoring is unavailable; pause and notify the owner on persistent serious or critical states. Thermal
+    interruptions recorded separately from scientific stopping criteria. (The owner's text for this item was cut off
+    mid-sentence in section 22.4; the remainder is to be confirmed with the owner.)
+
 ## 2026-12-25 (the owner's approvals: 6F stage 2 launch, budget, reporting standard, instrumentation, programme)
 
 The owner approved all five outstanding decisions, with requirements. Recorded in the owner's terms.

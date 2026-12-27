@@ -96,6 +96,38 @@ replaces this judgement: a grade says which of the five carry it and which fall 
 12. Originals and historical grades stay beside every revision, quoted, with the date and the authority for the
     change.
 
+**Additions of 2026-12-25 (prospective).** Authority: RESEARCH_DECISIONS.md 2026-12-25, the owner's approvals, item
+5, which approved the reporting standard in designs/STATISTICAL_REPORTING_STANDARD.md for incorporation, prospectively.
+Rules 1 to 12 above stay in force. Rules 13 to 17 are added and apply to designs registered, and to grades given or
+changed, from 2026-12-25 on. Historical findings keep their classifications: no entry is re-graded by this addition,
+and an audit of entries whose "supported" rests on non-zero evidence alone for a practical-size claim is a separate,
+unscheduled task.
+
+13. **Five evidence terms** (added 2026-12-25). Each claim states which of five terms its comparison earned: non-zero
+    effect established, effect beyond the practical threshold established, equivalence within margin, inconclusive,
+    unsupported. The terms, their decision rules and their mapping onto the registered categories 1 to 5 are in
+    designs/STATISTICAL_REPORTING_STANDARD.md section 4. A grade of "supported" or "confirmed" for a claim of practical
+    size needs "beyond the practical threshold established" (or "equivalence within margin" for a negligible-effect
+    claim), not "non-zero established" alone. This refines rules 3 and 6 prospectively; their text stands.
+14. **Interval labels** (added 2026-12-25). Every interval in an entry is labelled "unadjusted" or "multiplicity-adjusted,
+    by method". The label is mandatory. An unadjusted interval beside a Holm p is not a multiplicity-adjusted decision.
+15. **Multiplicity families** (added 2026-12-25). Registered confirmatory families use Holm and control the family-wise
+    error rate. Large exploratory families, defined in advance, may use Benjamini-Hochberg (Benjamini-Yekutieli under
+    dependence), which controls the false discovery rate and is labelled "FDR-adjusted, exploratory"; it never supports
+    a grade of supported or confirmed. The procedure is registered before the data and never chosen after results.
+    This refines rule 10 prospectively; its text stands.
+16. **Restricted values** (added 2026-12-25). An efficiency claim analysed on log restricted values is worded as a ratio
+    of restricted geometric means at a stated horizon, with the share of runs at the horizon, and never as a ratio of
+    times to criterion.
+17. **Assumptions, sensitivity, scope** (added 2026-12-25). Each confirmatory entry names the statistical assumptions
+    of its method and whether they were checked; reports a sensitivity analysis where one is appropriate (a second
+    method, an outlier or censoring check, an alternative restriction horizon), labelled as sensitivity and never
+    replacing the registered result; and states its scope and limitations (what population of runs, settings and
+    outcomes the estimate covers, and what it does not).
+
+Extension to the "unsupported" grade (2026-12-25, prospective): it is also the evidence term for a comparison that is
+not estimable or has no registered test.
+
 **The rubric used before 2026-12-12** (as it stood in this preamble from 2026-12-11; replaced 2026-12-12 by the
 owner's decision, items 1 and 5):
 
@@ -2011,6 +2043,30 @@ explanation:
   analyses/scripts/exp6f/analysis_o4_sleep.py (sha256 f5c94daf...49b24), results/exp6f_analysis/an_corrected and
   an_frozen, results/f_{c64,c128,s64,s128}_s39..s46.
 - Bears on: RQ-078, RQ-082, RQ-048, RQ-057, RQ-006, H-100, H-011, H-068, F-082.
+
+### F-084 Doubling the lesson decay at 128 games per update (matching 64's decay per training game) changed nothing detectable against 128 games at the standard decay; it did not close the gap to 64 games
+- Type: intervention effect (experiment 6F stage 2, confirmatory: two Holm families of four, O3 the named primary
+  outcome; analyses/EXP6F_STAGE2_RESULTS.md). Split (rule 11) into F-084a (the primary family) and F-084b (the
+  secondary family). Accepted by the owner on 2026-12-26 (RESEARCH_DECISIONS.md). Registered verdicts recorded exactly.
+- **F-084a** Grade: **unsupported** for any effect claim on O2 to O4 (inconclusive is not equivalence); the O1
+  equivalence **preliminary** at most. On the stage 1 seed set S4 (39 to 46; S128g new, the S128 arm from stage 1),
+  S128g against S128: interactions to the criterion, ratio of restricted geometric means at tau_3 = 4.75e7, 1.04
+  (unadjusted 95 percent interval 0.72 to 1.52, Holm p 1.00, category 4a); hours 1.02 (0.67 to 1.57, 4a); iterations
+  59 more (642 fewer to 760 more, 4a). Mean solo wins -0.75 of 75 (unadjusted -4.32 to 2.82, category 5 equivalence
+  on the unadjusted interval only; the Bonferroni interval -5.78 to 4.28 crosses the -5 margin; seed differences -9
+  to +4). The interval still allows a saving of up to 28 percent, so a partial decay-clock contribution is not
+  excluded; the decay clock alone does not explain the S128-to-S64 gap. Eight runs an arm, the seed as the unit,
+  paired t; 3 of 16 runs at the O3 horizon.
+- **F-084b** Grade: **preliminary** (secondary family; the arms differ in several confounded ways: update frequency,
+  evaluation cadence, curriculum patience in iterations, policy lag; the S64 runs are from stage 1, not concurrent).
+  S128g against S64: interactions 1.71 times (restricted geometric means at tau_3; unadjusted 1.38 to 2.12, Holm p
+  0.002, harm beyond the 25 percent threshold established, 8 of 8 seeds); hours 1.54 times (at tau_4 = 1.72 h;
+  unadjusted 1.22 to 1.95, Holm p 0.010, harm detected, not established beyond the threshold). The secondary O3
+  bootstrap-t interval includes zero (consistent with a known small-sample weakness; the exact sign-flip p 0.0078
+  agrees with the paired t). Attribution to any single mechanism is unsupported.
+- Scope for both: lesson schedule, voting opponents, version 0.12.3, one machine; the four S128 reference reruns
+  reproduced stage 1 exactly (determinism 4 of 4, drift ratio 0.987). A fresh-seed confirmation of S128g against S128
+  is deferred and registered as a possible replication (owner, 2026-12-26).
 
 ### F-082 The lesson learning-rate schedule reached the win criterion about 1,450 iterations sooner on eight fresh seeds; target-KL alone did not help
 - Type: intervention effect (experiment 6D, confirmatory for the two main effects; the interaction exploratory by

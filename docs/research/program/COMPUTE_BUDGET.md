@@ -355,3 +355,23 @@ The running figure of about 139.4 h remaining (139.35 h) mixes the two clocks: 6
 stage 1 at elapsed time. On one clock throughout, about 139.98 h remain on active time and about 135.92 h on elapsed
 time. Earlier stage totals are left as recorded; the lead proposes the elapsed figure, 135.9 h, as the conservative
 planning number from here, and the owner decides which figure is authoritative.
+
+### 6.8 6F stage 2 actuals (2026-12-26)
+
+The owner set the official remaining budget at 135.92 elapsed machine-hours on 2026-12-25 (RESEARCH_DECISIONS.md)
+and allocated a stage 2 ceiling of 33 h, 40 h for confirmation and replication, and 62.92 h for exploratory work.
+
+| Category | Hours | Note |
+| --- | --- | --- |
+| Elapsed (launch 00:30:24 to end 17:28:41) | 16.97 | the official clock |
+| Active (ledger, monotonic) | 16.95 | |
+| Sleep and interruptions | 0.00 | no sleep entry in the power log during the stage; largest per-run gap 1.4 s |
+| Training, evaluation and confirmation (eight S128g runs) | 11.00 | 1.65 + 1.33 + 1.06 + 0.81 + 2.13 + 1.32 + 1.74 + 0.96 |
+| Calibration and benchmark (four S128 reference reruns) | 5.95 | 1.06 + 1.58 + 0.61 + 2.70; timing and determinism checks, not replications |
+| Recovery and reruns | 0.00 | no run failed, stalled or was retried |
+| Analysis | under 0.1 | the registered analysis and the sleep check, not on a ledger |
+
+Remaining after stage 2, elapsed clock: 135.92 - 16.97 = 118.95 h. Unused stage 2 allocation (33 - 16.97 = 16.03 h)
+returns to the unallocated budget, as the owner directed. The confirmation and replication reserve (40 h) and the
+exploratory reserve (62.92 h) are untouched; together with the returned 16.03 h they account for the 118.95 h.
+Neither reserve authorises a campaign.

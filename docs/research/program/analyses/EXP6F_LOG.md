@@ -351,3 +351,18 @@ they are found and left for the analysis and the owner to rule on.
   define, are now errors rather than silent defaults (both tested). Full
   suite after that: 305 passed, 1 skipped; ruff clean.
 
+- 2026-12-26 17:28:41, stage 2 complete: 12 of 12 runs, none failed, stalled
+  or retried; 16.95 machine-hours on the ledger (launch 00:30:24, end
+  17:28:41, 16.97 h elapsed). Run hours: g_ref128_s42 1.06, g_ref128_s39
+  1.58, g_s128g_s43 1.65, g_s128g_s39 1.33, g_ref128_s40 0.61, g_s128g_s44
+  1.06, g_s128g_s46 0.81, g_s128g_s40 2.13, g_ref128_s44 2.70, g_s128g_s45
+  1.32, g_s128g_s42 1.74, g_s128g_s41 0.96. No g_s128g outcome was read
+  before the analysis; the four reference reruns were each compared with
+  stage 1 on finishing, as the determinism stop rule requires.
+- Sleep check (`sleep_adjust_stage2.py`, output
+  `results/exp6f_sleep_stage2.csv`): no stage 2 cell flagged; the largest
+  gap is 1.4 s (g_s128g_s45), rounding. The power log has no sleep entry
+  between 00:30:24 and 17:28:41.
+- Verified list, fixed before the analysis runs: `--verified f_s64_s45`
+  (stage 1's only flagged cell, deviation 1). No stage 2 cell needs a
+  correction.

@@ -424,17 +424,18 @@ experiments:
   notes: "Deviation 1 (system sleep during f_s64_s45, ruled 2026-12-22) and a thermal-emergency record for the same run; two C128 runs stopped by the registered final-lesson patience rule (the analysis output labels them stall; a registered censoring rule, not an operational stall, TD-079). Stage 2 (arm S128g, decay 0.010 per update, matched per training game, with S128 and S64 comparators; seeds 39 to 46) is designed in designs/EXP6F_STAGE2_DESIGN.md (expected about 17 h, conservative about 33 h elapsed) and awaits the owner: nothing is launched. Carries EXP-6E's objectives (superseded). Randomised complete-block order (numpy default_rng 20261221). The calibration rerun of 6D's d_sched_s28 precedes it. The decay-matched cell S128g (d 0.010, corrected from 0.0025) is a possible stage 2, decided after stage 1 by the criteria registered in designs/EXP6F_DESIGN.md section 8."
 - id: EXP-6F-S2
   name: "Experiment 6F stage 2: S128g, the lesson schedule at 128 games per update with decay matched per training game"
-  dates: "proposed 2026-12-25; not approved"
-  design: designs/EXP6F_STAGE2_DESIGN.md (decay 0.010 per update verified from the code; designs/LR_DECAY_PER_GAME.md)
+  dates: "approved 2026-12-25; frozen and launched 2026-12-26 00:30; complete 2026-12-26 17:28"
+  design: designs/EXP6F_STAGE2_FROZEN_PLAN.md (manifest exp6f_stage2.yaml sha256 db645275, analysis sha256 a150936f; commit f045663)
   seeds: [39, 40, 41, 42, 43, 44, 45, 46]
-  arms: "S128g (128 games, lesson schedule decay 0.010) against S128 and S64 comparators; contrasts and multiplicity as in the stage 2 design section 7"
-  cells: 0 of 8 new (four reference reruns are costed separately, the owner's decision on contemporaneous references)
-  outcome: "not run"
-  pages: [designs/EXP6F_STAGE2_DESIGN.md, designs/EXP6F_DESIGN.md]
-  status: proposed (designed, not authorised, awaiting the owner's approval and seed and contrast plan)
+  arms: "S128g (128 games, lesson schedule decay 0.010) against stage 1's S128 (primary) and S64 (secondary); four S128 reference reruns (seeds 39, 40, 42, 44) for determinism and drift, never replications"
+  cells: 12 of 12 (8 S128g, 4 reference reruns); none failed, stalled or retried
+  outcome: "Primary S128g vs S128: O3 ratio 1.04 (0.72 to 1.52), all four outcomes Holm p 1.00, O1 category 5, O2-O4 4a inconclusive. Secondary S128g vs S64: O3 1.71 (1.38 to 2.12, Holm p 0.002, harm beyond threshold), O4 1.54 (1.22 to 1.95, Holm p 0.010, harm). Determinism 4 of 4; drift ratio 0.987."
+  compute: "16.97 elapsed machine-hours (16.95 on the ledger) of a 33 h ceiling; no sleep"
+  pages: [analyses/EXP6F_STAGE2_RESULTS.md, designs/EXP6F_STAGE2_FROZEN_PLAN.md, analyses/EXP6F_LOG.md]
+  status: complete (results accepted by the owner 2026-12-26)
   serves: [RQ-078, RQ-082]
-  findings: []
-  notes: "Manifest and analysis script not yet written, nothing frozen. At 8 seeds the design can detect large effects only; it cannot show an effect on O2, O3 or O4 to be smaller than the margins (stage 2 design section 7)."
+  findings: [F-084a, F-084b]
+  notes: "Independent statistical review approved after nine required changes; fact cross-check passed. Fresh-seed confirmation of S128g vs S128 deferred, registered as a possible replication."
 releases:
 - {version: 0.7.0, date: 2026-09-03, commit: f7fa886, changelog_lines: 904-1017, headline: train until it wins}
 - {version: 0.8.0, date: 2026-09-07, commit: 8ec28c5, changelog_lines: 809-903, headline: lessons, masks, combat, second experiment completed}

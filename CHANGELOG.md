@@ -9,6 +9,14 @@ that way: whenever code, docs or defaults change, add a line under
 ## Unreleased
 
 ### Added
+- Experiment 6F stage 2's results (`docs/research/program/analyses/EXP6F_STAGE2_RESULTS.md`), from the frozen analysis
+  run once with the registered command. Twelve runs, 16.97 elapsed machine-hours of a 33-hour ceiling, none failed;
+  all four S128 reference reruns reproduced stage 1 exactly. Primary: 128 games with decay 0.010 against 128 with
+  0.005, interactions to the criterion ratio 1.04 (unadjusted 0.72 to 1.52, Holm p 1.00, inconclusive). Secondary:
+  against 64 games, 1.71 times the interactions (1.38 to 2.12, Holm p 0.002) and 1.54 times the hours. The decay
+  clock alone does not explain the batch-size gap. Independent statistical review (approved after nine required
+  changes) and a fact cross-check; findings F-084a and F-084b proposed, not applied. Budget section 6.8: 118.95
+  elapsed machine-hours remain.
 - Experiment 6F stage 2, frozen (launch authorised): `experiments/manifests/exp6f_stage2.yaml` (eight runs of 128 games
   per update with the lesson schedule at decay 0.010, seeds 39 to 46, plus four reference reruns of stage 1's S128 for
   timing and drift, never counted as replications), the analysis script and stage 2 sleep tool under
