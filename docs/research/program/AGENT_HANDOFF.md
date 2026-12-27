@@ -1,12 +1,75 @@
 # Agent handoff
 
 How to resume the research program from the repository alone. Read in this order: this page,
-[RESEARCH_STATUS.md](RESEARCH_STATUS.md), [RESEARCH_CHARTER.md](RESEARCH_CHARTER.md),
-[RESEARCH_ROADMAP.md](RESEARCH_ROADMAP.md), the 2026-12-12 and 2026-12-11 entries of
-[RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md), then the registries. Updated at every milestone; this revision is
-2026-12-25 (6F stage 1 complete, F-083, analysed under the frozen script and the O4 sleep wrapper;
-stage 2 designed and awaiting the owner; the curriculum-aware optimisation roadmap drafted; the sections below dated
-earlier are kept as history).
+[RESEARCH_CHARTER.md](RESEARCH_CHARTER.md), the two 2026-12-26 entries at the top of
+[RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md) (the owner's mandate and approvals),
+[designs/ROADMAP_JUNE_2027.md](designs/ROADMAP_JUNE_2027.md), [RESEARCH_STATUS.md](RESEARCH_STATUS.md), then the
+registries. Updated at every milestone; this revision is 2026-12-26 (late). Sections dated earlier are history.
+
+## Current state (2026-12-26, late)
+
+**Objective and deadline.** Planned implementation, experiments, essential replications and primary analyses done by
+June 14, 2027 (section 19's fourteen deliverables plus the flagship agent, item 16, P0). Planning is deadline-driven
+(COMPUTE_BUDGET.md section 7): about 2,040 h conservative and 2,720 h expected machine capacity, a 20 percent reserve
+applied once on the capacity side. The old 296 h budget is history.
+
+**Standing authority and rules** (RESEARCH_CHARTER.md, RESEARCH_DECISIONS.md):
+- An independently reviewed, frozen, in-scope experiment launches without asking. No paid compute; nothing pushed
+  without explicit authorisation; no force-push or history rewrite on the remote.
+- Every individual run is followed by a 210 s cooldown and the macOS thermal gate (experiments/orchestrate.py,
+  hunger_games/research/thermal.py); thermal holds and interruptions are recorded apart from scientific stopping
+  criteria and other failures. Never bypass macOS thermal protections.
+- Implementation status {missing, partial, implemented, validated, integrated} and evidence status {untested,
+  exploratory, preliminary, confirmed within scope, independently replicated, inconclusive, unsupported, requires
+  replication} are always kept separate. No research question is retired or closed to improve completion figures.
+- Every write-up gets an independent review and a fact cross-check; every commit a security review; code changes keep
+  defaults, add tests, docs page and changelog line, ruff and the full suite green.
+- Course materials are private, local and git-ignored (the dedicated local course-materials folder); cite them by short name;
+  never write their location or the owner's grades into the repository.
+
+**Commits on local main since the last push** (none pushed): the 6F stage 2 freeze and results (f045663, 12dd168);
+instrumentation d691004; thermal gate 77898c4; orthogonal fix 07ac5d8; planning documents 77dc8f1; registry
+reconciliation 678f4c7; roadmap 6913a56; reviewed older documents 78e897d; owner approvals, PyTorch plan, decision
+package and revised 6G design cd31303; course-materials ignore rule 4fdbbb9; 6G code options cea28c5 (main's head).
+The milestone that mentioned "eight commits" listed seven (d691004 to 78e897d); seven is correct.
+
+**Status words used below.** Completed: the work is done. Reviewed: an independent reviewer approved it. Committed: it
+is on local main (never pushed). Approved: the owner authorised it. Blocked: it cannot proceed until the named
+condition holds.
+
+**Workstreams (each in its own worktree under the home folder, never under /private/tmp), as of 2026-12-26 night:**
+
+| Workstream | Branch / worktree | State | Next gate |
+| --- | --- | --- | --- |
+| 6G code options (`RLConfig.updates_per_iteration`, `--lesson-window`) | exp6g-options (hg-6g) | approved, completed, reviewed (code review APPROVE; fingerprints recomputed on a 78e897d checkout match), security clean, committed cea28c5 | none |
+| 6G diagnostics extension (importance ratios, ESS, update and round cosines, optimiser-step counters TD-086) | diag-extension (hg-diag) | in progress, new opt-in level only | reference and mutation tests, goldens, review, merge |
+| 6G design | exp6f-log (designs/EXP6G_MECHANISM_DESIGN.md) | reviewed (statistics), approved by the owner; U2g-stale trigger recorded | analysis script to the spec, manifest freeze with hashes, then stage 1 launches under standing authority |
+| Correctness audit (Adam, clipping, schedules; imitation mask TD-083; orthogonal check) | correctness-refs (hg-correct) | in progress | report, review |
+| Checkpoint-and-resume (TD-080; section 22.4) | checkpoint-resume (hg-ckpt) | in progress, default off | per-component and byte-identical resume tests, review |
+| dev-0.13.0 rebase onto main | dev-0.13.0 (hg-dev13), now fd5ff91, 24dc31d, faad974, 1080d35 on 78e897d; backup ref `backup/dev-0.13.0-pre-rebase-2026-12-26` = 557eae6 | completed, reviewed (APPROVE; substance identical over 42 files; 7D manifests byte-identical); not merged, not pushed | a further rebase onto main's head (merge-tree clean; check its CHANGELOG entries stay under Unreleased); 7D provenance note added to EXPERIMENT_REGISTRY.yaml |
+| Simulator v2 infrastructure independent of open choices (golden-coverage extension first, the RQ-056 prerequisite; M0 versioning; per-family generators; benchmark_tick) | simv2-infra (hg-simv2) | approved, in progress | goldens byte-identical, review |
+| Owner's decisions on the decision package (research questions, B-01 to B-23) | exp6f-log | approved by the owner; applied to Part A, the registries (RQ-094 to RQ-100 new) and SIMULATOR_V2_DECISIONS.md | cross-check, then commit |
+| Simulator proposals (minimum viable chest, B0 to B4 health beliefs with five layers, B-24 risk attitude, scope options P/Q/R, usability audit) | exp6f-log (designs/SIMULATOR_V2_DECISIONS.md) | completed, labelled proposals | blocked on the owner's review |
+| Roadmap reconciliation (twelve tracks, milestone kinds, coursework delta, RQ-064 reduced opponent-pool study, PyTorch staged) | exp6f-log (designs/ROADMAP_JUNE_2027.md) | in progress | cross-check, commit |
+| Coursework audit | exp6f-log (coursework/) | phase 1 completed, cross-checked, fixes applied; phase 2 blocked | the owner creating the dedicated local materials folder and granting read access to it only |
+| PyTorch backend | exp6f-log (designs/PYTORCH_BACKEND_PLAN.md) | staged approach approved in principle; sample sizes recomputed by simulation after cross-check (primary 37 pairs, joint 60 per arm, 254/374 h) | stage 1 engineering plan (correctness and benchmarks); the comparability study needs separate approval |
+
+**Known test flake:** `tests/test_worker_pool.py::test_a_stalled_batch_is_reported_retried_once_then_raised` fails
+intermittently on main as well (TD-089); rerun it alone before treating a full-suite failure there as a regression.
+
+**Frozen, never edit:** designs/EXP6F_DESIGN.md, designs/EXP6F_STAGE2_FROZEN_PLAN.md, designs/EXP6F_CALIBRATION.md,
+experiments/manifests/exp6f_stage1.yaml and exp6f_stage2.yaml, analyses/scripts/exp6f/ and analyses/scripts/exp6f_stage2/;
+the 7D manifests under experiments/cross_manifests/.
+
+**Awaiting the owner:** review of the simulator proposals listed above; read access to the course-materials folder for
+coursework phase 2; approval of the cross-backend comparability study once proposed. Nothing else waits.
+
+**Next actions in order:** commit the cross-checked decision documents; merge the diagnostics extension; write and
+freeze the 6G analysis script and manifest, then launch 6G stage 1; merge the simulator infrastructure after its golden
+proof; PyTorch stage 1 engineering plan; rebase dev-0.13.0 onto main's head; monthly capacity review.
+
+**Resuming a stopped experiment:** rerun `python experiments/orchestrate.py <manifest>`; it reads the ledger in
+`results/<name>.ledger.json` and honours the remaining cooldown; the status file is `results/<name>.status.md`.
 
 ## Current state (2026-12-25)
 
@@ -41,7 +104,7 @@ earlier are kept as history).
 - Branch `release-0.12.2` (`a6afdb1`, worktree `/private/tmp/claude-501/hg-release`) and branch `merge-0.12.2`
   (worktree `/private/tmp/claude-501/hg-merge`) are the merged candidate's history; recreate with
   `git worktree add <path> <branch>` if needed.
-- Branch `dev-0.13.0` (worktree `/private/tmp/claude-501/hg-dev`, `557eae6`) carries P2, P8, P3 and 7D's frozen
+- Branch `dev-0.13.0` (then worktree hg-dev, `557eae6`; rebased 2026-12-26 to 1080d35, see the current state above) carries P2, P8, P3 and 7D's frozen
   cross-tournament manifests; branch `proto-numba` (worktree `/private/tmp/claude-501/wt-numba`) is the isolated numba
   feasibility prototype. Recreate either with `git worktree add <path> <branch>`.
 - The folder name contains spaces; the commit gate needs the symlink path `/private/tmp/claude-501/hg-repo`

@@ -246,7 +246,7 @@ real-cell behaviour check.
 
 | Arm | Settings (overrides of the base) | Contrasts it enters |
 | --- | --- | --- |
-| **U2g** (new, 8 runs) | `episodes_per_epoch 64`, `updates_per_iteration 2`, `lr_lesson_decay 0.010` | against S128g (combined update frequency and policy freshness) and against S64 (cadence bundle) |
+| **U2g** (new, 8 runs) | `episodes_per_epoch 64`, `updates_per_iteration 2`, `lr_lesson_decay 0.010` | against S128g (combined update frequency and policy freshness) and against S64 (cadence bundle). The trainer decays the learning rate once per judged iteration, not per update (independent code review of commit cea28c5), so the per-game match is carried by `lr_lesson_decay 0.010` alone |
 | ref S64 (4 runs) | `episodes_per_epoch 64`, `lr_lesson_decay 0.005` | gate, O4 reference, diagnostics |
 | ref S128 (4 runs) | `episodes_per_epoch 128`, `lr_lesson_decay 0.005` | gate, O4 reference, diagnostics |
 | ref S128g (4 runs) | `episodes_per_epoch 128`, `lr_lesson_decay 0.010` | gate, O4 reference, diagnostics |
@@ -304,7 +304,44 @@ from stage 1 fix the KL threshold. Each arm is a single-factor change from the S
   lr_lesson_decay 0.0025` (a package dose-response probe, about 5 h for 8 runs; informative for the roadmap but not a
   mechanism).
 
-**Lead decision 2026-12-26: U2g-stale is adopted as a conditional stage 2 arm** (box below). It runs under one rule: **fire only if the unadjusted 95 percent t interval (7 df) on the per-seed g = log(S128g / U2g) has its lower bound above 0.** The rule is applied once, in the stage 1 analysis, and fixed there before any stage 2 outcome is seen; nothing else (the c reading, the diagnostics) can trigger or cancel it. Its code option is implemented, reviewed and gated like P1 and P2, and only if the trigger fires. It stays out of the 45-run budget.
+**Lead decision 2026-12-26: U2g-stale is adopted as a conditional stage 2 arm** (box below). It runs under the registered rule in the box below, written before stage 1 starts. Its code option is implemented, reviewed and gated like P1 and P2, and only if the trigger fires. It stays out of the 45-run budget.
+
+> **Registered trigger rule for U2g-stale (fixed before stage 1 starts; never revised).**
+>
+> (a) **Contrast.** Per seed, g_s = log O3(S128g, seed s) - log O3(U2g, seed s), on the eight stage 1 seeds 39 to 46, with O3
+> the restricted geometric-mean log interactions to the criterion at tau_3 = 4.75e7 exactly as section 5.1 defines it (the
+> same contrast A of section 6). g_bar is the mean of the eight g_s.
+> (b) **Effect-size threshold.** g_bar >= 0.45 (a ratio S128g / U2g of 1.57 or more).
+> (c) **Uncertainty requirement.** The unadjusted two-sided 95 percent t interval on g_bar (7 df: g_bar +- 2.365 x SD(g_s) /
+> sqrt(8)) has its lower bound above 0.
+> (d) **Decision.** Launch U2g-stale (stage 2, 8 seeds 39 to 46) only if (b) and (c) both hold. Otherwise do not launch; the
+> log records g_bar, its interval, which condition failed, and the sentence "freshness was not separated; the U2g result is
+> the combined effect of update frequency and policy freshness".
+> (e) **Timing.** Evaluated once, at the stage 1 analysis, with the frozen script, before any stage 2 outcome exists. The
+> result is written to the log and never revised, by new data, new seeds or new diagnostics.
+>
+> *Why 0.45.* U2g-stale's contrast against U2g has 80 percent power only for an effect of about 0.45 (0.52 conservative) at
+> n = 8. Freshness is at most the combined g (if the parts add), so a g below 0.45 cannot contain a freshness effect the arm
+> can resolve; spending 8 runs (10.1 h expected, 15.4 h conservative) then buys an inconclusive answer by construction. 0.45 is
+> also about 84 percent of the 0.538 gap, so a g that large would change the roadmap on its own (section 11).
+>
+> *What the threshold does to the chance the arm runs* (simulated, 200,000 draws of eight seeds, paired-difference SD
+> 0.39 central, 0.45 conservative in brackets; "(c) only" is the lower-bound rule alone, which already requires g_bar above
+> 2.365 x SD / sqrt(8) = 0.326, 0.376 conservative; "(b) and (c)" is this rule):
+>
+> | True combined g | (c) only | (b) and (c) |
+> | --- | --- | --- |
+> | 0 (no effect) | 0.03 (0.02) | 0.00 (0.00) |
+> | 0.20 | 0.24 (0.19) | 0.03 (0.05) |
+> | 0.25 | 0.35 (0.27) | 0.07 (0.09) |
+> | 0.37 (a 70 to 30 split of the gap, section 7) | 0.64 (0.52) | 0.28 (0.29) |
+> | 0.50 | 0.87 (0.77) | 0.63 (0.60) |
+> | 0.538 (the whole gap) | 0.92 (0.82) | 0.73 (0.68) |
+>
+> The threshold is stricter than the lower-bound rule alone by design: at a true g of 0.37 the arm runs about 28 percent of the
+> time instead of 64, and at 0.25 about 7 percent instead of 35. The price is that a real but moderate combined effect usually
+> leaves freshness unseparated, which the log then says plainly. The lead may choose the lower-bound rule alone (which
+> implies g_bar above 0.326) before stage 1 starts; after that the choice is closed.
 
 **Conditional arm U2g-stale (not in the 45-run budget).**
 
@@ -323,14 +360,66 @@ from stage 1 fix the KL threshold. Each arm is a single-factor change from the S
 > change accordingly (1.2 times the conservative total).
 >
 > **Decision (lead decision 2026-12-26): stage 2, conditional, not stage 1; trigger as above.** Reasons: (1) stage 1's contrast A is only worth
-> splitting if it shows a combined effect (the lower bound of the unadjusted 95 percent t interval on g above 0, the single
-> trigger rule above); if g is near zero, there is nothing to split and the 10.1 h are saved. (2) It needs a third code option that
+> splitting if it shows a large combined effect (conditions (b) and (c) of the registered trigger rule); if g is near zero or moderate, there is nothing to split and the 10.1 h are saved. (2) It needs a third code option that
 > would delay the stage 1 gate and the preflight, and stage 1 is the priority (section 8). (3) Stage 1's diagnostics
 > (per-round KL and clip fraction in U2g, section 5) say whether the second round is measurably fresher in the sense that
 > matters (smaller drift), which tells the lead whether the split is plausible. If the lead wants the owner's
 > factor-separation request met inside stage 1, the price is the arithmetic above and a later stage 1 start. The
 > alternative of leaving it out entirely is allowed, in which case every U2g-against-S128g result is reported as the
 > combined effect of frequency and freshness and the write-up says freshness was not separated.
+
+**The case for U2g-stale (written for the owner; lead decision 2026-12-26 stands, with the limits below).**
+
+*1. The question only this arm asks.* U2g against S128g moves update frequency and policy freshness together. No other
+arm separates them. U2g-stale collects both 64-game rounds under one policy and then updates twice, so against U2g it
+changes freshness at fixed frequency, batch and steps, and against S128g it changes frequency and update batch at
+(nearly) fixed collection freshness. Nothing else in the design can say which of the two the combined effect g belongs to.
+
+*2. Expected information gain.* It only runs if stage 1's g interval has a lower bound above 0. If g is large, the arm
+splits it: g = [S128g against U2g-stale, frequency side] + [U2g-stale against U2g, freshness side]. If g is small or
+indeterminate, it does not run and nothing is spent. Precision of the freshness contrast (U2g against U2g-stale) at n = 8:
+two new arms are close to unpaired, so the paired-difference SD on O3 is about 0.39 (central, sqrt(2) x the pooled
+single-arm SD of 0.278) and 0.45 (conservative). The unadjusted 95 percent half-width is 2.365 x 0.39 / 2.828 = 0.326
+(0.376 conservative). The smallest freshness effect with 80 percent power at alpha 0.05 is 0.451 on the log scale
+(ratio 1.57), 0.52 conservative. That is about the whole 0.538 gap, so a freshness effect that is only part of g is
+mostly undetectable: if freshness were all of a g of 0.37, power would be 0.64 (0.52 conservative); at 0.20 it would be
+0.24 (0.19). **Eight seeds are enough to see only a dominant freshness effect.** Detecting 0.35 needs 12 seeds (16
+conservative); 0.25 needs 22 (28); 0.16 (about 30 percent of the gap) needs 49 (65). A report from 8 seeds can therefore
+show "freshness is large" or "freshness is not large, but unresolved", not an estimate of a modest share.
+The frequency-side contrast (against S128g) has the same precision and the same limit.
+
+*3. Cost.* 8 runs: 10.1 h expected (8 x 1.2 + 8 x 0.0583) and 15.4 h conservative, about 11 h and 16 h of wall clock with
+setup (0.1 h a run). Engineering for the third default-off option (collect both rounds, then update twice, with the
+second update's old log-probabilities taken from the collecting policy): about 2 to 3 lane-days by analogy to P1 (about 1 day to
+implement, 0.5 day for tests, docs and changelog, 0.5 day for independent review, 0.25 to 0.5 day for the byte-identical
+default gate). This is an estimate, not a measurement, and it is spent only if the trigger fires.
+
+*4. Remaining confounds, and the plain answer.* (a) The second update is off-policy: its data was collected under the
+policy before the first update, so PPO's importance ratio starts away from 1 and the clipping, KL and value fit behave
+differently from U2g's on-policy second update. That difference is part of what "stale" means, but it is not separable
+from freshness: the arm measures freshness together with the off-policy correction it forces. (b) Its step count matches
+U2g's (260 per 64-game update, 520 per judged iteration), so intensity is held, but the second update's gradient is
+computed on data one update old, so the effective progress per step may differ. (c) The collection batch is 128 games
+(S128's), not U2g's 64, so the rollout batch per collection and the advantage normalisation of the two arms differ in
+which games share a normalisation (per 64-game update batch in both, by design; to be checked in the code). (d) Update
+frequency still moves with the update batch (64) and steps per update; those cannot be separated by any arm. (e) One
+learner, one curriculum, 8 seeds. **Plain answer:** it separates update frequency from policy freshness partly, not
+cleanly, and only under three assumptions: that the second update's staleness (one update, 260 steps) is the freshness
+difference the question is about; that the off-policy ratio behaviour is counted as part of staleness, not as a separate
+factor; and that an effect at least as large as about 0.45 is what matters, since 8 seeds cannot see a smaller one.
+For a modest effect it returns an inconclusive estimate.
+
+*5. Alternatives if that is not enough.* (i) Extend the freshness contrast to 12 seeds with four unused seeds (67 to 70; 39 to 46, 47 to 54 and 55 to 66 are taken), running both U2g
+and U2g-stale there: 8 more runs, 8 x 1.2 + 8 x 0.0583 = 10.1 h expected and 15.4 h conservative on top of the 8 runs above (20.2 and
+30.8 h in all). It detects 0.35 (0.45 conservative SD needs 16 seeds), not smaller. (ii) A deterministic, lower-noise
+diagnostic only: use stage 1's per-round diagnostics of U2g (KL, clip fraction and value fit of round 2 against round 1,
+section 5.2) as the freshness evidence, at no run cost; it is descriptive, not a contrast, and cannot give an effect on O3.
+(iii) A freshness-held-fixed design with varying update count (S128 collection with 1, 2 and 4 sequential updates on
+sub-batches of 128, 64 and 32 games): three arms, 8 seeds each, 24 runs, about 24 x 1.2 + 24 x 0.0583 = 30.2 h expected
+(the 4-update arm is more costly and unmeasured), plus a second code option and about 3 lane-days. It separates frequency
+from freshness more cleanly, at three times the cost and the same precision limit. (iv) Report g as the combined effect
+and say freshness was not separated (no cost; the stated fallback). The lead decision is to run U2g-stale on the trigger and
+accept its limits; the cost of alternative (iii) is for the owner's information.
 
 ### Stage 3. Confirmation on fresh seeds (outline; frozen later, after stages 1 and 2 are analysed)
 
@@ -415,7 +504,39 @@ implemented scheme blends the rounds; section 10, risk 10, makes that a pre-free
 | Explained variance after the update (full level) | full | Epochs arms: value fit gained per extra epoch (E2, S128, E8); freshness (value fit after an update on fresher or staler data) |
 | Learning rows (iterations, games, learner decisions, validation win rate) | standard run folder | Steps and games per iteration for the intensity and step counts; looks per million interactions |
 
-With the full level, no extra field is promised beyond those above. Not available and not promised: gradient-noise scale, effective rank, update cosine, phase timers.
+With the full level, no extra field is promised beyond those above.
+
+**Diagnostics inventory (checked against `hunger_games/training/ppo.py`, `hunger_games/training/reinforce.py` and
+`tests/test_instrumentation.py` in main; a column is "available" only if the test or the code writes it at
+`instrument = "full"`).**
+
+*Group A. Available now at `instrument = "full"`.*
+
+| Quantity | Columns (as written) | Contrast or question it informs | Note |
+| --- | --- | --- | --- |
+| PPO clip fraction | `extra_diag_clip_fraction` | Drift per update: S128 against S64; E2 and E8; U2g round 2 against round 1 | Share of rows whose ratio fell outside the clip range, over all passes |
+| Approximate KL | `extra_diag_approx_kl` (mean over passes), `extra_diag_kl_by_pass` (one value per completed pass) | Drift and where in the passes it grows: E2 against S128 against E8; the KL trigger and K; U2g rounds | The end-of-update KL of section 4 is the last entry of `extra_diag_kl_by_pass` |
+| Gradient magnitude, global and per layer | `extra_diag_grad_norm_policy_mean`, `_max`, `_layer0` and the other layers; `extra_diag_grad_norm_value_*`; `extra_diag_grad_clipped_share_policy` | Gradient noise and batch size; whether E8's extra steps are clipped away | Before clipping |
+| Update size | `extra_diag_step_norm_policy`, `extra_diag_step_ratio_policy`, per layer `extra_diag_step_ratio_policy_layer*`, `extra_diag_adam_sqrt_v_*` | Update geometry; learning-rate exposure per step | |
+| Applied learning rate | `extra_diag_lr_policy`, `extra_diag_lr_value` | Learning-rate exposure (section 5.2) | |
+| Critic explained variance | `extra_diag_explained_variance` (basic), `extra_diag_explained_variance_after` (full) | Value fit per extra epoch (E2, S128, E8); freshness | The first is computed from the critic's predictions as the passes run; confirm in `ppo.py` whether it is the pre-update critic before reading it as "before" |
+| Entropy | `extra_diag_entropy_before`, `extra_diag_entropy_after` (full only) | Epochs arms (entropy loss per update); freshness | |
+
+*Group B. Requires additional implementation (not in main).*
+
+| Quantity | Contrast or question it informs | Effort (estimate, not measured) | Before freeze, as a default-off, behaviour-neutral extension? |
+| --- | --- | --- | --- |
+| Importance-ratio distribution (mean, spread, tail quantiles, fraction outside the clip range per pass) | Off-policy behaviour of U2g-stale's second update; E8's later passes; S128 against S64 | 0.5 lane-day (the ratio is already computed in the pass loop; summarise and record) | Yes: read-only, a new level or flag, golden hashes unchanged |
+| Effective sample size of the importance weights, (sum w)^2 / sum w^2 | Same as above; how much of the batch is still informative on later passes | 0.25 lane-day on top of the ratio summary | Yes, same extension |
+| Gradient alignment: cosine between successive updates | Whether the steps of E8 or S128 agree or oscillate; update geometry | 1 lane-day (store the previous update's step) | Yes, read-only, but adds memory and a vector per update |
+| Cosine between the two rounds of U2g (and of U2g-stale) | Freshness: does round 2 push the same way as round 1 | 0.5 lane-day beyond the previous row, and needs the per-round scheme | Yes, if the per-round diagnostics exist |
+| Cosine between minibatch gradients (noise proxy) | Gradient noise against batch size (S64 against S128) | 1 to 1.5 lane-days (extra backward passes; values unchanged, time rises) | Possible but not behaviour-neutral in time; recommend deferring |
+
+Not promised and not planned: gradient-noise scale, effective rank, phase timers. If the Group B extension is added
+before freeze it is one extra default-off level, used on every 6G run so runs stay comparable; if it is not ready, the
+analyses in its rows are dropped, not approximated from Group A.
+
+Earlier note, kept for the record: not available and not promised: gradient-noise scale, effective rank, update cosine, phase timers.
 
 **Learning-rate exposure, measured per arm.** Exposure is the amount of learning rate an arm has received, so arms with
 different clocks can be compared. For each run, at each of three horizons (the end of each lesson; the criterion; a
@@ -430,6 +551,15 @@ value at the same lesson or horizon. By design U2g, S128g and S64 have equal exp
 games, 0.005 per 64 games); S128 has half the exposure per game; E2, E8 and KL change exposure per step through the step
 count while leaving the per-iteration schedule at 0.005. The comparison is descriptive: it can say that an arm that
 learned faster or slower also had more or less exposure, not that exposure is the cause.
+
+**Labels.** Every analysis in this section, and every Group A and Group B diagnostic, is exploratory unless it is prospectively
+registered before freeze. Recommended for registration as **descriptive secondary outcomes** (reported with the registered
+tables, no tests, no verdict force): (1) per-round end-of-update KL and clip fraction for U2g, so the freshness reading
+has a pre-stated measure; (2) end-of-update KL for the S64 and S128 reference runs, which the KL trigger already reads;
+(3) entropy before and after and explained variance after, per update, for E2, S128 and E8, because the epochs contrast
+is otherwise read without any measure of what the extra steps did; (4) clipped-gradient share. Everything else (gradient
+magnitude by layer, step ratios, Adam scale, ratio summaries, ESS, cosines, learning-rate exposure, cadence decomposition)
+stays exploratory. Registering a diagnostic fixes what is computed and how it is summarised; it does not make it a test.
 
 **Cadence decomposition.** The section 1.2 split (games and iterations before the first candidate window, in the gate,
 confirmation attempts) is computed for every arm from the promotion records. It describes where the extra games go for
@@ -470,6 +600,13 @@ Bonferroni; they are reported together with Holm p values as in 6F.
   Because g and j share U2g's noise with opposite sign, g and j are reported but are not read separately. If the
   S128g-S64 gap is near zero in mean, c is unstable, and the per-seed table is part of the result. An indeterminate
   reading is a result.
+
+- **Reading rule for U2g-stale (if it runs).** The analysis must document, wherever its result appears, that U2g-stale cannot
+  completely separate policy freshness from PPO's treatment of experience collected under an earlier policy: its second update
+  is off-policy, so the importance ratio and the clip act on data one update old, and that treatment is part of the
+  contrast. The contrast against U2g is therefore "freshness together with off-policy handling", not freshness alone. An
+  inconclusive result at eight seeds (the smallest effect resolvable is about 0.45, section 4) is not evidence that
+  freshness is irrelevant, and must not be written as such. Its contrasts are descriptive and outside Holm (section 6, stage 2).
 
 **Stage 2 family (three contrasts, O3 primary, Holm over three).** E2, E8 and EV, each against the S128 control. P is one
 run against one control run and is a description. KL, if run, joins the family (Holm over four). The size of the family (three or four) is fixed at the start of stage 2,

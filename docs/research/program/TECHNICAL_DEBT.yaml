@@ -1466,3 +1466,88 @@ debt:
   target: unassigned
   age: 0
   reason_deferred: "not applicable; fixed on the day it was found"
+- id: TD-085
+  description: "The imitation trainer's validation split leaks across games. ImitationTrainer.collect (hunger_games/training/imitation.py, lines 329 to 340) concatenates the decisions of all teacher games, permutes them and splits 80/20 by decision, so consecutive decisions from one game sit in both the training and the validation set. The best-validation-loss genome is chosen on that split (lines 392 to 394), so checkpoint selection and the recorded validation accuracy are optimistic. The play-based validation (validation_games, rotating seeds) is independent and unaffected. Found by the coursework audit; the assessment named it first."
+  introduced: 2026-12-26
+  files: [hunger_games/training/imitation.py]
+  category: scientific validity
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "recorded imitation accuracies (F-054, F-056b, F-005) and the imitation checkpoint choice are optimistic by an unmeasured amount; W06, W07 and W21 would inherit it", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Split by game seed before concatenation, keep a held-out game bank, and rerun one recorded imitation configuration (three sizes, three seeds) to measure the change; the step is concept D26 of the completion matrix."
+  alternatives: ["leave as is and label imitation validation accuracy as within-game"]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "an optional config switch keeps old runs reproducible; default behaviour changes only by an owner decision (planning gate); registered by the coursework audit (docs/research/program/coursework/COURSEWORK_AUDIT.md)"
+- id: TD-086
+  description: "Optimiser steps are not recorded. The number of Adam steps per update is update_epochs times ceil(rows / minibatch_size) (hunger_games/training/ppo.py, lines 126 to 131), about 260 at 64 games and 519 at 128, but no run record stores it for the actor or the critic; Adam.t (hunger_games/brain/mlp.py, line 200) holds the count and nothing reads it into the record. Games, learner decisions and ticks are recorded since 0.12.3."
+  introduced: 2026-12-26
+  files: [hunger_games/training/ppo.py, hunger_games/training/reinforce.py]
+  category: scientific validity
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "the 64 against 128 contrast of 6F and the 6G arms cannot be read in optimiser steps from the run folders; every exposure-matched comparison relies on a formula", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Add always-on per-update counters for policy and value optimiser steps to the learning rows (cheap, off the diagnostic switch), with a test that they equal the formula; concept A18 of the completion matrix."
+  alternatives: ["compute the count from the formula in each analysis script"]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "must land before W08 so the reference arm carries the counters; registered by the coursework audit (docs/research/program/coursework/COURSEWORK_AUDIT.md)"
+- id: TD-087
+  description: "There is no figure standard, and the 6F aggregate learning curves carry stopped runs forward without marking them. analyses/scripts/exp6f/analysis.py (lines 544 to 552) holds the last value flat with np.interp and draws only where at least half of a cell's runs are still training; the caption states the cut but the carried segments look like observations and active counts are not shown. STATISTICAL_REPORTING_STANDARD.md has no section on figures, and hunger_games/research/plots.py has no log axis, chance line or colourblind palette convention. The frozen script is not edited."
+  introduced: 2026-12-26
+  files: [docs/research/program/analyses/scripts/exp6f/analysis.py, hunger_games/research/plots.py]
+  category: documentation
+  severity: low
+  likelihood: high
+  consequences: {scientific: "a reader may take a carried-forward value for an observed one; figures differ between experiments", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Write a short figure standard (adopted and adapted items of COURSEWORK_AUDIT.md section 6) and a shared plotting helper that marks carried values and shows active run counts; apply to new analysis scripts only."
+  alternatives: ["state the rule in each results page only"]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "needs the owner's approval of the reporting standard first; registered by the coursework audit (docs/research/program/coursework/COURSEWORK_AUDIT.md)"
+- id: TD-088
+  description: "The critic's initialiser is hard-coded. ReinforceTrainer builds the value network with the literal \"xavier_uniform\" (hunger_games/training/reinforce.py, line 567) and the policy's activation, so NeuralConfig.initializer changes the actor only. Any initialiser comparison (completion matrix rows C02 to C11, work package W21) varies half of the learner."
+  introduced: 2026-12-26
+  files: [hunger_games/training/reinforce.py]
+  category: scientific validity
+  severity: low
+  likelihood: medium
+  consequences: {scientific: "initialiser arms are actor-only; a result may be attributed to the initialiser when the critic is unchanged", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Either document the arms as actor-only or add a value_initializer field defaulting to xavier_uniform, which leaves every default and every recorded run unchanged."
+  alternatives: ["document only"]
+  owner: unassigned
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "decide before W21 launches; registered by the coursework audit (docs/research/program/coursework/COURSEWORK_AUDIT.md)"
+- id: TD-089
+  description: "tests/test_worker_pool.py::test_a_stalled_batch_is_reported_retried_once_then_raised is timing-dependent. When the stall window fires late every job is reported stuck, so the report reads [0, 1, 2, 3] instead of [0] and the count assertion fails. It failed 2 of 3 times alone and also fails on main (independent rebase review, 2026-12-26); it passes in most full-suite runs."
+  introduced: 2026-12-26
+  files: [tests/test_worker_pool.py, hunger_games/training/common.py]
+  category: test reliability
+  severity: low
+  likelihood: high
+  consequences: {scientific: none, computational: none, maintainability: "a flaky gate test can mask a real worker-pool regression or block a commit"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Make the stalled job deterministic (an event the test controls rather than a sleep race) and assert on the specific job index."
+  alternatives: ["widen the stall window", "mark as flaky with retries"]
+  owner: unassigned
+  status: open
+  target: next engineering release
+  age: 0
+  reason_deferred: "found during the dev-0.13.0 rebase review; not caused by it"

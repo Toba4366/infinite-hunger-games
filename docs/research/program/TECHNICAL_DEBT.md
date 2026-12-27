@@ -145,6 +145,19 @@ checked against the code before they were written (file and line in the YAML). T
 | TD-083 | The imitation trainer's softmax and loss run over the whole menu, not the legal actions; the effect on recorded imitation results is not measured | scientific validity | low |
 | TD-084 | Resolved: the orthogonal initialiser zero-padded wide layers; fixed in commit 07ac5d8, no recorded run used it | correctness | low |
 
+## Added 2026-12-26 (coursework audit)
+
+Four items from the coursework audit (coursework/COURSEWORK_AUDIT.md), each checked against the code. The YAML now holds
+89 entries (TD-001 to TD-089).
+
+| Id | Debt | Category | Severity |
+| --- | --- | --- | --- |
+| TD-085 | The imitation validation split leaks decisions across games (`hunger_games/training/imitation.py` lines 329 to 340), and the best-validation-loss genome is chosen on it | scientific validity | medium |
+| TD-086 | Optimiser steps per update are not recorded for the actor or the critic (files: `hunger_games/training/ppo.py`, `hunger_games/training/reinforce.py`), so exposure-matched comparisons rest on a formula | scientific validity | medium |
+| TD-087 | No figure standard; the 6F learning curves carry stopped runs forward without marking them (files: `analyses/scripts/exp6f/analysis.py`, frozen, and `hunger_games/research/plots.py`) | documentation | low |
+| TD-088 | The critic's initialiser is hard-coded to Xavier uniform (`hunger_games/training/reinforce.py` line 567 only), so initialiser sweeps change the actor only | scientific validity | low |
+| TD-089 | The worker-pool stall test is timing-dependent and fails intermittently, on main as well (`tests/test_worker_pool.py`, pool in `hunger_games/training/common.py`) | test reliability | low |
+
 ## Low severity
 
 TD-005, TD-006, TD-007, TD-015, TD-016, TD-020, TD-032, TD-040, TD-047, TD-048, TD-049, TD-050, TD-062

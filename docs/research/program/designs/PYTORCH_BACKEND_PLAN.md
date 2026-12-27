@@ -6,7 +6,15 @@ checkpoint work it touches is specified in CHECKPOINT_RESUME_DESIGN.md, which is
 by another lane in this folder); `hunger_games/training/checkpoint_io.py` is likewise not yet present (in progress).
 This plan refers to the design by name and does not restate it, and stage 7 depends on both landing first.
 
-Revision note (2026-12-26): amended after the independent review (verdict approve with required changes). The changes
+Revision 2 (2026-12-26): reorganised into three objectives and a fourth section, after the owner favoured staged
+validation and did not approve the 263 h study of revision 1. Objective A (engineering correctness), objective B
+(performance benchmarking) and objective C (scientific comparability, the cross-backend study) are kept apart, because
+they have different costs, different evidence and different approvals. Section D covers advanced architecture support.
+Objective C is now an owner decision package (section 14) with two designs side by side, and NOTHING IN C LAUNCHES
+WITHOUT THE OWNER'S APPROVAL. Objectives A and B and section D are engineering work inside the roadmap's E07 and
+related packages and need only the usual planning-gate approval.
+
+Revision 1 note (2026-12-26): amended after the independent review (verdict approve with required changes). The changes
 are: numba stated as not implemented and its benchmark arm made conditional; the checkpoint files marked as not yet
 present; worker environment set in `_worker_setup`; an explicit minibatch-order hook; relative tolerances; an a priori
 bound for the PPO parity test; a real power calculation for the equivalence study; three added risks; and the optional
@@ -33,6 +41,20 @@ Three rules follow, and every stage below serves them.
    treated as a replicate of a NumPy run, and results from different backends are never pooled.
 3. Speed is measured, not assumed. MPS (Apple's GPU backend) may be slower than CPU for networks this small. Stage 10
    decides device defaults from data.
+
+## 0a. The three objectives and the fourth section
+
+| Part | Question | Evidence | Stages and sections | Approval |
+| --- | --- | --- | --- | --- |
+| A. Engineering correctness | Does the Torch code compute the same mathematics as the NumPy reference? | Cheap deterministic and numerical tests: forward pass, gradients, finite differences, optimiser updates, losses and regularisation, action masks, initialisation, checkpoint and resume, numerical stability | Stages 1 to 9 | Planning gate only |
+| B. Performance benchmarking | Is Torch faster, slower or the same, on which workloads and devices, and where does the time go? | Measured wall time, throughput, memory and thermal behaviour; no assumption that Torch is faster for small networks | Stage 10 | Planning gate; about 9 machine hours |
+| C. Scientific comparability | Do whole training runs on the two backends give statistically equivalent research outcomes? | A registered cross-backend study at the run level | Section 14 (decision package) | The owner, explicitly, before any launch |
+| D. Advanced architecture support | Can the program train architectures and mechanisms that are impractical to differentiate by hand? | Module tests (stage 3 template), docs, provenance | Stage 11 and section 12a | Planning gate |
+
+Parts A and B can finish without C. A passing A shows the implementations agree on identical inputs; it does not show
+that long training runs agree, because rounding differences are amplified by chaotic game dynamics. Only C addresses
+that, and until C is approved and complete every Torch result is labelled as a Torch result and is never pooled with,
+or presented as a replication of, a NumPy result.
 
 ## 1. What the code does today (the facts the design rests on)
 
@@ -67,6 +89,18 @@ Three rules follow, and every stage below serves them.
 Two consequences shape the design. First, the genome is the existing interchange format, so cross-backend weight
 exchange can reuse it. Second, per-tick single-state inference inside workers is where a GPU helps least, so the
 default placement of Torch work must be justified by stage 10 and not assumed.
+
+## Objective A: engineering correctness (stages 1 to 9)
+
+Only cheap, deterministic or numerical checks belong here; none needs a training campaign. The complete list the stages
+below must cover: forward-pass parity (stage 2, including every initialiser, so initialisation parity is by shared
+genome and by checking the drawn weights' statistics for each initialiser), gradient and finite-difference checks
+(stage 3), optimiser-update parity (stage 4), action masking and the policy distribution including temperature
+(stage 5), the PPO loss and value loss and the regularisation terms (stage 6: L2, dropout and observation noise, each
+compared with the NumPy implementation when E05 lands, using identical injected masks), checkpoint and resume
+(stage 7), random-number handling (stage 8), device placement (stage 9), and numerical stability (added to stage 5:
+logits of magnitude 1e4, the `-1e9` mask, a row with a single legal action, probabilities near 0, NaN and infinity
+guards, and float32 overflow cases, each with an expected outcome stated before the test is written).
 
 ## 2. Stage 1: shared model and policy interfaces
 
@@ -208,7 +242,7 @@ Masked actions have probability exactly 0 and are never sampled.
 Files. `hunger_games/brain/policy_dist.py` (shared masking and distribution helpers for both backends),
 `tests/test_policy_distribution_parity.py`, docs pages.
 
-Effort 2 lane-days. Compute under 0.1 h. Risks. Changing the NumPy path to share the helper would alter results of
+Effort 2 lane-days (including the numerical-stability cases). Compute under 0.1 h. Risks. Changing the NumPy path to share the helper would alter results of
 the reference backend; the helper must be introduced for Torch and tests only, with the NumPy code left as is, unless a
 separate byte-for-byte golden shows no change.
 
@@ -245,7 +279,7 @@ Files. `hunger_games/training/torch_ppo.py` (a `PPOTrainer` variant or a learner
 delegates to; the choice is made in the stage-1 review; the NumPy `_update` stays untouched under the default injection above),
 `tests/test_torch_ppo_parity.py`, a recorded fixture in `tests/fixtures/`, docs pages.
 
-Effort 3.5 lane-days. Compute under 0.6 h. Risks. Float32 divergence over many updates is real and is not a bug; this
+Effort 4 lane-days (including the regularisation-term comparisons). Compute under 0.7 h. Risks. Float32 divergence over many updates is real and is not a bug; this
 stage separates implementation error (float64 mismatch) from numerical drift (float32). Chaotic amplification means
 long-run trajectories will still differ; that is what section 14 handles statistically.
 
@@ -373,6 +407,8 @@ sent: pickling tensors under spawn is slow and can silently carry device state (
 process without the same device). A test asserts that no task payload contains an object whose class module starts with
 `torch`, by walking the payload before submission.
 
+## Objective B: performance benchmarking (stage 10)
+
 ## 11. Stage 10: precision and performance benchmarking
 
 Goal. Measure, on representative IHG workloads, whether Torch (CPU or MPS, float64 or float32) is faster or slower than
@@ -395,6 +431,20 @@ added as a sixth arm for W-A and W-B, because numba changes the shares of the it
 speed up the whole iteration" has the answer "of what?". Without it the benchmark runs five arms and says that the
 speed-up is relative to the unaccelerated simulation.
 
+Additional measurements for objective B (no result is assumed; each is reported whichever way it falls):
+- Inference throughput: forwards per second for the default policy at batch sizes 1, 8, 64 and 512 (the rollout batch
+  sizes the code can use: one state per tick per worker today, larger if rollouts are ever batched across players),
+  for NumPy float64, Torch CPU float64 and float32, Torch MPS float32 including transfer time. At batch 1 on a
+  network of about 7 000 parameters the call overhead of Torch is expected to dominate and NumPy may win; the
+  benchmark exists to measure that, not to confirm it.
+- Training throughput: learner updates per second and rows per second for the default and the larger MLP and for W-C.
+- Network size sweep: hidden width 16, 64, 256, 1024, to locate any crossover between NumPy, Torch CPU and Torch MPS.
+- Memory: peak resident set size per arm and per worker, and the MPS allocator figure where Torch reports it.
+- CPU use: process CPU time against wall time, thread count, and the effect of one thread per worker against more.
+- Total run time and thermal behaviour: wall time of a full 3-iteration run per arm, with the macOS thermal state
+  logged before and after; a run that throttles is reported as throttled, not corrected.
+- Apple Silicon MPS: reported only for the operations MPS supports; fallbacks counted.
+
 Metrics: wall-clock per iteration, broken down by phase timers (the phase timers of E01 are a prerequisite; where they
 do not exist yet, this stage adds them): simulation, perception, opponent decisions, learner-policy inference during
 rollouts, learner forward, learner backward, optimiser step, data movement (host to device, device to host,
@@ -416,16 +466,39 @@ the learner alone given the measured learner share. The decision rules are state
 the default Torch device unless MPS is faster than CPU on the whole iteration with the interval excluding 1 for the
 workload in question; a speed difference below 10 percent on the whole iteration is called no difference. Float32
 against float64 additionally reports the quality check (stage 6 tolerances) and, if float32 is to be used in a
-confirmatory run, it is covered by the equivalence study.
+confirmatory run, it is covered by objective C if the owner approves it.
 
 Files. `experiments/benchmark_backends.py`, results under `docs/results/` per the repository's convention,
 `docs/experiments/benchmark_backends.md`.
 
-Effort 3 lane-days. Compute: expected 8 machine hours (7 blocks, 5 to 6 arms, 3 workloads, with cooldowns and the
-discarded repeats), conservative 12. Risks. Thermal throttling; background processes; Torch first-call overheads
+Effort 3.5 lane-days. Compute: expected 9 machine hours (7 blocks, 5 to 6 arms, 3 workloads, with cooldowns and the
+discarded repeats, plus the inference and size sweeps, which are short), conservative 13. Risks. Thermal throttling; background processes; Torch first-call overheads
 mistaken for steady state; W-C has no NumPy partner. Mitigation as above.
 
-## 12. Stage 11: extensibility
+## 12a. Section D: advanced architecture support
+
+Purpose. PyTorch is in the project to make architectures and mechanisms practical that are hard to differentiate by
+hand: recurrent and state-space layers (backpropagation through time), attention and mixture-of-experts (softmax
+Jacobians and routing), convolution and graph networks, normalisation layers, auxiliary and generative objectives,
+parameter-efficient fine-tuning, and multi-agent algorithms with several interacting losses. It is not there to replace
+the NumPy implementation, and no existing result is re-run on it. The NumPy MLP stays the historical reference, the
+golden path, the teaching code and the baseline against which Torch is validated.
+
+Configurability. The backend is a configuration field (`NeuralConfig.backend`, default `"numpy"`), with the device and
+precision fields of stage 9. A run's configuration file therefore says which backend produced it, and an old
+configuration without the field means NumPy.
+
+Provenance. Every run record carries `backend`, `device`, `dtype`, `torch_version` (or `none`), `numpy_version`,
+`thread_count`, `deterministic` (with how it was established), `rollout_precision`, the seeds of each generator, and
+whether any optimiser state was resumed across backends. The registry and FINDINGS labels of section 15 are filled from
+this record, not from memory.
+
+Reproducibility documentation. The README and a docs page (the reproducibility page named in the roadmap's synthesis
+package E16) gain a section stating the three levels of reproducibility of stage 8, the pinned versions, the rule that
+backends are never pooled, and how to rerun a Torch result (interpreter, extra, thread count, device). A Torch result
+whose reproducibility level is "same device, bitwise" is distinguished from one that is "statistical only".
+
+## 12. Stage 11: extensibility (the engineering of section D)
 
 Goal. Make adding a new architecture a recipe, not a design decision each time.
 
@@ -443,7 +516,7 @@ hand-written backward and Adam; the goldens; the statistical and reporting code;
 architectures that have no flat-vector form, autodiff-dependent objectives (generative, contrastive and latent-variable
 models), and large-model experiments. The `numpy` backend must refuse a Torch-only architecture rather than emulate it.
 
-Effort 1.5 lane-days (registry, template, one worked example docs page). Compute under 0.2 h. Risks. Registry sprawl; the
+Effort 2 lane-days (registry, template, one worked example docs page, the reproducibility documentation of section D). Compute under 0.2 h. Risks. Registry sprawl; the
 rule is that an architecture enters only with a matrix row that needs it.
 
 ## 13. Dependency policy
@@ -463,100 +536,225 @@ rule is that an architecture enters only with a matrix row that needs it.
 - Lint: Ruff configuration is unchanged; `torch` is a known third-party module, no `noqa` is added.
 - The README states that results are labelled by backend and that the NumPy backend is the default.
 
-## 14. Cross-backend equivalence study
+## Objective C: scientific comparability
 
-Purpose. Stages 2 to 6 show the implementations compute the same functions on the same inputs. They do not show that
-whole training runs, which amplify rounding differences through chaotic game dynamics and different random streams,
-produce the same distribution of outcomes. Whether they do is an empirical question and the only way to justify using a
-Torch result as evidence about a NumPy-validated recipe.
+## 14. Cross-backend study: owner decision package
 
-Design. Arms: NumPy float64 (the registry's reference recipe, for example the S64 recipe) against Torch CPU float64,
-and separately against Torch float32 (CPU) and, if used, Torch MPS float32. Each arm uses the same fresh seed block
-(game seeds shared across arms, as in paired designs, so the arms see matching initial worlds; weights start from the
-same genome per seed; minibatch order from the shared NumPy stream). The run is the unit of analysis: one run gives one
-outcome (the final tournament win rate or the registry's primary endpoint), and the seeds are the replicates. Games
-within a run are not independent replicates and are not used as the sample size.
+NOTHING IN THIS SECTION LAUNCHES WITHOUT THE OWNER'S APPROVAL. It is a decision package: two designs, their costs,
+their power calculations, their margins, their decision rules and their effect on the roadmap, so the owner can
+choose one, choose neither, or ask for a change. Margins are justified scientifically and never by cost.
 
-Statistical equivalence here means the two backends' run-level mean outcomes differ by less than a pre-set margin delta,
-established by two one-sided tests (TOST) at alpha 0.05, equivalently the 90 percent confidence interval of the mean
-paired difference lying inside (-delta, +delta). The result is reported as the interval, the margin, the number of pairs
-and the verdict (equivalent, not shown equivalent, different), never as "no significant difference". "Not shown
-equivalent" does not mean the backends differ; it means the study could not tell.
+### 14.1 Purpose and the estimand
 
-Basis for the variance. The run-level standard deviation is not taken from the NumPy arm of this study alone. The prior
-basis is the 6F run-level standard deviation of the O3 endpoint (log iterations to criterion), sigma = 0.394 in natural
-log units (see [CURRICULUM_OPT_ROADMAP.md](CURRICULUM_OPT_ROADMAP.md) and the 6F stage 2 results it cites); the
-frozen plan restates it and the first block of runs may revise it, with the revised value and the reason recorded
-before the remaining runs launch. Pairing by shared game seed and shared starting genome does not make a NumPy run and a
-Torch run follow the same trajectory: the random streams differ after the first sampled action (sampling is the NumPy
-`rng` in both, but the learner's floating point differs and chaotic dynamics amplify it), so the two outcomes of a pair
-behave as nearly independent draws. The planning value of the paired-difference standard deviation is therefore
-sd_d = sqrt(2) * sigma = 0.557 (the independent-streams value), not sigma; it is replaced by the observed value only
-for the final interval, not for the sample-size choice. Any gain from shared initial worlds is treated as a bonus and
-not counted.
+Stages 2 to 6 show the implementations compute the same functions on the same inputs. They do not show that whole
+training runs, which amplify rounding differences through chaotic game dynamics and different random streams, produce
+the same distribution of outcomes. The question is empirical.
 
-Margin. delta is the larger of (a) the smallest difference the program already treats as meaningful for the endpoint
-(STATISTICAL_REPORTING_STANDARD.md) and (b) 0.5 sigma = 0.197 log units (a ratio of 1.22 in iterations to criterion).
-It is fixed before any Torch run.
+The unit of analysis is the run. One run gives one value of the endpoint; the seeds are the replicates. Games within a
+run are not replicates. The endpoint is O3, the natural log of iterations to the win criterion (the 6F convention, with
+censored runs handled as the 6F analysis handled them and the handling frozen in the plan). The estimand is the mean
+paired difference in log O3, Torch minus NumPy, for the same recipe, the same seed block and the same starting genome.
+A run of the same recipe is therefore compared with a run of the same recipe on the other backend; a ratio of exp(d) in
+iterations to criterion is reported alongside d.
 
-Power calculation. For a TOST on a paired difference with true difference d, level alpha and n pairs, the interval falls
-inside (-delta, +delta) with probability at least 1 - beta when
+### 14.2 Variance inputs
 
-n >= ((z(1 - alpha) + z(1 - beta / 2)) * sd_d / (delta - |d|))^2, plus about 2 for the t distribution.
+Source: [EXP6G_MECHANISM_DESIGN.md](EXP6G_MECHANISM_DESIGN.md), where the pooled single-arm SD of log O3 is 0.278 and
+the SD of a two-arm difference is sqrt(2) times that, about 0.39 central and 0.45 conservative (the observed value for
+S128g against S128 was 0.446). An earlier revision of this plan mistook 0.394 for a single-run SD and multiplied by
+sqrt(2) a second time; that was an error and is corrected here.
 
-Worked values, sd_d = 0.557, delta = 0.197 (0.5 sigma), true d = 0:
-- alpha 0.05, power 0.8: n = ((1.645 + 1.282) * 0.557 / 0.197)^2 = 68.5, so about 71 pairs.
-- True d = 0.1 sigma = 0.039 (a small real backend difference the study should still accept): delta - |d| = 0.158, n =
-  ((2.927) * 0.557 / 0.158)^2 = 106.5, so about 108 pairs.
-- Three Torch arms with Bonferroni alpha 0.05 / 3 = 0.0167 (z = 2.128) and power 0.9 per arm (z(0.95) = 1.645, so that
-  all three succeed with probability near 0.73 if independent), d = 0: n = ((2.128 + 1.645) * 0.557 / 0.197)^2 = 113.8,
-  so about 116 pairs per arm.
-- A wider margin of 1 sigma = 0.394 (a ratio of 1.48), alpha 0.05, power 0.8, d = 0: n = ((2.927) * 0.557 / 0.394)^2 =
-  17.1, so about 19 pairs.
-The earlier draft's 12 pairs at a 0.5 sigma margin was wrong: the 90 percent half-width at 12 pairs is
-1.7 * 0.557 / sqrt(12) = 0.27 log units, which is 0.7 sigma, wider than the 0.5 sigma margin; it could not have certified
-equivalence at that margin even for a true difference of zero.
+- Single-run SD of log O3: sigma = 0.278.
+- SD of a paired difference between a NumPy run and a Torch run of the same recipe: sd_d = 0.394 central, 0.45
+  conservative. This is already the difference SD, so it is not multiplied by sqrt(2) again. Pairing by shared game seed
+  and starting genome does not make the two backends follow one trajectory (the learner's floating point differs and
+  chaos amplifies the difference), so the two outcomes of a pair behave as nearly independent draws and the
+  two-independent-arms value is the planning value. Any gain from pairing is found by the internal pilot of the staged
+  design, not counted in advance.
 
-Multiplicity. The arms are tested under a fixed order. The primary test is Torch CPU float64 against the NumPy reference
-at alpha 0.05 (one test, no adjustment, because it is the only confirmatory equivalence claim). The two secondary arms,
-Torch CPU float32 and Torch MPS float32, are tested only if the primary passes (fixed-sequence gatekeeping, which
-preserves the family-wise error rate without a penalty on the first test), and, because they are secondary, at the
-wider margin of 1 sigma with Holm adjustment over the two (alpha 0.025 for the smaller p-value first). If the primary
-fails, the secondaries are descriptive only.
+### 14.3 Margin, and its scientific justification
 
-Study size, stated plainly. A confirmatory equivalence study at the 0.5 sigma margin is large: one arm needs about 71
-pairs, which is 142 runs, and the three-arm Bonferroni version needs about 116 pairs per arm, which is 464 runs. At the
-registry's S64 median of 1.33 h per run plus the 210 s cooldown (about 1.4 h per run), 464 runs is about 650 h, which is
-roughly a third of the roadmap's entire plannable capacity (2,176 h expected). The options are:
-1. Full design: three arms, 0.5 sigma margin, Bonferroni, 116 pairs per arm: about 464 runs, 650 h expected, 975 h
-   conservative. Not recommended; it exceeds what the program can afford for a validation of a backend.
-2. Wider margin with justification: 1 sigma (ratio 1.48), which is about the size of the effects the program already
-   calls "no practical difference" in its efficiency endpoints and well below the effects it calls large (the 6F
-   schedule effect was +0.56 log). Three arms, Bonferroni, power 0.9: n = ((2.128 + 1.645) * 0.557 / 0.394)^2 = 28.4, so
-   about 31 pairs per arm, 124 runs, about 174 h expected, 260 h conservative.
-3. Fewer arms (recommended default): primary arm Torch CPU float64 only at the 0.5 sigma margin, alpha 0.05, power 0.8:
-   71 pairs, 142 runs of which the NumPy reference arm is 71 and the Torch arm 71; about 199 h expected, 300 h
-   conservative. The two secondary arms are then run at the 1 sigma margin with Holm at alpha 0.025: n =
-   ((1.960 + 1.282) * 0.557 / 0.394)^2 = 21, so about 23 pairs each, reusing the first 23 reference runs, so 23 new runs
-   each, 32 h each. Total 142 + 46 = 188 runs, about 263 h expected, 395 h conservative.
-4. Reuse of the shared S64 reference arm W08: W08 has 8 fresh seeds (47 to 54). If the recipe, code and seed block of
-   W08 match the equivalence study exactly, those 8 runs serve as the first 8 reference pairs, which saves 8 runs, about
-   11 h. It cannot cover the 71 reference runs the primary arm needs, so the saving is small and the study must still run
-   about 63 new reference runs. Reuse is a decision for the registry owner; the plan does not assume it.
-The plan adopts option 3 for the budget below, with option 2 as the fallback if the owner judges 263 h too much, and
-asks the owner to choose between them before anything is launched. A placebo arm (NumPy against NumPy on a different
-seed block) is dropped for cost; the calibration it would give is replaced by the existing between-seed spread and the
-a priori summation-order bound of stage 6. A secondary, cheap check compares trajectories (per-update reward, entropy and
-KL curves) by between-seed spread overlays.
+Equivalence needs a margin delta, the largest difference in log O3 that would leave every research conclusion
+unchanged. Two anchors, neither of them cost:
 
-Where equivalence is established it licenses reading a Torch result on the same recipe as evidence about that recipe
-within the tested margin, with the label retained. It does not license pooling the runs in one estimate.
+1. Effect sizes the program has acted on: the batch effect of 0.283 log units (F-083; about 33 percent more
+   interactions to criterion) and the 6F schedule effect of +0.560 (descriptive, unadjusted). A backend difference
+   comparable to either would change a conclusion, so the margin must sit well below the smaller one, so that an offset
+   hidden inside it could not manufacture or erase a finding of that size.
+2. Run-to-run variability. An offset small against the seed-to-seed spread cannot be told from which seeds were drawn.
 
-Compute: option 3 above, 188 runs at about 1.4 h each: about 263 h expected, 395 h conservative (1.5 times). With W08
-reuse of 8 runs, about 252 h and 380 h. Sequential gating means the secondary arms (46 runs, 64 h) are launched only if
-the primary passes.
+Proposed margin: delta = 0.197 log units (a ratio of 1.22 in iterations to criterion). Stated against the corrected
+variances: it is 0.5 times the difference SD (0.394), which is 0.71 times the single-run SD (0.278). Against the effects:
+0.70 of the batch effect (0.197 / 0.283) and 0.35 of the schedule effect (0.197 / 0.560). A tighter margin
+(0.25 times the difference SD, 0.099) would need about four times as many pairs and is offered only if the owner judges
+that conclusions in the 0.1 to 0.2 log range will be drawn from Torch results. A wider margin (1 times the difference
+SD, 0.394, a ratio of 1.48) is scientifically defensible only for a use in which every decision threshold is at least
+about 0.56 log (screening, with confirmation on NumPy); it is not justified for confirmatory use and is not the default
+for any arm. At that wider margin the primary arm would need about 11 pairs (the cross-check's simulation).
 
-Effort 2.5 lane-days (power calculation script, analysis script, frozen plan, results page); the compute and review are separate.
+### 14.4 Power calculation (formula and inputs)
+
+For TOST on a paired difference, level alpha, n pairs, true difference d, margin delta, difference SD sd_d, the 1 - 2
+alpha interval falls inside (-delta, +delta) with probability at least 1 - beta when approximately
+
+n >= ( (z(1 - alpha) + z(1 - beta / 2)) * sd_d / (delta - |d|) )^2, evaluated with t quantiles.
+
+The sample sizes below are the smallest n reaching the stated power in a 200,000-draw simulation of the paired TOST
+with t quantiles (recomputed 2026-12-26 after the cross-check; the formula above, with its z(1 - beta / 2) term,
+over-sizes the cases with d not 0 and is kept only as the approximation it is). The primary arm reaches power 0.805
+at 36 pairs; 37 is kept as a one-pair conservative margin. Inputs:
+sd_d = 0.394 (0.45 conservative), delta = 0.197, d = 0 unless stated; z(0.95) = 1.645, z(0.975) = 1.960,
+z(0.9833) = 2.128 for alpha 0.0167; power 0.8 uses 1.282 and power 0.9 uses 1.645.
+
+| Case | alpha | Power | True d | sd_d | Pairs n |
+| --- | --- | --- | --- | --- | --- |
+| Primary arm | 0.05 | 0.8 | 0 | 0.394 | 37 |
+| Primary arm, small real difference | 0.05 | 0.8 | 0.039 | 0.394 | 42 |
+| Primary arm, conservative SD | 0.05 | 0.8 | 0 | 0.45 | 47 |
+| Full design, three arms, Bonferroni | 0.0167 | 0.9 | 0 | 0.394 | 60 per arm |
+| Full design, three arms, Bonferroni, small real difference | 0.0167 | 0.9 | 0.039 | 0.394 | 75 per arm |
+| Full design, three arms, each claimed separately (no adjustment) | 0.05 | 0.8 | 0 | 0.394 | 37 per arm |
+| Secondary arms, Holm | 0.025 | 0.8 | 0 | 0.394 | 45 per arm |
+
+On multiplicity. Bonferroni is needed only if the three arms are tested as one family with one claim that "all
+backends are equivalent". If each arm's equivalence is claimed separately, the claim for an arm is the intersection of
+its own two one-sided tests, each at alpha 0.05, and no adjustment across arms is needed (intersection-union logic: a
+claim is made only when its own two tests both reject). The cost is that a joint statement about all three arms then
+has lower power (about 0.8 cubed, near 0.51, if the arms were independent at 0.8 power each), so the plan shows both
+rows and the owner chooses which claim the program needs. Holm is used for the two secondary arms of the staged design
+because they are claimed as one gated pair.
+
+On the pilot. A 12-pair pilot cannot by itself certify equivalence at this margin: its 90 percent half-width is
+t(0.95, 11) * sd_d / sqrt(12) = 1.796 * 0.394 / 3.464 = 0.204, above 0.197 (with the earlier, wrong value 0.557 it was
+0.289, not the 0.27 first stated; with 0.45 it is 0.233). The pilot's job is to estimate the variance, not to decide.
+
+Each pair is two runs. Cost per run uses the roadmap basis for an S64 run including the 210 s cooldown: 1.06 h expected
+and 1.56 h conservative. The 1.4 h of the previous revision was the S128 median and is withdrawn. Whether a Torch run
+costs more than a NumPy run is unknown until stage 10; costs below assume equal run time, and a clearly labelled
+sensitivity row assumes Torch runs take 1.25 times as long (an assumption, not a measurement; the figure of 1.25 is
+arbitrary and chosen only to show the size of the effect).
+
+### 14.5 Decision rules (the same in both designs)
+
+For each registered comparison the 90 percent confidence interval of the mean paired difference (the TOST interval) is
+computed once, at the registered sample size, with no peeking at the difference during the study except the
+variance-only internal pilot of the staged design.
+
+- Equivalent: the whole interval lies inside (-delta, +delta). Equivalence is concluded only on this ground.
+- Not equivalent: the whole interval lies outside the margin on one side (lower bound above +delta, or upper bound
+  below -delta). A backend difference larger than delta is demonstrated.
+- Inconclusive: anything else, including an interval that straddles a margin boundary or is too wide. Inconclusive
+  does not mean the backends are the same, and does not mean they differ.
+
+A non-significant test of "difference equal to zero" is never treated as equivalence. A difference that is statistically
+detectable but inside the margin is reported as equivalent with the offset and its interval stated. Reporting uses the
+interval, the margin, the number of pairs and the verdict.
+
+If the verdict is not equivalent or inconclusive, the plan is to investigate the cause before any further Torch
+campaign claim: re-run the stage 2 to 6 checks on the exact recipe, test float64 against float32, test thread count and
+the temperature path, and compare per-update trajectories (reward, entropy, KL, gradient norm) between backends to find
+where they separate. Whatever the cause, until it is removed the backend is treated as an experimental factor: every
+Torch result is a result about the Torch backend, labelled so, and compared with NumPy only as a backend contrast.
+
+### 14.6 Design 1: the full study
+
+Three Torch arms (CPU float64, CPU float32, MPS float32) against the NumPy reference, launched together at
+delta = 0.197. Two variants of the claim:
+- Joint family (Bonferroni alpha 0.0167, power 0.9 per arm): 60 pairs per arm, 240 runs (60 NumPy plus 180 Torch). At
+  d = 0.039: 75 pairs per arm, 300 runs.
+- Each arm claimed separately (alpha 0.05, power 0.8): 37 pairs per arm, 148 runs (37 NumPy plus 111 Torch).
+- Cost at 1.06 h expected and 1.56 h conservative per run: joint 254 h expected, 374 h conservative (d = 0.039:
+  318 h, 468 h); separate 157 h, 231 h.
+- Sensitivity, if Torch runs take 1.25 times as long (assumption): joint 302 h expected, 445 h conservative; separate
+  186 h, 274 h.
+- Strength: one registered campaign, one verdict per arm. Weakness: the float32 and MPS arms run in full even if the
+  primary Torch CPU float64 arm fails, in which case they would be wasted or descriptive only.
+- Reuse of NumPy runs: existing S64 runs (for example the shared reference arm W08, 8 seeds) can serve as reference
+  pairs only if recipe, code version and seeds match exactly, and the registry owner agrees; the plan does not assume it.
+  If 8 match, the saving is 8 runs, about 8.5 h expected.
+
+### 14.7 Design 2: the staged study
+
+Registration order. The primary configuration, its margin, endpoint, decision rules and sample-size rule are registered
+first, before any run. Secondary configurations are registered only after the registered outcome of the primary study
+is known.
+
+Stage C0, internal pilot. 12 pairs (24 runs: 25 h expected, 37 h conservative) of NumPy against Torch CPU float64,
+registered as the first 12 pairs of C1. It is used only to estimate sd_d, from which the primary sample size is
+recomputed once with the same formula (a re-estimation that uses the variance and not the difference, preserving the
+error rate; n is never reduced below 30 pairs). If the observed sd_d is above the planning value, n rises and the owner
+is told the new cost before the primary continues.
+
+Stage C1, primary study. Torch CPU float64 against NumPy, delta = 0.197, alpha 0.05, power 0.8: 37 pairs (42 for
+d = 0.039; 47 at sd_d = 0.45). Runs 74 (84; 94). Cost 78 h expected, 115 h conservative (89 h, 131 h at
+d = 0.039; 100 h, 147 h at sd_d = 0.45). It includes the C0 runs. Sensitivity at Torch 1.25 times slower: 88 h, 130 h.
+
+Stages C2 and C3, secondary configurations, proceed only on the registered outcome of C1 and only if C1 concludes
+equivalent. If C1 is not equivalent or inconclusive they are not run, and the investigation of section 14.5 starts.
+- C2: Torch CPU float32 against the NumPy reference. C3: Torch MPS float32 against the NumPy reference.
+- Margin: the same 0.197. A wider margin only if the owner approves a scientific reason, for example that these arms are
+  used only for screening comparisons whose decision threshold is at least 0.56 log; the reason is written into the
+  registration before the arm runs. Cost is never the reason.
+- Sample size (Holm alpha 0.025, power 0.8): 45 pairs each. The 37 NumPy runs of C1 are reused (same recipe, code and
+  seeds, because C1 registered them for this purpose), so each arm needs 45 Torch runs and 8 further NumPy runs are
+  shared between them: 98 new runs, 104 h expected, 153 h conservative.
+- If every stage runs: 172 runs, 182 h expected, 268 h conservative (sensitivity at Torch 1.25 times slower: 216 h,
+  318 h).
+- Strength: spends compute where the answer matters, and a failure of the primary saves the secondaries. Weakness:
+  sequential, so the full answer arrives later.
+
+If meaningful differences emerge at any stage, the plan is to investigate their causes (section 14.5) and to treat the
+backend as an experimental factor, not to widen the margin until the result passes.
+
+### 14.8 Side by side
+
+| Item | Design 1: full study | Design 2: staged study |
+| --- | --- | --- |
+| Arms | 3 Torch arms together | C1 primary first; C2 and C3 only after C1 concludes equivalent |
+| Margin | 0.197 log (ratio 1.22) for all arms | 0.197 log; a wider secondary margin only on registered scientific grounds |
+| Pairs (d = 0) | 60 per arm joint (75 at d = 0.039), or 37 per arm if claimed separately | 37 primary (42 at d = 0.039; 47 at sd_d 0.45); 45 per secondary |
+| Runs | 240 joint (300), or 148 separate | 74 for C1; 98 more for C2 and C3; 172 in all |
+| Hours, expected | 254 joint (318 at d = 0.039), 157 separate | 78 for C1 alone; 182 if all run |
+| Hours, conservative | 374 joint (468), 231 separate | 115 for C1 alone; 268 if all run |
+| If Torch runs take 1.25 times as long (assumption) | 302 / 445 joint; 186 / 274 separate | 88 / 130 for C1; 216 / 318 all (expected / conservative) |
+| Multiplicity | Bonferroni, or none with separate claims | Primary unadjusted; Holm over the two secondaries; fixed-sequence gating |
+| Lane-days | 2.5 | 3.5 (adds the pilot, the re-estimation rule and the two gated analyses) |
+| Earliest answer on the primary question | After all runs | After C1 |
+
+### 14.9 Roadmap implications
+
+Packages. A new package beside the roadmap's W-list, "W59: cross-backend study". Design 2's C0 and C1 would be tier P1;
+C2, C3 and Design 1 would be P2, because the roadmap's P1 already exceeds its conservative capacity. Engineering
+prerequisites: stages 1 to 6 and 8 of this plan, and stage 9 for the MPS arm only.
+
+Months and room. The roadmap's spare machine room is none in February and March, 142 h in April and 298 h in May
+(440 h in all); capacity is counted at 12 h a day on the conservative basis (16 h a day expected). Fit, expected and
+conservative hours:
+- Design 2, C0 and C1 (78 h, 115 h): fits April (142 h), with 27 h of April room left on the conservative basis.
+- Design 2, C2 and C3 (104 h, 153 h): fits May (298 h), and only after C1 has concluded equivalent.
+- Design 2 in all (182 h, 268 h): fits April and May together (440 h), using 41 percent to 61 percent of the room.
+- Design 1, joint (254 h, 374 h): fits the two months in total (440 h) but leaves 186 h expected and 66 h conservative of
+  the room, and the 318 h and 468 h of the d = 0.039 variant do not fit conservatively. It also needs both months, in
+  parallel with any other use of the room, because April alone (142 h) cannot hold it.
+- Design 1, separate claims (157 h, 231 h): needs part of April and May both, since April alone is 142 h.
+In days, 78 h is about 6.5 machine days at 12 h a day; 182 h is about 15 days; 254 h about 21 days. All of these use
+room that other P1 packages also want; if the room is taken, one of them must give way, a choice for the owner.
+
+Critical path. Objective C is not on the critical path of campaign F or of any other architecture campaign. Torch
+architecture runs (W26, W44, W58) can proceed on Torch CPU float64 after stages 1, 2, 3, 5, 6 and 8, labelled as Torch
+results. Objective C is on the path only for claims that a Torch result confirms, replicates or extends a NumPy-validated
+recipe (W31, W50, W49 if run on Torch). Without C those claims are not made.
+
+### 14.10 What the owner is asked to decide
+
+1. Whether to approve objective C at all, and which design (1, 2, or neither for now).
+2. The margin (0.197 proposed; 0.099 or 0.394 as alternatives with their cost and the scientific condition above).
+3. Whether power should be against d = 0 or a small real difference (0.039).
+4. Whether the three-arm claim is joint (Bonferroni) or each arm is claimed separately.
+5. Whether existing S64 NumPy runs may be reused as the reference arm (only on an exact match of recipe, code and seeds).
+6. Which P1 package gives way if the room is needed.
+
+Until the owner decides, objective C is not scheduled, not registered and not launched.
 
 ## 15. Labelling of findings
 
@@ -578,22 +776,29 @@ Goldens stay NumPy; a Torch golden is a separate file labelled with its backend 
 | 3 | Gradient verification | 2.0 | 0.2 / 0.3 |
 | 4 | Optimiser-update parity | 2.0 | 0.2 / 0.3 |
 | 5 | Action masking and distribution parity (incl. temperature, entropy conventions) | 2.0 | 0.1 / 0.2 |
-| 6 | PPO loss and value parity (incl. the order hook and the a priori bound) | 3.5 | 0.6 / 0.9 |
+| 6 | PPO loss and value parity (incl. the order injection, the a priori bound, regularisation terms) | 4.0 | 0.7 / 1.0 |
 | 7 | Checkpoint compatibility and versioning | 2.0 | 0.2 / 0.3 |
 | 8 | Random-number management | 1.5 | 0.3 / 0.5 |
 | 9 | CPU and MPS execution (incl. worker setup, pickling test, float32 rule) | 3.0 | 1.0 / 1.5 |
-| 10 | Benchmarking | 3.0 | 8.0 / 12.0 |
-| 11 | Extensibility | 1.5 | 0.2 / 0.3 |
-| 12 | Cross-backend equivalence study (section 14, option 3) | 2.5 | 263 / 395 |
-| Total | | 27.5 | about 274 / 412 |
+| 10 | Benchmarking (objective B) | 3.5 | 9.0 / 13.0 |
+| 11 | Extensibility and section D documentation | 2.0 | 0.2 / 0.3 |
+| Subtotal, objectives A and B and section D (stages 1 to 11) | | 26.5 | about 12 / 18 |
+| C, Design 1 (full study, NOT APPROVED), joint claim | Section 14.6 | 2.5 | 254 / 374 |
+| C, Design 2 (staged study, NOT APPROVED), C0 and C1 only | Section 14.7 | 2.5 | 78 / 115 |
+| C, Design 2 if C2 and C3 also run | Section 14.7 | 3.5 | 182 / 268 |
 
-Reading the table. The engineering stages 1 to 11 are 25.0 lane-days and about 11 machine hours (17 conservative), almost all of it the
-stage-10 benchmark. The equivalence study is the one large compute item: about 263 h expected, 395 h conservative under
-option 3 of section 14, which is more than twenty times the rest of the plan together, and the owner should decide
-between its options before launch. Against the roadmap: E07 is budgeted at 5 to 8
+Totals. A, B and D alone: 26.5 lane-days and about 12 machine hours expected (18 conservative). With Design 1 (joint):
+29.0 lane-days, about 266 h expected, 392 h conservative. With Design 2 through C1: 29.0 lane-days, about 90 h expected,
+133 h conservative; with all of Design 2, 30.0 lane-days, about 194 h expected, 286 h conservative. The C rows are
+options for the owner to choose among, not commitments; the plan without C is the first row. Per-run hours are the
+roadmap's 1.06 h and 1.56 h, equal for both backends; section 14.8 shows the sensitivity if Torch runs are slower.
+
+Reading the table. Objectives A and B and section D are 26.5 lane-days and about 12 machine hours, of which 9 are the
+stage-10 benchmark. Objective C is the one large compute item and is not approved: its cost ranges from 78 h (staged,
+primary only) to 254 h (full study, joint claim), expected, and the owner decides. Against the roadmap: E07 is budgeted at 5 to 8
 lane-days for the P0 "autodiff substrate"; the P0 slice of this plan (stages 1, 2, 3, 5, 8 and a minimal 7 and 9) is
 about 13 to 15 lane-days, which is above E07's budget by 5 to 10 lane-days. The roadmap should therefore either raise
-E07 to 13 to 15 or treat stages 4, 6, 10, 11 and 12 as P1 additions. This is flagged for the owner. These figures are
+E07 to 13 to 15 or treat stages 4, 6, 10 and 11 as P1 additions, with objective C a separate owner decision. This is flagged for the owner. These figures are
 estimates from code reading, not measurements, and carry the same low-to-high uncertainty as the roadmap's engineering
 estimates (plus or minus about 30 percent).
 
@@ -613,7 +818,7 @@ Roadmap packages ([ROADMAP_JUNE_2027.md](ROADMAP_JUNE_2027.md)) and matrix rows
 | 9 | W46 (GPU and distributed spikes H15 to H17), benchmark, any MPS use |
 | 10 | The device default for every campaign F run; W46 |
 | 11 | W44, W45 (probes, generative set), W46 (LoRA, PEFT), W58 |
-| 12 | Any claim that a Torch result confirms or extends a NumPy-validated recipe: W31 and W50 if run on Torch, W49 |
+| C (section 14), only if approved | Any claim that a Torch result confirms or extends a NumPy-validated recipe: W31 and W50 if run on Torch, W49 |
 
 Rows that are NumPy-only and independent of this plan: A01 to A13 optimiser arms under E03 (they are NumPy and compared
 across optimisers within one backend, which is the "controlled optimiser comparison" the reference backend exists for),
@@ -666,5 +871,6 @@ edits `config.py` and touches more than three files. Stage 2 can start the same 
 13. Temperature. Rollouts use `softmax(logits / chaos)` with a one-hot at chaos 0, not a plain softmax; a parity suite
     that tests only temperature 1 would miss a wrong scaling. Stage 5 tests chaos in {0, 0.1, 0.5, 1, 2} on both
     backends.
-14. Equivalence study cost. The honest power calculation makes the confirmatory study about 263 h, not the roughly 67 h
-    of the first draft; the owner chooses among the options of section 14 before anything is launched.
+14. Cross-backend study cost. The honest power calculation makes the confirmatory study 78 h (staged, primary arm) to
+    254 h (full, joint claim) on the roadmap's per-run hours; the owner chooses among the designs of section 14 before
+    anything is launched, and nothing in objective C launches without that approval.

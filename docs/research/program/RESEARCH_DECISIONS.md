@@ -3,6 +3,155 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-26, night (the owner's decisions on the decision package: research questions, simulator v2, PyTorch, coursework, twelve research tracks)
+
+Recorded in the owner's terms. Full rationale is in designs/OWNER_DECISION_PACKAGE_2026-12.md and
+designs/SIMULATOR_V2_DECISIONS.md; the owner reviewed those, the simulator spec, the roadmap and the 6D and 6F stage 2
+analyses.
+
+**1. Research questions.** No question is retired. RQ-035 and RQ-043 stay active. RQ-021 and RQ-046 are narrowed
+with their original historical objectives and conclusions preserved. RQ-018, RQ-019, RQ-028 and RQ-054 are closed
+within their explicitly demonstrated scopes (lead note: the package's later revision found RQ-019's equality checks
+unregistered and single-machine and RQ-054's distortion estimate without intervals; under the owner's rule for
+narrowed questions, the undemonstrated parts, a cross-worker-count confirmation and a seed-level variance-components
+analysis, are registered separately rather than lost). All questions stay in the completion denominator;
+independent replication stays a distinct evidence milestone. Deferrals are sequencing decisions, never automatic
+post-June 14 exclusions: each has a named prerequisite, review date or decision point, proposed investigation,
+estimated cost and route back into the roadmap. Adjustments:
+- RQ-030: a fixed-network size effect is not a prerequisite; growth may help sample or compute efficiency or retention
+  without improving final competence; compare small fixed, large fixed and growing networks.
+- RQ-031: integrated with the architecture and curriculum campaigns and v2 observation-block and action-space changes.
+- RQ-041: kept in the hybrid-learning and neuroevolution program after the genetic correctness audit.
+- RQ-043: the inexpensive reanalysis now; a larger study is not excluded if v2, new architectures or larger action
+  spaces justify it.
+- RQ-044: coordinated with inventory and chests; the broader curriculum question stays.
+- RQ-046: extended to future promotion mechanisms (stagnation-dependent patience, prolonged floor exposure,
+  reheating, oscillatory schedules, remediation); genuine mastery distinguished from forced progression.
+- RQ-049: part of the heterogeneous-opponent and opponent-pool campaigns.
+- RQ-056: review date 2027-03-01 and a recurrence-triggered stall investigation approved; golden-coverage extension
+  is an engineering prerequisite completed before merging any change that relies on it; performance and reliability
+  work continues every release.
+- RQ-060: priority raised; personalities and sponsorship institutions separated into distinguishable questions, with
+  their interaction kept as a further objective.
+- RQ-063: sequenced after 7A, with behaviour, resource and experience-correlation instrumentation built beforehand
+  where feasible; an inconclusive 7A does not rule the mechanisms out.
+- RQ-064: elevated to a major objective; a reduced opponent-pool study fitted before June 14; adaptive opponents,
+  historical checkpoint populations and self-play are central, not incidental.
+- RQ-067: part of the flagship's robustness and multi-agent evaluation; exploitability testing distinct from
+  held-out opponent evaluation.
+- RQ-071 and RQ-075: reconciled with the completed 6D results (the package carried outdated statements); all
+  registered verdicts and conflicting robustness evidence preserved; adaptive target-KL stays a prospective question.
+- RQ-088: a culminating optimisation investigation after the individual mechanisms, connected to learning-rate
+  floors, reheating, adaptive patience, evaluation cadence, batch size, optimiser state and update frequency.
+The remaining deferral sequencing is approved with explicit review triggers.
+
+**2. Simulator v2.** B-01: M0, M1, M2, M8 and M12 are the minimum required scope; other milestones are not
+automatically postponed: advanced beliefs, inventory, storage, environmental specialisation, game maker institutions
+and alliances stay in the prioritised roadmap, inventory and chests first among them. B-02: strength, intelligence and
+body size first; endurance with the relevant environmental mechanics, a general characteristic, never a swimming
+attribute. B-03: perception and memory first; reasoning, learned beliefs and planning later; no optimiser-speed
+multiplier for intelligence. B-04: strength-body size correlation 0.4 as a provisional configuration with the
+mandatory independent-attributes control, not an empirical value; correlation and endowment studies kept. B-05: B0 to
+B4 in the first belief milestone, the B4 inconsistency corrected; beliefs about never-encountered opponents
+(full-health and time-dependent assumptions) distinct from previously observed ones (recovery toward full health,
+persistence at last observed, deterioration); perception accuracy, memory capacity, belief updating and risk attitude
+experimentally distinguishable; pessimism is not intelligence and optimism is not low intelligence; B5 to B9 kept in
+the roadmap. B-06: movement-success penalty for heavy loads in water first; health consequences as reviewed
+extensions. B-07: death drops behind an independent flag, with their incentive effects investigated. B-08: six
+natural and three central-supply chests as calibration values; total resource supply controlled when studying storage.
+B-09: the empty-before-moving rule extends to owned chests. B-10: automatic sharing, explicit communication and
+no-sharing controls; imposed versus learned cooperation distinct. B-11: no public reputation in the first alliance
+implementation; reputation, private trust and information institutions registered as future research. B-12:
+single survivor is the baseline; a team-victory configuration kept. B-13: entertainment, fairness, uncertainty and
+cost proxies are operational measurements, not validated human preferences, reported as components without an
+arbitrary aggregate. B-14: human studies deferred; any future one follows institutional ethics requirements. B-15:
+the 2 percent all-flags-off threshold as the initial target with reliable repeated benchmarks; compiled or
+accelerated backends where justified, with exactness or established comparability before adoption. B-16: the
+versioning scheme, including configuration, code, observation and action schemas, dependency versions and
+provenance. B-17: flagship advantages provisional, each with a matched baseline; policy learning is never credited
+for endowment, sponsorship, a found chest or placement; the unassisted flagship stays central, with ablations,
+independent training replications, held-out evaluations and generalisation tests. B-18: retraining charged to the
+owning campaign, flagship costs to its packages; the June 14 capacity model, no lifetime cap. B-19: no sleep. B-20:
+empty carried chests and empty sponsor containers first; stocked sponsor deliveries as a separate treatment. B-21: no
+recovery or redeployment of deployed chest items by default, distinct from collecting naturally placed or central
+chests after emptying, which stays possible; tests for ownership, provenance, conservation and consumption on
+deployment. B-22: stocked unclaimed chests in and around the central supply, emptied before collection. B-23:
+automatic dissolution as the baseline; persistent alliances under single-survivor rules and collective victory kept
+as configurations; forced dissolution or unavoidable endgame competition is never classified as spontaneous betrayal.
+Constraints unchanged: no generalised crafting, no independent swimming characteristic, **no starting-inventory
+chests**. All balancing values are experimental parameters until reviewed and validated. (The owner's earlier
+request for a revised package covering the minimum viable chest, minimal persistent health beliefs, a separate risk
+attitude decision and a usability audit stands; it is being applied on top of these decisions.)
+
+**3. PyTorch.** The staged approach is approved in principle; the comprehensive study is not authorised. Engineering
+correctness, numerical, gradient, optimiser and reproducibility checks and performance benchmarking come first; then
+the primary comparability study is proposed with margins, power, independent seeds, outcomes, decision rules and
+costs. Secondary margins may differ only with scientific justification, never to obtain a favourable verdict or
+reduce compute; inconclusive is never equivalence. NumPy stays the historical reference.
+
+**4. Coursework.** Phase 2 follows once the owner grants access to the dedicated local folder. Every relevant
+concept is traceable through the matrix across the six categories (missing, partial, implemented but not
+investigated, investigated without rigour, supported but not replicated, investigated under defective or confounded
+implementations). Concepts are grouped into factorials, shared controls, shared evaluation panels and ablations; none
+disappears without an explicit, justified decision.
+
+**5. Twelve research tracks through June 14:** optimisation mechanisms and adaptive learning; curriculum mastery,
+stagnation and retention; comparative learning algorithms; reward shaping and behavioural emergence; architectures,
+regularisation and constructive learning; evolutionary and hybrid learning; opponent pools, self-play and empirical
+game theory; heterogeneous agents, beliefs and uncertainty; resource economics and institutions; cooperation,
+competition and population dynamics; robustness and generalisation; the integrated flagship agent. Implementation,
+validation, exploratory, confirmatory, replication and generalisation milestones tracked separately. June 14 is the
+target for primary experiments, essential replications and initial analyses, not for forcing positive findings.
+
+**6. Execution.** Continue as a multi-release team with independent engineering, statistical, design, correctness,
+QA, security, documentation, technical-debt and performance workstreams; the 210 s cooldown with separate accounting of
+active compute, evaluation, cooldown, thermal holds, interruptions and total occupancy; proceed with 6G and all
+authorised work; begin simulator infrastructure independent of unresolved parameter choices. Commit reviewed work
+locally; nothing pushed without separate authorisation.
+
+## 2026-12-26, evening (the owner's follow-ups: course materials, research-question table, simulator analysis, staged PyTorch validation, U2g-stale trigger)
+
+Recorded in the owner's terms.
+
+1. **Capacity model accepted.** The reserve is applied once; deadline-driven capacity continues.
+2. **Course materials** go in a dedicated local folder outside the repository, with read access
+   to that folder only; never committed, extracted or published, no personal grading information. The audit's
+   second phase examines the original materials independently, with source filenames and page references, and
+   gives every concept what the course teaches, implementation correctness and completeness, evidence level,
+   historical defects or confounds, contribution, RQ/hypothesis/campaign links, needed work, dependencies, cost and
+   priority. Implemented but untested concepts get research plans; weakly tested ones get replication plans; related
+   concepts are grouped into campaigns, factorials and ablations with full traceability; genuinely inappropriate
+   concepts are explained, not implemented. Results are reconciled with the charter, matrix, registries, roadmap,
+   simulator spec and flagship deliverable (flagship stays P0).
+3. **Research questions.** No retirements. Before approving dispositions the owner wants all 26 in one table
+   (question, objective, evidence, disposition, justification, uncertainty, proposed work, reopening trigger, costs),
+   closures checked against current statistical standards, deferrals classified (engineering prerequisite, another
+   experiment, stronger statistics, capacity, simulator v2), deferred questions never counted as answered, narrowed
+   questions keeping their original scope with excluded objectives registered separately. Aim: investigate as many
+   as rigorously as possible before June 14.
+4. **Simulator v2.** All 23 decisions together, each with effects on learning, diversity, strategic interaction,
+   resource competition, individual versus population performance, partial observability, generalisation,
+   evolutionary and multi-agent research, historical comparability and computational performance. Constraints
+   unchanged. Decision-independent infrastructure proceeds if it does not alter existing behaviour or pre-empt
+   options.
+5. **PyTorch.** Staged validation preferred; the 263 h study is not approved. Engineering correctness (cheap
+   numerical tests), performance benchmarking (no assumed speedup) and scientific comparability (prospective
+   practical margins, justified sample sizes, reviewed analysis; secondary configurations on the primary's
+   registered outcome; wider margins only on scientific grounds; non-significance never equivalence; differences
+   investigated and the backend treated as a factor) are kept separate. Costs, power, margins, decision rules and
+   roadmap implications of full and staged designs come to the owner before any scientific comparison launches.
+6. **Roadmap milestones** are kept separately for implementation, engineering correctness, exploratory work,
+   confirmatory testing, independent replication, mechanism, generalisation and flagship integration.
+7. **U2g-stale** stays conditional. An objective trigger (contrast, effect-size threshold, uncertainty requirement,
+   decision rule) is recorded before stage 1 begins. Instrumentation is examined for explanatory diagnostics
+   (importance ratios, clip fraction, KL, effective sample size, gradient magnitude and alignment, explained
+   variance, entropy), separating available from to-be-implemented ones; mechanism analyses stay exploratory unless
+   prospectively registered. If it runs, its write-up states that it cannot fully separate policy freshness from
+   PPO's treatment of older-policy experience, and an inconclusive result at eight seeds is not evidence that
+   freshness is irrelevant.
+8. **Handoff.** AGENT_HANDOFF.md kept current at milestones, distinguishing completed, reviewed, committed, approved
+   and blocked work.
+
 ## 2026-12-26, later (the owner's approvals: 6G, PyTorch backend, rebase, section 22.4 completed, flagship P0)
 
 The owner reviewed the milestone, the June 14 roadmap and the open decisions. Recorded in the owner's terms.

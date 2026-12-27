@@ -5,6 +5,7 @@
 # literature: pointers to LITERATURE_REVIEW.md by topic; that file was written by the literature reviewer in parallel with this registry, so the pointers name topics, not section numbers. No citation is invented here.
 # Paths are relative to the repository root. "one seed" means one training run per cell at seed 0 unless stated.
 # Registry notes (2026-12-27 reconciliation): the `domain` letters A to K are this registry's own subject domains (B 24, C 17, G 10, D 10, F 9, E 5, A 4, J 4, K 3, H 3, I none); they are not the campaign letters A to I of the owner's mandate of 2026-12-26 (designs/matrix/), which mean different things. The ids EXP-1.1 to EXP-5b.3 are block rows within the experiment entries of EXPERIMENT_REGISTRY.yaml, and EXP-7A to EXP-7F are design labels for experiment 7 stages (only EXP-7D has a registry entry). Fields named update_<date> are dated notes; text in them marked 'proposed (audit 2026-12-26), owner to confirm' is a proposal, not a decision.
+# disposition (field owner_decision_2026_12_26, added 2026-12-26 on the owner's decisions): closed_within_demonstrated_scope | narrowed | active | deferred_sequenced | deferred_sequenced_reconciled_with_6D. A deferred question keeps its evidence status unchanged; deferral is sequencing, never exclusion.
 questions:
 - id: RQ-001
   question: Which training method reaches a winning policy, and how fast; do the gradient methods beat the evolutionary ones?
@@ -34,7 +35,7 @@ questions:
   follow_ups: [RQ-054, RQ-057]
   domain: A
   audit_category: answered
-  update_2026_12_27: "Registry reconciliation. Status supported cites F-003 and F-071 (preliminary). Proposed (audit 2026-12-26), owner to confirm: status stays, with the grades named, or moves to preliminary. Not changed here."
+  update_2026_12_26_reconciliation: "Registry reconciliation. Status supported cites F-003 and F-071 (preliminary). Proposed (audit 2026-12-26), owner to confirm: status stays, with the grades named, or moves to preliminary. Not changed here."
 
 - id: RQ-002
   question: Is a warm start from the imitation champion better than a cold start, in speed and in final strength, per method?
@@ -151,7 +152,7 @@ questions:
   follow_ups: [RQ-014 (imitation accuracy gate)]
   domain: E
   audit_category: preliminary
-  update_2026_12_27: "Registry reconciliation. The finding F-056 listed here was split into F-056a (all-zero weights never learn, supported as a design fact) and F-056b (Xavier against He, requires replication); the status supported rests on F-056b, whose grade does not support it. Proposed (audit 2026-12-26), owner to confirm: status preliminary or mixed."
+  update_2026_12_26_reconciliation: "Registry reconciliation. The finding F-056 listed here was split into F-056a (all-zero weights never learn, supported as a design fact) and F-056b (Xavier against He, requires replication); the status supported rests on F-056b, whose grade does not support it. Proposed (audit 2026-12-26), owner to confirm: status preliminary or mixed."
 
 - id: RQ-006
   question: Which trainer settings does a cold start need (learning rate, entropy bonus, episodes per epoch), and should the combination be tested together before being adopted?
@@ -297,7 +298,18 @@ questions:
   follow_ups: []
   domain: C
   audit_category: inconclusive
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved with explicit review triggers.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: Payoff matrix with both champion kinds (W03)
+      review_date_or_decision_point: O-07 report
+      proposed_investigation: Cross-play of lessons-trained and ladder-trained champions
+      estimated_cost: 0 marginal inside W03 (6.4 / 9.6 h); 0.5 lane-day
+      route_back: W03 (P0)
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-011
   question: Why does PPO un-sharpen a warm-started policy in every experiment, would a smaller learning rate or entropy bonus fix it, and does longer fine-tuning make the champion worse?
   motivation: Measured in every warm PPO run from experiment 1 on; the remedy is stated in paper 1's abstract and the README and never tested.
@@ -529,7 +541,10 @@ questions:
   follow_ups: [RQ-021]
   domain: K
   audit_category: answered
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Closed within its explicitly demonstrated scope.
+    disposition: closed_within_demonstrated_scope
 - id: RQ-019
   question: Does the same seed reproduce the same trainer, across runs and across code versions?
   motivation: Needed before any cross-run comparison.
@@ -558,7 +573,13 @@ questions:
   follow_ups: []
   domain: G
   audit_category: answered
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Closed within its explicitly demonstrated scope (same machine, same worker count). The undemonstrated parts (cross-worker-count and cross-machine confirmation) are registered separately as RQ-097.
+    disposition: closed_within_demonstrated_scope
+    demonstrated_scope: 'same machine, same worker count: seeded training reproduced across runs and code versions (F-066, F-009)'
+    undemonstrated_registered_separately:
+    - RQ-097
 - id: RQ-020
   question: How should cold variants that never reach the full field be ranked, when a full-field tournament cannot distinguish them?
   motivation: The sensitivity sweep's limitation (docs/results/sensitivity/README.md).
@@ -616,7 +637,15 @@ questions:
   follow_ups: []
   domain: K
   audit_category: inadequately_analysed
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: RQ-021 is narrowed; the original historical objective and conclusions are preserved. The excluded objective (uncontended iteration rate) is registered as RQ-099. Not retired.
+    disposition: narrowed
+    original_question_preserved_verbatim: What do the criterion-time and seconds-per-iteration numbers of extended variants mean, given swap thrash and shared cores?
+    narrowed_scope: 'narrowed_work: corrected legacy timing table from the saved series with a contended flag; the original historical objective and conclusions (F-075: legacy times unusable) are preserved'
+    excluded_objectives:
+    - the true uncontended iteration rate of each extended variant on current code (registered as RQ-099)
+    - wall-clock cost comparison of variants under the active-against-elapsed ledger (covered by the ledger and W30)
 - id: RQ-022
   question: Which parameter sweeps of the simulator itself (chaos, water threshold, Gamemaker) inform the training environment?
   motivation: experiments/run_sweep.py exists; two chaos sweeps from 2026-09-02 sit under results/ without a page.
@@ -703,7 +732,7 @@ questions:
   follow_ups: [RQ-009]
   domain: E
   audit_category: inadequately_analysed
-  update_2026_12_27: "Registry reconciliation. The status blocked names a rerun that the replication portfolio (designs/REPLICATION_PORTFOLIO.md) now schedules. Proposed (audit 2026-12-26), owner to confirm: status designed or proposed. Not changed here."
+  update_2026_12_26_reconciliation: "Registry reconciliation. The status blocked names a rerun that the replication portfolio (designs/REPLICATION_PORTFOLIO.md) now schedules. Proposed (audit 2026-12-26), owner to confirm: status designed or proposed. Not changed here."
 
 - id: RQ-025
   question: Does a longer discount horizon with a larger win bonus (0.995, win 10) turn the hiding cold learner into a fighter?
@@ -820,7 +849,10 @@ questions:
   follow_ups: [RQ-029]
   domain: C
   audit_category: answered
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Closed within its explicitly demonstrated scope (the retired 0.8.0 lessons).
+    disposition: closed_within_demonstrated_scope
 - id: RQ-029
   question: Does the corrected hunting lesson (hunt rate on a 60x60 arena, patience 1,000) let the cold starts reach the field, and does the patience bound the cost of an unlearnable lesson?
   motivation: Fourth paper question 1.
@@ -878,7 +910,18 @@ questions:
   follow_ups: []
   domain: E
   audit_category: preliminary
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved. A fixed-network size effect is not a prerequisite; growth may help sample or compute efficiency or retention without improving final competence; compare small fixed, large fixed and growing networks.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: Growth support in the width and depth package; not gated on a fixed-size effect
+      review_date_or_decision_point: W22 report (decision point, not a gate)
+      proposed_investigation: Small fixed, large fixed and growing networks, 4 seeds each; efficiency and retention as outcomes, not only competence
+      estimated_cost: 12.7 / 18.7 h (12 runs); W51 is priced at 17.0 / 25.0 h; 0.5 lane-day
+      route_back: W51 (P1), run beside W22
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-031
   question: Does hiding the inputs and actions a lesson does not need (per-lesson interface masks) change what a cold learner becomes?
   motivation: Fourth paper question 3; the masked lessons shipped in 0.8.0.
@@ -907,7 +950,18 @@ questions:
   follow_ups: []
   domain: C
   audit_category: inconclusive
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved. Integrated with the architecture and curriculum campaigns and with v2 observation-block and action-space changes.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: P15 architecture flags; v2 observation prefix rules (M0)
+      review_date_or_decision_point: P15 merge
+      proposed_investigation: Masked against unmasked inside the architecture and curriculum campaigns
+      estimated_cost: 8.5 / 12.5 h; 3 lane-days (P15)
+      route_back: W26 architecture core (P0) and curriculum stages
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-032
   question: Does a longer discount horizon alone turn the hider into a fighter, must GAE lambda lengthen with it, where is the hump, and was the reward-sweep discount well chosen?
   motivation: Fourth paper question 5; pick_discount.py chose 0.9975 for the reward sweeps by a pooled cold mean (0.203 against 0.200).
@@ -936,7 +990,7 @@ questions:
   follow_ups: []
   domain: D
   audit_category: answered
-  update_2026_12_27: "Registry reconciliation. The finding F-039 listed here was split into F-039a (preliminary) and F-039b (unsupported). Status supported cites F-038, F-039a and F-050 (preliminary) and F-039b (unsupported). Proposed (audit 2026-12-26), owner to confirm: status preliminary or mixed."
+  update_2026_12_26_reconciliation: "Registry reconciliation. The finding F-039 listed here was split into F-039a (preliminary) and F-039b (unsupported). Status supported cites F-038, F-039a and F-050 (preliminary) and F-039b (unsupported). Proposed (audit 2026-12-26), owner to confirm: status preliminary or mixed."
 
 - id: RQ-033
   question: Can cold REINFORCE use a longer discount horizon?
@@ -966,7 +1020,18 @@ questions:
   follow_ups: []
   domain: B
   audit_category: answered
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved with explicit review triggers.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: Cold REINFORCE learns at all (W17)
+      review_date_or_decision_point: W17 report
+      proposed_investigation: Horizon test on REINFORCE
+      estimated_cost: 8.5 / 12.5 h; 0.5 lane-day
+      route_back: W17 then W18 (P0)
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-034
   question: Which reward terms teach which skills, and is there a term or schedule that produces fighting rather than survival?
   motivation: Fourth paper question 6; the reward brief's programme.
@@ -1024,7 +1089,10 @@ questions:
   follow_ups: []
   domain: D
   audit_category: preliminary
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: RQ-035 stays active.
+    disposition: active
 - id: RQ-036
   question: Is boring play better cured by changing the tribute's reward or by a more impatient Gamemaker?
   motivation: The reward brief's spectacle question; the slow Gamemaker circle is a recorded default.
@@ -1053,7 +1121,18 @@ questions:
   follow_ups: []
   domain: G
   audit_category: preliminary
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved with explicit review triggers.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: Simulator v2 M9 and M11
+      review_date_or_decision_point: M9 merge
+      proposed_investigation: Reward arm against Gamemaker arm with the arena held fixed
+      estimated_cost: 8.5 / 12.5 h; 3 lane-days
+      route_back: W47 (P1)
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-037
   question: Does violence emerge instrumentally from the win objective alone (kill reward 0), and what does a Career phenotype (kill 2 or 3) cost?
   motivation: The reward brief's phenotype question.
@@ -1111,7 +1190,18 @@ questions:
   follow_ups: []
   domain: D
   audit_category: preliminary
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved with explicit review triggers.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: W20 descriptors and a registered equivalence margin
+      review_date_or_decision_point: W20 report
+      proposed_investigation: More games per champion for hurt decisions; equivalence test
+      estimated_cost: 0.5 / 1.0 h; 1 lane-day
+      route_back: W20 (P0)
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-039
   question: Does the placement bonus discourage perpetual stand-offs without changing wins?
   motivation: Draws (games reaching the cutoff) were common for hiders.
@@ -1140,7 +1230,18 @@ questions:
   follow_ups: []
   domain: D
   audit_category: preliminary
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved with explicit review triggers.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: W20 default arm
+      review_date_or_decision_point: W20 report
+      proposed_investigation: Placement off against on, 4 seeds
+      estimated_cost: 4.2 / 6.2 h; 0.5 lane-day
+      route_back: W20 (P0)
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-040
   question: Do learners forget earlier lessons as they climb the ladder, and does the retention panel have the resolution to tell?
   motivation: Retention panels shipped in 0.9.0; the fifth paper's section 3.12 analysed them.
@@ -1198,7 +1299,18 @@ questions:
   follow_ups: []
   domain: J
   audit_category: proposed_untested
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved. Kept in the hybrid-learning and neuroevolution program after the genetic correctness audit.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: Genetic correctness audit (W02)
+      review_date_or_decision_point: W02 report
+      proposed_investigation: Frozen-weight mask and smaller-mutation arm, in the hybrid-learning and neuroevolution program
+      estimated_cost: 8.5 / 12.5 h (8 runs); 4 lane-days
+      route_back: W25 then W57 (P2)
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-042
   question: Is potential-based shaping a policy-invariant replacement for the need-gain heuristic?
   motivation: The reward brief's suggestion; shipped in 0.9.0.
@@ -1256,7 +1368,10 @@ questions:
   follow_ups: []
   domain: E
   audit_category: inconclusive
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: RQ-043 stays active. The inexpensive reanalysis runs now; a larger study is not excluded if v2, new architectures or larger action spaces justify it (RQ-NEW-4 is therefore not registered separately).
+    disposition: active
 - id: RQ-044
   question: Does the fine curriculum's loot-and-recovery lesson change what a cold learner learns?
   motivation: Built in 0.9.0 and never run (fourth paper 4.5).
@@ -1285,7 +1400,18 @@ questions:
   follow_ups: []
   domain: C
   audit_category: proposed_untested
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved. Coordinated with inventory and chests; the broader curriculum question stays.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: Simulator v2 M4 and M5; golden coverage
+      review_date_or_decision_point: M5 merge
+      proposed_investigation: Loot-and-recovery lesson coordinated with inventory and chests
+      estimated_cost: 4.2 / 6.2 h; 4 lane-days
+      route_back: W48 (P1)
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-045
   question: Does the fourth paper's reward frontier replicate at four seeds under bars that luck cannot pass, and does it hold at a fifth?
   motivation: Fifth paper hypothesis 1; the fourth paper asked for the repeats.
@@ -1343,7 +1469,16 @@ questions:
   follow_ups: [RQ-051]
   domain: C
   audit_category: answered
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: RQ-046 is narrowed with its original historical objective and conclusions preserved, and extended to future promotion mechanisms (stagnation-dependent patience, prolonged floor exposure, reheating, oscillatory schedules, remediation); genuine mastery is distinguished from forced progression. Not retired.
+    disposition: narrowed
+    original_question_preserved_verbatim: Are promotions under the 0.10 bars learning rather than luck?
+    narrowed_scope: 'narrowed_work: the 0.10-rule result is final within its scope (hypothesis missed, 2.2 against 1 per hundred, F-027); extended by the owner to future promotion mechanisms'
+    excluded_objectives:
+    - a new experiment under the retired 0.10 rules (impossible)
+    - whether lucky promotions weaken the final champion (RQ-070 and RQ-079)
+    - effect of bar height on the lucky-pass rate (RQ-051)
 - id: RQ-047
   question: Is a criterion pass a tournament edge over the voting brain?
   motivation: Fifth paper hypothesis 3.
@@ -1430,7 +1565,18 @@ questions:
   follow_ups: []
   domain: F
   audit_category: preliminary
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved. Part of the heterogeneous-opponent and opponent-pool campaigns.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: Opponent pool (RQ-064, RQ-100)
+      review_date_or_decision_point: Pool build
+      proposed_investigation: Archetype fields as training opponents; champion also among voters
+      estimated_cost: 8.5 / 12.5 h; 1 lane-day
+      route_back: W49 (P1)
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-050
   question: How do the champions of different blocks rank against each other and against the archetype fields, and are the 64-game champions a new behavioural kind?
   motivation: Fifth paper sections 5 and 6; the 64-game champions flee when hurt and make far more healthy combat decisions than the frontier's.
@@ -1459,7 +1605,7 @@ questions:
   follow_ups: []
   domain: F
   audit_category: proposed_untested
-  update_2026_12_27: "Registry reconciliation. EXP-7D ran its first pass (F-081); the status proposed predates it. Proposed (audit 2026-12-26), owner to confirm: status analyzed or partially answered, with head-to-head games, non-transitivity and exploitability still waiting for the later experiment-7 stages. Not changed here."
+  update_2026_12_26_reconciliation: "Registry reconciliation. EXP-7D ran its first pass (F-081); the status proposed predates it. Proposed (audit 2026-12-26), owner to confirm: status analyzed or partially answered, with head-to-head games, non-transitivity and exploitability still waiting for the later experiment-7 stages. Not changed here."
 
 - id: RQ-051
   question: Does the height of the beat-1 gate change what the champion becomes, and is a shorter patience the right lever instead?
@@ -1568,7 +1714,7 @@ questions:
   compute: analysis only
   depends_on: []
   priority: 1
-  status: proposed
+  status: analyzed
   artefacts: [docs/results/frontier/cells_frontier.csv, docs/results/batch64/cells_batch64.csv]
   findings: [F-069, F-028, F-078]
   limitations: []
@@ -1576,8 +1722,14 @@ questions:
   follow_ups: []
   domain: G
   audit_category: implicit
-  update_2026_12_27: "Registry reconciliation. Seed as the unit has been the standard since 6A and F-069 records it as a methods fact, while this question is still proposed at priority 1. Proposed (audit 2026-12-26), owner to confirm: status analyzed or answered by adoption. Not changed here."
-
+  update_2026_12_26_reconciliation: "Registry reconciliation. Seed as the unit has been the standard since 6A and F-069 records it as a methods fact, while this question is still proposed at priority 1. Proposed (audit 2026-12-26), owner to confirm: status analyzed or answered by adoption. Not changed here. Superseded 2026-12-26 by the owner's decision: closed within its demonstrated scope (the unit decision only), status analyzed, not supported; the distortion estimate has no intervals and its variance-components analysis is RQ-098."
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: 'Closed within its explicitly demonstrated scope (the unit decision: the run, seed as unit). The undemonstrated part (a seed-level variance-components analysis of the pooled tests, with intervals) is registered separately as RQ-098.'
+    disposition: closed_within_demonstrated_scope
+    demonstrated_scope: the experimental unit is the training run (seed), adopted since 6A (F-069)
+    undemonstrated_registered_separately:
+    - RQ-098
 - id: RQ-055
   question: Why does the cold learner fail hunt 1 passive (forced 32 of 44) and beat 1 (forced 22 of 44)?
   motivation: The ledger locates the wall; no page analyses hunting-lesson replays.
@@ -1635,7 +1787,18 @@ questions:
   follow_ups: []
   domain: K
   audit_category: answered
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferred as sequencing. Review date 2027-03-01 and a recurrence-triggered stall investigation approved; the golden-coverage extension is an engineering prerequisite completed before merging any change that relies on it; performance and reliability work continues every release.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: Golden coverage of genetic, NEAT, imitation, self-play, combat lessons, fine curriculum, six-worker pools (before any change that relies on it)
+      review_date_or_decision_point: Review 2027-03-01; any second stall
+      proposed_investigation: Extend goldens and rerun the byte-identical check; stall diagnosis on recurrence
+      estimated_cost: 1.1 / 1.6 h; 3 lane-days
+      route_back: W30 (P0) and the release gate
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-057
   question: Do target-KL early stopping and learning-rate schedules improve sample efficiency or stability for cold PPO?
   motivation: Built in 0.12.0, off by default; experiment 6 stages 6A and 6B.
@@ -1664,7 +1827,7 @@ questions:
   follow_ups: []
   domain: B
   audit_category: preliminary
-  update_2026_12_27: "Registry reconciliation. Hypotheses H-104, H-105 and H-113 (keyed to this question in HYPOTHESES.yaml) added to the hypotheses list. The findings of EXP-6D and EXP-6F (F-082, F-083, F-084a, F-084b) are linked from RQ-078 and RQ-082 and are described in FINDINGS.md."
+  update_2026_12_26_reconciliation: "Registry reconciliation. Hypotheses H-104, H-105 and H-113 (keyed to this question in HYPOTHESES.yaml) added to the hypotheses list. The findings of EXP-6D and EXP-6F (F-082, F-083, F-084a, F-084b) are linked from RQ-078 and RQ-082 and are described in FINDINGS.md."
 
 - id: RQ-058
   question: Does the project need a stronger control than the imitation champion, which sits at chance?
@@ -1743,7 +1906,7 @@ questions:
   engineering_prerequisites: [a personality input in the observation; a sponsor score in the simulator; both as documented options off by default]
   compute: unestimated; a pilot after experiment 7
   depends_on: [RQ-015, RQ-034]
-  priority: 4
+  priority: 2
   status: proposed
   artefacts: []
   findings: []
@@ -1752,7 +1915,25 @@ questions:
   follow_ups: []
   domain: H
   audit_category: proposed_untested
-
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved; priority raised. Personalities and sponsorship institutions are separated into distinguishable questions (RQ-094, RQ-095), with their interaction kept as a further objective (RQ-096).
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: Simulator v2 M1 and M8; design of RQ-094 to RQ-096 begins now
+      review_date_or_decision_point: M8 merge
+      proposed_investigation: Personalities (RQ-094), sponsorship institutions (RQ-095), interaction (RQ-096)
+      estimated_cost: 12.7 / 18.7 h; 5 lane-days
+      route_back: W27 and W47 (P0 and P1)
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
+    priority_raised:
+      from: 4
+      to: 2
+    split_into:
+    - RQ-094
+    - RQ-095
+    interaction_objective: RQ-096
 - id: RQ-061
   question: At an equal budget of learner episodes, does the number of current-policy copies per game (1, 3, 6) change the standardised solo win rate, the ladder climb and the time to the criterion of cold PPO?
   motivation: The copy-count brief's block A; RQ-015 was deferred because 0.10.0 changed the design before the measurement was taken.
@@ -1781,7 +1962,7 @@ questions:
   follow_ups: []
   domain: F
   audit_category: proposed_untested
-  update_2026_12_27: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
+  update_2026_12_26_reconciliation: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
 
 - id: RQ-062
   question: At equal wall clock, which copy count buys the most competence for cold PPO?
@@ -1811,7 +1992,7 @@ questions:
   follow_ups: []
   domain: F
   audit_category: proposed_untested
-  update_2026_12_27: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
+  update_2026_12_26_reconciliation: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
 
 - id: RQ-063
   question: If six copies in one arena learn worse than one copy in six arenas at equal episodes, is the mechanism fratricide, resource competition, or correlated experience (a low effective sample count)?
@@ -1841,8 +2022,19 @@ questions:
   follow_ups: []
   domain: F
   audit_category: proposed_untested
-  update_2026_12_27: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
-
+  update_2026_12_26_reconciliation: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved. Sequenced after 7A, with behaviour, resource and experience-correlation instrumentation built beforehand where feasible; an inconclusive 7A does not rule the mechanisms out.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: 7A result (W29); behaviour, resource and experience-correlation instrumentation (S5) built beforehand
+      review_date_or_decision_point: W29 report (an inconclusive 7A does not close it)
+      proposed_investigation: Switch off learner-on-learner attacks; separate mechanisms
+      estimated_cost: 8.5 / 12.5 h; 2 lane-days
+      route_back: W29 (P0) follow-on
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-064
   question: Does one learner per arena trained against a field that includes frozen recent checkpoints, a historical league, or block-program archetypes reach a higher standardised solo win rate than one trained against 23 voting brains?
   motivation: The brief's block C and its league proposal; the autocurriculum literature's case for a changing field.
@@ -1871,8 +2063,21 @@ questions:
   follow_ups: []
   domain: F
   audit_category: proposed_untested
-  update_2026_12_27: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
-
+  update_2026_12_26_reconciliation: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Elevated to a major objective. A reduced opponent-pool study is fitted before June 14 (registered as RQ-100); adaptive opponents, historical checkpoint populations and self-play are central, not incidental.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: Opponent pool architecture; 7A result
+      review_date_or_decision_point: Reduced study fitted before June 14
+      proposed_investigation: Reduced opponent-pool study (RQ-100); adaptive opponents, checkpoint populations, self-play
+      estimated_cost: 42.0 / 62.0 h; 5 lane-days
+      route_back: W49 (P1), major objective
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
+    major_objective: true
+    reduced_study_registered_as: RQ-100
 - id: RQ-065
   question: Do champions trained against an opponent pool generalise better than voter-trained champions to co-player fields they never met (cowards, brawlers, tuned voters, league members outside their pool)?
   motivation: The charter's domain G names opponents as a held-out axis; Melting Pot (Leibo 2021) is the template.
@@ -1901,7 +2106,7 @@ questions:
   follow_ups: []
   domain: G
   audit_category: proposed_untested
-  update_2026_12_27: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
+  update_2026_12_26_reconciliation: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
 
 - id: RQ-066
   question: Is the empirical game among the saved champions transitive (one strength axis) or does it carry cycles, and where do the 64-game champions and the archetype champion sit? (the same question as PREREQUISITE_GRAPH.md's RQ-066)
@@ -1931,7 +2136,7 @@ questions:
   follow_ups: []
   domain: F
   audit_category: proposed_untested
-  update_2026_12_27: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
+  update_2026_12_26_reconciliation: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
 
 - id: RQ-067
   question: How much of a champion's solo win rate does a fresh learner trained against it remove (exploitability), and does pool training reduce the loss?
@@ -1966,6 +2171,18 @@ questions:
 # questions on optimisation (domain B) and the curriculum (domain C). All nine are exploratory, to be investigated
 # retrospectively over saved runs where practical; none changes a frozen manifest. Evidence pointers are to the
 # 6A write-up, which is screening grade; nothing below is a confirmed result.
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved. Part of the flagship robustness and multi-agent evaluation; exploitability testing is distinct from held-out opponent evaluation.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: RQ-064 result; payoff matrix
+      review_date_or_decision_point: Flagship freeze
+      proposed_investigation: Exploitability by best-response learners, distinct from held-out opponent evaluation
+      estimated_cost: 34.0 / 50.0 h; 3 lane-days
+      route_back: W28 flagship robustness and W61
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-068
   question: "Does faster progression up the lesson ladder predict a higher final solo win rate, or can an arm progress more slowly and finish stronger?"
   motivation: "The owner's exploratory question of 2026-12-11 (progression against final performance). 6A's mild arm had the higher solo point estimate and the slower progression, the combination the question asks about."
@@ -2062,10 +2279,18 @@ questions:
   significance: "6A's screening null for a fixed target leaves open whether the lever was wrong or its level was wrong on most lessons; this question separates the two."
   theoretical_background: "The natural KL of a four-pass PPO update differs by lesson (about 0.0126 on beat 1 against 0.0144 at the pilot's 75th percentile on the survival lessons), so one number stops a different fraction of updates on each rung. The published adaptive device moves a penalty coefficient against a fixed target and gives no cross-task rule for the target's level (LITERATURE_REVIEW_ADDENDUM.md section 1)."
   literature: "LITERATURE_REVIEW_ADDENDUM.md section 1"
-  related_experiments: [EXP-6A]
+  related_experiments:
+  - EXP-6A
+  - EXP-6D
   hypotheses: []
   alternative_hypotheses: ["the lever does not help at any level (F-078's reading)", "the per-lesson scale is itself a function of the run's progress, so a lesson-indexed table chases a moving target"]
-  existing_evidence: ["analyses/EXP6A_RESULTS.md section 2.9 (the mild target skipped a pass in 0.41 to 0.49 of updates on the survival lessons, 0.20 and 0.27 on beat 1 and beat 3, and 0.45 on beat 11 to beat 23; the two targets, 32 percent apart, gave skip shares 0.24 apart on average, and the lessons move the share by as much as the level does)", "analyses/EXP6A_RESULTS.md section 2.2 (KL by lesson, both arms)", "analyses/EXP6A_RESULTS.md section 6.4 (listed as a follow-up, not added anywhere)", "F-078 (the fixed levels fail or are inconclusive at five seeds)"]
+  existing_evidence:
+  - analyses/EXP6A_RESULTS.md section 2.9 (the mild target skipped a pass in 0.41 to 0.49 of updates on the survival lessons, 0.20 and 0.27 on beat 1 and beat 3, and 0.45 on beat 11 to beat 23; the two targets, 32 percent apart, gave skip shares 0.24 apart on average, and the lessons move the share by as much as the level does)
+  - analyses/EXP6A_RESULTS.md section 2.2 (KL by lesson, both arms)
+  - analyses/EXP6A_RESULTS.md section 6.4 (listed as a follow-up, not added anywhere)
+  - F-078 (the fixed levels fail or are inconclusive at five seeds)
+  - 'F-082c and analyses/EXP6D_RESULTS.md (EXP-6D, eight fresh seeds, completed): fixed target-KL 0.0145 had no average effect on wins (-1.44, -3.06 to +0.18, category 5 for the average over the schedule levels only; 90 percent TOST -2.78 to -0.10); not an equivalence claim for KL without the schedule, where the simple effect is -2.88 (-5.17 to -0.58, exploratory); KL alone stopped 45 percent of updates early and 5 of 8 d_kl runs never reached beat 23; under the schedule the monitor fired on 10 percent. A fixed level only: no per-lesson or adaptive target has been tested'
+  - 'F-078 verdicts as registered: k_strong ''fails'', k_mild ''inconclusive''; the ladder-stall half is exploratory'
   evidence_gaps: ["no cell has run with a lesson-dependent target; the natural KL scale per lesson is known only from the stopped arms and the pilot's 300 updates"]
   proposed_designs: ["retrospective first: the per-lesson natural KL scale from the control runs' update records (unstopped updates), to set a candidate table; any new cells are a proposal for a later stage and need their own authorisation"]
   independent_variables: ["target_kl per lesson (a table or a quantile of the lesson's natural scale)"]
@@ -2078,14 +2303,38 @@ questions:
   priority: 3
   status: proposed
   artefacts: []
-  findings: []
+  findings:
+  - F-078
+  - F-082
   limitations: ["the natural scale is measured on stopped arms, where the recorded KL is capped by the stop"]
   uncertainties: ["whether a per-lesson table is distinguishable from the lesson-reset schedule of 6C in its effect"]
   follow_ups: [RQ-074]
   domain: B
   audit_category: proposed_untested
   note: "exploratory; investigate retrospectively; no frozen manifest changes"
-
+  reconciliation_2026_12_26:
+    note: 6D is complete; adaptive and per-lesson target-KL remains a prospective question; every registered verdict above is unchanged
+    replaced_in_place:
+      related_experiments:
+      - EXP-6A
+      existing_evidence:
+      - analyses/EXP6A_RESULTS.md section 2.9 (the mild target skipped a pass in 0.41 to 0.49 of updates on the survival lessons, 0.20 and 0.27 on beat 1 and beat 3, and 0.45 on beat 11 to beat 23; the two targets, 32 percent apart, gave skip shares 0.24 apart on average, and the lessons move the share by as much as the level does)
+      - analyses/EXP6A_RESULTS.md section 2.2 (KL by lesson, both arms)
+      - analyses/EXP6A_RESULTS.md section 6.4 (listed as a follow-up, not added anywhere)
+      - F-078 (the fixed levels fail or are inconclusive at five seeds)
+      findings: []
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Reconciled with the completed 6D results; adaptive target-KL stays a prospective question (see the entry).
+    disposition: deferred_sequenced_reconciled_with_6D
+    route_back:
+      prerequisite: Per-lesson target_kl option; W01 retrospective
+      review_date_or_decision_point: W01 report
+      proposed_investigation: Per-lesson or adaptive target-KL, prospective
+      estimated_cost: 0 retrospective; 8.5 / 12.5 h cells; 1.5 lane-days
+      route_back: W01 then W33 and W53
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-072
   question: "How much of the between-run variation in solo wins, time to the criterion and lesson reached is attributable to the seed rather than the arm, and which early events (a slow start on survive, a forced exit on hunt 1 passive) carry it?"
   motivation: "The owner's exploratory question of 2026-12-11 (between-seed variability). 6A's intervals at five seeds are wide enough to make most levers inconclusive by construction; knowing where the variance comes from decides how many seeds later stages need and whether blocking on seed buys precision."
@@ -2182,30 +2431,86 @@ questions:
   significance: "Decides whether the two levers belong together in a default recipe or whether one is enough; the interaction term is the one 6D result the single-lever stages cannot give."
   theoretical_background: "A schedule changes the step size as a function of time (or of the lesson); a target-KL stop changes it as a function of the update's own movement. If the failures they prevent are the same (an over-large step), one suffices; if the schedule governs late-training drift and the stop governs per-update excursions, the two should combine."
   literature: "LITERATURE_REVIEW_ADDENDUM.md section 1; LITERATURE_REVIEW.md, optimisation (schedules and trust-region surrogates)"
-  related_experiments: [EXP-6A, "6B (running), 6C and 6D (planned; no registry ids until they launch)"]
+  related_experiments:
+  - EXP-6A
+  - EXP-6B
+  - EXP-6C
+  - EXP-6D
   hypotheses: [H-101, H-102, H-103]
   alternative_hypotheses: ["redundancy: both arms and the combination are indistinguishable from the control at five and eight seeds", "antagonism: the stop skips the passes a decayed learning rate would have made useful"]
-  existing_evidence: ["F-078 and analyses/EXP6A_RESULTS.md section 1.5 (the target-KL stop alone is a screening null at five seeds: k_strong fails, k_mild inconclusive)", "analyses/EXP6B_LOG.md (operations record only: the five linear-schedule cells reached the criterion at 1,570 to 2,405 iterations with 10 to 13 solo wins of 75; the stage is unfinished and unanalysed, and nothing is read from this yet)", "designs/EXP6_DE_PLAN.md (the 2 x 2 factorial on seeds 23 to 30 and its selection rule)", "designs/EXP6_DESIGN.md section 1.6 (the registered eight-seed 2 x 2 detects an interaction of about 7.1 to 7.5 wins of 75 at the Holm alpha of 0.0167; section 2.4 registers H2, additivity, with over-damping as the alternative); COMPUTE_BUDGET.md section 3.2 (the unadopted five-seed plan B would detect no interaction under 7.7 wins); the eight-seed interaction power is to be restated in the 6D statistics review"]
-  evidence_gaps: ["no run has combined the two levers; the interaction's power at eight seeds is the known weak point"]
-  proposed_designs: ["6D as registered: main effects, interaction, seed blocking, interaction power, minimum meaningful effects, interval precision, corrections (RESEARCH_DECISIONS.md 2026-12-11 item 1)"]
+  existing_evidence:
+  - 'F-078 and analyses/EXP6A_RESULTS.md section 1.5 (the target-KL stop alone is a screening null at five seeds: k_strong fails, k_mild inconclusive)'
+  - designs/EXP6_DE_PLAN.md (the 2 x 2 factorial on seeds 23 to 30 and its selection rule)
+  - designs/EXP6_DESIGN.md section 1.6 (the registered eight-seed 2 x 2 detects an interaction of about 7.1 to 7.5 wins of 75 at the Holm alpha of 0.0167; section 2.4 registers H2, additivity, with over-damping as the alternative); COMPUTE_BUDGET.md section 3.2 (the unadopted five-seed plan B would detect no interaction under 7.7 wins); the eight-seed interaction power is to be restated in the 6D statistics review
+  - 'analyses/EXP6D_RESULTS.md and F-082 (EXP-6D, eight fresh seeds S2 = 23 to 30, 32 runs, blocked 2 x 2, one code version 0.12.2): interaction +2.88 wins (-0.36 to +6.11, Holm p 0.158), category 4a, inconclusive as registered, exploratory by registration; paired per-seed check p 0.015 (+0.76 to +4.99); exact sign-flip of the eight per-seed interaction contrasts 0.031; permutation check 0.300; time to criterion -217 iterations (-753 to +318, p 0.409); KL and interaction rows are scaled copies of each other in this data set'
+  - 'analyses/EXP6D_RESULTS.md section 2.1 (exploratory): KL alone lowered wins (simple effect -2.88, -5.17 to -0.58) while with the schedule it changed nothing (12.0 against 12.0); target-KL main effect -1.44 (-3.06 to +0.18), category 5 for the average over the schedule levels only; H-101 status stays untested'
+  - 'analyses/EXP6D_6F_COMPARISON.md section 3.5 (robustness): 6F''s S64 minus C64 simple effect (+0.75, blocked) does not reproduce 6D''s +3.38; about 1.43 of 6D''s headline +4.81 comes arithmetically from the target-KL arm'
+  - 'analyses/EXP6B_RESULTS.md and EXP6C_RESULTS.md (F-079, F-080: the 6B and 6C stages are complete; the earlier note that 6B was unfinished and unanalysed is superseded)'
+  evidence_gaps:
+  - 6D estimated the interaction at eight fresh seeds and it is inconclusive as registered (category 4a, Holm p 0.158); the paired per-seed check disagrees (p 0.015) and both are kept; no prospective test of the target-KL simple effect at a constant rate exists
+  - the 6F comparison (analyses/EXP6D_6F_COMPARISON.md section 3.5) did not reproduce 6D's +3.38 schedule simple effect and found the competence comparison not at equal training
+  proposed_designs:
+  - prospective fresh-seed 2 x 2 with the simple effect of target-KL at a constant rate as a registered outcome (designs/EXP6F_FACTORIAL_PROPOSAL.md section 8); candidate arm W33 of the June 2027 roadmap; not authorised
   independent_variables: ["target-KL (off, k_mild)", "schedule (off, the arm 6B and 6C select)"]
   dependent_variables: ["solo wins of 75", "iterations to the criterion", "population rate"]
   controls_and_confounders: ["fresh controls on 0.12.2 at S2; the two factors share the step-size mechanism"]
   statistics: "the 6D factorial's interaction term with its power statement; superiority against no-benefit distinguished"
-  engineering_prerequisites: ["release 0.12.2 merged (6D runs entirely on it)"]
-  compute: "6D's about 52 h are in the plan (COMPUTE_BUDGET.md 6.2); nothing extra"
+  engineering_prerequisites:
+  - none new; release 0.12.2 is merged and 6D ran entirely on it
+  compute: 6D is complete (41.46 h by its ledger); a prospective 2 x 2 at 5 seeds a cell is 20 runs, 21.2 h expected and 31.2 h conservative on the roadmap basis (1.06 and 1.56 h per S64 run); W33 prices its own arm at 17.5 / 25.8 h; not authorised
   depends_on: [RQ-057]
   priority: 2
-  status: proposed
+  status: inconclusive
   artefacts: []
-  findings: []
-  limitations: ["the interaction is tested at one level of each factor"]
-  uncertainties: ["which schedule 6B and 6C select, and whether either screens positive at all"]
+  findings:
+  - F-082
+  limitations:
+  - the interaction is tested at one level of each factor
+  - 6D's interaction is exploratory by registration and was tested at one level of each factor
+  uncertainties:
+  - 'interaction sign and size: the registered blocked test and the paired per-seed check disagree'
+  - which of redundancy under the schedule and harm without it explains the exploratory pattern (H-102, H-103)
   follow_ups: ["the target-KL interaction (H-102) and its proposed mechanism, premature termination of PPO updates (H-103), registered 2026-12-21 as future research: a fresh-seed test with the simple effect of target-KL at a constant rate as a registered outcome; candidate arm in the batch-by-schedule factorial or a later stage (designs/EXP6F_FACTORIAL_PROPOSAL.md section 8)"]
   domain: B
   audit_category: proposed_untested
   note: "exploratory; investigate retrospectively; no frozen manifest changes. H-101 is the lead's proposal, not the owner's wording: the owner named the relation (complementarity) without a sign, and H-101 states a positive interaction term so the reading can be falsified; it opposes designs/EXP6_DESIGN.md section 2.4's registered H2 (additivity)."
-
+  superseded_statements_2026_12_26:
+    note: statements describing concluded experiments as pending, kept as history; replaced in place by the fields above
+    values:
+      related_experiments:
+      - EXP-6A
+      - 6B (running), 6C and 6D (planned; no registry ids until they launch)
+      evidence_gaps:
+      - no run has combined the two levers; the interaction's power at eight seeds is the known weak point
+      proposed_designs:
+      - '6D as registered: main effects, interaction, seed blocking, interaction power, minimum meaningful effects, interval precision, corrections (RESEARCH_DECISIONS.md 2026-12-11 item 1)'
+      engineering_prerequisites:
+      - release 0.12.2 merged (6D runs entirely on it)
+      compute: 6D's about 52 h are in the plan (COMPUTE_BUDGET.md 6.2); nothing extra
+      uncertainties:
+      - which schedule 6B and 6C select, and whether either screens positive at all
+      limitations:
+      - the interaction is tested at one level of each factor
+      findings: []
+      status: proposed
+      existing_evidence:
+      - 'F-078 and analyses/EXP6A_RESULTS.md section 1.5 (the target-KL stop alone is a screening null at five seeds: k_strong fails, k_mild inconclusive)'
+      - 'analyses/EXP6B_LOG.md (operations record only: the five linear-schedule cells reached the criterion at 1,570 to 2,405 iterations with 10 to 13 solo wins of 75; the stage is unfinished and unanalysed, and nothing is read from this yet)'
+      - designs/EXP6_DE_PLAN.md (the 2 x 2 factorial on seeds 23 to 30 and its selection rule)
+      - designs/EXP6_DESIGN.md section 1.6 (the registered eight-seed 2 x 2 detects an interaction of about 7.1 to 7.5 wins of 75 at the Holm alpha of 0.0167; section 2.4 registers H2, additivity, with over-damping as the alternative); COMPUTE_BUDGET.md section 3.2 (the unadopted five-seed plan B would detect no interaction under 7.7 wins); the eight-seed interaction power is to be restated in the 6D statistics review
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Reconciled with the completed 6D results (see the entry).
+    disposition: deferred_sequenced_reconciled_with_6D
+    route_back:
+      prerequisite: W13 result and W33 decision
+      review_date_or_decision_point: W13 report
+      proposed_investigation: Fresh-seed 2 x 2 with the KL simple effect at constant rate
+      estimated_cost: 21.2 / 31.2 h; 1 lane-day
+      route_back: W33 (P1)
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: false
+    evidence_status_note: "The one exception to 'a deferral keeps its evidence status': the status moves from proposed to inconclusive because the completed 6D experiment already gave a registered inconclusive verdict (F-082, category 4a, exploratory); the reconciliation records an existing result, it does not change one."
 - id: RQ-076
   question: "Which intermediate measurements taken during training (skill_at_exit on an early lesson, the best confirmation-batch share, the early-stop share, entropy at a lesson, the iteration of entering beat 23) predict the final solo win rate, and how early in a run can the prediction be made?"
   motivation: "The owner's exploratory question of 2026-12-11 (intermediate predictors). H-084 already registers one such predictor; 6A reported several others descriptively at n 10 to 15."
@@ -2265,7 +2570,7 @@ questions:
   domain: B
   audit_category: new_opportunity
   note: "registered 2026-12-12 at the owner's instruction (RESEARCH_DECISIONS.md 2026-12-12 evening); exploratory motivation only; no frozen manifest changes; 6D's design is not altered"
-  update_2026_12_27: "Registry reconciliation. EXP-6D (F-082a, F-082b) ran the confirmatory form of this question on fresh seeds; the status proposed predates it. Proposed (audit 2026-12-26), owner to confirm: status analyzed. Not changed here."
+  update_2026_12_26_reconciliation: "Registry reconciliation. EXP-6D (F-082a, F-082b) ran the confirmatory form of this question on fresh seeds; the status proposed predates it. Proposed (audit 2026-12-26), owner to confirm: status analyzed. Not changed here."
 - id: RQ-078
   question: "Does the effect of the batch size (games per update) on cold PPO's competence and learning efficiency depend on the learning-rate configuration (constant rate against the lesson schedule)?"
   motivation: "The owner's instruction of 2026-12-21: 6E evaluates the batch size on the lesson-schedule configuration only (designs/EXP6E_AMENDMENT.md section 0), and batch size and learning rate can interact, so a future experiment investigating the batch size under both learning-rate configurations is preserved as a question."
@@ -2296,7 +2601,7 @@ questions:
   follow_ups: []
   update_2026_12_25: "Stage 1 of EXP-6F answered the crossing at 64 and 128 games (F-083): the batch main effect on interactions to the criterion is a harm (ratio 1.327, Holm p 0.0027, not shown beyond 25 percent); the batch-by-schedule interaction on interactions is non-zero (Holm p 0.031) and partly mechanical; competence, update and time effects are inconclusive. The question stays open for the isolated batch effect (RQ-082) and for stage 2 (S128g), which is designed and not authorised."
   note: "registered on the owner's instruction of 2026-12-21; a proposal, not authorised"
-  update_2026_12_27: "Registry reconciliation. Stage 1 (F-083) and stage 2 (F-084a, F-084b) of EXP-6F have run, so the 2 x 2 this question describes was run at 64 and 128 games under the constant and lesson-schedule configurations, plus S128g. Findings F-084a and F-084b linked; the F-082 parent is now also listed by its halves. The status stays proposed as registered. Proposed (audit 2026-12-26), owner to confirm: status analyzed, with the isolated batch effect (RQ-082 and the 6G mechanism design) still open."
+  update_2026_12_26_reconciliation: "Registry reconciliation. Stage 1 (F-083) and stage 2 (F-084a, F-084b) of EXP-6F have run, so the 2 x 2 this question describes was run at 64 and 128 games under the constant and lesson-schedule configurations, plus S128g. Findings F-084a and F-084b linked; the F-082 parent is now also listed by its halves. The status stays proposed as registered. Proposed (audit 2026-12-26), owner to confirm: status analyzed, with the isolated batch effect (RQ-082 and the 6G mechanism design) still open."
 - id: RQ-079
   question: "What do forced promotions do to curriculum mastery: does a run forced through a lesson by the patience rule carry an unmastered skill into later lessons, and does the schedule's near-absence of forced promotions explain part of its efficiency gain?"
   motivation: "6D: forced promotions were 10 in 6 control runs, 12 in 7 d_kl runs, 1 in 1 d_sched run and 6 in 4 d_both runs (analyses/EXP6D_RESULTS.md 2.2); the schedule arms were almost never forced through a beat lesson."
@@ -2381,7 +2686,7 @@ questions:
   follow_ups: []
   update_2026_12_25: "Owner item 4 (RESEARCH_DECISIONS.md 2026-12-25): propose a later experiment on sample-matched evaluation cadence and patience, independent of decay, one factor at a time. Follow-up cadence experiment arms V, W and A are described in designs/EXP6F_STAGE2_DESIGN.md; it is the batch half of roadmap stage 8 and counted once. Stage 2 (S128g) isolates the decay clock at 128 games and leaves cadence, patience and evaluation opportunities confounded with the batch."
   note: "registered on the owner's instruction of 2026-12-21 (RESEARCH_DECISIONS.md)"
-  update_2026_12_27: "Registry reconciliation. EXP-6F stage 2 (S128g) has run and isolates the decay clock at 128 games (F-084a: no detectable effect against S128; F-084b: the gap to S64 persists); cadence, patience and evaluation opportunities remain confounded with the batch, so this question is still open. Findings F-084a and F-084b linked. The 6G design (designs/EXP6G_MECHANISM_DESIGN.md) is the proposed next step, awaiting the owner. Status unchanged."
+  update_2026_12_26_reconciliation: "Registry reconciliation. EXP-6F stage 2 (S128g) has run and isolates the decay clock at 128 games (F-084a: no detectable effect against S128; F-084b: the gap to S64 persists); cadence, patience and evaluation opportunities remain confounded with the batch, so this question is still open. Findings F-084a and F-084b linked. The 6G design (designs/EXP6G_MECHANISM_DESIGN.md) is the proposed next step, awaiting the owner. Status unchanged."
 - id: RQ-083
   question: "Why does the validation window that triggers a lesson confirmation read higher than the fresh confirmation batch: selection of favourable windows, repeated evaluation and optional stopping, evaluation noise, a difference in evaluation protocol, policy non-stationarity, overfitting to recurring validation conditions, or the forced-promotion mechanism?"
   motivation: "In 6D the window exceeded the batch in all 32 runs and 136 of 144 beat run-lessons (analyses/EXP6D_RESULTS.md 2.4); this is consistent with H-083's selection mechanism and does not establish its cause or measure how much of the gap selection explains."
@@ -2502,6 +2807,18 @@ questions:
   uncertainties: []
   follow_ups: []
   note: "registered 2026-12-25 as RQ-NEW-5 of the roadmap page; exploratory origin; a proposal, not authorised"
+  owner_decision_2026_12_26:
+    date: '2026-12-26'
+    decision: Deferral approved. A culminating optimisation investigation after the individual mechanisms, connected to learning-rate floors, reheating, adaptive patience, evaluation cadence, batch size, optimiser state and update frequency.
+    disposition: deferred_sequenced
+    route_back:
+      prerequisite: Single-lever results (RQ-082, 085, 086)
+      review_date_or_decision_point: W12 and W14 reports
+      proposed_investigation: Joint adaptation after the individual mechanisms
+      estimated_cost: 25.4 / 37.4 h; 3 lane-days
+      route_back: W32 (P1) then W31
+    deferral_is_sequencing_not_exclusion: true
+    evidence_status_unchanged: true
 - id: RQ-089
   question: "Does zeroing Adam's moment estimates at promotion change early-lesson progress, separately from the rate reset?"
   motivation: "Literature on optimiser-state resets (roadmap section 2.7); the rate restarts at each promotion while the optimiser's moments carry over, so the two resets are confounded in the existing schedule. Registered on the owner's 2026-12-25 instruction (RESEARCH_DECISIONS.md item 7, the curriculum-aware optimisation programme) and designs/CURRICULUM_OPT_ROADMAP.md section 6."
@@ -2522,3 +2839,268 @@ questions:
   uncertainties: []
   follow_ups: []
   note: "registered 2026-12-25 as RQ-NEW-6 of the roadmap page; exploratory origin; a proposal, not authorised"
+- id: RQ-090
+  question: "With each optimiser tuned for its own learning rate, does Adam's per-parameter scaling matter for cold PPO on the lesson ladder: do SGD with momentum and AdamW reach the criterion in as few learner interactions as Adam?"
+  motivation: "Adam is the only update rule ever used, so no result separates the optimiser from the learner (completion matrix rows A01 to A04, A13). Work package W23 of the June 2027 roadmap is a P0 package and had no registered question. Coursework link: HW 1 optimisers, Final exam optimiser questions (phase 2 of the coursework audit)."
+  significance: "Separates adaptive scaling from momentum and from regularisation; any later optimiser (signSGD, Muon, W40) needs this baseline and the tuning protocol."
+  related_experiments: []
+  hypotheses: []
+  independent_variables: ["optimiser (Adam, SGD with momentum, AdamW)", "learning rate per optimiser, chosen by a 9-run pilot on the imitation-chosen range"]
+  dependent_variables: ["interactions to the criterion (restricted at a common horizon)", "solo wins of 75", "forced promotions", "step-to-weight ratio (instrumented)"]
+  compute: "W23: 36.0 h expected, 53.0 h conservative (34 runs); not authorised"
+  depends_on: []
+  priority: 3
+  status: proposed
+  artefacts: [coursework/COURSEWORK_AUDIT.md, designs/ROADMAP_JUNE_2027.md]
+  findings: []
+  domain: B
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered 2026-12-26 by the coursework audit (COURSEWORK_AUDIT.md section 10); a proposal, not authorised; needs the optimiser interface E03 and the optimiser-step counters (TD-086)"
+- id: RQ-091
+  question: "Does an explicit regulariser (an L2 penalty, dropout, or Gaussian observation noise, each at two strengths) change the held-out competence of a cold PPO champion, measured on a fresh bank of arenas and opponent fields, against the unregularised S64 reference?"
+  motivation: "No regularisation of any kind exists in the code (completion matrix rows B01 to B09). Work package W24 is a P0 package and had no registered question. The motivating symptom is F-011 (warm PPO un-sharpens in 56 of 56 runs)."
+  significance: "Tests whether the standard regularisers of the course carry over to a policy trained on a drifting curriculum; PPO needs the same realised noise in the old and new log-probabilities (row B21)."
+  related_experiments: []
+  hypotheses: []
+  independent_variables: ["regulariser (none, L2, dropout, observation noise)", "strength (two levels each)"]
+  dependent_variables: ["held-out win rate on a fresh bank", "train-to-held-out gap", "weight norm", "interactions to the criterion"]
+  compute: "W24: 31.8 h expected, 46.8 h conservative (30 runs); not authorised"
+  depends_on: []
+  priority: 3
+  status: proposed
+  artefacts: [coursework/COURSEWORK_AUDIT.md, designs/ROADMAP_JUNE_2027.md]
+  findings: []
+  domain: E
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered 2026-12-26 by the coursework audit; a proposal, not authorised; needs E05 and the generalisation panel E10"
+- id: RQ-092
+  question: "How does the best learning rate for cold PPO change with the policy's hidden width, and does an activation or normalisation choice (tanh against ReLU, LayerNorm) change that dependence?"
+  motivation: "RQ-004 asks whether size changes the answer but at one rate per size; the width-by-learning-rate response is the use case of the coursework's muP material (completion matrix rows C12, C22, C25). Work packages W22 (P0), W42 and W56 had no question about rates."
+  significance: "If the best rate shifts with width, every width comparison so far (F-054, F-055) is confounded by an untuned rate."
+  related_experiments: []
+  hypotheses: []
+  independent_variables: ["hidden width (four sizes)", "learning rate (pilot grid per width)", "activation or normalisation (W42)"]
+  dependent_variables: ["best rate per width", "interactions to the criterion", "step-to-weight ratio per layer", "activation RMS on a fixed probe bank"]
+  compute: "W22: 29.7 h expected, 43.7 h conservative (28 runs); W42 34.0/50.0 h (P1); W56 60.0/80.0 h (P2); not authorised"
+  depends_on: []
+  priority: 3
+  status: proposed
+  artefacts: [coursework/COURSEWORK_AUDIT.md, designs/ROADMAP_JUNE_2027.md]
+  findings: []
+  domain: E
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered 2026-12-26 by the coursework audit; a proposal, not authorised; depends on RQ-004 and the E17 probe bank"
+- id: RQ-093
+  question: "Does a short observation history, a recurrent state or a set of visible entities beat the stateless 50-number MLP on a fixed fresh bank, when the observation-information gate (MX-F27) says the current vector does not predict the next outcome?"
+  motivation: "Every brain is a stateless function of one 50-number vector. Work package W26 (P0, 74.0/109.0 h) had no registered question; the unregistered RQ-NEW-F of the 2027 programme roadmap is its seed."
+  significance: "Decides whether memory or relational structure is worth building before any architecture is built for its own sake; the gate keeps information access constant between arms."
+  related_experiments: []
+  hypotheses: []
+  independent_variables: ["architecture (stateless MLP, stacked history, GRU, one entity-attention block)"]
+  dependent_variables: ["held-out win rate", "interactions to the criterion", "information-gate score", "parameter count"]
+  compute: "W26: 74.0 h expected, 109.0 h conservative (36 runs); not authorised"
+  depends_on: []
+  priority: 3
+  status: proposed
+  artefacts: [coursework/COURSEWORK_AUDIT.md, designs/ROADMAP_JUNE_2027.md]
+  findings: []
+  domain: I
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: "registered 2026-12-26 by the coursework audit; narrows RQ-NEW-F; a proposal, not authorised; needs E07, E08, E11"
+
+- id: RQ-094
+  question: Do heterogeneous populations of learned personalities (an aggression, caution or showmanship input) produce more varied or more realistic tribute strategy than one shared optimised policy, with sponsorship institutions held fixed?
+  motivation: Split of RQ-060, which the owner separated into distinguishable questions and whose priority the owner raised.
+  significance: Isolates the personality effect from the institutional effect so each has its own evidence.
+  related_experiments: []
+  hypotheses: []
+  independent_variables:
+  - personality input (none, fixed per tribute, learned)
+  - population heterogeneity
+  dependent_variables:
+  - strategy variety (behaviour descriptors)
+  - solo win rate
+  - survival
+  compute: W27 and W47 of the June 2027 roadmap (12.7 / 18.7 h for 12 runs); not authorised
+  depends_on:
+  - RQ-015
+  - RQ-034
+  - RQ-060
+  priority: 2
+  status: proposed
+  artefacts:
+  - designs/OWNER_DECISION_PACKAGE_2026-12.md
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: 'registered 2026-12-26 on the owner''s decision of that date (RESEARCH_DECISIONS.md, "2026-12-26, night", item 1); origin: RQ-060 split; needs simulator v2 M1 attributes and the personality input; a proposal, not authorised'
+- id: RQ-095
+  question: Do sponsorship institutions (rule-based sponsors paying entertaining or needy play in resources) change tribute strategy and outcome, with the population held homogeneous?
+  motivation: Split of RQ-060; the simulator specification treats sponsors as an institution (section 8).
+  significance: Isolates the institutional effect; fairness, uncertainty and cost are separate recorded quantities, never summed.
+  related_experiments: []
+  hypotheses: []
+  independent_variables:
+  - sponsor rule (need, favourite, entertainment proxy)
+  - budget
+  dependent_variables:
+  - recipient distribution of resources
+  - win-rate dispersion
+  - policy exploitation of the rule
+  compute: W47 of the roadmap; not authorised
+  depends_on:
+  - RQ-060
+  priority: 2
+  status: proposed
+  artefacts:
+  - designs/OWNER_DECISION_PACKAGE_2026-12.md
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: 'registered 2026-12-26 on the owner''s decision of that date (RESEARCH_DECISIONS.md, "2026-12-26, night", item 1); origin: RQ-060 split; needs simulator v2 M8; a proposal, not authorised'
+- id: RQ-096
+  question: 'Do personalities and sponsorship institutions interact: does the effect of one depend on the other?'
+  motivation: The interaction between the two parts of RQ-060, kept as a further objective by the owner.
+  significance: Decides whether the two can be studied separately in later work.
+  related_experiments: []
+  hypotheses: []
+  independent_variables:
+  - personality population
+  - sponsor rule
+  dependent_variables:
+  - interaction contrast on win rate and strategy variety
+  compute: after RQ-094 and RQ-095; not estimated
+  depends_on:
+  - RQ-094
+  - RQ-095
+  priority: 3
+  status: proposed
+  artefacts:
+  - designs/OWNER_DECISION_PACKAGE_2026-12.md
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: 'registered 2026-12-26 on the owner''s decision of that date (RESEARCH_DECISIONS.md, "2026-12-26, night", item 1); origin: RQ-060 interaction; needs M1 and M8 and the two single-factor results; a proposal, not authorised'
+- id: RQ-097
+  question: Does the same seed reproduce the same training across worker counts (1, 3 and 6) and across machines?
+  motivation: 'Part of RQ-019 that was never demonstrated: the equality checks behind F-066 are retrospective, unregistered, one machine and one worker count; also covers the proposed cross-machine question RQ-NEW-3.'
+  significance: Seeded reproducibility is the base of every paired comparison; its scope should be tested, not assumed.
+  related_experiments: []
+  hypotheses: []
+  independent_variables:
+  - worker count
+  - machine
+  dependent_variables:
+  - byte equality of outcomes and of the final generator state
+  compute: 'one seed, 30 iterations at 1, 3 and 6 workers: about 1.1 / 1.6 h and 1 lane-day; the cross-machine part needs a second machine; not authorised'
+  depends_on:
+  - RQ-019
+  priority: 2
+  status: proposed
+  artefacts:
+  - designs/OWNER_DECISION_PACKAGE_2026-12.md
+  findings: []
+  domain: X
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: 'registered 2026-12-26 on the owner''s decision of that date (RESEARCH_DECISIONS.md, "2026-12-26, night", item 1); origin: RQ-019 (closed within its demonstrated scope); registered as a release gate; a proposal, not authorised'
+- id: RQ-098
+  question: 'How much of the distortion of the pooled frontier tests is pseudo-replication: seed-level variance components with intervals?'
+  motivation: 'Part of RQ-054 that was never demonstrated: F-069 reports dispersion ratios on 3 df without intervals; F-069 reports 21 groups and the source is ambiguous on whether the control group makes 22.'
+  significance: Gives the size of the distortion with intervals so earlier pooled results can be weighed.
+  related_experiments: []
+  hypotheses: []
+  independent_variables:
+  - seed (random effect)
+  - setting and variant
+  dependent_variables:
+  - variance components
+  - dispersion ratio with interval
+  compute: zero compute, inside W01 (3.0 / 5.0 h, already budgeted); 1 lane-day; not authorised
+  depends_on:
+  - RQ-054
+  - RQ-072
+  priority: 1
+  status: proposed
+  artefacts:
+  - designs/OWNER_DECISION_PACKAGE_2026-12.md
+  findings: []
+  domain: X
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: 'registered 2026-12-26 on the owner''s decision of that date (RESEARCH_DECISIONS.md, "2026-12-26, night", item 1); origin: RQ-054 (closed within its demonstrated scope); overlaps RQ-072; kept as a separate question at the owner''s direction; a proposal, not authorised'
+- id: RQ-099
+  question: What is the uncontended seconds per iteration of each extended variant on current code, and by what factor did contention inflate the legacy numbers of experiments 1 and 2?
+  motivation: Excluded objective of the narrowed RQ-021 (proposed as RQ-NEW-1).
+  significance: Turns the legacy cost columns from unusable (F-075) into corrected numbers.
+  related_experiments: []
+  hypotheses: []
+  independent_variables:
+  - variant
+  dependent_variables:
+  - uncontended seconds per iteration
+  compute: about one S64-run equivalent, 1.06 / 1.56 h, overlapping W30 benchmark baselines; 1 lane-day; not authorised
+  depends_on:
+  - RQ-021
+  priority: 4
+  status: proposed
+  artefacts:
+  - designs/OWNER_DECISION_PACKAGE_2026-12.md
+  findings: []
+  domain: X
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: 'registered 2026-12-26 on the owner''s decision of that date (RESEARCH_DECISIONS.md, "2026-12-26, night", item 1); origin: RQ-021 (narrowed); low priority; a proposal, not authorised'
+- id: RQ-100
+  question: Does a reduced opponent-pool study (recent frozen checkpoints and archetype opponents, with adaptive opponents, historical checkpoint populations and self-play as central design elements) reach a higher standardised solo win rate than training against 23 voting brains?
+  motivation: The reduced study the owner requires to be fitted before June 14, as part of RQ-064, which the owner elevated to a major objective.
+  significance: The first test of opponent-pool training; gates RQ-049, RQ-065 (pool half) and RQ-067.
+  related_experiments: []
+  hypotheses: []
+  independent_variables:
+  - opponent source (voting brains, recent checkpoints, archetypes, self-play)
+  dependent_variables:
+  - standardised solo win rate
+  - win rate against held-out fields
+  compute: 'W49 of the roadmap: 42.0 / 62.0 h; 5 lane-days (opponent pool architecture); not authorised'
+  depends_on:
+  - RQ-061
+  - RQ-064
+  priority: 1
+  status: proposed
+  artefacts:
+  - designs/OWNER_DECISION_PACKAGE_2026-12.md
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: 'registered 2026-12-26 on the owner''s decision of that date (RESEARCH_DECISIONS.md, "2026-12-26, night", item 1); origin: RQ-064 (elevated); sequenced after the 7A result where it bears on design; a proposal, not authorised'
