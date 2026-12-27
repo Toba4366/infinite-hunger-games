@@ -85,8 +85,27 @@ from hunger_games.training.common import (
 # The learning-rate schedules `RLConfig.lr_schedule` accepts.
 LR_SCHEDULES = ("constant", "linear", "cosine", "lesson")
 # The diagnostic levels `RLConfig.instrument` accepts: nothing, the cheap per-update measurements, or those plus
-# the extra forward passes (per-pass KL, entropy before and after, critic fit after the update).
-INSTRUMENT_LEVELS = ("off", "basic", "full")
+# the extra forward passes (per-pass KL, entropy before and after, critic fit after the update), or those plus the
+# mechanism measurements for experiment 6G (importance-ratio summaries, effective sample size, gradient and step
+# cosines, optimiser-step counters). "mechanism" is a superset of "full"; the three older levels write what they wrote.
+INSTRUMENT_LEVELS = ("off", "basic", "full", "mechanism")
+
+
+def cosine(a: np.ndarray | None, b: np.ndarray | None) -> float:
+    """Cosine of the angle between two flat vectors: 1 same direction, 0 unrelated, -1 opposite. NaN if undefined."""
+    # No vector yet (the first update has no predecessor), or vectors of different sizes (the network grew): undefined.
+    if a is None or b is None or a.shape != b.shape:
+        return float("nan")
+    # The two lengths; a zero-length vector has no direction.
+    length = float(np.linalg.norm(a)) * float(np.linalg.norm(b))
+    # Dot product over the product of lengths.
+    return float(np.dot(a, b)) / length if length > 0.0 else float("nan")
+
+
+def flat_weights(network) -> np.ndarray:
+    """Every weight and bias of a network laid end to end in one vector (a copy)."""
+    # Layer by layer: the weight matrix, then the bias vector.
+    return np.concatenate([part.ravel() for pair in zip(network.weights, network.biases, strict=True) for part in pair])
 
 
 @dataclass
@@ -644,6 +663,13 @@ class ReinforceTrainer:
         # per network, and the finished `diag_*` columns for the epoch's record.
         self._grad_log: dict[str, list[tuple[float, list[float]]]] = {"policy": [], "value": []}
         self.diag_extras: dict = {}
+        # Mechanism diagnostics (level "mechanism" only): the sum of this update's pre-clip gradients per network, the
+        # previous update's sum (for the successive-update cosine), the cumulative Adam steps taken, and the policy
+        # and value displacements of each round of the current iteration (for the round cosine).
+        self._grad_sum: dict[str, np.ndarray | None] = {"policy": None, "value": None}
+        self._prev_direction: dict[str, np.ndarray | None] = {"policy": None, "value": None}
+        self._adam_steps: dict[str, int] = {"policy": 0, "value": 0}
+        self._round_steps: list[dict[str, np.ndarray]] = []
 
     # ------------------------------------------------------------ episodes
 
@@ -985,6 +1011,10 @@ class ReinforceTrainer:
         layers = [float(np.sqrt((gw * gw).sum() + (gb * gb).sum())) for gw, gb in grads]
         # The global length, from the layer lengths.
         self._grad_log[name].append((float(np.sqrt(sum(length * length for length in layers))), layers))
+        # Mechanism level: add this gradient, flattened, to the update's running sum (a new array, the gradient is read).
+        if self.rl.instrument == "mechanism":
+            flat = np.concatenate([part.ravel() for pair in grads for part in pair])
+            self._grad_sum[name] = flat if self._grad_sum[name] is None else self._grad_sum[name] + flat
 
     def _clip(
         self, grads: list[tuple[np.ndarray, np.ndarray]], name: str | None = None
@@ -1044,6 +1074,21 @@ class ReinforceTrainer:
                 self.diag_extras[f"diag_adam_sqrt_v_max_{name}"] = float(roots.max())
             # The learning rate the optimiser actually applied this epoch.
             self.diag_extras[f"diag_lr_{name}"] = float(optimizer.learning_rate)
+            # Mechanism level: the update's direction against the previous update's, and the optimiser-step counters.
+            if self.rl.instrument == "mechanism":
+                # The summed pre-clip gradient of this update (None when the update took no step).
+                direction = self._grad_sum[name]
+                self.diag_extras[f"diag_grad_cosine_prev_{name}"] = cosine(direction, self._prev_direction[name])
+                # The next update compares itself with this one.
+                self._prev_direction[name] = direction
+                # Adam steps taken so far (cumulative over the run) and the minibatch passes this update made.
+                self._adam_steps[name] += len(log)
+                self.diag_extras[f"diag_adam_steps_{name}"] = float(self._adam_steps[name])
+                self.diag_extras[f"diag_minibatch_passes_{name}"] = float(len(log))
+                # The displacement this update gave the weights, kept for the round cosine.
+                self._round_steps[-1][name] = flat_weights(network) - np.concatenate(
+                    [part.ravel() for pair in old for part in pair]
+                )
 
     # --------------------------------------------------------------- epoch
 
@@ -1114,6 +1159,8 @@ class ReinforceTrainer:
         round_losses: list[tuple[float, float, float]] = []
         round_update_extras: list[dict] = []
         round_diagnostics: list[dict] = []
+        # Mechanism level: this iteration's per-round displacements start empty.
+        self._round_steps = []
         # One round with the default; `updates_per_iteration` rounds when asked. Each round draws its own seeds.
         for _ in range(self.rl.updates_per_iteration):
             # Training seeds.
@@ -1129,6 +1176,8 @@ class ReinforceTrainer:
             diagnosing = self.rl.instrument != "off"
             if diagnosing:
                 self._grad_log = {"policy": [], "value": []}
+                self._grad_sum = {"policy": None, "value": None}
+                self._round_steps.append({})
                 self.diag_extras = {}
                 before = (network_copy(self.policy), network_copy(self.value))
             # Update.
@@ -1145,6 +1194,12 @@ class ReinforceTrainer:
             self.update_extras = merge_round_extras(round_update_extras)
             if self.rl.instrument != "off":
                 self.diag_extras = merge_round_diagnostics(round_diagnostics)
+                # Mechanism level: the cosine between the first two rounds' displacements, per network.
+                if self.rl.instrument == "mechanism":
+                    for name in ("policy", "value"):
+                        self.diag_extras[f"diag_round_step_cosine_{name}"] = cosine(
+                            self._round_steps[0].get(name), self._round_steps[1].get(name)
+                        )
         # All the iteration's training games, in the order they were played (one list when there is one round).
         episodes = [episode for games in round_episodes for episode in games]
         # The loss numbers of the iteration: the mean over its rounds (the value itself when there is one round).

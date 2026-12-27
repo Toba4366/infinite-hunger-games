@@ -24,6 +24,46 @@ from hunger_games.brain.neural import MENU_SIZE, softmax
 from hunger_games.training.reinforce import ReinforceTrainer, RLConfig, explained_variance
 
 
+def describe_ratios(ratios: np.ndarray, prefix: str) -> dict:
+    """Mean, sd, min, max and five quantiles of a vector of ratios, under column names starting with `prefix`."""
+    # The four simple summaries, each turned into a plain float so the record can be written as JSON.
+    summary = {
+        f"{prefix}_mean": float(ratios.mean()),
+        f"{prefix}_sd": float(ratios.std()),
+        f"{prefix}_min": float(ratios.min()),
+        f"{prefix}_max": float(ratios.max()),
+    }
+    # The quantiles: q01 is the value that 1 percent of rows fall below, q50 the median, and so on.
+    for percent in (1, 5, 50, 95, 99):
+        summary[f"{prefix}_q{percent:02d}"] = float(np.quantile(ratios, percent / 100))
+    # Done.
+    return summary
+
+
+def ratio_summary(ratio_passes: list[list[np.ndarray]]) -> dict:
+    """Summaries of the importance ratios pi_new / pi_old seen by the minibatches, and their effective sample size.
+
+    `ratio_passes[p]` holds the ratio arrays of pass p's minibatches. These columns pool every row of every pass, so
+    they mix pass 1 (near 1) with the later drift: they describe what the gradient steps saw, not where the update
+    ended (the `diag_ratio_end_*` columns do that). The effective sample size is given pooled and for the last pass.
+    """
+    # Every ratio of every pass in one vector; the last pass on its own.
+    pooled = np.concatenate([ratio for one_pass in ratio_passes for ratio in one_pass])
+    last = np.concatenate(ratio_passes[-1])
+    # The distribution of the pooled ratios, then the two effective sample sizes.
+    summary = describe_ratios(pooled, "diag_ratio")
+    summary["diag_ess_fraction"] = kish_fraction(pooled)
+    summary["diag_ess_fraction_last_pass"] = kish_fraction(last)
+    # Done.
+    return summary
+
+
+def kish_fraction(weights: np.ndarray) -> float:
+    """Kish effective sample size of importance weights as a share of their count: (sum w)^2 / (n * sum w^2)."""
+    # Square of the sum over the sum of squares gives the effective count; divide by n for the share.
+    return float(weights.sum() ** 2 / (len(weights) * (weights * weights).sum()))
+
+
 @dataclass
 class PPOConfig(RLConfig):
     """The RL settings plus PPO's own knobs."""
@@ -73,7 +113,9 @@ class PPOTrainer(ReinforceTrainer):
         xs, acts, advs, targets, masks = [], [], [], [], []
         # Diagnostics: the critic's predictions before the update, kept only when they are wanted.
         diagnosing = self.rl.instrument != "off"
-        full = self.rl.instrument == "full"
+        # "mechanism" is "full" plus more, so it takes every branch "full" takes.
+        full = self.rl.instrument in ("full", "mechanism")
+        mechanism = self.rl.instrument == "mechanism"
         predictions = []
         for episode in episodes:
             for pid, vectors in episode["vectors"].items():
@@ -120,10 +162,14 @@ class PPOTrainer(ReinforceTrainer):
         outside, kl_total, rows_seen = 0, 0.0, 0
         # Diagnostics (full): the whole-batch KL after each pass, and the policy's entropy before the first.
         kl_by_pass = []
+        # Diagnostics (mechanism): the importance ratios of every minibatch row, one list per pass.
+        ratio_passes: list[list[np.ndarray]] = []
         if full:
             self.diag_extras["diag_entropy_before"] = self._batch_entropy(old_logits)
         # Several passes.
         for _ in range(self.rl.update_epochs):
+            # Diagnostics (mechanism): a fresh list for this pass's ratios.
+            ratio_passes.append([])
             # Shuffle.
             order = self.rng.permutation(count)
             # Minibatches.
@@ -156,6 +202,9 @@ class PPOTrainer(ReinforceTrainer):
                     outside += int((np.abs(ratio - 1.0) > self.rl.clip_ratio).sum())
                     kl_total += float((ratio - 1.0 - (chosen - old_lp)).sum())
                     rows_seen += n
+                # Diagnostics (mechanism): keep these rows' ratios (read only; `ratio` is not changed afterwards).
+                if mechanism:
+                    ratio_passes[-1].append(ratio)
                 # Gradient with respect to the logits of -surrogate: -adv * ratio * (onehot - p), only where active.
                 one_hot = np.zeros_like(probs)
                 one_hot[np.arange(n), a] = 1.0
@@ -196,6 +245,12 @@ class PPOTrainer(ReinforceTrainer):
             self.diag_extras["diag_clip_fraction"] = outside / rows_seen
             self.diag_extras["diag_approx_kl"] = kl_total / rows_seen
             self.diag_extras["diag_explained_variance"] = explained_variance(np.concatenate(predictions), value_targets)
+        if mechanism and rows_seen:
+            self.diag_extras.update(ratio_summary(ratio_passes))
+            # The whole batch at the final weights: comparable between runs that took different numbers of steps.
+            end = np.exp(self._batch_log_ratio(states, actions, allowed_rows, old_log_probs))
+            self.diag_extras.update(describe_ratios(end, "diag_ratio_end"))
+            self.diag_extras["diag_ratio_end_ess_fraction"] = kish_fraction(end)
         if full:
             self.diag_extras["diag_kl_by_pass"] = kl_by_pass
             self.diag_extras["diag_entropy_after"] = self._batch_entropy(
@@ -218,9 +273,16 @@ class PPOTrainer(ReinforceTrainer):
         self, states: np.ndarray, actions: np.ndarray, allowed_rows: np.ndarray, old_log_probs: np.ndarray
     ) -> float:
         """KL(old || new) over the batch by the k3 estimator: mean of (ratio - 1 - log ratio), ratio = new / old."""
+        # log ratio, then the estimator; it is 0 when nothing moved and grows with the drift, never negative.
+        log_ratio = self._batch_log_ratio(states, actions, allowed_rows, old_log_probs)
+        return float(np.mean(np.exp(log_ratio) - 1.0 - log_ratio))
+
+    def _batch_log_ratio(
+        self, states: np.ndarray, actions: np.ndarray, allowed_rows: np.ndarray, old_log_probs: np.ndarray
+    ) -> np.ndarray:
+        """Log(new / old) probability of each action taken, under the policy's current weights. Reads, never writes."""
         # The current policy's log-probability of each action taken, masked exactly as the passes mask them.
         logits = np.where(allowed_rows, self.policy.forward(states), -1e9)
         new_log_probs = np.log(softmax(logits)[np.arange(len(states)), actions] + 1e-12)
-        # log ratio, then the estimator; it is 0 when nothing moved and grows with the drift, never negative.
-        log_ratio = new_log_probs - old_log_probs
-        return float(np.mean(np.exp(log_ratio) - 1.0 - log_ratio))
+        # The difference of logs is the log of the ratio.
+        return new_log_probs - old_log_probs
