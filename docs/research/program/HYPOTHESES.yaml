@@ -555,7 +555,7 @@ hypotheses:
   note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
 - id: H-145
   rq: RQ-120
-  statement: Retrained tributes with a persistent belief block (B2, B3 or B4) behave differently and survive for a different number of days than with no memory (B0); no direction is assumed.
+  statement: Retrained tributes with a persistent belief block (B1 or B4) behave differently and survive for a different number of days than with no memory (B0); no direction is assumed.
   status: proposed
   label: exploratory (no confirmatory design registered)
   measure: days survived per game; action distribution
@@ -568,7 +568,30 @@ hypotheses:
   source: proposed 2026-12-26 on the owner's decisions B-05 and B-24
   decided_by: The belief study of RQ-120 after M2; not authorised
   note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
-  under_design_B: Retrained B1 and B4 against B0 only; B2 and B3 are not retrained, so the statement would need rewording to "B1 or B4" if B is chosen. Power is computed on log O3; days survived has no measured spread.
+  amendment_2026_12_26:
+    kind: prospective, recorded before any launch
+    owner_approval: '2026-12-26: design B approved with amendments, including this amendment to H-145'
+    rationale: 'Design B retrains B1 and B4, not B2 or B3, to reach 8 seeds per arm (33.9 h expected, 49.9 h conservative).'
+    tests: 'B1 against B0 and B4 against B1 are in the registered three-contrast family. B4 against B0 is reported as a secondary, unadjusted estimate (proposed reading; the owner may change it before launch).'
+    power: 'About ratio 1.77 (1.92 conservative) on log O3. No power statement for days survived, which has no measured spread.'
+    deferred_part: 'The B2 and B3 form of the statement is deferred to scripted screening, retained (RQ-121).'
+  registered_version_2026_12_26:
+    id: H-145
+    rq: RQ-120
+    statement: Retrained tributes with a persistent belief block (B2, B3 or B4) behave differently and survive for a different number of days than with no memory (B0); no direction is assumed.
+    status: proposed
+    label: exploratory (no confirmatory design registered)
+    measure: days survived per game; action distribution
+    direction: two-sided
+    supported_if: a difference from B0 with an interval clear of zero, and the usability check passes
+    not_supported_if: no difference, or zeroing the belief inputs changes no policy
+    power_note: to be set at design time with a power analysis; no effect size is assumed here
+    evidence:
+    - designs/SIMULATOR_V2_DECISIONS.md
+    source: proposed 2026-12-26 on the owner's decisions B-05 and B-24
+    decided_by: The belief study of RQ-120 after M2; not authorised
+    note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+    under_design_B: Retrained B1 and B4 against B0 only; B2 and B3 are not retrained, so the statement would need rewording to "B1 or B4" if B is chosen. Power is computed on log O3; days survived has no measured spread.
 - id: H-146
   rq: RQ-120
   statement: Attacks on previously weakened opponents now out of sight are least frequent under recovery toward full health (B2) and more frequent under persistence (B4) and deterioration (B3).
@@ -585,6 +608,8 @@ hypotheses:
   decided_by: The belief study of RQ-120 after M2; not authorised
   note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
   under_design_B: 'Moves to the scripted contrasts (BeliefVotingBrain, games only): B2 against B3 and B4. No retrained test, so the retrained-policy half of the note does not apply; reword if B is chosen.'
+  deferred_2026_12_26: 'deferred to scripted screening, retained (RQ-121). The statement is unchanged. The scripted brain attacks only visible targets, so the screen measures pursuit decisions toward the out-of-sight opponent; a test of the registered attack-rate measure still needs a trained comparison or a measure of attacks after re-sighting, fixed before launch.'
+
 - id: H-147
   rq: RQ-120
   statement: Scripted tributes that are more risk-tolerant engage opponents of uncertain health more, and more risk-averse ones (who treat such opponents as stronger) engage less, than the risk-neutral baseline (k = 0), with belief rule and perception fixed.

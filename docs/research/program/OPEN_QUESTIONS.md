@@ -445,21 +445,30 @@ Open for the owner:
 
 | Open decision | Affects |
 | --- | --- |
-| B-25 abandonment criterion | RQ-101, RQ-104 |
+| B-25 abandonment criterion (2026-12-26, revised recommendation: timeout off by default, only death releases; 48 ticks studied as an arm) | RQ-101, RQ-104 |
 | B-26 permissions across ownership change | RQ-101, RQ-105 |
 | B-27 a dead tribute's carried chest | RQ-101, RQ-102, RQ-114 |
 | B-28 deposit by knowledge alone | RQ-101, RQ-104, RQ-105 |
-| B-29 chest count as a controlled quantity | RQ-101, RQ-102, RQ-114 |
+| B-29 chest count (2026-12-26, reworded: a registered, reported setting of every arm, with equal totals only where institutions are compared) | RQ-101, RQ-102, RQ-114 |
 | B-30 dissolution under joint victory | RQ-107, RQ-109 |
 | B-31 introduce and revoke costs | RQ-107, RQ-108 |
 | B-32 joint-victory eligibility and reward | RQ-107, RQ-109 |
 
-Also open for RQ-120: the choice of belief-study design. A (registered) is 30 runs, 31.8 and 46.8 h, detectable ratio
-about 2.8. B (recommended) is N0, B0, B1 and B4 at 8 seeds, 32 runs, 33.9 and 49.9 h, about 1.77 (1.92 conservative),
-with no retrained B2 or B3 test and no retrained N-time arm; under B, H-145 covers B1 and B4 only and H-146 moves to
-scripted games. Ratios are on log O3, because days survived has no measured spread. The scripted contrasts and risk
-factorial use the new BeliefVotingBrain.
+**Decided 2026-12-26 (RQ-120): belief design B, with amendments** (designs/BELIEF_STUDY_DESIGN_B.md): N0, B0, B1 and B4 at
+8 seeds, 32 runs, 33.9 and 49.9 h, detectable ratio about 1.77 (1.92 conservative) on log O3, because days survived has no
+measured spread. H-145 covers B1 and B4 only; B2 and B3 are screened with scripted games, with registered criteria for a
+trained comparison. Design A (30 runs) will not run. The omitted update rules stay research objectives.
 
-Also open: the B0 to B4 definitions and scope option P (RQ-120); whether an ally-only signal channel is wanted (RQ-111;
+**Decided 2026-12-26 (simulator scope):** P is committed, Q is the preferred expanded target, R is a stretch with its
+objectives kept; engineering runs in parallel lanes and experiments still run one at a time. **Still open:** whether Q is
+M5b and M5c only (recommended core), or also takes in alliances, locks, victory rules, fire and smoke
+(designs/ROADMAP_JUNE_2027.md section 13.3).
+
+**Decided 2026-12-26 (W49):** the 24-run architecture-environment grid is replaced by a conditional exploratory 8-run screen
+after W26 (designs/W49_SCREEN_SPEC.md). Still open as research: whether architecture and environment interact. An
+inconclusive screen does not show that they do not; a 64 to 80 run confirmatory study is proposed only if the screen's
+escalation rule is met.
+
+Also open: the B0 to B4 definitions (RQ-120); whether an ally-only signal channel is wanted (RQ-111;
 not specified); confirmation of the a to g lettering of the victory-rule questions, which the owner's entry did not
 number. Victory modes 5 and 6 need M14.

@@ -1,17 +1,19 @@
 # Agent handoff
 
 How to resume the research program from the repository alone. Read in this order: this page,
-[RESEARCH_CHARTER.md](RESEARCH_CHARTER.md), the two 2026-12-26 entries at the top of
+[RESEARCH_CHARTER.md](RESEARCH_CHARTER.md), the 2026-12-26 entries at the top of
 [RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md) (the owner's mandate and approvals),
 [designs/ROADMAP_JUNE_2027.md](designs/ROADMAP_JUNE_2027.md), [RESEARCH_STATUS.md](RESEARCH_STATUS.md), then the
-registries. Updated at every milestone; this revision is 2026-12-26 (late). Sections dated earlier are history.
+registries. Updated at every milestone; this revision is 2026-12-26 (end of day). Sections dated earlier are history.
 
-## Current state (2026-12-26, late)
+## Current state (2026-12-26, end of day)
 
 **Objective and deadline.** Planned implementation, experiments, essential replications and primary analyses done by
 June 14, 2027 (section 19's fourteen deliverables plus the flagship agent, item 16, P0). Planning is deadline-driven
 (COMPUTE_BUDGET.md section 7): about 2,040 h conservative and 2,720 h expected machine capacity, a 20 percent reserve
-applied once on the capacity side. The old 296 h budget is history.
+applied once on the capacity side. Roadmap section 13 (2026-12-26): P0 755.3/1,114.8 h, P1 607.6/908.2 h, P2 408.0/594.1 h
+(expected/conservative); the conservative P0+P1 overrun is 391.0 h. The shortfall sets order and priority; it removes no
+objective.
 
 **Standing authority and rules** (RESEARCH_CHARTER.md, RESEARCH_DECISIONS.md):
 - An independently reviewed, frozen, in-scope experiment launches without asking. No paid compute; nothing pushed
@@ -19,58 +21,56 @@ applied once on the capacity side. The old 296 h budget is history.
 - Every individual run is followed by a 210 s cooldown and the macOS thermal gate (experiments/orchestrate.py,
   hunger_games/research/thermal.py); thermal holds and interruptions are recorded apart from scientific stopping
   criteria and other failures. Never bypass macOS thermal protections.
+- Experiments run one at a time. Engineering runs in parallel feature branches and worktrees
+  (designs/PARALLEL_ENGINEERING_PLAN.md): shared contracts reviewed before parallel work, an integration branch, independent
+  review gates before main. A merge never touches an active experiment's frozen code or configuration. Full suites, golden
+  runs and benchmarks go in experiment gaps; benchmarks only on a quiet machine.
 - Implementation status {missing, partial, implemented, validated, integrated} and evidence status {untested,
   exploratory, preliminary, confirmed within scope, independently replicated, inconclusive, unsupported, requires
   replication} are always kept separate. No research question is retired or closed to improve completion figures.
 - Every write-up gets an independent review and a fact cross-check; every commit a security review; code changes keep
   defaults, add tests, docs page and changelog line, ruff and the full suite green.
-- Course materials are private, local and git-ignored (the dedicated local course-materials folder); cite them by short name;
-  never write their location or the owner's grades into the repository.
+- Course materials are private, local and outside the repository; cite them by short name; never write their location or
+  the owner's grades into the repository.
 
-**Commits on local main since the last push** (none pushed): the 6F stage 2 freeze and results (f045663, 12dd168);
-instrumentation d691004; thermal gate 77898c4; orthogonal fix 07ac5d8; planning documents 77dc8f1; registry
-reconciliation 678f4c7; roadmap 6913a56; reviewed older documents 78e897d; owner approvals, PyTorch plan, decision
-package and revised 6G design cd31303; course-materials ignore rule 4fdbbb9; 6G code options cea28c5; the owner's
-decisions on the decision package, simulator v2 decisions, coursework phase 1 and recomputed PyTorch sizes cc2badc;
-the reconciled June 14 roadmap 374a164. **Main's head is 374a164.**
+**Main.** The head before this revision's commit was 9984b7e; this revision is committed on top of it (see `git log`;
+the commit subject begins "docs(research): the owner's decisions on the three briefings"). Nothing is pushed. Earlier
+local commits since the last push: f045663, 12dd168, d691004, 77898c4, 07ac5d8, 77dc8f1, 678f4c7, 6913a56, 78e897d,
+cd31303, 4fdbbb9, cea28c5, cc2badc, 374a164, 9984b7e.
 
-**Status words used below.** Completed: the work is done. Reviewed: an independent reviewer approved it. Committed: it
-is on local main (never pushed). Approved: the owner authorised it. Blocked: it cannot proceed until the named
-condition holds.
-
-**Workstreams (each in its own worktree under the home folder, never under /private/tmp), as of 2026-12-26, end of day:**
+**Workstreams and outstanding gates (each in its own worktree under the home folder, never under /private/tmp):**
 
 | Workstream | Branch / worktree | State | Outstanding gate |
 | --- | --- | --- | --- |
-| 6G code options | exp6g-options | approved, completed, reviewed, committed (cea28c5) | none |
-| 6G diagnostics extension (importance ratios, ESS, update and round cosines, optimiser-step counters TD-086) | diag-extension (hg-diag) | approved, in progress, a new opt-in level only | reference and mutation tests, goldens unchanged, independent review, security review, merge |
-| 6G freeze and launch | exp6f-log | design approved and reviewed; U2g-stale trigger registered | after the diagnostics merge: analysis script to the design's specification, manifest freeze with hashes, review, then stage 1 launches under standing authority |
-| Checkpoint-and-resume (TD-080; section 22.4) | checkpoint-resume (hg-ckpt) | approved, completed by its lane, default off | independent review in progress (real-runner end-to-end suspend and resume, full suite, pickle format risk), security review, merge, then TD-080 closed |
-| Correctness audit (Adam, clipping, schedules; imitation mask TD-083; orthogonal check) | correctness-refs (hg-correct) | approved, in progress | report, review, merge |
-| Simulator v2 infrastructure (golden-coverage extension, the RQ-056 prerequisite; M0 versioning; per-family generators; benchmark_tick) | simv2-infra (hg-simv2) | approved, in progress | goldens byte-identical, overhead within the 2 percent all-flags-off target, review, merge |
-| dev-0.13.0 | dev-0.13.0 (hg-dev13), rebased onto 78e897d; backup ref `backup/dev-0.13.0-pre-rebase-2026-12-26` = 557eae6 | approved, completed, reviewed; not merged, not pushed | a further rebase onto main's head (merge-tree clean; keep its CHANGELOG entries under Unreleased) |
-| The owner's late-night revisions (chests as transferable resources, access and knowledge layers, four access-control configurations, victory rules as a Gamemaker institution, fire and smoke, curriculum branches) | exp6f-log | recorded in RESEARCH_DECISIONS.md; simulator design lane and registry-and-curriculum lane in progress | cross-check, roadmap reconciliation, security review, commit |
-| Minimum viable chest, B-24 risk attitude (risk-neutral baseline), usability audit | exp6f-log (designs/SIMULATOR_V2_DECISIONS.md) | approved by the owner 2026-12-26 | folded into the design lane's revision |
-| Owner briefings: B0 to B4 definitions, option P scope, W49 grid | exp6f-log (designs/BRIEFING_*) | W49 briefing in progress; B0 to B4 and option P start when the design lane finishes | cross-check, then to the owner |
-| W49 (architecture-by-environment grid) | roadmap | provisionally retained, additive base case | blocked: not launched until the owner reviews its briefing |
-| Coursework phase 2 | exp6f-log (coursework/) | approved (personal graded exams and assignments excluded) | blocked: the dedicated course-materials folder outside the repository does not exist yet |
-| PyTorch backend | exp6f-log | staged approach approved in principle | stage 1 engineering plan (correctness and benchmarks); the comparability study needs separate approval |
+| 6G diagnostics extension (`instrument = "mechanism"`; within-update and end-of-update ratio summaries, ESS, cosines, optimiser-step counts; TD-086) | diag-extension (hg-diag), brought up to 9984b7e | approved; the review's four required changes made by the lane | final independent review (mutation check of the end-of-update columns, non-interference) in progress; then security review, commit, merge; TD-086 closed after merge |
+| Checkpoint-and-resume (TD-080) | checkpoint-resume (hg-ckpt) | approved (operating-system file lock approved by the owner) | lane adding: lock before any write, refusal of concurrent writers, realpath lock path never deleted, no duplicate runners after an orchestrator crash, no duplicated log rows on resume, atomic writes with sha256, previous checkpoint kept, no silent fallback (explicit, logged recovery only), full state restoration, numerical-environment provenance (requested and effective threads, versions, BLAS build), refusal of incompatible resumption for registered experiments; crash, repeated-resume, interrupted-write, multi-update and concurrent-launch tests. Then final independent review, security review, merge; TD-080 closed only after that |
+| 6G freeze and launch | exp6f-log | design amended 2026-12-26 (explicit thread pin `OPENBLAS_NUM_THREADS=8`, measured; reference-rerun failure procedure; per-arm overhead) | the owner's six ordered gates (design section 4, stage 0): (1) merge diagnostics and checkpoint; (2) analysis script; (3) reference configurations verified; (4) reproducibility and non-interference, per-arm overhead on a quiet machine; (5) freeze with hashes; (6) final pre-launch review. Then stage 1 under standing authority |
+| Simulator v2 M0 infrastructure | simv2-infra (hg-simv2) | independent review APPROVE WITH REQUIRED CHANGES: old goldens byte-identical, 20 new games additive, new values regenerate from historical code, all flags default off, historical configs and manifests load | lane fixing seven required changes (benchmark runnable on main with A/A and paired rounds; code hash captured at run start; extensions overrides; unpickling pre-M0 configs; strict booleans; rebase onto main; comments). The performance gate is NOT passed: it needs a quiet-machine paired re-measure (at least 20 interleaved rounds, A/A first, pass if the 95% upper bound of the paired ratio is below 1.02). Then re-review, security review, merge |
+| Correctness audit (Adam, clipping, schedules; imitation mask TD-083; orthogonal check) | correctness-refs (hg-correct) | optimiser references 27/27 match; no code defect found; TD-083 exploratory finding recorded; orthogonal init used in 0 runs | audit report, clean full-suite run, review, merge |
+| Parallel simulator engineering (F1 to F5) | to be created per designs/PARALLEL_ENGINEERING_PLAN.md | approved strategy; three concurrent simulator lanes recommended | shared contracts (flag schema, state representation, observation layout, event log, RNG streams, config keys, checkpoint compatibility) written and independently reviewed before any family starts; M0 merged first |
+| Belief study design B | exp6f-log (designs/BELIEF_STUDY_DESIGN_B.md) | approved with amendments; RQ-120 and H-145 amended prospectively, originals preserved | owner to confirm: H-145's B4-versus-B0 contrast as secondary and unadjusted; tau_b 96 (Part I said 48); the promotion thresholds |
+| W49 conditional screen | exp6f-log (designs/W49_SCREEN_SPEC.md) | approved in principle; specified | owner to confirm: the trigger no longer depends on W26 showing an advantage (selection bias with reused runs); W26 seeds 47 to 50 and backend to be written into W26 |
+| B-25 to B-32 | designs/SIMULATOR_V2_DECISIONS.md | table and reconciliation written | owner decisions; B-27 (always-drop versus the death-drop flag) is a conflict the owner settles; option Q's contents (core M5b+M5c recommended, or the broad reading) |
+| dev-0.13.0 | dev-0.13.0 (hg-dev13); backup ref `backup/dev-0.13.0-pre-rebase-2026-12-26` = 557eae6 | reviewed; not merged, not pushed | rebase onto main's head |
+| Coursework phase 2 | coursework/ | authorised read-only on the dedicated folder in the owner's home directory | blocked: the folder does not exist yet, and the project's local deny rule on PDF reads must be narrowed by the owner (the lead never edits permission settings) |
+| PyTorch backend | exp6f-log | staged approach approved in principle | stage 1 engineering plan; the comparability study needs separate approval |
 
 **Known test flake:** `tests/test_worker_pool.py::test_a_stalled_batch_is_reported_retried_once_then_raised` fails
-intermittently on main as well (TD-089); rerun it alone before treating a full-suite failure there as a regression.
+intermittently under CPU load, on main as well (TD-089); rerun it alone before treating a full-suite failure there as a
+regression.
 
 **Frozen, never edit:** designs/EXP6F_DESIGN.md, designs/EXP6F_STAGE2_FROZEN_PLAN.md, designs/EXP6F_CALIBRATION.md,
 experiments/manifests/exp6f_stage1.yaml and exp6f_stage2.yaml, analyses/scripts/exp6f/ and analyses/scripts/exp6f_stage2/;
 the 7D manifests under experiments/cross_manifests/.
 
-**Awaiting the owner:** the remaining simulator decisions after the three briefings (B0 to B4, option P, W49); placing the
-course materials in the dedicated folder for coursework phase 2; approval of the cross-backend comparability study once
-proposed. Nothing else waits.
+**Awaiting the owner:** B-25 to B-32 and B-27; option Q's contents; the three belief-study confirmations; the W49
+trigger; narrowing the PDF deny rule and copying the materials for coursework phase 2; the cross-backend comparability
+study once proposed. Nothing else waits; unrelated work continues.
 
-**Next actions in order:** merge the diagnostics extension, then freeze and launch 6G stage 1; merge checkpoint-and-resume
-after its review; merge the simulator infrastructure after its golden proof; cross-check and commit the late-night revision
-documents and reconcile the roadmap; deliver the three briefings; PyTorch stage 1 engineering plan; rebase dev-0.13.0 onto
-main's head; monthly capacity review.
+**Next actions in order:** finish and merge diagnostics, then checkpoint-and-resume; 6G gates 2 to 6 and the stage 1
+launch; M0 fixes, re-review and merge (the performance re-measure in the first quiet window); write and review the
+shared contracts for the parallel simulator lanes; the correctness-audit report and merge; rebase dev-0.13.0; PyTorch
+stage 1 plan; monthly capacity review with projected versus actual occupancy (roadmap section 13).
 
 **Resuming a stopped experiment:** rerun `python experiments/orchestrate.py <manifest>`; it reads the ledger in
 `results/<name>.ledger.json` and honours the remaining cooldown; the status file is `results/<name>.status.md`.

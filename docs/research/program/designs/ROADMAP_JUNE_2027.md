@@ -29,13 +29,13 @@ below carries the recomputed totals; the base figures of section 4 are kept and 
 | --- | --- | --- |
 | Machine capacity, 170 days | 2,720 h (16 h a day) | 2,040 h (12 h a day) |
 | Plannable after a 20 percent reserve (applied once, capacity side) | 2,176 h | 1,632 h |
-| P0 (must for June 14): 35 work packages (section 12) | 721.4 h | 1,064.9 h |
-| P1 (should): 24 work packages, including 2 conditional (W66, W69) | 616.5 h | 921.4 h |
+| P0 (must for June 14): 36 work packages (section 13; was 35) | 755.3 h (was 721.4) | 1,114.8 h (was 1,064.9) |
+| P1 (should): 24 work packages, including 3 conditional (W49, W66, W69; was 2) | 607.6 h (was 616.5) | 908.2 h (was 921.4) |
 | P2 (if capacity): 11 work packages | 408.0 h | 594.1 h |
-| All three tiers | 1,745.9 h | 2,580.4 h |
-| P0 + P1 against plannable capacity | 1,337.9 of 2,176 h (fits, 838.1 h spare) | 1,986.3 of 1,632 h (354.3 h over) |
-| P0 + P1 + P2 against plannable capacity | 1,745.9 of 2,176 h (fits, 430.1 h spare) | 2,580.4 of 1,632 h (948.4 h over) |
-| Engineering lane-days, P0 / P0+P1 / all | 228 to 323 / 350.5 to 502.5 / 415.5 to 599.5 | same (not machine-dependent) |
+| All three tiers | 1,770.9 h (was 1,745.9) | 2,617.1 h (was 2,580.4) |
+| P0 + P1 against plannable capacity | 1,362.9 of 2,176 h (fits, 813.1 h spare; was 838.1) | 2,023.0 of 1,632 h (391.0 h over; was 354.3) |
+| P0 + P1 + P2 against plannable capacity | 1,770.9 of 2,176 h (fits, 405.1 h spare; was 430.1) | 2,617.1 of 1,632 h (985.1 h over; was 948.4) |
+| Engineering lane-days, P0 / P0+P1 / all | 242 to 355 / 366.5 to 540.5 / 431.5 to 637.5 (was 228 to 323 / 350.5 to 502.5 / 415.5 to 599.5) | same (not machine-dependent) |
 
 Before any 2026-12-26 reconciliation the table read P0 647.1 / 955.0 h, P1 622.3 / 930.2, P2 406.9 / 592.5, P0 + P1 conservative
 253 h over; after the first one P0 694.9 / 1,025.9, P1 635.5 / 949.4, 343.3 h over. The approved minimum viable chest adds 11.0 h
@@ -43,12 +43,16 @@ conservative to that overrun (12.8). Package counts are those of W01 to W69 and 
 into W71; W70 is a proposal and not counted). The belief study and the rest of simulator option P await the owner and are not in any
 total (12.4).
 
+**Updated 2026-12-26 late (section 13).** The table above now carries belief design B in P0, the 8-run W49 screen in P1 and the parallel-lane lane-days. The "was" values are those of section 12. The statements in the paragraph above that the belief study awaits the owner and that P is not in any total are superseded.
+
 In plain terms (section 12.8 has the current arithmetic). Machine hours are not the binding constraint for P0: P0 uses 52 percent of gross conservative
 capacity (1,065 of 2,040 h). Engineering and independent-review effort is the binding constraint for P1. At the
 conservative capacity about 354 h of P1 does not fit by simple arithmetic, and about 489 h does not fit once the
 calendar is respected (no launches after May 31, no room in February or March); the packages affected are listed by id in
 section 6. At expected capacity everything fits. Three owner decisions (autodiff route, the rebase of the two-policy branch, approval of the two 6G code options)
 sit at the head of the critical path and are needed by January 10 (day 15; section 7).
+
+*(2026-12-26 late: P0 is now 55 percent of gross conservative capacity (1,115 of 2,040 h). The conservative overrun is 391 h, and 525 h does not fit once the calendar is respected; section 13.)*
 
 ## 1. Purpose, scope and the finite catalogue
 
@@ -204,6 +208,8 @@ lane-days) -> W26 (74 to 109 h) -> W49. Needed ready by about March 10; W26 must
 OD-4 -> E12 (12 to 18 lane-days for M0, M1, M2, M8, M12) is shorter but carries W27 (needs M1 by March 1) and W28 (needs
 M12 by April 15).
 
+*(2026-12-26 late: E12's committed part is now 34 to 59 lane-days plus 3 to 5 for contracts, on three concurrent lanes, not 12 to 18. W49 is now an 8-run screen that launches by May 31; section 13.)*
+
 ## 3. The owner's June 14 deliverables and the monthly milestones
 
 The owner's section 19 text ("By June 14, I want the following available for my personal review") is quoted verbatim
@@ -288,6 +294,8 @@ Theme: confirmation, recipe freeze, flagship training starts, P1 begins.
   room goes to P1 in the order of section 6.
 - Exit: recipe frozen (target April 20) on the results of W09, W11, W12 and W14, with W31 under way; flagship tier configurations frozen with hashes; 6G stage 3
   analysed. Deliverables moved: S19-5 (stage 10, 6G confirmation), S19-8 (tier configurations).
+
+*(2026-12-26 late: M9 and M11 are now committed (P0), and the simulator order follows the three-lane waves of section 13.3.)*
 
 ### Month 5: May (31 days)
 
@@ -487,6 +495,8 @@ reviewer approves, a manifest, an analysis script, a results page and a cross-ch
 242. Whether three sustained lanes are available is not something this page can verify; independent review lanes count
 inside the same total. The owner's own decisions and reviews are not lane-days and are tracked as decisions (section 7).
 
+*(2026-12-26 late: superseded. About five implementation lanes are planned, three of them on the simulator; the lane totals are in section 13.4.)*
+
 | Package | Content | Tier | Lane-days, low to high | Needed by |
 | --- | --- | --- | --- | --- |
 | E01 | Release A hygiene (A1 to A6 of ENGINEERING_PLAN_2027, status not verified: the plan predates the instrumentation merge, which is now in main), estimators still missing (A14 to A16, E28: effective rank, gradient noise, update cosine, phase timers, curriculum clocks, promotion record) | P0 | 9 to 12 | Jan 20 |
@@ -568,6 +578,8 @@ ready to run in January (W37, W39 and part of W38), so the realistic figure is n
 P1 packages in the order they are kept. A package is dropped from the tail, never a package whose gate has failed
 silently. Cumulative conservative hours are against the 543 h of calendar-aware room.
 
+*(2026-12-26 late: the current order, with cumulative hours against 382.8 h of room, is in section 13.8.)*
+
 | Order | Package | Conservative h | Cumulative conservative h | Fits in 543 h |
 | --- | --- | --- | --- | --- |
 | 1 | W31 stage 10 confirmation of the adopted recipe | 37.4 | 37.4 | yes |
@@ -637,7 +649,7 @@ Ordered by the date the critical path needs them. "Late" means each day of delay
 | OD-1 | Autodiff route for campaigns F, G, H, I (matrix `D-F0`) | A: numpy reverse-mode module, 400 to 600 lines, slow, 15 to 25 lane-days. B: PyTorch as an optional dependency, CPU first, MPS where it runs, 5 to 8 lane-days; PyTorch 2.5.1 with MPS is already in the experiment interpreter but is not in `requirements.txt`. C: hand-written backward passes for a GRU and one attention block only, 12 to 16 lane-days. Recommendation: B for the research arms, with the numpy MLP kept as the teaching reference and the golden path, and a determinism check on every module. The recommendation is mine; the choice also carries the teaching-codebase value of readable code, which is the owner's to weigh | Jan 10 | E07, E08, W26, W44, W45, W46, W49 (about 45 matrix rows; the critical second path) |
 | OD-2 | Rebase of `dev-0.13.0` onto main (brings P2 per-game outcomes, P8 seed bank, P3 cross-tournament without deleting 6D to 6F files) | Approve a reviewed rebase plan: rebase, not merge; the branch predates 6D to 6F. 3 to 5 lane-days plus review | Jan 10 | E09, W03, W29, W49, W61 (every two-policy result: payoff matrix, copy counts, pools, leagues, exploitability) |
 | OD-3 | The two default-off 6G code options (`updates_per_iteration`, `lesson_window`) and the evaluation-cadence option, together with the E04 curriculum options (global decay, Adam-state reset, `lr_floor`, detector, recovery), each as a numbered plan under the planning gate; scope of screening (45 runs, 68.1 h expected, 99.7 h conservative wall clock); permission to drop E2 and P (about 11 h) if the machine is needed | Approve the plan as written in `EXP6G_MECHANISM_DESIGN.md` sections 9 and 12. Neither option changes a default | Jan 10 | E02, W13, W14, W33 to W36 (the whole 6G line of work, S19-7) |
-| OD-4 | Simulator scope and open questions of `SIMULATOR_V2_SPEC.md` section 13 | This roadmap proposes, for Q1: M0, M1, M2, M8, M12 before June 14 as P0; M4, M5, M9, M11 as P1; M3, M6, M7, M10 as P2; M13 and M14 after June 14. Then Q2 (attribute set: strength, intelligence, body size only), Q4 (R(S,B) = 0.4 with a mandatory zero-correlation control), Q15 (a 2 percent all-flags-off slowdown gate; numba as a prerequisite is not recommended, see ENGINEERING_PLAN_2027 section 2.3), Q16 (the ids `hg-env-1.0` and `hg-env-2.<n>`), Q17 (tier increments) and Q18 (which budget carries retrained-policy evaluation: this roadmap charges it to W27, W28, W47, W48, W50). Q8, Q9 and Q20 (the chest rules, mandate item 10 asks for a proposal) are needed by March 1 for M5 only | Jan 31 for Q1, Q2, Q4, Q15 to Q18; Mar 1 for the chest questions | E12, W27, W28, W47, W48, W50, W60 |
+| OD-4 | Simulator scope and open questions of `SIMULATOR_V2_SPEC.md` section 13 | This roadmap proposes, for Q1: M0, M1, M2, M8, M12 before June 14 as P0; M4, M5, M9, M11 as P1; M3, M6, M7, M10 as P2; M13 and M14 after June 14. Then Q2 (attribute set: strength, intelligence, body size only), Q4 (R(S,B) = 0.4 with a mandatory zero-correlation control), Q15 (a 2 percent all-flags-off slowdown gate; numba as a prerequisite is not recommended, see ENGINEERING_PLAN_2027 section 2.3), Q16 (the ids `hg-env-1.0` and `hg-env-2.<n>`), Q17 (tier increments) and Q18 (which budget carries retrained-policy evaluation: this roadmap charges it to W27, W28, W47, W48, W50). Q8, Q9 and Q20 (the chest rules, mandate item 10 asks for a proposal) are needed by March 1 for M5 only | Jan 31 for Q1, Q2, Q4, Q15 to Q18; Mar 1 for the chest questions | E12, W27, W28, W47, W48, W50, W60 **Decided 2026-12-26 late:** P committed (now including M9, M11 and the minimum chest), Q preferred, R stretch; section 13.3. |
 | OD-5 | The text the repository lacks: (a) the remainder of section 22.4, which the owner's message cuts off after "recorded separately from scientific stopping criteria, algorithmic failures"; (b) the coursework assessment and the concept lists of sections 4A to 4E that the matrices were built from | Supply or confirm (the fourteen deliverables are now quoted in section 3 and no longer open). For (b) item 3 says every coursework concept gets an explicit disposition, which cannot be checked against a syllabus the repository does not hold | Jan 10 | S19-2 sign-off on the coursework dispositions; no work package depends on the thermal remainder, since the cooldown and the state gate are already merged, but the lead cannot confirm the rest of item 22 is implemented as the owner meant it |
 | OD-6 | Optional dependencies: PyTorch, scikit-learn, scipy, umap, numba as optional extras in `requirements.txt` (matrix question 4) | Allow them as optional extras, never in the default path | Jan 10 | W05 (UMAP), W26, W46 |
 | OD-7 | Which of the 17 rows marked post-June 14 in `matrix_F_to_I_and_sim.md` section 8 (F09 to F11, F15, F21, F22, I03 to I06, S06 to S08, S16, S30, S42, H12) should move earlier, and at the cost of which named row | Keep as is | Feb 1 | none on the critical path |
@@ -804,13 +816,13 @@ so its lane-days are not flagship effort alone.
 | T4 Reward shaping and behavioural emergence | W20 | 19.1 / 28.1 | 0.0 / 0.0 | 0.0 / 0.0 | none | 0 to 0 | 0 to 0 |
 | T5 Architectures, regularisation and constructive learning | W05, W21, W22, W24, W26, W41, W42, W44, W45, W46, W51, W55, W56, W58, W59, W67, W68 | 177.1 / 258.3 | 236.8 / 351.8 | 170.0 / 243.0 | E05, E06, E07, E08, E11, E18 | 54 to 70 | 32.5 to 42.5 |
 | T6 Evolutionary and hybrid learning | W02, W25 | 5.7 / 10.0 | 0.0 / 0.0 | 0.0 / 0.0 | none | 0 to 0 | 0 to 0 |
-| T7 Opponent pools, self-play and empirical game theory | W03, W49, W61, W63 | 48.8 / 72.0 | 25.4 / 37.4 | 34.0 / 50.0 | E09, E19 | 13 to 18 | 0 to 0 |
-| T8 Heterogeneous agents, beliefs and uncertainty | W27, W47 | 12.7 / 18.7 | 27.0 / 43.0 | 0.0 / 0.0 | E12, E20 | 28 to 37 | 6 to 7 |
+| T7 Opponent pools, self-play and empirical game theory | W03, W49, W61, W63 | 48.8 / 72.0 | 25.4 / 37.4 | 34.0 / 50.0 | E09, E19 | 13 to 18 | 0 to 0 *(2026-12-26 late: P1 hours 16.5 / 24.2; section 13.)* |
+| T8 Heterogeneous agents, beliefs and uncertainty | W27, W47 | 12.7 / 18.7 | 27.0 / 43.0 | 0.0 / 0.0 | E12, E20 | 28 to 37 | 6 to 7 *(2026-12-26 late: P0 hours 46.6 / 68.6 with W73; lane-days 42 to 69 P0, 8 to 13 P1.)* |
 | T9 Resource economics and institutions | W60, W71 | 26.5 / 39.0 | 0.0 / 0.0 | 41.5 / 61.5 | none | 0 to 0 | 0 to 0 |
 | T10 Cooperation, competition and population dynamics | W29, W69 | 10.0 / 15.0 | 8.5 / 12.5 | 0.0 / 0.0 | E22 | 2 to 2 | 0 to 0 |
 | T11 Robustness and generalisation | W04, W38, W50 | 6.0 / 10.0 | 34.0 / 50.0 | 0.0 / 0.0 | E10 | 5 to 7 | 0 to 0 |
 | T12 The integrated flagship agent and program infrastructure | W28, W30, W64, W65 | 73.8 / 109.8 | 0.0 / 0.0 | 1.1 / 1.6 | E01, E14, E15, E16, E21, E23 | 103 to 159 | 54 to 90 |
-| Total | 69 counted packages (W01 to W69 less W48, plus W71; W62 split in two tiers), W70 not counted | 721.4 / 1064.9 | 616.5 / 921.4 | 408.0 / 594.1 | | 228 to 323 | 122.5 to 179.5 |
+| Total | 69 counted packages (W01 to W69 less W48, plus W71; W62 split in two tiers), W70 not counted | 721.4 / 1064.9 | 616.5 / 921.4 | 408.0 / 594.1 | | 228 to 323 | 122.5 to 179.5 *(2026-12-26 late: 71 counted packages; hours 755.3 / 1,114.8, 607.6 / 908.2, 408.0 / 594.1; lane-days 242 to 355 and 124.5 to 185.5.)* |
 
 Notes on the table. Hours are the figures of section 12.2 and 12.8 (planning unit 1.06 h expected and 1.56 h conservative
 per S64 run, 4.1). Lane-days are low to high bands from section 5 with the changes of 12.5 to 12.7. P2 engineering
@@ -881,7 +893,7 @@ mine and the owner may change them. Hours for W62 are the sum of its P0 and P1 p
 | W46 | Adaptation and efficiency: LoRA, PEFT, early exit, quantisation, GPU and distributed spikes | T5 | P1 | 21.0 | 32.0 | EXP |
 | W47 | Attributes follow-ups, noise belief models, institutional baselines | T8 | P1 | 27.0 | 43.0 | EXP |
 | W48 | Inventory and chests: folded into W71, no hours of its own | T9 | none | 0.0 | 0.0 | none |
-| W49 | **Do not launch before owner review.** Architecture-environment grid, reduced 3 x 2 (S43) | T7 | P1 | 25.4 | 37.4 | EXP GEN |
+| W49 | Conditional 8-run screen, recurrence by observation noise ([W49_SCREEN_SPEC.md](W49_SCREEN_SPEC.md)). Was, until 2026-12-26 late: the 24-run reduced 3 x 2 grid (S43), 25.4 / 37.4 h, held for owner review | T7 | P1 (conditional) | 16.5 | 24.2 | EXP |
 | W50 | Recipe replication under simulator v2 versions (8 seeds x 3) | T11 | P1 | 25.4 | 37.4 | REP GEN |
 | W51 | Growth and pruning at seeds (pruning of champions is in W05) | T5 | P1 | 17.0 | 25.0 | EXP |
 | W52 | 6G second promoted arm and stack; interactions stage | T1 | P2 | 56.4 | 83.0 | MEC |
@@ -904,6 +916,7 @@ mine and the owner may change them. Hours for W62 are the sum of its P0 and P1 p
 | W69 | RQ-063 follow-on: switch off learner-on-learner attacks (after 7A) | T10 | P1 | 8.5 | 12.5 | MEC |
 | W71 | Minimum viable chest study, 25 runs (owner-approved) | T9 | P0 | 26.5 | 39.0 | EXP |
 | W72 | Theft and sharing (MX-S21, S22): route-back, **not in any total** | T9 | P2 | 7.6 (est.) | 11.2 (est.) | EXP |
+| W73 | Belief study, design B, 32 runs ([BELIEF_STUDY_DESIGN_B.md](BELIEF_STUDY_DESIGN_B.md)); added 2026-12-26 late | T8 | P0 | 33.9 | 49.9 | EXP |
 
 Changed or new packages, in words:
 - **W63 (new, P0): reduced opponent-pool study (RQ-100; RQ-064 elevated to a major objective; the archetype arm of RQ-049).**
@@ -926,7 +939,7 @@ Changed or new packages, in words:
   effect. It is the reduced study the owner asked to fit before June 14; a full study is conditional on its results. If a different
   primary outcome is chosen at design time these figures must be recomputed. Pool results gate RQ-049, the pool half of RQ-065 and RQ-067.
 - **W71 (new, P0, approved): minimum viable chest study.** 25 runs (arms N0 and C1 to C4, 5 seeds each), 26.5 h and 39.0 h,
-  in May after the chest milestone (due May 1; at risk with one lane). W71 cannot run before its engineering (M4a, M5a, sponsor container, 8 to 11 lane-days), so that work is in P0 with it
+  in May after the chest milestone (due May 1; the "at risk with one lane" wording is superseded 2026-12-26 late: on three lanes the whole of P ends by March 29 in the plan's high case). W71 cannot run before its engineering (M4a, M5a, sponsor container, 8 to 11 lane-days), so that work is in P0 with it
   (lead decision; the decisions page had left it in E12's P1 part). W71 replaces W48 (19.0 / 28.0 h), accepted on condition
   that it covers W48's objectives. It does so only in part: W48 was "inventory and chests", MX-S19 to S23; W71 covers capacity
   (S19), ownership (S20) and chests (S23), but not theft of carried items (S21) or sharing (S22), which are carried by W72
@@ -951,6 +964,7 @@ Changed or new packages, in words:
   because it is the conservative planning choice: W63 takes the pool study and the grid is not run inside it. The alternative, stated
   plainly: if the grid is dropped or absorbed (non-additive reading), W49 leaves the plan, P1 falls by 25.4 / 37.4 h and the totals of
   12.7 and 12.8 change as shown there.
+  *(2026-12-26 late: decided. The grid is replaced by the screen; section 13.2.)*
 - **W32 (extended, P1, no hour change): RQ-088 as the culminating package.** Cost per A.8, 25.4 h and 37.4 h, equal to W32.
   It now depends on the single-lever reports W09, W11, W12, W13, W14 and is scheduled last among the optimisation packages
   (May). It moves from section 9.3 (post-June 14) into the plan.
@@ -1032,16 +1046,18 @@ exploratory; (b) drop flagship tier T3c from June 14 (it needs M6); (c) M11 agai
 **Awaiting the owner (outside every total).**
 | Item | Figures | Note |
 |---|---|---|
-| Rest of option P | option P is 26 to 37 lane-days in all, including the approved parts above | Is no more than the 29 to 39 lane-days now carried for E12 (23 to 32 in P0, 6 to 7 in P1), so it does not exceed that budget; the pending part is the order of work, not extra budget beyond that |
-| Belief study, design A | 30 runs, 31.8 / 46.8 h | RQ-120 |
-| Belief study, design B (recommended) | 32 runs, 33.9 / 49.9 h | Exceeds W47's whole 27.0 / 43.0 h allowance by 6.9 / 6.9 h; the decisions page would move it to P0 |
-| Option Q (P plus M5b, M5c) | 32 to 45 lane-days | Needs a second lane; decision point March 31 |
-| Option R (Q plus M10, M6, M7) | at least 50 to 77 lane-days | Not before June 14 with one lane |
-| B-25 to B-32 | abandonment, permissions on ownership change, carried chest at death, deposit without permission, chest count, joint-victory dissolution, rule costs and credibility, joint-victory eligibility | Open; recommendations on the decisions page |
+| Rest of option P | option P is 26 to 37 lane-days in all, including the approved parts above | Is no more than the 29 to 39 lane-days now carried for E12 (23 to 32 in P0, 6 to 7 in P1), so it does not exceed that budget; the pending part is the order of work, not extra budget beyond that **Decided 2026-12-26 late:** committed. E12 is now 34 to 59 lane-days plus 3 to 5 for contracts (was 29 to 39). |
+| Belief study, design A | 30 runs, 31.8 / 46.8 h | RQ-120 **Not chosen (2026-12-26 late).** |
+| Belief study, design B (recommended) | 32 runs, 33.9 / 49.9 h | Exceeds W47's whole 27.0 / 43.0 h allowance by 6.9 / 6.9 h; the decisions page would move it to P0 **Approved with amendments (2026-12-26 late); P0 as W73.** |
+| Option Q (P plus M5b, M5c) | 32 to 45 lane-days | **Preferred target (2026-12-26 late).** Was: needs a second lane, decision point March 31. Now 8 to 13 lane-days over P at three lanes, in P1; section 13.3 |
+| Option R (Q plus M10, M6, M7) | at least 50 to 77 lane-days | **Stretch (2026-12-26 late), outside the totals.** Was: not before June 14 with one lane |
+| B-25 to B-32 | abandonment, permissions on ownership change, carried chest at death, deposit without permission, chest count, joint-victory dissolution, rule costs and credibility, joint-victory eligibility | Open; recommendations on the decisions page *(2026-12-26 late: the decision table at the top of SIMULATOR_V2_DECISIONS.md now recommends B-25 timeout off and a reworded B-29.)* |
 
 If design B is adopted: P0 becomes 755.3 / 1,114.8 h; P0 + P1 conservative 2,036.2 h (404.2 h over) with W47 unchanged, or
 1,993.2 h (361.2 h over) if all of W47 is removed (too generous: its institutional part stays). April's conservative P0 load would
 be 208.8 + 49.9 = 258.7 h against 288 h plannable.
+
+*(2026-12-26 late: adopted. With the W49 screen as well, P0 + P1 conservative is 2,023.0 h, 391.0 h over; April's P0 is 258.7 h.)*
 
 **Later milestones by dependency** (lane-days, spec section 21). None fits before June 14 with one lane beyond option P, and option P
 itself only at or below the middle of its range.
@@ -1056,8 +1072,12 @@ itself only at or below the middle of its range.
 | 7 | M3 (B5 to B7), M4b (give, steal, death drops) | 2 to 4, 1 to 2 | M2; M4a | M4b only if room in P1 |
 | 8 | M14 learned Gamemakers | over 10 | M9b | No |
 
+**Superseded 2026-12-26 late.** The text above the table and its "June 14" column assumed one simulator lane. With three lanes: M5b and M5c are Q (P1, after M5a merges); M10, M6, M7a and M7b are R (stretch) and M5d and M9b are beyond R (stretch), all with triggers in section 13.9; M3, M4b, M13 and M14 come after R.
+
 The P2 engineering band (65 to 97) and W60 (41.5 / 61.5 h) still name M3, M6, M7, M10 as "if capacity"; on the figures above they
 should be read as post-June 14 with one lane. M5b, M5c, M5d and M9b are not in any lane-day total.
+
+*(2026-12-26 late: "post-June 14 with one lane" is superseded. These are stretch items on parallel lanes; section 13.3.)*
 
 **Curriculum branches** ([CURRICULUM_BRANCHES_V2.md](CURRICULUM_BRANCHES_V2.md), proposal; primary track is my assignment). No
 branch run is budgeted; one branch with 3 arms and 8 seeds would be 24 runs, about 25 to 37 h, outside every total.
@@ -1076,7 +1096,7 @@ branch run is budgeted; one branch with 3 arms and 8 seeds would be 24 runs, abo
 sequencing decision and not an exclusion).
 | Questions | Package or route-back | Review trigger |
 |---|---|---|
-| RQ-101 ownership and access institutions | post (M5c); second lane only | M5c decision, March 31 |
+| RQ-101 ownership and access institutions | post (M5c); second lane only. **Superseded 2026-12-26 late:** M5c is in Q; the study also needs M10 and is unpriced | M5c merge; was: M5c decision, March 31 |
 | RQ-102 redeployment limit; RQ-103 territoriality | partly W71 (weight, capacity, actions; location behaviour); rest post (M5b, M5c) | W71 report (May) |
 | RQ-104 to RQ-106 dissolution, locks, pre-emptive securing | post (M10, M5d) | M10 merge |
 | RQ-107 to RQ-109 victory rules | post (M9b, M14) | M9b merge; RQ-119 for RQ-109 |
@@ -1139,6 +1159,8 @@ Base values from section 4.3 (647.1 / 955.0; 622.3 / 930.2; 406.9 / 592.5). Each
 Non-additive reading of W49 (grid dropped or absorbed): P1 is 616.5 - 25.4 = 591.1 h expected and 921.4 - 37.4 = 884.0 h
 conservative; all tiers 1,720.5 and 2,543.0 h; P0 + P1 1,312.5 and 1,948.9 h.
 
+**Superseded 2026-12-26 late.** The "New totals" row is replaced by section 13.1: P0 755.3 / 1,114.8, P1 607.6 / 908.2, P2 408.0 / 594.1. The non-additive reading no longer applies.
+
 All tiers (additive base case): 721.4 + 616.5 + 408.0 = 1,745.9 h expected; 1,064.9 + 921.4 + 594.1 = 2,580.4 h conservative.
 Lane-days, low and high ends:
 - P0: 217 to 309, plus 2 (B-24), plus 1 (M2 growth, B-05), plus 8 to 11 (chest engineering moved from P1) = 228 to 323.
@@ -1146,6 +1168,8 @@ Lane-days, low and high ends:
 - P0 + P1: 228 + 122.5 = 350.5 and 323 + 179.5 = 502.5 (the move does not change it).
 - All tiers, with P2's 65 to 97: 415.5 to 599.5. W66 and W69 are counted although conditional.
 - Three lanes (363): P0 alone is 63 to 89 percent; P0 + P1 is 97 to 138 percent. Two lanes (242): P0 fits at the low end only.
+
+*(2026-12-26 late: these lane-day sums are superseded by section 13.4.)*
 
 ### 12.8 Capacity check
 
@@ -1164,9 +1188,13 @@ side: 2,720 x 0.8 = 2,176 h and 2,040 x 0.8 = 1,632 h. Demand carries no reserve
 that survives, the rise is 39.0 h and the overrun 382.3 h. B-24 adds no machine hours. If the owner also adopts belief design B the
 overrun is 361.2 to 404.2 h (12.4).
 
+*(2026-12-26 late: the overrun is now 391.0 h; section 13.1.)*
+
 **W49 alternative from the briefing** (replace the 24-run grid with the conditional 8-run W26 extension; not adopted): P1
 616.5 - 25.4 + 12 = 603.1 h expected, 921.4 - 37.4 + 18 = 902.0 h conservative, P0 + P1 1,966.9 h (334.9 h over). At 16.5 / 24.2 h:
 P1 607.6 / 908.2, P0 + P1 1,973.1 h (341.1 h over).
+
+*(2026-12-26 late: a screen replaced the grid, with different triggers from the briefing's extension. Its planning price is 16.5 / 24.2 h.)*
 
 Calendar. P0 by month (conservative, expected): January 222.4 and 151.5; February 289.8 and 194.7; March 304.9 and 206.9; April 208.8
 and 141.8; May 39.0 and 26.5 (W71); sum 1,064.9 and 721.4. Room for P1 at conservative capacity after the reserve: January 123.2,
@@ -1175,11 +1203,13 @@ and March, = 432.7 h (was 471.7). P1 conservative 921.4 h leaves 488.7 h (53 per
 451.3 h. At expected capacity the room is 1,301.9 - 26.5 = 1,275.4 h against 616.5 h. P1 stays ordered by 6.3 (without W48); W66 and
 W69 slot after W34, W49 after W50. The P0 conservative load 1,064.9 h is within the T11 line of 1,306 h.
 
+*(2026-12-26 late: April P0 is 258.7 / 175.7 h and the usable P1 room is 382.8 h; section 13.6.)*
+
 Overcommitment, stated plainly. At the conservative basis the plan is over: P0 + P1 by 354.3 h (22 percent of the plannable 1,632 h),
 and the engineering band exceeds three lanes at its upper end (P0 + P1 at 350.5 to 502.5 lane-days against 363; P0 alone 228 to
 323 is 63 to 89 percent of 363 and above the two-lane 242 at its upper end). The first P1 packages to give way remain the tail of 6.3;
 W41, W42 to W46, W51 and W68's benchmark part are at risk by id. The approved chest moves more work into P0 and into May, where a
-late chest milestone (one lane) would leave W71 little float before the May 31 last launch.
+late chest milestone (one lane) would leave W71 little float before the May 31 last launch. *(2026-12-26 late: the one-lane reason is superseded; a late chest milestone remains a risk to W71.)*
 
 ### 12.9 Unresolved
 
@@ -1192,6 +1222,7 @@ late chest milestone (one lane) would leave W71 little float before the May 31 l
    E12, E14 and the experiment pipeline; not added, to avoid double counting. If they are extra, P0 + P1 lane-days rise by up to about 30.
 4. Awaiting the owner: rest of option P, the belief study design, options Q and R, B-25 to B-32, B0 to B4 definitions (12.4). W71
    covers W48's S19, S20 and S23 but not S21 (theft) or S22 (sharing); W72 carries those as a route-back outside the totals, reviewed when M4b or M10 is scheduled.
+   *(2026-12-26 late: item 1 is closed by the screen. In item 4, option P, design B and the standing of Q and R are decided; B-25 to B-32 and the contents of Q remain open.)*
 5. Track and milestone-kind assignments (12.1, 12.2) are proposals; E17's split across T1 and T12 is not done.
 6. P2 engineering is not allocated to tracks; coursework phase 2 may add packages.
 7. W63's precision at 8 seeds per arm is now recorded in 12.2 (screening scale; recompute if the primary outcome changes); PyTorch objective C is not authorised. The W66 trigger is
@@ -1201,5 +1232,255 @@ late chest milestone (one lane) would leave W71 little float before the May 31 l
    the six fixes, W49 readings, W66 trigger, option P wording, W69 tier flag, supersession pointers and status line, applied).
 9. W61 still depends on W49 (section 4.2). If the owner drops W49, W61 is rerouted to W63, as BRIEFING_W49_GRID.md says it should be, and
    is not blocked by the drop. RQ-049, RQ-064 and RQ-100 now route to W63 and no longer name W49.
+   *(2026-12-26 late: section 13.2 reroutes this dependency; the grid is replaced by the W49 screen, the interaction
+   question is RQ-124, and W61 routes to W63.)*
    RQ-120 records designs A and B in design_options; its compute still shows A.
 10. The second-pass edits of section 12 were fact cross-checked on 2026-12-26 and the fixes applied.
+
+## 13. Reconciliation after the owner's decisions of 2026-12-26 (late)
+
+Status: PROPOSAL, same standing as the rest of this page. The decisions themselves are the owner's; the schedule and
+arithmetic are the lead's. Sources: [RESEARCH_DECISIONS.md](../RESEARCH_DECISIONS.md), the entry "decisions on the three
+briefings"; [PARALLEL_ENGINEERING_PLAN.md](PARALLEL_ENGINEERING_PLAN.md) (the "plan"); [W49_SCREEN_SPEC.md](W49_SCREEN_SPEC.md);
+[BELIEF_STUDY_DESIGN_B.md](BELIEF_STUDY_DESIGN_B.md); [BRIEFING_OPTION_P.md](BRIEFING_OPTION_P.md). Where this section
+differs from an earlier one, this section is current. No run was made.
+
+Terms. A **lane** is one agent working on one branch in its own worktree (a separate working copy of the repository). A
+**lane-day** is one working day of one lane. **Plannable capacity** is gross machine capacity less the 20 percent reserve:
+2,176 h expected, 1,632 h conservative. **P**, **Q** and **R** are the committed, preferred and stretch simulator scopes.
+
+### 13.1 Tier totals in machine hours
+
+| Step | P0 exp / cons | P1 exp / cons | P2 exp / cons |
+|---|---|---|---|
+| Section 12.7 | 721.4 / 1,064.9 | 616.5 / 921.4 | 408.0 / 594.1 |
+| W73 belief study, design B (32 runs) | +33.9 / +49.9 | | |
+| W49 grid removed | | -25.4 / -37.4 | |
+| W49 screen added (planning price) | | +16.5 / +24.2 | |
+| **Now** | **755.3 / 1,114.8** | **607.6 / 908.2** | **408.0 / 594.1** |
+
+- P0 + P1: 755.3 + 607.6 = **1,362.9 h** expected; 1,114.8 + 908.2 = **2,023.0 h** conservative.
+- All tiers: 1,362.9 + 408.0 = **1,770.9 h**; 2,023.0 + 594.1 = **2,617.1 h**.
+- **Conservative overrun:** 2,023.0 - 1,632 = **391.0 h** (24 percent of plannable). The same figure by steps: 354.3 (before)
+  - 37.4 (grid out; 316.9) + 49.9 (belief study) + 24.2 (screen) = 391.0.
+- At the screen's flat price (8.5 / 12.5 h): P1 599.6 / 896.5, P0 + P1 1,354.9 / 2,011.3, overrun 379.3 h.
+- At expected capacity: P0 + P1 leaves 813.1 h, all tiers leave 405.1 h. Conservative P0 + P1 demand against expected
+  capacity leaves 153.0 h; conservative all-tier demand is 441.1 h over it.
+- P0 alone fits: 1,114.8 h is 517.2 h under plannable conservative capacity and under the 1,306 h line of trigger T11.
+  The second half of T11 fires (P0 + P1 is over 1,632 h), so the owner should confirm the order of 13.8.
+
+*(2026-12-26, possible double count: W47 (P1, 43 h) still includes "noise belief models", which W73 (P0) now carries. To
+resolve it, remove W47's belief-model portion when its design is frozen. That portion is unpriced, since W47 has no
+breakdown, so the totals above keep all of W47.)*
+
+Not in any total: the scripted belief screen (at most 4 h, about 2 h estimated); trained follow-up arms it may promote
+(16 runs, 17.0 / 25.0 h); the W49 confirmatory study (64 to 80 runs, about 100 to 125 / 147 to 184 h); two default runs if
+the screen needs the commit check (about 3.1 / 4.6 h); W70, W72 and the chest scarcity arm.
+
+### 13.2 W49: the screen and what stays open
+
+The screen crosses a memoryless network with a GRU (a recurrent network) and observation noise off with on. It has 8 new
+runs and reuses 8 from W26. It runs only if W26 is complete and reviewed, the GRU passed its gates, the noise flag is
+merged by May 15, and reuse is valid (otherwise its weaker fresh-seed layout). **W26's design must state before launch that
+it runs both architectures on seeds 47 to 50 with one backend.** A result that does not meet the criteria is inconclusive,
+not evidence of no interaction.
+
+| Grid question kept | Where it stands |
+|---|---|
+| RQ-093 memory, recurrence, attention | Screen covers GRU only; W26 and W58 carry the rest |
+| RQ-120, partial observability and perception accuracy | W73; the screen noises one quantity |
+| RQ-091 observation noise | W24 (as a regulariser) |
+| RQ-125 world noise against agent memory | Screen and W73 each cover one side |
+| RQ-126 temporal attention | Not tested by the screen; W58 |
+| RQ-127 environmental generalisation by architecture | Not tested by the screen |
+| RQ-118, RQ-065, RQ-017 environmental generalisation | Not tested by the screen; W04, W61, W63 |
+| Architecture-by-environment interaction (MX-S43), RQ-124 | Screen, then the escalation below |
+
+Escalation: if the estimated interaction ratio is at least 1.5 (or at most 0.67) and its 80 percent interval excludes no
+effect, a fresh-seed 2 x 2 confirmatory study of 64 to 80 runs is proposed to the owner (P2, deferred, review trigger in
+13.9). W61 no longer waits on the grid; it routes to W63.
+
+### 13.3 Simulator scope: P, Q, R
+
+| Scope | Standing | Content | Lane-days at three lanes | In totals |
+|---|---|---|---|---|
+| P | Committed, P0 | M0, M1, M2, M8, M12, minimum chest (M4a, M5a, sponsor container), B-24 risk, M9, M11 | 34 to 59, plus 3 to 5 contract days | Yes |
+| Q | Preferred expanded target, P1 | P plus M5b (damage, abandonment, move cost) and M5c (permissions, knowledge) | 8 to 13 more | Yes |
+| R | Stretch | M10 alliances; M6 climate; M7a fire and cooking; M7b smoke and cover | 23 to 51 more | No |
+
+The committed figure replaces 29 to 39. Base work is 26 to 37; three-lane overhead (15 to 30 percent per extra lane) gives
+26 x 1.3 = 34 and 37 x 1.6 = 59. M4b (give, steal, death drops), 1 to 2 lane-days formerly "if room" in E12's P1 part,
+leaves the totals and follows R.
+
+| R item | Objectives kept | Depends on |
+|---|---|---|
+| M10 alliances, dissolution, sharing | RQ-104, RQ-106, RQ-115, RQ-116 | M2, M4a, M5c |
+| M6 climate and regions | RQ-117, RQ-118 | M0, M1 |
+| M7a fire and cooking; M7b smoke and cover | RQ-110, RQ-111 | M6; smoke needs fire |
+| M5d changeable locks (see below) | RQ-105 | M5c, M1 |
+| M9b victory rules (see below) | RQ-107, RQ-108, RQ-109 | M9, M10, M11 |
+
+**Where locks and victory rules sit.** M5d and M9b are beyond R (stretch), in the plan and in the
+decision table of SIMULATOR_V2_DECISIONS.md. They are listed here so neither is lost. With them, R's increment is about 33 to
+70 lane-days instead of 23 to 51 (base 58 to 89 for everything, times 1.3 and 1.6, less Q's 42 to 72).
+
+**Contents of Q: for the owner to decide.**
+
+| Reading | Q contains | Base lane-days | Three-lane lane-days (increment over P) | P0 + P1 lane-days |
+|---|---|---|---|---|
+| A (decisions page, plan) | M5b, M5c | 32 to 45 | 42 to 72 (8 to 13) | 366.5 to 540.5 |
+| B (the owner's wording read as inclusion) | A plus M10, M5d, M9b, M6, M7a, M7b | 58 to 89 | 75 to 142 (41 to 83) | 399.5 to 610.5 |
+
+**Recommendation: reading A as Q's core, then add M10, M5d, M9b, M6 and M7 one at a time, in that order, only when a lane
+and its review time are free.** Reason: the plan rates Q feasible with moderate confidence and R not feasible as research
+(high case ends June 11, after the May 15 design cutoff; no R study is priced). Reading B (610.5 lane-days at the high end) exceeds the nominal 605
+lane-days of five lanes. **[Owner decision]**
+
+Order with three lanes (plan, section 2.2): contracts and M0; then M1, M2, M4a, M8, M9; then B-24, M5a, sponsor container,
+M11, M12 (P complete); then M5b and M5c (Q complete); then R pieces, and only if Q is merged by April 15. P's critical path
+(the longest chain that must run in order) is 14 to 20 lane-days, Q's 19 to 27. Three-lane finish dates, high case: P
+March 29, Q April 22.
+
+### 13.4 Engineering effort against capacity
+
+| Tier | Section 12 | Change | Now |
+|---|---|---|---|
+| P0 | 228 to 323 | less E12's 23 to 32, plus 34 to 59, plus 3 to 5 | **242 to 355** |
+| P1 | 122.5 to 179.5 | less E12's 6 to 7, plus Q's 8 to 13 | **124.5 to 185.5** |
+| P0 + P1 | 350.5 to 502.5 | sum | **366.5 to 540.5** |
+| All tiers (P2 65 to 97) | 415.5 to 599.5 | sum | 431.5 to 637.5 |
+
+The plan's figures agree with this roadmap's own tables: E12 was 23 to 32 in P0 and 6 to 7 in P1, and both sums above
+reproduce. One overlap: P2's 65 to 97 already names M3, M6, M7 and M10, so R's lane-days are not added to the last row.
+
+| Demand | Two lanes (242) | Three lanes (363) | Five lanes (605) |
+|---|---|---|---|
+| P0, 242 to 355 | 100 to 147 percent | 67 to 98 percent | 40 to 59 percent |
+| P0 + P1, 366.5 to 540.5 | 151 to 223 percent | 101 to 149 percent | 61 to 89 percent |
+| All tiers, 431.5 to 637.5 | 178 to 263 percent | 119 to 176 percent | 71 to 105 percent |
+
+The plan is three concurrent simulator lanes and about five implementation lanes in all, plus independent reviewers. The
+demand figures carry three-lane overhead; a two-lane plan would charge a little less. Five lanes is 605 **nominal**
+lane-days (121 weekdays x 5). It is not shown to be usable: the plan itself assumes a lane advances on 40 to 70 percent of
+days, and the lead's review time (5 to 12 h a week for the simulator lanes alone) is unmeasured. Check both at the end of
+January and February.
+
+### 13.5 Engineering capacity is not compute capacity
+
+Experiments still run one at a time on one laptop, with the 210 s cooldown and thermal holds. More lanes change who can
+write and review code. They add no machine hours and remove none from the totals of 13.1. Heavy tests and benchmarks run
+only between experiments; the plan's quiet windows (about 4 h a week, roughly 90 h to June 14) come out of the 20 percent
+reserve. A running experiment stays on its frozen commit in its own worktree. A feature with no experiment is recorded as
+"built, not evaluated".
+
+### 13.6 Projected and actual machine occupancy
+
+Hours, expected / conservative. P0 includes W73 in April. P1 is not assigned to months; its column is the room left.
+
+| Period | Plannable, conservative | P0 projected | Room for P1, conservative | Actual |
+|---|---|---|---|---|
+| Before December 27: 6F stage 1 | outside the window | | | 64.74 elapsed |
+| Before December 27: 6F stage 2 | outside the window | | | 16.97 elapsed |
+| January (from December 27) | 345.6 | 151.5 / 222.4 | 123.2 | |
+| February | 268.8 | 194.7 / 289.8 | -21.0 | |
+| March | 297.6 | 206.9 / 304.9 | -7.3 | |
+| April | 288.0 | 175.7 / 258.7 | 29.3 | |
+| May | 297.6 | 26.5 / 39.0 | 258.6 | |
+| June 1 to 14 | 134.4 | reruns only, under 40 | no new launches | |
+| Total to May 31 and June | 1,632 | 755.3 / 1,114.8 | | |
+
+Usable P1 room at conservative capacity: 123.2 + 29.3 + 258.6 - 28.3 = **382.8 h** (was 432.7; less W73's 49.9). P1 needs
+908.2 h, so **525.4 h (58 percent) does not fit**. At expected capacity the room is 1,275.4 - 33.9 = 1,241.5 h against
+607.6 h, and everything fits. The actual column is filled from run ledgers at each month-end
+([COMPUTE_BUDGET.md](../COMPUTE_BUDGET.md) sections 6.7 and 6.8 hold the two entries above).
+
+### 13.7 Required, desired and stretch, by kind of work
+
+One label per package, its main one. Implementation: code and its correctness checks. Exploratory: estimates, no claim
+of confirmation. Confirmation: prospectively registered with a frozen analysis. Replication: a finding repeated on fresh
+seeds. Generalisation: performance outside the training conditions. Section 12.2 keeps the finer tags.
+
+| Label | Required (P0, 36) | Desired (P1, 24) | Stretch (P2, 11; R) |
+|---|---|---|---|
+| Implementation | E packages of P0; simulator P; W02, W30, W62, W64, W67 | E packages of P1; Q (M5b, M5c); W62, W68 | W65; R milestones |
+| Exploratory | W01, W03, W05 to W13, W15 to W18, W20 to W27, W29, W63, W71, W73 | W32 to W34, W37, W40 to W47, W49, W51, W66, W69 | W52 to W60 |
+| Confirmation | W14, W19 | W31, W36, W39 | none |
+| Replication | none | W35, W38, W50 | none |
+| Generalisation | W04, W28 (the flagship) | none as main label (W38 and W50 also test it) | W61 |
+
+W62 is counted once in P0 and once in P1. Confirmation and replication rules: a screen never confirms; a confirmation
+uses fresh seeds and a frozen analysis; a replication runs both arms on its own seed block; the 40 h
+confirmation-and-replication reserve stays inside the 20 percent reserve and P1. An exploratory result that matters is
+labelled exploratory until W14, W31, W35, W36 or a new registered study carries it.
+
+The **flagship agent (W28) stays P0**, 67.6 / 99.6 h.
+
+### 13.8 Order of work under the conservative shortfall
+
+The shortfall sets order and priority. It deletes no objective.
+
+1. Owner decisions, the simulator contracts, the 6G gates and the W08 reference arm.
+2. The P0 critical path: W13, W14, W09, W11, W12, recipe freeze, W28. The rest of P0 by month.
+3. Simulator P (engineering, in parallel), then W73 in April and W71 in May.
+4. P1 machine hours in the order below: confirmation and replication first.
+5. Simulator Q as engineering in parallel; its studies are not priced.
+6. R and P2, only if capacity and review time remain.
+
+| Order | Package | Conservative h | Cumulative | Fits in 382.8 h |
+|---|---|---|---|---|
+| 1 | W31 | 37.4 | 37.4 | yes |
+| 2 | W38 | 12.6 | 50.0 | yes |
+| 3 | W35 | 33.1 | 83.1 | yes |
+| 4 | W36 | 35.0 | 118.1 | yes |
+| 5 | W39 | 12.5 | 130.6 | yes |
+| 6 | W37 | 10.0 | 140.6 | yes |
+| 7 | W33 | 25.8 | 166.4 | yes |
+| 8 | W34 | 20.0 | 186.4 | yes |
+| 9 | W66 (conditional) | 16.2 | 202.6 | yes |
+| 10 | W32 | 37.4 | 240.0 | yes |
+| 11 | W50 | 37.4 | 277.4 | yes |
+| 12 | W47 | 43.0 | 320.4 | yes |
+| 13 | W49 screen (conditional) | 24.2 | 344.6 | yes |
+| 14 | W69 (conditional) | 12.5 | 357.1 | yes |
+| 15 | W68 | 14.6 | 371.7 | yes |
+| 16 | W62, P1 part | 0.5 | 372.2 | yes |
+| 17 | W40 | 100.4 | 472.6 | no (partly) |
+| 18 to 23 | W41, W51, W45, W42, W43, W44 | 109.2, 25.0, 50.0, 50.0, 98.4, 71.0 | 876.2 | no |
+| 24 | W46 | 32.0 | 908.2 | no |
+
+W40 to W46 and W51 are "scheduled, at risk" (W40 is newly at risk). A package not launched by May 15 moves to section 9
+with the reason "calendar". Section 12.2 calls W47 "first in the P1 order after W31 and W38" W47 is third in 12.2, 11th in
+6.3 and 12th here (W66 shifts it); the 13.8 order governs, and W47 fits either way.
+
+### 13.9 Review triggers for deferred work
+
+The lead checks each on its date and reports the result, including "condition not met". Dates are proposals.
+
+| Deferred item | Condition | Review by |
+|---|---|---|
+| W49 screen, if not run | Which of its four conditions failed; not evidence about the interaction | May 15 |
+| W49 confirmatory 2 x 2 (64 to 80 runs), and any 3 x 2 (96 to 180) | Screen meets the escalation rule of 13.2, a cell has 2 or more censored runs, or observed SD above 0.45 | June 8; goes to the owner review pack |
+| Trained B2 or B3 arms | Scripted screen meets all four promotion criteria | May 15 |
+| B5 to B7 (M3) | W73 shows an effect of an update rule | June 14 |
+| N-time prior (RQ-122) | A rule exists that reads it | June 14 |
+| Learned beliefs B8, B9 (M13) | M2 merged and W73 analysed | June 14 |
+| Q: M5b, M5c | B-25, B-26, B-28 answered and M5a merged | February 15 |
+| M10 | Q merged | April 15 |
+| M6 | P merged by March 31 and lane A free | March 31 |
+| M7a, M7b | M6 passes its family review | May 15 |
+| M5d | M5c merged, and a study that separates endowed from learned ability | April 15 |
+| M9b (modes 2 to 4) | M10 and M11 merged | May 15 |
+| M14 learned Gamemakers | M9b merged | June 14 |
+| M4b and W72 theft and sharing | M4b or M10 scheduled | April 15 |
+| W70 PyTorch stage C1 (78 / 115 h) | Owner approval; April now has 29.3 h of room, so it would need May and displace P1 | April 1 |
+| Chest scarcity arm (10 runs, 10.6 / 15.6 h) | W71 shows low chest use, or the owner asks | May 31 (last launch) |
+| Stocked sponsor chests (5 runs); flagship tiers T3b, T3c | Chest meets its definition of done; T3c also needs M6 | May 1 |
+| W27 independent-attributes control (12 runs) | W27's four cells lack it at design review | March 1 |
+| W52 to W61, W65 (P2) | P0 on track and expected-basis room confirmed by actual hours | April 30 |
+| Concepts of section 9.1, questions of 9.2, RQ-101 to RQ-120 rows of 12.4 | The route-backs of 12.3 and the milestone triggers above | June 14 |
+| Coursework phase 2 | The owner's local folder exists | February 1 |
+
+### 13.10 Not done here
+
+No run, test or benchmark. No new estimate of per-run hours or lane-days: all are from the sources above. RQ-121 to
+RQ-128, H-145 and H-146 were added or amended on 2026-12-26. Cross-checked 2026-12-26 (pass with fixes, fixes applied).

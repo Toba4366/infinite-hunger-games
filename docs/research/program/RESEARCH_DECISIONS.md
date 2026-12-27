@@ -3,6 +3,111 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-26, decisions on the three briefings (design B amended; option P minimum, Q preferred; W49 replaced by a screen; checkpoint, numerical environment, 6G gates; parallel engineering)
+
+Recorded in the owner's terms. The owner reviewed the checkpoint-and-resume update, the 6G diagnostics review, the three
+briefings and the simulator infrastructure update.
+
+1. **Belief study: design B, with amendments.** The 32-run design (N0, B0, B1, B4 at 8 seeds) is approved. The prospective
+   amendments to H-145 and RQ-120 are approved on condition that the original registered versions stay preserved and the
+   rationale is recorded before launch. Scripted belief-model comparisons are screening tools, not substitutes for experiments
+   with trained policies. The omitted belief-updating mechanisms stay research objectives. Prospective criteria decide whether
+   scripted results justify trained comparisons. Beliefs about never-encountered and previously encountered opponents stay
+   distinct. Perception accuracy, memory, belief updating and risk attitude stay experimentally distinguishable. Conservative
+   assumptions are not to be equated with intelligence, nor optimistic ones with its absence. A traceability table maps every
+   original and current belief-model identifier to its mechanism, research questions and experimental role, so that no
+   objective is lost through renaming. (Record: `designs/BELIEF_STUDY_DESIGN_B.md`.)
+2. **Simulator scope: option P is the committed minimum; option Q is the preferred expanded target.** Alliances, locks,
+   changeable victory rules, fire and smoke are no longer excluded on the assumption of one engineering lane. The one-lane limit
+   is to be examined, not assumed. Engineering capacity is separate from experimental compute capacity: features may be
+   developed in parallel while experiments still run one at a time under the thermal and machine-occupancy rules. Scope is not
+   to be overcommitted, and scientific standards are not weakened to expand it. Option R stays a stretch scenario, and its
+   objectives and dependencies stay in the roadmap. (Record: `designs/PARALLEL_ENGINEERING_PLAN.md`.)
+3. **Parallel branch-based development as a standing strategy to June 14.** Independent worktrees and feature branches let
+   several engineers develop distinct feature families at the same time. Shared interfaces, configuration schemas, state
+   representations and scientific contracts are defined and independently reviewed before parallel work starts. Integration
+   branches and independent review gates come before any merge to main. Each running experiment stays isolated on its frozen
+   code version; development and merges never modify the code or configuration of an active registered experiment. Expensive
+   tests and benchmarks are scheduled so they do not disturb experiment timing, thermal management or comparability. Continuing
+   responsibilities: feature development, architecture, statistical methodology, scientific validation, performance, technical
+   debt, QA, security, integration and documentation. A dependency graph is maintained, and independent reviewers guard against
+   conflicting implementations.
+4. **W49 replaced by a conditional exploratory 8-run screen after W26.** Before launch the specification states: how architectures
+   are selected, the environmental variation, the matched controls, the interaction contrasts, the seed allocation, the primary
+   exploratory outcomes, and the criteria for a larger confirmatory study. Selection bias is handled if architectures are chosen
+   from earlier results. An inconclusive screen is not evidence that interactions are absent. The underlying questions (partial
+   observability, memory, recurrence, attention, observation noise, environmental generalisation) are preserved. (Record:
+   `designs/W49_SCREEN_SPEC.md`.)
+5. **Checkpoint-and-resume: operating-system file lock approved.** Before merging:
+   - the exclusive lock is taken before any run data is modified;
+   - concurrent writers to one folder are refused;
+   - the lock releases when its process dies;
+   - two processes can never hold different locks for one run folder;
+   - an orchestrator crash cannot create duplicate runners;
+   - resuming duplicates no iterations, validation records or analysis rows.
+
+   Verified: atomic writes, integrity checks, retention of the previous valid checkpoint, and complete restoration of model,
+   optimizer, RNG, scheduler, curriculum and configuration compatibility. A damaged latest checkpoint never silently falls back
+   to an older one or a fresh start; any recovery is explicit, logged and consistent with the registered protocol. Tested where
+   practical: real crashes, repeated suspend and resume, interrupted writes, multi-update iterations and concurrent launches.
+   TD-080 closes only after the final independent review and merge.
+6. **Numerical-library environments.** Every run records library versions, build information, and the requested and effective
+   thread settings. A mismatch warning is acceptable in development; registered experiments refuse incompatible automatic
+   resumption unless an explicitly reviewed compatibility rule allows it. The 6G manifest pins actual reproducible behaviour,
+   not an unstated reading of library defaults. The 6F reference reruns must reproduce the registered historical outputs
+   before treatment runs begin. If they do not, the launch stops, the discrepancy is diagnosed, and an independently reviewed
+   resolution is presented. The environment is never adjusted until a favourable match appears. If needed, the lead proposes
+   contemporaneous controls as a prospective amendment.
+7. **6G diagnostics: the three review corrections approved** (the `mechanism` level, end-of-update ratio summaries, recorded and
+   pinned thread settings). Within-update and end-of-update summaries are both kept. Each cosine and ratio is documented
+   precisely, and exploratory diagnostics stay distinct from confirmatory outcomes. Overhead is re-measured on a quiet machine
+   and compared across arms; if it biases efficiency comparisons, a separate timing benchmark is designed or the limitation is
+   reported. The gates before launch, in order:
+   1. merge the reviewed diagnostics and checkpoint changes;
+   2. complete the analysis script;
+   3. verify the reference configurations;
+   4. confirm reproducibility and diagnostic non-interference;
+   5. freeze the design, manifest and script with their hashes;
+   6. complete the final pre-launch review.
+
+   Once these pass, 6G proceeds under the standing launch authority.
+8. **Simulator infrastructure: continuation approved**, subject to independent verification:
+   - every earlier golden case is present and unchanged;
+   - the 20 new games add coverage and replace none;
+   - the new values come from the historical reference code;
+   - every new flag defaults to historical behaviour;
+   - the `environment` field breaks no loader, script, manifest or checkpoint reader;
+   - with all flags off, outcomes, RNG states and training behaviour match within the exactness rules;
+   - "no regression" is backed by repeated comparable benchmarks.
+
+   Historical expected outputs are never regenerated from changed code to make tests pass. The correctness audit continues,
+   and changes affecting scientific baselines keep independent review.
+9. **B-25 to B-32:** to be presented together in one table (default, alternatives, cost, scientific consequences,
+   recommendation), reconciled with the owner's earlier instructions on chests, relocation, unclaimed storage, persistent
+   knowledge, intelligence-dependent locking, resource economics and property, fire and environment, curriculum, dynamic victory
+   eligibility, and Gamemaker costs, credibility and simulated audience approval. Older recommendations are not assumed valid.
+   (Record: the decision table at the top of `designs/SIMULATOR_V2_DECISIONS.md`.)
+10. **Coursework phase 2:** read-only access is authorised to a dedicated local coursework folder in the owner's home directory,
+    once the owner has copied the materials there. If a permission rule is needed, the lead supplies the exact rule. The Google
+    Drive restriction is not circumvented, and no unrelated folder is read. PDFs, textbooks, graded work and extracted text stay
+    outside the public repository. The audit keeps every relevant concept in the completion matrix: implemented, partial,
+    missing, insufficiently investigated, insufficiently replicated. (Lead note: the folder does not exist yet. The project's
+    local deny rule on PDF reads takes precedence over any allow rule, so the owner must narrow it; the lead does not edit
+    permission settings.)
+11. **Roadmap:** reconciled with these decisions and the latest estimates. The conservative shortfall informs scheduling and
+    priority; it does not remove broad objectives. Kept:
+    - required, desired and stretch tiers;
+    - projected versus actual machine occupancy;
+    - engineering and review capacity;
+    - confirmation and replication requirements;
+    - the flagship agent at P0;
+    - explicit review triggers for deferred work;
+    - the distinction between implementation, exploratory testing, confirmation, replication and generalisation.
+
+    The 210 s cooldown stays. Technical debt, performance, correctness audits, reviews and documentation continue between
+    releases. Unrelated authorised work does not pause while simulator decisions or coursework permission are pending. Reviewed
+    changes are committed locally; nothing is pushed without explicit authorisation.
+
 ## 2026-12-26, approvals after the late-night revisions (minimum viable chest, risk attitude, usability audit, coursework phase 2; three briefings requested)
 
 Recorded in the owner's terms.

@@ -232,8 +232,8 @@ combination of the factors (interactions) is untested before stage 3.
 All arms: cold PPO, lesson curriculum `lessons_combat`, voting opponents, version 0.12.3 plus the two default-off
 options of section 9, base settings exactly as `exp6f_stage2.yaml`: `iterations 150`, `extend_iterations 3000`, `games
 75`, `workers 6`, `lesson_patience 1000`, `cold_set {episodes_per_epoch 64, entropy_bonus 0.001, retention_games 5}`,
-`config {reward.discount 0.995, instrument "full"}` (every 6G run, references and treatments alike, records the
-diagnostics at `RLConfig.instrument = "full"`, lead decision 2026-12-26; section 5 explains the choice), flags `--until-win 0.5 --window 5
+`config {reward.discount 0.995, instrument "mechanism"}` (every 6G run, references and treatments alike, records the
+diagnostics at `RLConfig.instrument = "mechanism"`, the superset of "full" added by the diagnostics extension; lead decision 2026-12-26, amended the same day after the extension's independent review; section 5 explains the choice), flags `--until-win 0.5 --window 5
 --min-free-gb 5`, curriculum `lessons_combat`, `lr_schedule lesson`. Arms override only what is listed.
 
 ### Stage 0. Prerequisites (no experiment runs; owner approval needed)
@@ -241,6 +241,18 @@ diagnostics at `RLConfig.instrument = "full"`, lead decision 2026-12-26; section
 Code (section 9), analysis script written and hashed, manifests hashed, the instrumentation (merged in main, commit d691004, independently reviewed, with behaviour-neutrality tests in
 `tests/test_instrumentation.py`), the thermal orchestrator merged and its sleep tool reused. The reference reruns of stage 1 are the
 real-cell behaviour check.
+
+**Pre-launch gates, in the owner's order (decision of 2026-12-26).** Stage 1 launches under the standing authority only
+after all six pass, in this order:
+1. The independently reviewed diagnostics extension and checkpoint-and-resume changes are merged into main.
+2. The analysis script is complete, to the specification in section 6.
+3. The reference configurations are verified (the reference reruns' manifests match the 6F runs they reproduce: seeds,
+   configuration, code path; the pinned numerical environment of section 8 applied).
+4. Reproducibility and diagnostic non-interference are confirmed: the default and mechanism levels give identical
+   learning rows and genomes on a short run; the per-arm overhead is measured on a quiet machine (section 8).
+5. The design, manifest and analysis script are frozen with their hashes.
+6. The final pre-launch review is complete.
+The reference-rerun gate of section 8 then applies inside stage 1, before any treatment run.
 
 ### Stage 1. Decomposition and the behaviour gate (seeds 39 to 46; 20 runs)
 
@@ -477,11 +489,12 @@ which only describe (5.2).
 
 ### 5.2 Exploratory mechanism analyses (descriptive, no tests, no verdicts)
 
-**Diagnostics level: every 6G run sets `RLConfig.instrument = "full"` (lead decision 2026-12-26).** Overhead was measured
+**Diagnostics level: every 6G run sets `RLConfig.instrument = "mechanism"` (lead decision 2026-12-26, amended from "full" after the diagnostics extension's review: "full" records none of the importance-ratio, effective-sample-size, update-cosine or optimiser-step columns). The freeze waits for that extension to merge and for its overhead to be re-measured on a quiet machine.** Overhead was measured
 on seven interleaved repetitions, median seconds per iteration: basic 1.019 times, full 0.994 times, with a spread of
 about 20 percent between repetitions. Both differences are far inside the spread, so overhead does not separate the
-levels and is no reason to choose the lesser one. Full is chosen because the owner asked for optimisation diagnostics and
-its extra fields bear directly on the epochs arms (E2, E8) and on policy freshness: entropy before and after the update,
+levels and is no reason to choose the lesser one. These measurements are for basic and full only; the mechanism level is
+not yet measured (its quiet-machine, per-arm measurement is a freeze gate, section 8). Mechanism, a superset of full, is the
+chosen level because the owner asked for optimisation diagnostics and full's extra fields bear directly on the epochs arms (E2, E8) and on policy freshness: entropy before and after the update,
 KL after each pass, and explained variance after the update. One level on every run (references and treatments) keeps
 runs comparable; a mixed level would make O4 comparisons and behaviour-neutrality checks depend on the level. The 10
 percent instrumentation allowance in section 8 stays as a margin.
@@ -536,7 +549,7 @@ Not promised and not planned: gradient-noise scale, effective rank, phase timers
 before freeze it is one extra default-off level, used on every 6G run so runs stay comparable; if it is not ready, the
 analyses in its rows are dropped, not approximated from Group A.
 
-Earlier note, kept for the record: not available and not promised: gradient-noise scale, effective rank, update cosine, phase timers.
+Earlier note, kept for the record: not available and not promised: gradient-noise scale, effective rank, update cosine, phase timers. (Amended 2026-12-26: update cosines, importance-ratio summaries pooled over passes and at the end of the update, effective sample size and optimiser-step counters are now provided at `instrument = "mechanism"`; the cosines and the round cosine are exploratory diagnostics. Gradient-noise scale, effective rank and phase timers remain unavailable.)
 
 **Learning-rate exposure, measured per arm.** Exposure is the amount of learning rate an arm has received, so arms with
 different clocks can be compared. For each run, at each of three horizons (the end of each lesson; the criterion; a
@@ -739,6 +752,37 @@ measurements for new arms.
 
 **Experiment-level limits (proposed, for each stage's manifest).**
 - One run at a time (`max_concurrent 1`). Training workers 6 as in 6F. No other heavy job on the machine during a run.
+- One pinned numerical environment for every 6G run, references and treatments alike (owner's decision of 2026-12-26: pin
+  actual, reproducible library behaviour, not an unstated reading of "library defaults"). The diagnostics review found
+  that setting the numerical-library thread counts to 1 changes golden PPO genomes in their last digits, on main as well;
+  hashes and trajectories are never compared across thread settings. Measured on the experiment machine on 2026-12-26
+  with every thread variable unset: NumPy 1.26.4 linked to OpenBLAS 0.3.23.dev (pthreads, armv8), 8 effective BLAS
+  threads per process (threadpoolctl), 8 logical CPUs. 6F ran with every thread variable unset and recorded no library
+  versions, so 8 threads is the inferred 6F behaviour. The manifest key `thread_env` therefore pins the explicit value
+  `OPENBLAS_NUM_THREADS=8` (and `OMP_NUM_THREADS=8`, `VECLIB_MAXIMUM_THREADS=8` for any library that reads them),
+  applied before NumPy is imported in every runner and worker process. Each run records the requested values (the raw
+  variables), the effective values where observable (threadpoolctl per library: internal API, version, threading layer,
+  thread count), and the NumPy, SciPy and BLAS versions and build. A registered 6G run refuses to start, and refuses
+  automatic resumption, if the effective environment differs from the manifest's; there is no compatibility rule, so any
+  difference refuses.
+- Reference-rerun gate (owner's decision of 2026-12-26). The reference reruns must reproduce the registered 6F learning
+  outputs (O1, O2, O3, learning rows and genome hash) exactly before any treatment run starts. If any does not:
+  (1) the launch stops; (2) the lead diagnoses the discrepancy (library version, thread count, code path, seed handling)
+  and writes it down; (3) an independent reviewer approves a resolution before anything else runs. The environment is
+  never varied until a favourable match appears: at most the one documented diagnosis is tested, and every attempted
+  configuration is logged with its result. (4) If the historical outputs cannot be reproduced for an identified, benign
+  reason, the comparison with 6F is not made; the lead proposes contemporaneous controls (the control arms rerun
+  inside 6G under the pinned environment) as a prospective design amendment for the owner, recorded before any
+  treatment result exists.
+- Diagnostic overhead by arm (owner's decision of 2026-12-26). The mechanism level adds work per update (one extra
+  forward pass for the end-of-update ratios, plus cosines), so arms with more updates per iteration (E2, E8) pay more of
+  it, and the time outcome O4 could favour the arms with fewer updates for a reason unrelated to learning. Before the freeze
+  the overhead is re-measured on a quiet machine for each arm's configuration (interleaved repeats, the same seeds, at
+  least 5 per arm). If the overhead differs between arms by more than 2 percent of iteration time, O4 is reported as
+  confounded by instrumentation and a separate timing benchmark (the same arms at the default diagnostic level, short
+  fixed-iteration runs) supplies the computational-efficiency comparison. Otherwise the limitation is reported with the
+  measured per-arm overhead. The count outcomes O1 to O3 are unaffected (diagnostics do not change learning; the
+  non-interference test checks it).
 - Per-run cap 6 h (the longest S-arm run in 6F was 2.7 h; the longest of any 6F cell, a constant-rate C128, was 6.05 h). A
   run past the cap is stopped, recorded as censored at the cap, and not retried.
 - Progress timeout 900 s; one retry for a failed or stalled run, as in stage 2.

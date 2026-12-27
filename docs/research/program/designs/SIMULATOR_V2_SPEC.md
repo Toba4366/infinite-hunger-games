@@ -812,7 +812,7 @@ Every proposed parameter, to be copied into an experimental parameter table for 
 | beliefs | memory-length intelligence coefficient | 0.30 | 0 to 0.6 |
 | beliefs | nearest records in observation (K_obs) | 3 | 1 to 6 |
 | beliefs | filter health bins | 20 | 10 to 40 |
-| beliefs | optimistic bleed time constant tau_b | 48 ticks | 12 to 192 |
+| beliefs | optimistic bleed time constant tau_b (Part I value; superseded 2026-12-26 by the provisional 96 ticks, range 24 to 384, in SIMULATOR_V2_DECISIONS.md, B3 "deterioration"; not yet approved by the owner) | 48 ticks | 12 to 192 |
 | beliefs | noise distance factor | 0.5 | 0 to 1.0 |
 | inventory | base capacity C_0 | 2.0 | 1.0 to 4.0 |
 | inventory | load move penalty slope | 0.30 | 0 to 0.6 |
@@ -1514,9 +1514,13 @@ fire, which needs climate (M6).
 redeployment limit"; (2) M5c, which already tests revoke, relocation and knowledge through explicit grants without
 alliances; (3) M10 with dissolution labels; (4) M5d; (5) M9b; (6) M6 and M7; (7) M3, M4b; (8) M14.
 
-**Before June 14.** Option P (26 to 37 lane-days, against the roadmap's 26 to 36) is the most that fits, and only at
-or below the middle of its range. With M5b and M5c added the total is 32 to 45, up to 9 lane-days over, which needs a
-second lane. Alliances, dissolution, locks, victory rules, fire and smoke do not fit with one lane.
+**Before June 14** (revised 2026-12-26 after the owner's approval of parallel lanes; see
+PARALLEL_ENGINEERING_PLAN.md and ROADMAP_JUNE_2027.md section 13). Option P is committed: 26 to 37 lane-days of base work,
+34 to 59 with the overhead of three lanes, plus 3 to 5 for contracts. It replaces the 29 to 39 the roadmap carried for this
+work (an earlier sentence here said "26 to 36", which was out of date). Option Q, the preferred target, adds M5b and M5c:
+32 to 45 base in all, 8 to 13 more lane-days at three lanes. Whether Q also takes in alliances, locks, victory rules, fire
+and smoke is the owner's to confirm; the recommendation is to add them one at a time as stretch work. The earlier
+statements that Q needs a second lane and that the rest does not fit with one lane are superseded.
 
 ## 22. Flags, baselines and parameters
 

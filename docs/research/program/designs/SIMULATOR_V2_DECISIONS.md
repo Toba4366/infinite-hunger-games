@@ -5,6 +5,74 @@ Status: for the owner's review, December 2026. This page restates Part B of
 for every decision, its dependencies and its consequences on ten research dimensions. The owner decided B-01 to B-23 on 2026-12-26 (night); this page records each decision, and B-24 and the proposals below are not yet decided. The mechanics
 are in [SIMULATOR_V2_SPEC.md](SIMULATOR_V2_SPEC.md); the schedule is in [ROADMAP_JUNE_2027.md](ROADMAP_JUNE_2027.md).
 
+## Decision table B-25 to B-32 (for the owner, 2026-12-26)
+
+All eight are proposals. A **flag** is a configuration switch that is off by default. With every flag off the simulator is
+`hg-env-1.0`, the frozen benchmark, and the fixed-rule baselines stay the defaults. A **lane-day** is one working day of one
+implementation lane; all costs are unmeasured estimates, and "inside Mx" means no separate estimate exists. **Tiers:** P is
+the committed minimum (M0, M1, M2, M8, M12, the minimum viable chest, B-24, M9, M11); Q adds M5b and M5c and is the
+preferred expanded target; R is the stretch target (M10, M6, M7). M5d and M9b are beyond R (stretch). Every audience,
+entertainment, fairness and credibility value is a **simulated proxy**, not a measured human preference.
+
+| ID | Question | Proposed default (field = value) | Alternatives | Cost | Scientific consequence of the default | Recommendation | Tier |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| B-25 | When is a chest abandoned? | `chests.abandon_timeout` = off (only death releases); when on, 48 ticks (range 24 to 192). `chests.abandon_action` = off | Timeout on by default; timeout plus distance; explicit action only | Inside M5b (3 to 4) | A living owner keeps the right to recover. Distant caches stay locked in ownership | Off; study 48 ticks as an arm (revised) | Q |
+| B-26 | Do permissions survive an ownership change? | Cleared on release or claim; no field, a rule inside `chests.permissions` = off | Pass to the new owner; keep only public access | Inside M5c (3 to 4) | A new owner starts private. Former grantees still know how to open | Clear | Q |
+| B-27 | What happens to a carried chest when its holder dies? | Always dropped: deployed, empty, unclaimed. No field yet (proposed `chests.carried_on_death` = `drop`) | Follow the death-drop flag (B-07), else retire; always retire | Inside M5a (5 to 7) | No chest leaves the game. Adds a small reason to kill even with death drops off, which must be reported | Always drop | P |
+| B-28 | May a tribute without permission deposit, knowing how to open? | No: withdraw only, once `chests.permissions` is on. No separate field | Allow deposit | Inside M5c | A rival cannot restock a chest to block its owner moving it. With permissions off (option P) anyone adjacent can | No; allow it as a later arm | Q |
+| B-29 | Is the number of chests controlled? | A registered, reported setting of every arm: 6 natural, 3 central, plus sponsor containers. No field yet | Uncontrolled; identical total in all arms | Inside M5a | Storage capacity is visible as a variable. Arms C1 to C3 of the chest study change it on purpose | Control and report; equal totals only where institutions are compared (revised wording) | P |
+| B-30 | Do alliances still end below three alive under joint victory? | Suspended for eligible groups while the rule is joint; no field. `gamemaker_rules.victory.mode` = `single` | Always applies; joint groups of three or more only | Inside M10 (7 to 13) and M9b (5 to 8) | Pairs can win jointly. An ineligible pair is still dissolved, labelled forced | Suspend for eligible groups | Beyond R (stretch) |
+| B-31 | Do introducing and revoking a rule cost the same, and is credibility visible? | `r` (revoke cost over introduce cost) = 1; `show_credibility` = off | `r` of 0.5, 2 or 4; show credibility | Inside M9b | A symmetric control. Tributes cannot read a hint about future changes | `r` = 1, sweep the rest, hidden | Beyond R (stretch) |
+| B-32 | Who may win jointly, and what is the reward? | `k_joint` = 2, `T_elig` = 24 ticks, full win reward each | Groups of 3; other ages; split reward | Inside M9b | No last-minute pairs. Total reward paid rises in joint games, so returns are not comparable with single-survivor | As proposed, with a split-reward arm | Beyond R (stretch) |
+
+**Flag-off check.** No default above changes historical behaviour with its feature off: each applies only when `chests`,
+`alliances` or a non-`single` victory mode is on. Two differ from a simpler setting once chests are on: B-27 drops a chest
+even when the death-drop flag is off, and the earlier B-25 recommendation (timeout on) would have changed the approved
+minimum viable chest, so it is revised to off.
+
+### Reconciliation by instruction area
+
+Verdicts: **valid**, **revised** (by the late-night instructions or later approvals), **superseded**, **owner** (conflict or
+choice needing the owner).
+
+| Instruction area | Entries that touch it | Verdict per older recommendation |
+| --- | --- | --- |
+| Recoverable empty owned chests | B-09, B-21, B-25, B-29 | B-09 (a) valid, now an owner rule on every move path. B-21 (a) "no recovery" superseded by late night item 1. B-25 timeout revised to off, since a release ends the owner's right to recover. B-29 see above |
+| Relocation after alliance dissolution | B-09, B-21, B-23, B-30; spec 18 | B-23 (a) revised: baseline under single survivor only, four dissolution types. Relocation is `recover`, walk, `deploy`, so it needs an empty chest. Dissolution itself needs M10 |
+| Unclaimed storage after an owner's death | B-07, B-22, B-27 | Deployed chests: valid, unclaimed with contents kept (owner rule). Carried chest: **owner** (B-27) |
+| Persistent knowledge of accessible chests | B-10, B-26, B-28; spec 15 | Valid: dissolution erases no knowledge and revokes no physical access; only forgetting, moving or a lock change remove access. B-26 is consistent with this |
+| Intelligence-dependent locks and access control | B-03, B-28; spec 16 | B-03 (a) "perception and memory only" revised: locks gated or scaled by intelligence are optional, flagged configurations with random-assignment controls. An endowment gain is not credited as learned skill |
+| Resource economics and property rights | B-07, B-08, B-20, B-21, B-22, B-25, B-28, B-29 | B-08 valid (supply controlled). B-20 (a) valid; its "constraint 3" (consumable chests) superseded. B-21 superseded. B-22 valid, revised: central chests may be claimed and moved once empty |
+| Fire, smoke, warmth, cooking, environment | B-01, B-02, B-15, B-17, B-19 | B-02, B-19 valid. B-15 valid; M6 and M7 need benchmarks. B-17 T3c valid but waits for M6. "Not before June 14 with one lane" superseded by parallel lanes; fire and smoke are in R |
+| Expanded curriculum lessons | B-01, B-25; CURRICULUM_BRANCHES_V2.md | No older B recommendation on lessons. Lessons using abandonment, permissions, locks or fire need M5b, M5c, M5d or M6 |
+| Victory eligibility enabled and revoked | B-12, B-23, B-30, B-32 | B-12 (a)/(b) "team win as a later config" superseded: the Gamemaker may enable and revoke joint victory, six configurations. Single survivor stays the start and the baseline |
+| Intervention costs, credibility, audience approval | B-13, B-14, B-31 | B-13 (a) valid; "no proxy is used as a reward" revised: a learned Gamemaker (modes 5 and 6) needs one registered objective with floors. B-14 valid: the proxies stay unvalidated |
+
+### Every older entry against the late-night revisions
+
+| Entries | Verdict |
+| --- | --- |
+| B-04, B-05, B-06, B-07, B-10, B-11, B-14, B-16, B-18, B-19, B-24 | Valid. B-05 extends to chest-location memory (spec 15.4); a carried chest counts toward B-06 load; new victory and access flags get B-16 version ids |
+| B-02, B-08, B-15, B-17 | Valid, with the notes in the matrix |
+| B-22 | Recommendation valid; rules extended (claim, move once empty) |
+| B-01, B-03, B-13, B-23 | Revised (see the dated notes in each section) |
+| B-09, B-12, B-21 | Earlier recommendation superseded (dated notes) |
+| B-20 | Recommendation valid; the consumable-chest premise superseded |
+| Scope plan, usability audit | One-lane statements superseded: P is the committed minimum, Q the preferred target, lanes run in parallel |
+
+### Items that remain the owner's
+
+1. **B-27.** Always drop a dead holder's chest (recommended), although it bypasses the death-drop flag for that one item.
+2. **B-29.** Accept "controlled and reported per arm" rather than one fixed total (recommended), because the chest study
+   varies the count.
+3. **B-32.** Full reward each (recommended) or split as the default; it sets the incentive to ally.
+4. **Contents of Q.** This page and the option P briefing define Q as P plus M5b and M5c. The owner's words name Q as the
+   preferred target "rather than automatically excluding alliances, locks, changeable victory rules, fire and smoke", which
+   can be read as putting them in Q. Recommendation: keep M5b and M5c as Q's core, and add M10, M5d, M9b, M6 and M7 to Q one
+   at a time, in that order, only when the capacity assessment shows a lane and its review time.
+
+B-25, B-26, B-28, B-30 and B-31 have recommendations above that can be accepted as they stand.
+
 ## How to read this page
 
 - Milestones M0 to M14 are those of spec section 12. Work packages W27, W28, W47, W48, W50, W60 and engineering item E12 are
@@ -46,6 +114,9 @@ recommendation. Balancing values stay experimental parameters until reviewed and
 **Later the same day** the owner (late night) revised B-09, B-12, B-21, B-22 and B-23, and then approved the minimum viable
 chest, B-24 (risk attitude) and the usability audit. **Still awaiting the owner's review:** the B0 to B4 definitions (a
 briefing was requested), scope option P (a briefing was requested), and the new decisions B-25 to B-32.
+
+**Revised 2026-12-26 by the owner's decisions on the three briefings:** option P is the committed minimum, option Q the preferred expanded target, and parallel
+engineering lanes are approved. The belief study design B is approved with amendments. B-25 to B-32 still await review.
 
 The following **were** proposals when this page was first written (those approved since are marked in their sections): the minimum viable chest (section "Minimum viable
 chest"), the minimum persistent health-belief system (section "Minimum persistent health-belief system"), the risk-attitude
@@ -105,6 +176,8 @@ expected and 1.56 h conservative per S64 run including the 210 s cooldown.
 Option P is the owner's minimum, plus the approved minimum viable chest, plus the approved risk dimension, plus the
 Gamemaker institution and measures. All lane-days are estimates.
 
+**Superseded 2026-12-26 in status by the owner's later approval:** option P is the committed minimum, no longer a proposal.
+
 **Delivered.**
 
 | Piece | Exactly what | Lane-days |
@@ -143,7 +216,12 @@ runs, 33.9 and 49.9 h; chest study 25 runs, 26.5 and 39.0 h; total **57 runs, 60
 extension adds 10 runs (10.6 and 15.6 h): 71.0 and 104.5 h in all. The risk factorial uses games only and no training.
 
 **Alternatives.** Q is P plus M5b and M5c (32 to 45 lane-days; needs a second lane); R is Q plus M10, then M6 and M7
+
 (at least 50 to 77; not before June 14 with one lane). The order after P is in spec section 21.
+
+**Superseded 2026-12-26 by the owner's approval of parallel engineering lanes:** "needs a second lane" and "not before June 14
+with one lane" above, and the March 31 gate below, are no longer limits. Corrected wording: Q (P plus M5b and M5c) is the
+preferred expanded target, built in parallel lanes; R is a stretch target.
 
 **Recommendation (proposal).** Commit to P. Decide on M5b and M5c at the March 31 release-candidate tag if the benchmark is
 within the 2 percent target and the chest core is on schedule. P is the smallest plan under which the chest rules, the
@@ -460,6 +538,9 @@ is not recommended; B-03 option (b) is rejected on scientific grounds, not by a 
 
 **Owner decision 2026-12-26.** The minimum required scope is M0, M1, M2, M8 and M12. Other milestones are not automatically postponed: advanced beliefs, inventory, storage, environmental specialisation, gamemaker institutions and alliances stay in the prioritised roadmap, inventory and chests first. The plan for those later milestones is the proposal in "Scope plan for B-01".
 
+**Revised 2026-12-26 by the minimum viable chest approval and the P, Q, R approvals:** M4a, M5a, M9 and M11 are in the committed
+minimum (option P); they are no longer a stretch goal.
+
 **Question.** Which of M1 to M12 are inside the June 14, 2027 deliverables?
 **Earlier recommendation (kept for the record).** (a) M0, M1, M2, M8, M12, with M4 and M5 as a stretch goal. The owner's decision above keeps (a) as the minimum and puts the other milestones in the prioritised roadmap; the proposed order and cost are in "Scope plan for B-01".
 **Alternatives.** (b) (a) plus M4 and M5; (c) all of M0 to M12; (d) M0 only.
@@ -507,6 +588,9 @@ the observation block and therefore the version id); B-06 (any endurance term in
 ## B-03. Intelligence cost and benefit
 
 **Owner decision 2026-12-26.** Perception and memory first; reasoning, learned beliefs and planning later; no optimiser-speed multiplier for intelligence.
+
+**Revised 2026-12-26 by the late-night instructions (item 3):** "perception noise and record memory only" below now has an
+exception: intelligence-dependent locking or access control (spec 16), optional and flagged, with random-assignment controls.
 
 **Question.** Keep intelligence perception-only, or give it another benefit?
 **Recommendation.** (a) perception noise and record memory only, with the specified metabolic cost.
@@ -644,6 +728,9 @@ draws do not disturb v1 draws; W27 arms; B-17 (tier increments are in z units, s
 
 **Owner revision 2026-12-26 (late night).** Empty unclaimed chests can be claimed and collected; stocked unclaimed chests must be emptied before collection; stocked owned chests must be emptied before relocation; claiming a stocked chest never bypasses the rule. It applies on every move path (spec 14.4, IC-5).
 
+**Superseded 2026-12-26 by the late-night decision:** the recommendation to record the rule as a flagged proposal. Corrected
+wording: empty-before-moving for owned chests is an owner rule on every move path.
+
 **Question.** The rule that a full chest must be emptied before moving: apply to owned chests too?
 **Recommendation.** (a) apply to all chests, recorded as a flagged proposal beside the fixed owner rule for unclaimed chests.
 **Alternatives.** (b) unclaimed only; (c) unclaimed, with a separate rule for owned chests.
@@ -712,6 +799,10 @@ draws do not disturb v1 draws; W27 arms; B-17 (tier increments are in z units, s
 
 **Owner revision 2026-12-26 (late night).** The standard game starts with single-survivor victory; the Gamemaker may enable joint victory when it serves its objectives and revoke it if justified, under budget, audience, fairness and credibility constraints. Six configurations are preserved (spec 19). The single-survivor text above and the table below are kept for the record.
 
+**Superseded 2026-12-26 by the late-night decision (item 4):** the question, recommendation and alternative (b) below.
+Corrected wording: games start with single-survivor victory, and joint victory is a Gamemaker institution that can be enabled
+and revoked (spec 19).
+
 **Question.** Keep the single-survivor win, or add a team win?
 **Recommendation.** (a) single survivor; (b) team win as a later registered config.
 **Alternatives.** (b) team win now as a separate config; (c) replace.
@@ -733,6 +824,9 @@ draws do not disturb v1 draws; W27 arms; B-17 (tier increments are in z units, s
 ## B-13. Entertainment definitions
 
 **Owner decision 2026-12-26.** Entertainment, fairness, uncertainty and cost proxies are operational measurements, not validated human preferences, and are reported as components without an arbitrary aggregate.
+
+**Revised 2026-12-26 by the late-night instructions (item 4):** learned Gamemaker modes need one registered proxy as an
+objective, with floors on the others (spec 19.4). All such values remain simulated proxies.
 
 **Question.** Are the operational definitions of entertainment, fairness, uncertainty and cost acceptable as computed proxies?
 **Recommendation.** (a) accept, with the standing disclaimer that they are not validated against human judgement.
@@ -888,6 +982,9 @@ draws do not disturb v1 draws; W27 arms; B-17 (tier increments are in z units, s
 
 **Owner decision 2026-12-26.** Empty carried chests and empty sponsor containers first; stocked sponsor deliveries are a separate treatment.
 
+**Superseded 2026-12-26 by the late-night decision (item 1):** "constraint 3" below (chests are consumable). A sponsored
+container is a finite, transferable chest. The recommendation (a) stands.
+
 **Question.** A carried chest is always empty. Is an empty container worth sponsoring?
 **Recommendation.** (a) empty carried chests for sponsorship; the centre handled by B-22.
 **Alternatives.** (b) loadable carried chests with a `load` action; (c) sponsorship delivers a stocked chest deployed in place.
@@ -911,6 +1008,9 @@ draws do not disturb v1 draws; W27 arms; B-17 (tier increments are in z units, s
 **Owner decision 2026-12-26.** No recovery or redeployment of deployed chest items by default. This is distinct from collecting naturally placed or central chests after they are emptied, which stays possible. Tests for ownership, provenance, conservation and consumption on deployment.
 
 **Owner revision 2026-12-26 (late night).** This supersedes the decision above. Empty owned chests can be recovered and redeployed; deployment moves a chest from carried inventory into the environment and never destroys it; there is no redeployment limit initially, and weight, action cost, deployment time, vulnerability and possibly durability are to be investigated as constraints (spec 17). The consumable-chest reading, the consumption-on-deployment test and the alternatives below are kept for the record.
+
+**Superseded 2026-12-26 by the late-night decision (item 1):** the dependency on constraint 3 and the table's "keeps chests
+consumable". Corrected wording: recovery and redeployment are permitted with no initial cap.
 
 **Question.** May an owner recover an empty deployed chest and redeploy it up to two times?
 **Earlier recommendation (superseded by the owner's decision).** (a) no recovery by default.
@@ -959,6 +1059,9 @@ draws do not disturb v1 draws; W27 arms; B-17 (tier increments are in z units, s
 **Owner decision 2026-12-26.** Automatic dissolution as the baseline; persistent alliances under single-survivor rules and collective victory kept as configurations; forced dissolution or unavoidable endgame competition is never classified as spontaneous betrayal.
 
 **Owner revision 2026-12-26 (late night).** Dissolution type now matters: voluntary, emergent betrayal, forced, and induced by changed victory eligibility are distinguished (spec 18.2). Former allies may revoke access, withdraw, recover and relocate empty owned chests, protect or abandon storage, loot, attack storage and decide whether to pursue. Automatic dissolution below three alive is the single-survivor baseline; its interaction with joint victory is open decision B-30.
+
+**Revised 2026-12-26 by the late-night decision (item 4):** recommendation (a) applies under single-survivor victory; under
+joint victory see B-30.
 
 **Question.** Should an alliance end automatically when fewer than three tributes are alive?
 **Recommendation.** (a) end it, and report the consequence in every analysis.
@@ -1050,6 +1153,9 @@ confound control.
 
 ## New open decisions from the late-night rules (all proposals, awaiting the owner's review)
 
+**Revised 2026-12-26:** the decision table at the top of this page governs where it differs from this one (B-25 default off;
+B-29 wording).
+
 | ID | Question | Options | Recommendation and reason |
 | --- | --- | --- | --- |
 | B-25 | When is a chest abandoned? ("abandoned chests may become unclaimed") | (a) only an explicit `abandon` action; (b) no owner interaction for a timeout; (c) timeout and owner far away; (d) never, only death releases | (b), 48 ticks (range 24 to 192), with the explicit action as a later flag. No extra action, computable from logs. The cost: a distant hidden cache is released too, so include a no-timeout control |
@@ -1082,6 +1188,10 @@ confound control.
 
 **Owner approval 2026-12-26.** The audit is approved. It is updated below for the late-night rules; rows marked "new" were added
 after the approval and are part of the same standing rule (a feature counts only when usable and experimentally tested).
+
+**Superseded 2026-12-26 by the owner's approval of parallel engineering lanes:** "unless a second lane exists" and
+"post-June 14 with one lane" in the table below, and "nothing can be used before June 14" for M10. Corrected wording: these
+belong to Q or R and are scheduled by lane capacity and dependencies.
 
 The first version went through all 24 decisions and listed every feature that is nominally in scope under the owner's minimum (M0, M1, M2, M8,
 M12) or under the proposed plan P, but that agents cannot use, or that cannot be evaluated or investigated scientifically. A

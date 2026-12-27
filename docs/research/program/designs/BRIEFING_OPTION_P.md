@@ -29,6 +29,8 @@ M0, M1, M8 and M12 are 10 to 14, M2 is 3 to 5 (its base of 2 to 4 plus 1 of grow
 26 to 37. The roadmap now carries 29 to 39 for E12 (23 to 32 at P0, 6 to 7 at P1), so P lies within that budget and does
 not exceed it at either end.
 
+**[Dated note 2026-12-26, after the owner's decision: the roadmap now carries 34 to 59 lane-days plus 3 to 5 for contracts; see the status section at the end.]**
+
 **Inside the total.** The scripted belief-reading rule is part of M2, and the tick benchmark (including about 0.5 lane-day for
 timing a full training iteration) is part of M0. The rule may not fit M2's 3 to 5 lane-days.
 
@@ -39,6 +41,8 @@ lane-day). The learned personality input that RQ-094 needs is a separate enginee
 **Extension Q = P plus M5b and M5c: 32 to 45 lane-days.** It needs a second lane. R (Q plus M10, then M6 and M7) is at least 50 to 77. It adds damage, destruction,
 abandonment, move time, seal and wear (M5b, 3 to 4), and permissions, grant and revoke, and mechanism knowledge
 (M5c, 3 to 4).
+
+**[Dated note 2026-12-26, after the owner's decision: "needs a second lane" is superseded. Three simulator lanes are planned and Q is the preferred target.]**
 
 ## 2. The experimental runs: 57 runs
 
@@ -54,6 +58,8 @@ Optional: a scarcity arm (half the food) on N0 and C3, 10 runs, 10.6 h and 15.6 
 The risk study uses games only, with no training; its hours are not measured.
 
 The alternative belief design A (30 runs, 31.8 h and 46.8 h) would give 55 runs, 58.3 h and 85.8 h.
+
+**[Dated note 2026-12-26, after the owner's decision: design B was approved with amendments; design A will not run.]**
 
 **What these runs can detect.** In training interactions to the win criterion (single-run SD of its log 0.278; simulation in
 the belief briefing): design B, a ratio of about 1.77 (1.92 conservative) with three contrasts; the chest study, 5 seeds per
@@ -81,6 +87,8 @@ not part of the 57.
 | Flagship tier T3b (chest) | none listed | Optional once the chest meets its definition of done | M5a |
 | Flagship tier T3c (favourable biome) | with M6 | Needs climate | M6 |
 | Stocked sponsor chests | about 1, plus 5 runs | Empty containers come first (your decision) | M5a, M8 |
+
+**[Dated note 2026-12-26, after the owner's decision: the reasons "capacity" and "too large for one lane" in this table assumed one lane. M5b and M5c are now in Q; M10, M6 and M7 are stretch work (R).]**
 
 ## 4. Research questions under option P
 
@@ -142,10 +150,13 @@ Current figures from roadmap section 12.7, after your later decisions. The decis
 - **Lane-days.** The roadmap's P0 is 228 to 323 lane-days, against 242 for two lanes and 363 for three. That already
   includes the chest, risk and belief-growth work, so nothing more moves into P0.
 
+**[Dated note 2026-12-26, after the owner's decision: the current figures are P0 755.3 / 1,114.8 h, P0 + P1 2,023.0 h conservative (391.0 h over), and P0 242 to 355 lane-days.]**
+
 ## 6. Risks
 
 1. **Dates.** M1 is needed by March 1, the release candidate by March 31, M12 by April 15, chests by May 1. With one
    simulator lane, May 1 is at risk.
+   **[Dated note 2026-12-26, after the owner's decision: the one-lane condition in risk 1 is superseded; on three lanes P ends by March 29 in the parallel plan's high case.]**
 2. **Throughput.** Spec estimates per tick, unmeasured: beliefs 5 to 15 percent, inventory 2 to 5, chests 3 to 8. A rough
    prototype of the belief records suggests about 45 percent of a scripted game tick before optimisation (loaded machine).
    Higher costs raise every run-hour figure above.
@@ -163,6 +174,8 @@ Current figures from roadmap section 12.7, after your later decisions. The decis
 
 For P itself:
 
+**[Dated note 2026-12-26, after the owner's decision: items 1, 2 and 5 are decided or replaced (see below). Items 3 and 4 and the open B-25 to B-32 remain, with revised recommendations on the decisions page. Item 6 is done in BELIEF_STUDY_DESIGN_B.md.]**
+
 1. Commit to P (26 to 37 lane-days), P plus Q (needs a second lane), or the minimum only.
 2. The belief items in the belief briefing, including design A (30 runs) or design B (32 runs, recommended).
 3. **B-27, a dead tribute's carried chest.** Affects M5a. Recommended: (b) always dropped. It creates a small reason to
@@ -174,3 +187,20 @@ For P itself:
 
 Open but **not** blocking P: B-25 (abandonment, M5b), B-26 and B-28 (permissions, M5c), B-30 and B-32 (joint victory, M9b,
 M10), B-31 (rule change costs, M9b). B-30 to B-32 can wait; B-25, B-26 and B-28 matter if you choose Q.
+
+## Status after the owner's decision of 2026-12-26
+
+The analysis above is kept as written. This section says what changed.
+
+| Item | Decision or current position |
+| --- | --- |
+| Scope | P is the committed minimum. Q is the preferred expanded target. R is a stretch with its objectives kept |
+| Lanes | Several in parallel to June 14: three on the simulator, about five implementation lanes in all |
+| P effort | 34 to 59 lane-days at three lanes, plus 3 to 5 for contracts (base 26 to 37) |
+| Q effort | 8 to 13 lane-days more, if Q is M5b plus M5c. Whether Q also includes alliances, locks, victory rules, fire and smoke is open for the owner; the recommendation is to add them one at a time |
+| R effort | 23 to 51 lane-days beyond Q for M10, M6 and M7, outside every total |
+| Belief study | Design B, with amendments: [BELIEF_STUDY_DESIGN_B.md](BELIEF_STUDY_DESIGN_B.md). 32 runs, 33.9 / 49.9 h, P0 |
+| Machine hours | P0 755.3 / 1,114.8 h; P1 607.6 / 908.2 h; P0 + P1 conservative 391.0 h over 1,632 h |
+| Unchanged | Experiments run one at a time. More lanes add no machine hours |
+
+The arithmetic is in [ROADMAP_JUNE_2027.md](ROADMAP_JUNE_2027.md) section 13.

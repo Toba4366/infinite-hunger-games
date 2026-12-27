@@ -4049,7 +4049,7 @@ questions:
   - RQ-109
   note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 7); proposal, not authorised; no compute is requested by this registration
 - id: RQ-120
-  question: 'Does a persistent belief about opponents'' health change what learned tributes do and how long they survive, and which assumption matters: for opponents seen before (B2 recovery, B3 deterioration, B4 persistence, against B0 no memory) and for opponents never seen (N-full against N-time)?'
+  question: 'Does a persistent belief about opponents'' health change what learned tributes do and how long they survive? Amended scope (Design B): perception noise (B0 against N0), memory of where and when an opponent was seen under a full-health reset (B1 against B0), and memory and persistence of the last health reading (B4 against B1). Recovery and deterioration updating are in RQ-121, never-encountered priors in RQ-122, further belief models in RQ-123.'
   motivation: 'B-05: B0 to B4 are built in the first belief milestone, but no registered question covered their study. The exact definitions are a proposal awaiting the owner''s review.'
   significance: The first test of partial observability and belief updating; perception accuracy, memory capacity, belief updating and risk attitude stay separately set.
   related_experiments: []
@@ -4058,8 +4058,7 @@ questions:
   - H-146
   - H-147
   independent_variables:
-  - belief rule
-  - never-encountered prior
+  - belief arm (N0, B0, B1, B4; never-encountered prior fixed at N-full)
   - risk attitude (scripted agents, separate factorial)
   dependent_variables:
   - days survived per game
@@ -4071,9 +4070,9 @@ questions:
   - B-24 risk scalar and probe (approved dimension)
   - M12
   candidate_designs:
-  - 'Core: six retrained arms (N0 null-block control, B0, R=B2, P=B4, D=B3, P+T=B4 with N-time), 5 seeds each, 30 runs; B1 fixed-policy scripted only. The core does not estimate the prior-by-rule interaction (full crossing 8 arms, 40 runs).'
-  - 'Held fixed in the core: perception noise sigma_0 = 0.10, intelligence z_I = 0 (constant memory capacity), risk neutral k = 0. Perception accuracy and memory capacity are varied only in separate studies, each through its own switch.'
-  - 'Risk attitude: a risk-averse and a risk-seeking level against the risk-neutral baseline (k = 0), crossed with B4 and B2 (not B0, which has no belief mean or variance to act on): 6 scripted cells, games only, no training runs; a belief-standard-deviation probe on the retrained policies.'
+  - 'Design B (approved 2026-12-26): retrained arms N0, B0, B1, B4 (N-full), 8 seeds each, 32 runs. Pre-launch record: designs/BELIEF_STUDY_DESIGN_B.md.'
+  - 'Held fixed: perception noise sigma_0 = 0.10 (0 in N0), intelligence z_I = 0, memory base 192 ticks where records exist, risk neutral k_averse = 0.'
+  - 'Risk attitude: k_averse in {-1, 0, +1} crossed with B4 and B2, 6 scripted cells, games only; a belief-standard-deviation probe on the retrained B1 and B4 policies.'
   evaluation_measures:
   - the dependent variables above
   - 'usability check: zeroing belief inputs changes at least one retrained policy''s action distribution'
@@ -4081,21 +4080,23 @@ questions:
   - action shift when belief standard deviation is varied with the mean held fixed (risk probe)
   evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
   statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
-  compute: 'Training: 30 runs (the 6 core arms x 5 seeds) at 1.06 and 1.56 h per run = 31.8 h expected, 46.8 h conservative (estimates). The risk factorial (6 scripted cells) and the probe add no training runs; their game time is not estimated. W47 is priced at 27 and 43 h in total, so the roadmap lane must reconcile; not authorised'
+  compute: 'Design B: 32 runs at 1.06 and 1.56 h per run = 33.9 h expected, 49.9 h conservative (estimates). The scripted risk factorial and probe add no training runs. Not launched: needs the prerequisites above.'
   depends_on: []
   priority: 2
   status: proposed
   artefacts:
+  - designs/BELIEF_STUDY_DESIGN_B.md
   - designs/SIMULATOR_V2_DECISIONS.md
   - designs/SIMULATOR_V2_SPEC.md
   findings: []
   domain: S
   audit_category: new_opportunity
   limitations:
-  - 5 seeds per arm detect large effects only.
+  - 8 seeds per arm detect ratios of about 1.77 (1.92 conservative) or more on log O3, not smaller ones; days survived has no measured spread.
+  - No trained test of recovery or deterioration updating, or of never-encountered priors.
   - Learned risk attitude is measured by a probe, not controlled.
   uncertainties:
-  - The B0 to B4 formulas and scope option P await the owner's review.
+  - The B0 to B4 parameter values are provisional; the owner's approval of Design B does not state that they are reviewed.
   follow_ups:
   - B5 to B7 comparison in M3
   owner_approvals:
@@ -4103,8 +4104,278 @@ questions:
   - 'usability audit approved 2026-12-26: a feature counts only when usable and experimentally tested'
   note: registered 2026-12-26 on the owner's decisions B-05 and B-24 (RESEARCH_DECISIONS.md); proposal, not authorised
   design_options:
-    status: awaiting the owner; neither is adopted, and candidate_designs still describes design A (SIMULATOR_V2_DECISIONS.md)
-    A (registered): N0, B0, B2, B4, B3 (N-full), B4 with N-time; 5 seeds; 30 runs, 31.8 and 46.8 h; smallest detectable ratio on log O3 about 2.8 (5 contrasts)
-    B (recommended in the decisions page): 'N0, B0, B1, B4 (N-full); 8 seeds; 32 runs, 33.9 and 49.9 h; about 1.77, 1.92 conservative, on log O3 (3 contrasts: B0 against N0, B1 against B0, B4 against B1); no retrained B2 or B3 test (scripted games only); retrained N-time arm dropped'
+    status: 'decided 2026-12-26: design B approved with amendments'
   power_basis: Days survived, the primary outcome, has no measured between-run spread, so no power statement is made for it; detectable ratios are computed on log O3 (interactions to the win criterion, v1, no noise), assuming every run reaches it.
   scripted_brain: The scripted risk factorial and the scripted belief-rule contrasts use the new BeliefVotingBrain (a subclass of the v1 voting brain; VotingBrain is unchanged).
+  amendment_2026_12_26:
+    kind: prospective, recorded before any launch
+    owner_approval: '2026-12-26: "Approve Design B with amendments. I favor the better-powered 32-run belief-model study." The original registered versions are preserved and the rationale is recorded before launch.'
+    design: 'N0, B0, B1, B4 (N-full) x 8 seeds = 32 runs; 33.9 h expected, 49.9 h conservative. Three contrasts (B0 against N0, B1 against B0, B4 against B1), Bonferroni, two-sided 5 percent, seed-matched. Minimum detectable effect at 80 percent power on log O3: log 0.57, ratio about 1.77 (log 0.65, ratio 1.92 conservative).'
+    rationale: 'Design A (30 runs, 5 seeds, 5 contrasts) detects only ratios near 2.8 or more. Design B detects much smaller effects for 2 more runs. It drops the retrained N-time arm, which carries no information the policy lacks. B2 and B3 are invertible by a policy that sees time since seen, so scripted contrasts are the primary test of update rules.'
+    moved_to_scripted_screening: 'B2 and B3 (RQ-121, H-146), never-encountered priors (RQ-122), B5 to B8 (RQ-123). Retained as research objectives, not dropped.'
+    scripted_results_are: screening tools, not substitutes for experiments with trained policies
+    promotion_criteria: designs/BELIEF_STUDY_DESIGN_B.md section e
+  registered_version_2026_12_26:
+    id: RQ-120
+    question: 'Does a persistent belief about opponents'' health change what learned tributes do and how long they survive, and which assumption matters: for opponents seen before (B2 recovery, B3 deterioration, B4 persistence, against B0 no memory) and for opponents never seen (N-full against N-time)?'
+    motivation: 'B-05: B0 to B4 are built in the first belief milestone, but no registered question covered their study. The exact definitions are a proposal awaiting the owner''s review.'
+    significance: The first test of partial observability and belief updating; perception accuracy, memory capacity, belief updating and risk attitude stay separately set.
+    related_experiments: []
+    hypotheses:
+    - H-145
+    - H-146
+    - H-147
+    independent_variables:
+    - belief rule
+    - never-encountered prior
+    - risk attitude (scripted agents, separate factorial)
+    dependent_variables:
+    - days survived per game
+    - attack rate on opponents estimated below half health
+    - share of engagements with opponents last seen out of vision
+    prerequisites:
+    - M0, M1
+    - M2 perception noise, record store, B0 to B4, leakage tests 1 to 8
+    - B-24 risk scalar and probe (approved dimension)
+    - M12
+    candidate_designs:
+    - 'Core: six retrained arms (N0 null-block control, B0, R=B2, P=B4, D=B3, P+T=B4 with N-time), 5 seeds each, 30 runs; B1 fixed-policy scripted only. The core does not estimate the prior-by-rule interaction (full crossing 8 arms, 40 runs).'
+    - 'Held fixed in the core: perception noise sigma_0 = 0.10, intelligence z_I = 0 (constant memory capacity), risk neutral k = 0. Perception accuracy and memory capacity are varied only in separate studies, each through its own switch.'
+    - 'Risk attitude: a risk-averse and a risk-seeking level against the risk-neutral baseline (k = 0), crossed with B4 and B2 (not B0, which has no belief mean or variance to act on): 6 scripted cells, games only, no training runs; a belief-standard-deviation probe on the retrained policies.'
+    evaluation_measures:
+    - the dependent variables above
+    - 'usability check: zeroing belief inputs changes at least one retrained policy''s action distribution'
+    - 'intelligence-independence test: belief rules do not read z_I'
+    - action shift when belief standard deviation is varied with the mean held fixed (risk probe)
+    evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+    statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+    compute: 'Training: 30 runs (the 6 core arms x 5 seeds) at 1.06 and 1.56 h per run = 31.8 h expected, 46.8 h conservative (estimates). The risk factorial (6 scripted cells) and the probe add no training runs; their game time is not estimated. W47 is priced at 27 and 43 h in total, so the roadmap lane must reconcile; not authorised'
+    depends_on: []
+    priority: 2
+    status: proposed
+    artefacts:
+    - designs/SIMULATOR_V2_DECISIONS.md
+    - designs/SIMULATOR_V2_SPEC.md
+    findings: []
+    domain: S
+    audit_category: new_opportunity
+    limitations:
+    - 5 seeds per arm detect large effects only.
+    - Learned risk attitude is measured by a probe, not controlled.
+    uncertainties:
+    - The B0 to B4 formulas and scope option P await the owner's review.
+    follow_ups:
+    - B5 to B7 comparison in M3
+    owner_approvals:
+    - 'B-24: risk attitude is a distinct research dimension with a risk-neutral baseline (approved 2026-12-26)'
+    - 'usability audit approved 2026-12-26: a feature counts only when usable and experimentally tested'
+    note: registered 2026-12-26 on the owner's decisions B-05 and B-24 (RESEARCH_DECISIONS.md); proposal, not authorised
+    design_options:
+      status: awaiting the owner; neither is adopted, and candidate_designs still describes design A (SIMULATOR_V2_DECISIONS.md)
+      A (registered): N0, B0, B2, B4, B3 (N-full), B4 with N-time; 5 seeds; 30 runs, 31.8 and 46.8 h; smallest detectable ratio on log O3 about 2.8 (5 contrasts)
+      B (recommended in the decisions page): 'N0, B0, B1, B4 (N-full); 8 seeds; 32 runs, 33.9 and 49.9 h; about 1.77, 1.92 conservative, on log O3 (3 contrasts: B0 against N0, B1 against B0, B4 against B1); no retrained B2 or B3 test (scripted games only); retrained N-time arm dropped'
+    power_basis: Days survived, the primary outcome, has no measured between-run spread, so no power statement is made for it; detectable ratios are computed on log O3 (interactions to the win criterion, v1, no noise), assuming every run reaches it.
+    scripted_brain: The scripted risk factorial and the scripted belief-rule contrasts use the new BeliefVotingBrain (a subclass of the v1 voting brain; VotingBrain is unchanged).
+- id: RQ-121
+  question: 'Do recovery toward full health (B2) and deterioration (B3) change what tributes do and how long they survive, compared with persistence of the last reading (B4)?'
+  motivation: 'Design B retrains neither B2 nor B3.'
+  significance: Keeps a belief-updating objective that Design B does not train.
+  related_experiments: []
+  hypotheses: [H-146]
+  independent_variables:
+  - belief update rule (B2, B3, B4), identical records and prior
+  dependent_variables:
+  - days survived per game
+  - scripted pursuit decisions toward opponents last read below half health and now out of sight
+  prerequisites:
+  - M2 and BeliefVotingBrain
+  - leakage tests 1 to 8
+  candidate_designs:
+  - 'Scripted screen: B2 against B4 and B3 against B4, two opponent mixes, games only. If promoted: retrained arms matched to the Design B seeds, with the invertibility of B2 and B3 addressed in the design.'
+  evaluation_measures:
+  - the dependent variables above, paired by game seed
+  evaluation_protocols: 'Fixed-policy scripted screen first. A retrained-policy comparison only through the promotion criteria; no scripted result is worded as a result about trained policies. A null screen is not evidence that a trained policy would not differ.'
+  promotion_criteria: 'designs/BELIEF_STUDY_DESIGN_B.md section e: interval entirely beyond the practical threshold, same sign in both opponent mixes, within the cost ceiling; fixed before any screen game.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md; exploratory until a confirmatory design is registered.
+  compute: 'Screen at most 4 machine hours (ceiling, not measured). A promoted arm of 8 seeds is 8.5 h expected, 12.5 h conservative.'
+  depends_on: []
+  priority: 3
+  status: proposed
+  artefacts:
+  - designs/BELIEF_STUDY_DESIGN_B.md
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  note: 'registered 2026-12-26 on the owner''s decision to approve Design B and preserve the omitted mechanisms as research objectives; not authorised'
+- id: RQ-122
+  question: 'Does the assumption about never-encountered opponents (N-full against N-time) change what tributes do and how long they survive?'
+  motivation: 'Design B fixes N-full. N-time has no effect under the current scripted rule and adds no information to a retrained policy, so it has no experiment yet.'
+  significance: Keeps a belief-updating objective that Design B does not train.
+  related_experiments: []
+  hypotheses: []
+  independent_variables:
+  - never-encountered prior (N-full, N-time), belief rule fixed
+  dependent_variables:
+  - days survived per game
+  - scripted pursuit decisions toward opponents last read below half health and now out of sight
+  prerequisites:
+  - a scripted rule that reads the prior, or a time-dependent prior that carries information the policy lacks (a new definition needs the owner)
+  - M2 and leakage tests 1 to 8
+  candidate_designs:
+  - 'Blocked at screening until the prerequisite rule is designed and registered; then the same scripted screen and promotion criteria.'
+  evaluation_measures:
+  - the dependent variables above, paired by game seed
+  evaluation_protocols: 'Fixed-policy scripted screen first. A retrained-policy comparison only through the promotion criteria; no scripted result is worded as a result about trained policies. A null screen is not evidence that a trained policy would not differ.'
+  promotion_criteria: 'designs/BELIEF_STUDY_DESIGN_B.md section e: interval entirely beyond the practical threshold, same sign in both opponent mixes, within the cost ceiling; fixed before any screen game.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md; exploratory until a confirmatory design is registered.
+  compute: 'Not priced.'
+  depends_on: []
+  priority: 3
+  status: proposed
+  artefacts:
+  - designs/BELIEF_STUDY_DESIGN_B.md
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  note: 'registered 2026-12-26 on the owner''s decision to approve Design B and preserve the omitted mechanisms as research objectives; not authorised'
+- id: RQ-123
+  question: 'Do the further belief models (B5 recovery-aware, B6 correlated-noise, B7 Bayesian filter, B8 learned transition model) change what tributes do and how long they survive, compared with B4?'
+  motivation: 'They are in the specification and the roadmap but no registered question named them.'
+  significance: Keeps a belief-updating objective that Design B does not train.
+  related_experiments: []
+  hypotheses: []
+  independent_variables:
+  - belief model (B4, B5, B6, B7, B8)
+  dependent_variables:
+  - days survived per game
+  - scripted pursuit decisions toward opponents last read below half health and now out of sight
+  prerequisites:
+  - M2 and M3; M13 for B8
+  - leakage tests 1 to 8
+  candidate_designs:
+  - 'Scripted screen of each model against B4 when built (B5 to B7 in M3; B6 needs autocorrelated noise, rho above 0; B8 is frozen at evaluation). B9, learned memory, is served by RQ-093.'
+  evaluation_measures:
+  - the dependent variables above, paired by game seed
+  evaluation_protocols: 'Fixed-policy scripted screen first. A retrained-policy comparison only through the promotion criteria; no scripted result is worded as a result about trained policies. A null screen is not evidence that a trained policy would not differ.'
+  promotion_criteria: 'designs/BELIEF_STUDY_DESIGN_B.md section e: interval entirely beyond the practical threshold, same sign in both opponent mixes, within the cost ceiling; fixed before any screen game.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md; exploratory until a confirmatory design is registered.
+  compute: 'Not priced.'
+  depends_on: []
+  priority: 3
+  status: proposed
+  artefacts:
+  - designs/BELIEF_STUDY_DESIGN_B.md
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  note: 'registered 2026-12-26 on the owner''s decision to approve Design B and preserve the omitted mechanisms as research objectives; not authorised'
+- id: RQ-124
+  question: 'Does the advantage of a recurrent (memory-carrying) network over a memoryless MLP depend on the environment, in particular on observation noise (an architecture-by-environment interaction)?'
+  motivation: 'The 24-run W49 grid was replaced by a conditional 8-run screen (owner, 2026-12-26); the interaction question itself must stay registered.'
+  significance: 'Says whether architecture conclusions drawn in the default arena transfer to noisier, partially observed worlds.'
+  related_experiments: [W26, W49]
+  hypotheses: []
+  independent_variables: [architecture (MLP, GRU), environment (observation noise off, on)]
+  dependent_variables: [log O3 (interactions to the criterion), standardised solo wins]
+  prerequisites: [W26 complete, perception noise merged (M2), the same backend and observation layout in both arms]
+  candidate_designs: ['Exploratory 8-run screen (designs/W49_SCREEN_SPEC.md); escalation to a confirmatory 2x2 of 64 to 80 runs on the criteria fixed in the spec']
+  evaluation_measures: [interaction ratio = exp of the difference of differences in log O3]
+  evaluation_protocols: 'Exploratory only. An inconclusive screen is not evidence that the interaction is absent.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md.
+  compute: '8.5/12.5 h flat, or 16.5/24.2 h at W26 rates (screen); 64 to 80 runs if escalated.'
+  depends_on: []
+  priority: 2
+  status: proposed
+  artefacts: [designs/W49_SCREEN_SPEC.md]
+  findings: []
+  domain: A
+  audit_category: new_opportunity
+  note: 'registered 2026-12-26 so that the W49 grid''s objective survives its replacement; not authorised beyond the screen'
+- id: RQ-125
+  question: 'When perception is noisy, does memory carried in the network (recurrence) substitute for, complement, or duplicate memory supplied by the environment''s belief model (B1, B4)?'
+  motivation: 'Noise in the world and memory in the agent are two routes to the same information; the W49 screen and the belief study each touch one side.'
+  significance: 'Separates what the architecture must learn from what the simulator gives it, which decides where memory research belongs.'
+  related_experiments: [W26, W49, RQ-120]
+  hypotheses: []
+  independent_variables: [architecture (MLP, GRU), belief model (B0, B1, B4)]
+  dependent_variables: [log O3, standardised solo wins]
+  prerequisites: [M2 (B1 and B4 both live there), W26 complete]
+  candidate_designs: ['Deferred; review trigger: after the W49 screen and the belief study both report']
+  evaluation_measures: [architecture-by-belief-model contrasts]
+  evaluation_protocols: 'Exploratory until registered as confirmatory.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md.
+  compute: 'Not priced.'
+  depends_on: [RQ-120, RQ-124]
+  priority: 3
+  status: proposed
+  artefacts: [designs/W49_SCREEN_SPEC.md, designs/BELIEF_STUDY_DESIGN_B.md]
+  findings: []
+  domain: A
+  audit_category: new_opportunity
+  note: 'registered 2026-12-26; not authorised'
+- id: RQ-126
+  question: 'Does attention over a window of recent observations (temporal attention) learn faster or generalise better than recurrence or a stacked-frame MLP under partial observability?'
+  motivation: 'Attention was named among the questions the W49 grid served (owner, 2026-12-26) and had no registered question.'
+  significance: 'Completes the comparison of the three standard ways to give a policy memory.'
+  related_experiments: [W26, W49]
+  hypotheses: []
+  independent_variables: [architecture (stacked MLP, GRU, attention over the last k observations)]
+  dependent_variables: [log O3, standardised solo wins, held-out-arena wins]
+  prerequisites: [an attention brain (not built), the PyTorch backend]
+  candidate_designs: ['Stretch; review trigger: the PyTorch backend merged and W26 complete']
+  evaluation_measures: [pairwise architecture ratios in log O3]
+  evaluation_protocols: 'Exploratory.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md.
+  compute: 'Not priced.'
+  depends_on: [RQ-124]
+  priority: 4
+  status: proposed
+  artefacts: [designs/W49_SCREEN_SPEC.md]
+  findings: []
+  domain: A
+  audit_category: new_opportunity
+  note: 'registered 2026-12-26; stretch; not authorised'
+- id: RQ-127
+  question: 'Do architectures with memory generalise better than memoryless ones to arenas and settings held out from training (environmental generalisation)?'
+  motivation: 'Environmental generalisation was named among the W49 questions; the existing generalise-lesson questions concern the curriculum, not the architecture.'
+  significance: 'Distinguishes memorised arena-specific behaviour from transferable skill.'
+  related_experiments: [W26, W49]
+  hypotheses: []
+  independent_variables: [architecture (MLP, GRU), evaluation arena (training arenas, held-out variants)]
+  dependent_variables: [standardised solo wins on held-out arenas, drop from training-arena wins]
+  prerequisites: [W26 complete, a fixed held-out arena bank]
+  candidate_designs: ['Evaluation-only study on existing W26 champions (no new training); review trigger: W26 complete']
+  evaluation_measures: [generalisation gap per architecture]
+  evaluation_protocols: 'Fixed-policy evaluation; exploratory.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md.
+  compute: 'Evaluation only; estimated under 2 h (not measured).'
+  depends_on: []
+  priority: 3
+  status: proposed
+  artefacts: [designs/W49_SCREEN_SPEC.md]
+  findings: []
+  domain: G
+  audit_category: new_opportunity
+  note: 'registered 2026-12-26; not authorised'
+- id: RQ-128
+  question: 'When a tribute''s confidence in a remembered chest location and state decays with time (CB2), does it check, guard or abandon chests differently from a tribute whose chest memory persists unchanged?'
+  motivation: 'The traceability table (designs/BELIEF_STUDY_DESIGN_B.md) found chest-belief model CB2 with no research question.'
+  significance: 'Connects memory of property to property behaviour, part of the owner''s chest-knowledge and access objectives.'
+  related_experiments: []
+  hypotheses: []
+  independent_variables: [chest belief model (persistent, CB2 decaying confidence)]
+  dependent_variables: [chest checks per day, chest losses to looting, chests abandoned]
+  prerequisites: [the minimum viable chest (M5a chest core), the M2 record store]
+  candidate_designs: ['Scripted screen first; trained comparison only through the promotion criteria in designs/BELIEF_STUDY_DESIGN_B.md']
+  evaluation_measures: [the dependent variables above, paired by game seed]
+  evaluation_protocols: 'Fixed-policy screen first; a null screen is not evidence that a trained policy would not differ.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md.
+  compute: 'Not priced.'
+  depends_on: []
+  priority: 3
+  status: proposed
+  artefacts: [designs/BELIEF_STUDY_DESIGN_B.md]
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  note: 'registered 2026-12-26 to close an orphan found by the traceability table; not authorised'
