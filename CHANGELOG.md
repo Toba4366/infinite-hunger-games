@@ -9,6 +9,18 @@ that way: whenever code, docs or defaults change, add a line under
 ## Unreleased
 
 ### Added
+- Planning documents for the owner's mandate of 2026-12-26, each independently reviewed (required changes applied)
+  and fact cross-checked, nothing launched: the completion matrix in three parts under
+  `docs/research/program/designs/matrix/` (campaigns A to E, 123 rows: implementation missing 54, partial 25,
+  implemented 2, validated 17, integrated 25, nothing independently replicated; campaigns F to I and the simulator,
+  120 rows; the audit of 89 research questions and 86 findings), the batch-size mechanism design
+  `designs/EXP6G_MECHANISM_DESIGN.md` (screening 63.6 h expected and 95.2 h conservative in training hours plus
+  cooldown, about 68.1 and 99.7 h wall clock; code options awaiting the owner), and the versioned simulator
+  specification `designs/SIMULATOR_V2_SPEC.md` (attributes without swimming, intelligence-limited perception and
+  health beliefs with no hidden-state leakage, chests as found, sponsor-sent or supply-placed consumables with no
+  crafting, biomes, alliances, rule-based sponsors and game makers; open questions for the owner).
+  `RESEARCH_CHARTER.md` and `COMPUTE_BUDGET.md` replace the 296 h cap with deadline-driven planning to June 14, 2027
+  (170 days, about 2,040 h at 12 h a day), keep the 118.95 h remainder as history, and record the 210 s cooldown.
 - Training diagnostics, off by default (`RLConfig.instrument`: `"off"`, `"basic"`, `"full"`), the first release of
   `docs/research/program/designs/INSTRUMENTATION_PLAN.md`, asked for so the batch-size mechanism can be measured.
   They add `extra_diag_*` columns to `learning.json`: gradient length before clipping (global and per layer, share

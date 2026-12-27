@@ -14,6 +14,20 @@ Games of 24 tributes, one or more of which are learners. Software releases are m
 the research is the objective. The program does not end when a release ships or when every currently proposed
 experiment has run.
 
+**Revised 2026-12-26 (RESEARCH_DECISIONS.md).** The objective is no longer to finish experiment 6 or to find the
+best PPO configuration. It is to investigate systematically the owner's research goals, the deep-learning concepts
+of the owner's coursework, the open questions from earlier experiments, and the interdisciplinary questions the
+expanded simulator raises: how learning algorithms, optimization mechanisms, neural architectures, individual
+endowments, information structures, environmental conditions, resource institutions and competitive populations
+affect the emergence, efficiency, diversity, adaptability and robustness of learned strategies. Target: the planned
+implementation, experiments, essential replications and primary analyses complete by **June 14, 2027**, for the
+owner's personal review; after that date the owner leads the writing, literature review, theory and targeted
+follow-up. Scientific validation, independent review, reproducibility and Engineering Excellence stay in force. The
+work is organised in campaigns A to I with a completion matrix that keeps implementation maturity apart from
+scientific evidence (currently in three parts under `designs/matrix/`: `matrix_A_to_E.md`, `matrix_F_to_I_and_sim.md` and
+`rq_evidence_audit.md`, to be merged into `designs/COMPLETION_MATRIX.md`) and a deadline-driven roadmap
+(`designs/ROADMAP_JUNE_2027.md`, in preparation).
+
 ## Research domains
 
 The roadmap draws on these domains; they inform it and do not override the project's standing questions.
@@ -60,6 +74,22 @@ The roadmap draws on these domains; they inform it and do not override the proje
   "supported"; no arbitrary seed count or significance-only rule replaces that judgement; multi-claim findings are
   split and graded per claim; insufficient evidence is not evidence of absence, and a negligible effect is claimed
   only with an equivalence test against a stated margin.
+- Confirmatory comparisons are reported by the statistical reporting standard
+  ([designs/STATISTICAL_REPORTING_STANDARD.md](designs/STATISTICAL_REPORTING_STANDARD.md)), added 2026-12-25 by the
+  owner's approval (RESEARCH_DECISIONS.md 2026-12-25, item 5), prospectively: it applies to designs registered and
+  results reported from that date, and historical findings keep their classifications. Every substantive comparison
+  gives the estimate in its own units, a relative effect where meaningful, an interval labelled unadjusted or
+  multiplicity-adjusted (the label is mandatory, with the method), the raw and adjusted p, the practical threshold,
+  the number of independent training runs, the experimental unit, the method and its statistical assumptions, the
+  precision limitation, a sensitivity analysis where appropriate, the scope and limitations, one of five evidence
+  readings (non-zero effect established, effect beyond the practical threshold established, equivalence within margin,
+  inconclusive, unsupported) and the scientific and operational implications. Holm (family-wise error) stays for
+  registered confirmatory families; Benjamini-Hochberg or Benjamini-Yekutieli (false discovery rate) is allowed only
+  for exploratory families defined in advance and never supports a confirmed or supported grade. Procedures, families,
+  margins and adjustment methods are fixed in the design before the data are read. Secondary and exploratory results
+  are labelled as such and carry no verdicts. Templates: [designs/TEMPLATE_DESIGN.md](designs/TEMPLATE_DESIGN.md) and
+  [analyses/TEMPLATE_RESULTS.md](analyses/TEMPLATE_RESULTS.md); grading rules 13 to 17 in
+  [FINDINGS.md](FINDINGS.md).
 - Engineering: the four-step definition of done (lint, the full suite, the docs page, the changelog), independent
   review of every lane by an agent that did not write it, the golden baseline as the exactness gate, behaviour-
   preserving changes separated from semantic ones, new mechanisms as documented options, baselines kept whenever
@@ -81,21 +111,44 @@ unavailable, the limitation is stated rather than papered over.
 Standing authorisation covers inspection and analysis, roadmap maintenance, delegation, independently reviewed
 engineering, experimental design and power analysis, smoke tests and bounded pilots, analysis of finished runs,
 documentation, local commits and local release tags after validation, and continuation through successive stages.
+From 2026-12-26 it also covers launching independently reviewed, in-scope experiments on the owner's machine
+without per-experiment compute approval, once the pre-launch conditions in the Compute section are met.
 
 Escalated to the owner: anything that would invalidate historical comparisons; changes to the scientific
 objectives; unresolved high-severity issues; changes to confirmatory hypotheses or stopping rules after seeing
-results; experiments beyond the authorised budget; any paid or external compute; destructive or irreversible
+results; material scientific deviations; experiments that would break their own experiment-level resource limit;
+major threats to the June 14 deadline; significant operational or thermal concerns; any paid or external compute; destructive or irreversible
 operations; sensitive information; remote publication beyond what is explicitly authorised; major scope expansion.
+A change, after results are seen, to the testing family, the adjustment method or the interval label of a registered
+confirmatory analysis is a change to confirmatory hypotheses (added 2026-12-25 to make this explicit).
 Decisions taken without explicit guidance are recorded in [RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md) with
 their justification and consequences.
 
 ## Compute
 
-Until a larger budget is approved: two aggregate machine-hours for newly launched pilot experiments, no paid
-compute, and no launch of a long matrix before its resource plan (configurations, runs, games, steps, wall clock,
-CPU-hours, memory, disk, bottlenecks, uncertainty) has been presented. The plan and the running totals live in
-[COMPUTE_BUDGET.md](COMPUTE_BUDGET.md). Active runs stay pinned to their code and configuration; no software change
-enters a running experiment.
+**Deadline-driven planning (from 2026-12-26).** The program is no longer limited by a cumulative machine-hour cap.
+The original 296 h allocation and its 118.95 h remainder are kept in [COMPUTE_BUDGET.md](COMPUTE_BUDGET.md) as
+historical accounting only. The aim is the most rigorous research that can be completed by June 14, 2027.
+
+Before a substantial campaign launches: its scientific value is stated; its design is independently reviewed; its
+expected and conservative runtimes are estimated; its experiment-level resource and failure-recovery limits are set
+(per-run and per-experiment ceilings, so a failed or stagnant run cannot consume unlimited time); its place in the
+June 14 schedule is shown; its configurations and statistical procedures are frozen; machine availability is
+checked. Then it may launch without further approval.
+
+Every experiment records elapsed machine-hours, active compute, CPU-hours (and accelerator-hours where relevant),
+training and evaluation time, sleep and interruptions, memory and disk, benchmark cost, efficiency per experiment,
+and expected against actual completion. Concurrent workloads are coordinated so they neither contend nor corrupt
+benchmarks. Active runs stay pinned to their code and configuration; no software change enters a running experiment.
+
+Not without the owner's approval: paid or cloud resources, any new expense, interference with unrelated
+applications, overriding operating-system protections, or unsafe changes to power or thermal management.
+
+**Thermal management.** A mandatory 210-second cooldown separates individual runs (one configuration, one seed),
+with workers idle and no heavy work during it; after it, the macOS thermal state decides whether the next run may
+start (nominal: proceed; fair: extend and recheck about every 30 s; serious: hold; critical: hold and intervene
+safely). If thermal monitoring is unavailable the fixed cooldown applies alone. Persistent serious or critical states
+pause the campaign and go to the owner. Thermal interruptions are recorded apart from scientific stopping criteria.
 
 ## Reporting
 

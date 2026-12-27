@@ -5,7 +5,9 @@ The resource plan the charter requires before a long matrix launches
 [designs/EXP6_DESIGN.md](designs/EXP6_DESIGN.md). Drafted 2026-12-07 at release 0.12.0 (`15deb68`); nothing has
 run. Section 5 is the running total the operations role fills in.
 
-**Authorised today:** two aggregate machine-hours for new pilots, no paid compute. **Spent since the mandate:** 0 h.
+**Superseded 2026-12-26:** the fixed allocation below is historical; planning is deadline-driven (section 7).
+
+**Authorised on 2026-12-07:** two aggregate machine-hours for new pilots, no paid compute. **Spent since the mandate:** 0 h.
 **Needs approval:** everything in section 3.
 
 ## 1. Unit costs and where they come from
@@ -375,3 +377,40 @@ Remaining after stage 2, elapsed clock: 135.92 - 16.97 = 118.95 h. Unused stage 
 returns to the unallocated budget, as the owner directed. The confirmation and replication reserve (40 h) and the
 exploratory reserve (62.92 h) are untouched; together with the returned 16.03 h they account for the 118.95 h.
 Neither reserve authorises a campaign.
+
+## 7. Deadline-driven resource planning (from 2026-12-26)
+
+The owner replaced the fixed cumulative allocation with deadline-driven planning (RESEARCH_DECISIONS.md, 2026-12-26,
+item 2). Sections 1 to 6 stay as the historical record. The 118.95 elapsed machine-hours "remaining" after 6F stage 2
+is historical accounting and no longer limits execution. The planning question is now: what is the most rigorous
+research that fits before June 14, 2027?
+
+### 7.1 Machine capacity to June 14, 2027
+
+From 2026-12-27 to 2027-06-14 inclusive there are 170 days. The machine runs one heavy experiment at a time (concurrency 1;
+stage timings assume the six-worker pool). With the mandatory 210 s cooldown between runs, the capacity is set by
+the hours the machine can be left running, not by an allocation:
+
+| Assumption | Hours a day | Days | Machine-hours | Note |
+| --- | --- | --- | --- | --- |
+| Conservative | 12 | 170 | about 2,040 | the owner uses the laptop the rest of the time |
+| Expected | 16 | 170 | about 2,720 | overnight plus idle daytime |
+| Upper | 20 | 170 | about 3,400 | rarely achievable; thermal holds and travel reduce it |
+
+Every figure is gross. The cooldown takes 210 s a run: about 2 to 6 percent of a 1 to 3 h run. Thermal extensions,
+sleeps and the owner's own use come off it too. The roadmap plans against the conservative figure and escalates if
+the planned load exceeds it.
+
+### 7.2 What each experiment records (unchanged in kind, extended)
+
+Elapsed machine-hours (the official clock); active compute (ledger, monotonic); CPU-hours where measurable;
+accelerator-hours if any are used; training, evaluation and confirmation time; sleep and interruptions; thermal
+holds and cooldown time (new, separate from scientific stopping); peak memory and disk; benchmark and calibration
+cost; efficiency (for example machine-hours per seed and per confirmatory contrast); expected against actual
+completion.
+
+### 7.3 Experiment-level limits
+
+Each manifest keeps its own ceiling (`max_hours`), per-run limit (`max_hours_per_cell`), progress watchdog and retry
+policy. A projection that would exceed the experiment's ceiling pauses the experiment and goes to the owner before
+the ceiling is crossed. The ledger and this page are updated after every experiment.
