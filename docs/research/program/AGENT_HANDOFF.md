@@ -33,20 +33,22 @@ objective.
 - Course materials are private, local and outside the repository; cite them by short name; never write their location or
   the owner's grades into the repository.
 
-**Main.** The head before this revision's commit was 9984b7e; this revision is committed on top of it (see `git log`;
-the commit subject begins "docs(research): the owner's decisions on the three briefings"). Nothing is pushed. Earlier
-local commits since the last push: f045663, 12dd168, d691004, 77898c4, 07ac5d8, 77dc8f1, 678f4c7, 6913a56, 78e897d,
-cd31303, 4fdbbb9, cea28c5, cc2badc, 374a164, 9984b7e.
+**Main.** Head c337a6c, plus this revision's documents commit on top (see `git log`). Nothing is pushed. Merged on
+2026-12-26 after independent review and security review: 867eb1e (the owner's decisions on the three briefings),
+1fe274d (6G mechanism diagnostics; TD-086 closed), 71339ca (correctness audit; no code defect), 129a736 (simulator v2
+M0; performance gate passed on a quiet machine), c337a6c (checkpoint-and-resume; TD-080 closed, TD-059 partly).
+Earlier local commits since the last push: f045663, 12dd168, d691004, 77898c4, 07ac5d8, 77dc8f1, 678f4c7, 6913a56,
+78e897d, cd31303, 4fdbbb9, cea28c5, cc2badc, 374a164, 9984b7e.
 
 **Workstreams and outstanding gates (each in its own worktree under the home folder, never under /private/tmp):**
 
 | Workstream | Branch / worktree | State | Outstanding gate |
 | --- | --- | --- | --- |
-| 6G diagnostics extension (`instrument = "mechanism"`; within-update and end-of-update ratio summaries, ESS, cosines, optimiser-step counts; TD-086) | diag-extension (hg-diag), brought up to 9984b7e | approved; the review's four required changes made by the lane | final independent review (mutation check of the end-of-update columns, non-interference) in progress; then security review, commit, merge; TD-086 closed after merge |
-| Checkpoint-and-resume (TD-080) | checkpoint-resume (hg-ckpt) | approved (operating-system file lock approved by the owner) | lane adding: lock before any write, refusal of concurrent writers, realpath lock path never deleted, no duplicate runners after an orchestrator crash, no duplicated log rows on resume, atomic writes with sha256, previous checkpoint kept, no silent fallback (explicit, logged recovery only), full state restoration, numerical-environment provenance (requested and effective threads, versions, BLAS build), refusal of incompatible resumption for registered experiments; crash, repeated-resume, interrupted-write, multi-update and concurrent-launch tests. Then final independent review, security review, merge; TD-080 closed only after that |
-| 6G freeze and launch | exp6f-log | design amended 2026-12-26 (explicit thread pin `OPENBLAS_NUM_THREADS=8`, measured; reference-rerun failure procedure; per-arm overhead) | the owner's six ordered gates (design section 4, stage 0): (1) merge diagnostics and checkpoint; (2) analysis script; (3) reference configurations verified; (4) reproducibility and non-interference, per-arm overhead on a quiet machine; (5) freeze with hashes; (6) final pre-launch review. Then stage 1 under standing authority |
-| Simulator v2 M0 infrastructure | simv2-infra (hg-simv2) | independent review APPROVE WITH REQUIRED CHANGES: old goldens byte-identical, 20 new games additive, new values regenerate from historical code, all flags default off, historical configs and manifests load | lane fixing seven required changes (benchmark runnable on main with A/A and paired rounds; code hash captured at run start; extensions overrides; unpickling pre-M0 configs; strict booleans; rebase onto main; comments). The performance gate is NOT passed: it needs a quiet-machine paired re-measure (at least 20 interleaved rounds, A/A first, pass if the 95% upper bound of the paired ratio is below 1.02). Then re-review, security review, merge |
-| Correctness audit (Adam, clipping, schedules; imitation mask TD-083; orthogonal check) | correctness-refs (hg-correct) | optimiser references 27/27 match; no code defect found; TD-083 exploratory finding recorded; orthogonal init used in 0 runs | audit report, clean full-suite run, review, merge |
+| 6G diagnostics extension | merged (1fe274d) | done | none (per-arm overhead is a 6G freeze gate) |
+| Checkpoint-and-resume (TD-080) | merged (c337a6c) | done | none; known limits in docs/training/checkpoint.md (code_hash scope, orchestrator retries a failed cell without a checkpoint from the start, GA/NEAT/imitation have no checkpoint) |
+| Correctness audit | merged (71339ca) | done | none |
+| Simulator v2 M0 infrastructure | merged (129a736) | done | none; the environment id includes learner settings (open design point in SIMV2_M0_PLAN.md) |
+| 6G freeze and launch | exp6g-analysis (hg-6g-analysis) for the analysis script; exp6f-log for the design | gate 1 done (both merges); gate 2: analysis script written with the lead's decisions on its eight specification questions, uncommitted, needs an independent statistical review | settle the censoring-cap open item (design section 8: censor on an iteration cap, 6 h wall clock as a safety stop recorded as failure, stall retry off); then gates 3 to 6 (reference configurations, reproducibility and per-arm overhead on a quiet machine, freeze with hashes including STORED_RUNS_SHA256, final pre-launch review); then stage 1 under standing authority |
 | Parallel simulator engineering (F1 to F5) | to be created per designs/PARALLEL_ENGINEERING_PLAN.md | approved strategy; three concurrent simulator lanes recommended | shared contracts (flag schema, state representation, observation layout, event log, RNG streams, config keys, checkpoint compatibility) written and independently reviewed before any family starts; M0 merged first |
 | Belief study design B | exp6f-log (designs/BELIEF_STUDY_DESIGN_B.md) | approved with amendments; RQ-120 and H-145 amended prospectively, originals preserved | owner to confirm: H-145's B4-versus-B0 contrast as secondary and unadjusted; tau_b 96 (Part I said 48); the promotion thresholds |
 | W49 conditional screen | exp6f-log (designs/W49_SCREEN_SPEC.md) | approved in principle; specified | owner to confirm: the trigger no longer depends on W26 showing an advantage (selection bias with reused runs); W26 seeds 47 to 50 and backend to be written into W26 |
@@ -67,10 +69,10 @@ the 7D manifests under experiments/cross_manifests/.
 trigger; narrowing the PDF deny rule and copying the materials for coursework phase 2; the cross-backend comparability
 study once proposed. Nothing else waits; unrelated work continues.
 
-**Next actions in order:** finish and merge diagnostics, then checkpoint-and-resume; 6G gates 2 to 6 and the stage 1
-launch; M0 fixes, re-review and merge (the performance re-measure in the first quiet window); write and review the
-shared contracts for the parallel simulator lanes; the correctness-audit report and merge; rebase dev-0.13.0; PyTorch
-stage 1 plan; monthly capacity review with projected versus actual occupancy (roadmap section 13).
+**Next actions in order:** an independent statistical review of the 6G analysis script; settle the censoring-cap item;
+6G gates 3 to 6 and the stage 1 launch (the per-arm overhead measurement needs a quiet machine, so heavy checks pause);
+write and review the shared contracts for the parallel simulator lanes; rebase dev-0.13.0; PyTorch stage 1 plan;
+monthly capacity review with projected versus actual occupancy (roadmap section 13).
 
 **Resuming a stopped experiment:** rerun `python experiments/orchestrate.py <manifest>`; it reads the ledger in
 `results/<name>.ledger.json` and honours the remaining cooldown; the status file is `results/<name>.status.md`.

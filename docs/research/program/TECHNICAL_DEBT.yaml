@@ -1034,10 +1034,10 @@ debt:
   proposed_resolution: "Mid-variant checkpointing (weights, optimizer moments, RNG and curriculum state) is a trainer-level change, out of this lane's scope; a future release's design question, not a bug in --resume as built."
   alternatives: [accept per-variant granularity as the unit of resumability, which is most of the savings for the compute cost]
   owner: unassigned
-  status: open
+  status: partly resolved (unreleased, commit c337a6c)
   target: unassigned
   age: 0
-  reason_deferred: "explicitly out of scope for 0.12.1, named as a design question for a later release"
+  reason_deferred: "REINFORCE and PPO resume mid-run byte-identically from a checkpoint when checkpointing is on (c337a6c); GA, NEAT and imitation still have no mid-run checkpoint, so the entry stays open for them"
 - id: TD-060
   description: "On --resume, a restored variant's tournament is replayed even though its numbers already exist; they live only in memory until write() runs, so resume pays the tournament's compute cost again for every variant it restores, not only for the ones that retrained."
   introduced: 2026-12-07
@@ -1393,10 +1393,10 @@ debt:
   proposed_resolution: "Add a mid-run checkpoint (weights, optimizer moments, RNG states, curriculum and promotion epoch) with a test that a resumed run reproduces the uninterrupted learning rows exactly, then let the orchestrator pause or stop a cell on a critical state and resume it. Behaviour-neutral for a run that is never interrupted, so the golden baseline must still pass. A planning-gate item: three or more files and a new run-folder artefact."
   alternatives: ["accept the limit and rely on the 210 s cooldown and the launch gate (the current policy)", "stop the whole queue on a critical state and restart the cell from the beginning (loses hours, keeps determinism)"]
   owner: lead
-  status: open
+  status: resolved (unreleased, commit c337a6c)
   target: unassigned
   age: 0
-  reason_deferred: "needs a validated checkpoint and resume first (TD-059); the owner has not approved the design; recorded 2026-12-27 from the thermal-gate work of commit 77898c4"
+  reason_deferred: "closed 2026-12-26 after the final independent review and merge (c337a6c): checkpoint-and-resume with suspend on a thermal hold (exit 75), byte-identical resume, an exclusive run lock, no silent restart"
 - id: TD-081
   description: "The lesson learning-rate schedule has no floor. scheduled_learning_rate (hunger_games/training/reinforce.py, lines 166 to 177) returns learning_rate * exp(-lr_lesson_decay * (epoch - promotion_epoch)) for lr_schedule 'lesson' and never reads lr_min; lr_min (line 145) is applied only by the linear and cosine schedules (lines 182 to 185). A long lesson therefore decays without bound (6C and 6D recorded rates down to 6.7e-6 in long lessons). The owner kept a 1e-4 floor as an open arm (RQ-080, and folded into RQ-086); it is not implemented for the lesson schedule."
   introduced: 2026-12-11
@@ -1496,10 +1496,10 @@ debt:
   proposed_resolution: "Add always-on per-update counters for policy and value optimiser steps to the learning rows (cheap, off the diagnostic switch), with a test that they equal the formula; concept A18 of the completion matrix."
   alternatives: ["compute the count from the formula in each analysis script"]
   owner: unassigned
-  status: open
+  status: resolved (unreleased, commit 1fe274d)
   target: unassigned
   age: 0
-  reason_deferred: "must land before W08 so the reference arm carries the counters; registered by the coursework audit (docs/research/program/coursework/COURSEWORK_AUDIT.md)"
+  reason_deferred: "closed 2026-12-26 (1fe274d): adam_steps_* and minibatch_passes_* recorded at instrument level mechanism, opt-in, not always-on as proposed"
 - id: TD-087
   description: "There is no figure standard, and the 6F aggregate learning curves carry stopped runs forward without marking them. analyses/scripts/exp6f/analysis.py (lines 544 to 552) holds the last value flat with np.interp and draws only where at least half of a cell's runs are still training; the caption states the cut but the carried segments look like observations and active counts are not shown. STATISTICAL_REPORTING_STANDARD.md has no section on figures, and hunger_games/research/plots.py has no log axis, chance line or colourblind palette convention. The frozen script is not edited."
   introduced: 2026-12-26

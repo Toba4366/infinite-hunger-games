@@ -785,6 +785,14 @@ measurements for new arms.
   non-interference test checks it).
 - Per-run cap 6 h (the longest S-arm run in 6F was 2.7 h; the longest of any 6F cell, a constant-rate C128, was 6.05 h). A
   run past the cap is stopped, recorded as censored at the cap, and not retried.
+- Open freeze item (found 2026-12-26 while writing the analysis script; must be settled before gate 5). The runner
+  saves learning rows only at the end of a budget phase, so a run killed at the 6 h wall-clock cap keeps at most its
+  first 150-iteration snapshot, and the "censored at the cap" rule above cannot be applied to it. The orchestrator also
+  labels a cap stop "stalled" and may retry it. Proposed resolution, for the final pre-launch review: express the
+  censoring cap in iterations, as 6F did (6F's censored cells ended at their iteration cap or on the final-lesson patience rule, with full learning rows), so
+  censoring does not depend on machine speed; keep the 6 h wall clock only as a safety stop whose runs are recorded as
+  failures, not censored; and disable the stall retry for that stop in the 6G manifest. Until settled, the analysis
+  script refuses a capped run without learning rows, and a capped reference rerun fails the determinism gate.
 - Progress timeout 900 s; one retry for a failed or stalled run, as in stage 2.
 - Stage elapsed ceilings: stage 1, 45 h; stage 2, 70 h (with KL, 90 h). These are 1.2 times the conservative totals; a stage
   that reaches its ceiling stops and the lead escalates.

@@ -97,7 +97,7 @@ See [ENGINEERING_HEALTH.md](ENGINEERING_HEALTH.md) for the checkpoint's full ass
 | TD-076 | Replication debt from the statistical audit: sixteen findings rest on one trained policy per cell (F-001, F-004, F-013, F-015, F-017, F-026, F-030, F-033, F-041, F-042, F-043, F-044, F-045, F-055, F-058, F-064); costed where the audit could (F-013 with F-012 10 cells about 20 h; F-033 and F-055 12 short cells unmeasured; F-064 within 7D; F-015 no training) and 'unmeasured' otherwise; owner lead; target after experiment 6, within the authorisation or by owner decision; added 2026-12-12 by the owner's grading decisions: F-016, F-038 (with F-050, about 24 h), F-039a, F-056b (joins a multi-seed initialisation study when prioritised) and the evolution replication proposal of designs/EVOLUTION_INVESTIGATION.md 3.1 (A0 0.07 h, A1-short 19.5 h, A3 26.4 h, A1 71 h; A2 and A4 deferred; packages about 46 h or 98 h), none authorised | scientific validity |
 | TD-045 | 0.12.0 engineering items: pool lock and SIGTERM orphans fixed in 0.12.1; NaN JSON (now null) and the column-set mismatch fixed in 0.12.2; the stall tracked separately as TD-063 | reliability (resolved 0.12.1 and 0.12.2) |
 | TD-046 | Goldens gained twelve trainer records and five lessons in 0.12.1; REINFORCE's own update, curriculum promotions, generalise, multiple learners, scenarios, other presets and other platforms remain uncovered | testing (partially resolved 0.12.1) |
-| TD-059 | --resume cannot restart a variant killed mid-training (weights only, no optimizer/RNG/curriculum state); retrains from scratch | reliability |
+| TD-059 | --resume cannot restart a variant killed mid-training (weights only, no optimizer/RNG/curriculum state); retrains from scratch | reliability (partly resolved 2026-12-26, c337a6c) |
 | TD-063 | The one 0.12.0 stall has not recurred in 27 invocations across two releases; root cause still unknown, detection is the mitigation | reliability |
 | TD-067 | Resolved in 0.12.2 (`budget.progress_timeout`, 900 s of log silence, SIGUSR1 then SIGTERM); the 6A to 6C manifests, frozen, cite it as TD-0122-watchdog and pick up the default | reliability (resolved 0.12.2) |
 | TD-075 | The orchestrator takes any results/<cell>_<stamp> folder with a completion marker as the cell's run, whatever manifest made it (6B's cosine_s16 skipped at launch for the pilot's); pilot folders moved to results/exp6_pilot/, fix in complete.json and find_folder | correctness |
@@ -139,7 +139,7 @@ checked against the code before they were written (file and line in the YAML). T
 
 | Id | Debt | Category | Severity |
 | --- | --- | --- | --- |
-| TD-080 | A critical thermal state cannot safely stop a run: the orchestrator only flags it, because no validated mid-run checkpoint and resume exists (depends on TD-059) | reliability | medium |
+| TD-080 | A critical thermal state cannot safely stop a run: the orchestrator only flags it, because no validated mid-run checkpoint and resume exists (depends on TD-059) | reliability | medium (resolved 2026-12-26, c337a6c) |
 | TD-081 | The lesson learning-rate schedule has no floor (`lr_min` is read only by the linear and cosine schedules); the 1e-4 floor of RQ-080 cannot be tested | scientific validity | low |
 | TD-082 | Adam's moments are not reset at a lesson promotion (RQ-089), so the schedule's rate restart is confounded with stale optimizer state | scientific validity | low |
 | TD-083 | The imitation trainer's softmax and loss run over the whole menu, not the legal actions; the effect on recorded imitation results is not measured | scientific validity | low |
@@ -153,7 +153,7 @@ Four items from the coursework audit (coursework/COURSEWORK_AUDIT.md), each chec
 | Id | Debt | Category | Severity |
 | --- | --- | --- | --- |
 | TD-085 | The imitation validation split leaks decisions across games (`hunger_games/training/imitation.py` lines 329 to 340), and the best-validation-loss genome is chosen on it | scientific validity | medium |
-| TD-086 | Optimiser steps per update are not recorded for the actor or the critic (files: `hunger_games/training/ppo.py`, `hunger_games/training/reinforce.py`), so exposure-matched comparisons rest on a formula | scientific validity | medium |
+| TD-086 | Optimiser steps per update are not recorded for the actor or the critic (files: `hunger_games/training/ppo.py`, `hunger_games/training/reinforce.py`), so exposure-matched comparisons rest on a formula | scientific validity | medium (resolved 2026-12-26, 1fe274d; opt-in at instrument = "mechanism", not always-on as proposed) |
 | TD-087 | No figure standard; the 6F learning curves carry stopped runs forward without marking them (files: `analyses/scripts/exp6f/analysis.py`, frozen, and `hunger_games/research/plots.py`) | documentation | low |
 | TD-088 | The critic's initialiser is hard-coded to Xavier uniform (`hunger_games/training/reinforce.py` line 567 only), so initialiser sweeps change the actor only | scientific validity | low |
 | TD-089 | The worker-pool stall test is timing-dependent and fails intermittently, on main as well (`tests/test_worker_pool.py`, pool in `hunger_games/training/common.py`) | test reliability | low |
