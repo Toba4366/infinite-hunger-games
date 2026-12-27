@@ -75,6 +75,10 @@ the review is outstanding.
 - A `checkpoints/<name>.saved` marker is written after each checkpoint and removed when the finished variant deletes
   its files. The orchestrator treats a marker with neither `.ckpt` nor `.ckpt.prev` as a lost checkpoint and does not
   retry over it on its own. A folder written before this marker existed has none.
+  Under the manifest policy `retry: {policy: once_from_scratch}` this differs: only a thermally suspended attempt is
+  resumed, and any other unfinished ending, a lost checkpoint included, starts once more from scratch
+  ([../experiments/orchestrate.md](../experiments/orchestrate.md)). The scientific cap (`max_interactions`) is
+  checked before the iteration's checkpoint, so the iteration that reaches it writes none.
 
 ## Which files are hashed
 

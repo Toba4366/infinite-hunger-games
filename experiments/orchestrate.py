@@ -67,7 +67,7 @@ sys.path.insert(0, str(REPO))
 from hunger_games.research.artifacts import folder_is_locked
 
 # The manifest loader and its cost estimate.
-from hunger_games.research.manifest import Cell, Manifest, estimate_hours, load_manifest
+from hunger_games.research.manifest import RETRY_ONCE, Cell, Manifest, estimate_hours, load_manifest
 
 # The thermal reader and the order of the states.
 from hunger_games.research.thermal import UNAVAILABLE, read_state, severity
@@ -96,6 +96,8 @@ STABLE_READINGS = 2
 EXIT_THERMAL = 4
 # The ledger's class and reason for a cell another process is still writing: not a failure, never retried.
 BUSY = "busy"
+# Under retry.policy once_from_scratch: the class of a cell that used its retry and still has no result.
+MISSING = "missing"
 FOLDER_LOCKED = "folder locked"
 # The classifications of a cell a critical thermal state interrupted (TD-080): it checkpointed and exited, or it was
 # terminated after the grace period. Kept apart from completed, failed, stalled, refused, blocked and interrupted.
@@ -165,6 +167,40 @@ def lost_checkpoint(folder: Path | None) -> Path | None:
             return path
     # Every saved checkpoint is still there.
     return None
+
+
+def last_attempt(entry: dict) -> dict | None:
+    """The history item of the newest attempt that did anything, or None before the first one.
+
+    An attempt with no history item died with the orchestrator, so it is returned as "interrupted". A "busy" one only
+    found the folder locked and is passed over.
+    """
+    # History items by attempt number.
+    items = {item["attempt"]: item for item in entry.get("history", [])}
+    # Newest first.
+    for number in range(entry.get("attempts", 0), 0, -1):
+        # A gap is an attempt nobody lived to record.
+        item = items.get(number, {"classification": "interrupted", "error": "orchestrator died"})
+        # The first one that was not just a locked folder.
+        if item["classification"] != BUSY:
+            return item
+    # No attempt yet.
+    return None
+
+
+def failures(entry: dict) -> int:
+    """The attempts that count against the one retry: operational and implementation failures.
+
+    The same arithmetic as the 6G analysis script's `interruptions`: completed, busy and thermal attempts are free,
+    and every counted attempt without a history item died with the orchestrator.
+    """
+    # One item per attempt that ended while the orchestrator was alive.
+    history = entry.get("history", [])
+    # The classes that cost nothing.
+    free = ("completed", BUSY, *THERMAL_CLASSES)
+    # Recorded failures, plus the attempts that left no item.
+    recorded = sum(item["classification"] not in free for item in history)
+    return recorded + max(0, entry.get("attempts", 0) - len(history))
 
 
 def orphan_alive(entry: dict) -> bool:
@@ -373,6 +409,12 @@ class Orchestrator:
 
     # ---- the ledger -------------------------------------------------------------------------------------------
 
+    @property
+    def once(self) -> bool:
+        """Whether the manifest asks for the once_from_scratch retry policy."""
+        # Every older manifest has no `policy` key.
+        return self.manifest.retry.get("policy") == RETRY_ONCE
+
     def record(self, cell: Cell) -> dict:
         """The ledger entry of a cell, created on first use."""
         # The existing entry, or a fresh one with the counters at zero.
@@ -474,7 +516,8 @@ class Orchestrator:
                 f"{estimate:.2f} | {note} |"
             )
         # The totals line.
-        failed = [c.name for c in self.manifest.cells if self.state(c) in ("failed", "stalled", "refused", "blocked")]
+        bad = ("failed", "stalled", "refused", "blocked", MISSING)
+        failed = [c.name for c in self.manifest.cells if self.state(c) in bad]
         budget = self.manifest.budget["max_hours"]
         used = self.hours_used()
         summary = (
@@ -488,6 +531,10 @@ class Orchestrator:
         # Over the budget (the estimate check runs before a start; this is what actually happened): say so.
         # Cooldown and thermal time, and a banner when the queue paused for heat or a critical state was seen.
         summary += "\n\n" + self.thermal_line()
+        # Cells that used their one retry: listed apart, because no rerun will touch them.
+        missing = [c.name for c in self.manifest.cells if self.state(c) == MISSING]
+        if missing:
+            summary += f"\n\n**Missing** (the one retry is used; never run again): {', '.join(missing)}."
         # Cells another process was writing: also listed apart, with what to do.
         busy = [c.name for c in self.manifest.cells if self.state(c) == BUSY]
         if busy:
@@ -689,9 +736,15 @@ class Orchestrator:
         entry = self.ledger["cells"].get(cell.name, {})
         # The folders earlier fresh restarts replaced.
         abandoned = frozenset(record["old_folder"] for record in entry.get("fresh_restarts", []))
+        # Under once_from_scratch only a thermal suspension continues a folder; everything else starts again.
+        if self.once and (last_attempt(entry) or {}).get("classification") != "thermal_suspended":
+            return None
         # A cell with a checkpoint continues that run folder, however it stopped (the runner validates the file and
         # refuses rather than starting over).
         folder = checkpointed_folder(self.results, cell.name, abandoned)
+        # Under once_from_scratch a suspension whose checkpoint is gone is not continued: a person decides.
+        if self.once:
+            return None if folder is None or lost_checkpoint(folder) else folder
         # A thermally stopped cell without one continues too, keeping the variants it finished. No flag changes this.
         if folder is None and entry.get("classification") in THERMAL_CLASSES:
             folder = find_folder(self.results, cell.name, abandoned)
@@ -713,14 +766,23 @@ class Orchestrator:
         # The folder left behind: on disk, else the one the ledger recorded.
         found = find_folder(self.results, cell.name)
         old = str(found) if found else entry.get("folder")
-        # No attempt ever made a folder, so there is nothing to start over.
-        if old is None:
+        # Under once_from_scratch every new start is recorded, with or without a folder to replace.
+        if self.once:
+            return self.once_restart(entry, cell, found, old)
+        # Whether the newest attempt left no history item: its orchestrator died before recording an end.
+        history = entry.get("history") or []
+        died = not history or history[-1].get("attempt", entry["attempts"]) != entry["attempts"]
+        # No attempt ever made a folder, so there is nothing to start over; a dead attempt is still never silent.
+        if old is None and not died:
             return None
         # How the last attempt ended.
         ended, error = entry.get("classification"), entry.get("error")
         # A refused restart keeps the reason the attempt before it ended.
         if ended == "refused" and entry.get("history"):
             ended, error = entry["history"][-1]["classification"], entry["history"][-1]["error"]
+        # A dead attempt is an interruption, whatever an earlier one or a later refusal left behind.
+        if died:
+            ended, error = "interrupted", "orchestrator died"
         # A disk refusal loses nothing only when the folder is there to show that nothing was trained in it.
         if DISK_REFUSAL in (error or "") and found is not None and not holds_progress(found):
             return None
@@ -739,23 +801,86 @@ class Orchestrator:
             "time": now(),
             "cell": cell.name,
             "attempt": entry["attempts"] + 1,
-            "old_folder": old,
+            # "" when no attempt ever made a folder.
+            "old_folder": old or "",
             "reason": reason,
             "authorised_by": by,
         }
+
+    def once_restart(self, entry: dict, cell: Cell, found: Path | None, old: str | None) -> dict:
+        """The restart record under once_from_scratch (the caller has already ruled out a resume).
+
+        `old_folder` is "" when no attempt ever made a folder. A failure, an interruption or a thermal termination is
+        authorised by the policy; a suspension whose checkpoint is lost and a completed cell whose folder is gone need
+        the command-line flag. Whether the
+        retry is used up is `failures`' question, asked before the cell gets here.
+        """
+        # How the newest attempt ended (None when every attempt only found a locked folder).
+        last = last_attempt(entry) or {"classification": BUSY, "error": entry.get("error")}
+        ended = last["classification"]
+        # Why, and whether a saved checkpoint is gone too.
+        reason = f"{ended}: {last.get('error')}"
+        if lost := lost_checkpoint(found):
+            reason += f"; checkpoint lost: {lost}"
+        # A suspension gets here only when there is nothing left to resume.
+        elif ended == "thermal_suspended":
+            reason += "; checkpoint lost: none to resume"
+        # The policy covers failures, interruptions and terminations; a lost suspension is a person's decision.
+        by = None if ended in ("completed", BUSY, "thermal_suspended") else f"retry.policy {RETRY_ONCE}"
+        # The person's decision comes first.
+        if self.allow_fresh_restart:
+            by = "--allow-fresh-restart"
+        # The same shape as the other restart records.
+        return {
+            "time": now(),
+            "cell": cell.name,
+            "attempt": entry["attempts"] + 1,
+            "old_folder": old or "",
+            "reason": reason,
+            "authorised_by": by,
+        }
+
+    def mark_missing(self, entry: dict, name: str) -> None:
+        """Record that the cell used its one retry: it is missing and is never run again."""
+        # The entry's class only; the history keeps what each attempt really was.
+        entry["classification"] = MISSING
+        # The note in the status report.
+        entry["error"] = f"{failures(entry)} failed or interrupted attempts; the one retry is used"
+        print(f"{now()} missing {name}: {entry['error']}", flush=True)
+
+    def reconcile(self, name: str) -> None:
+        """Record as completed a last attempt that finished its folder after its orchestrator died.
+
+        Without this the ledger would call a finished cell interrupted, and the analysis would refuse it.
+        """
+        # Nothing to do for a cell the ledger does not know.
+        entry = self.ledger["cells"].get(name)
+        if entry is None or not entry.get("attempts"):
+            return
+        # Only the newest attempt, and only when nobody recorded its end.
+        if any(item["attempt"] == entry["attempts"] for item in entry["history"]):
+            return
+        # The caller has checked that this folder is complete.
+        folder = find_folder(self.results, name)
+        # The same facts `finish` records, as far as they are known.
+        entry.update(classification="completed", error=None, folder=str(folder), checksums=checksums(folder))
+        entry["history"].append(
+            {"attempt": entry["attempts"], "classification": "completed", "error": "orchestrator died after the run"}
+        )
 
     def launch(self, cell: Cell) -> None:
         """Start one cell in its own process group, its output appended to `results/<cell>.log`."""
         # Judged before the attempt is counted.
         restart = self.fresh_restart(cell)
+        # A folder to continue, or None for a new one; also judged before the attempt is counted.
+        folder = self.resume_folder(cell)
         # The ledger entry and this attempt's number.
         entry = self.record(cell)
         entry["attempts"] += 1
         self.attempts_here[cell.name] = self.attempts_here.get(cell.name, 0) + 1
         # The full command: the runner, the cell's words, and where to save.
         command = [*self.runner, *cell.args, "--results", str(self.results)]
-        # A folder to continue, or None for a new one.
-        folder = self.resume_folder(cell)
+        # Continuing a folder.
         if folder is not None:
             command += ["--resume", str(folder)]
             if self.resume_previous:
@@ -774,6 +899,29 @@ class Orchestrator:
         if restart is not None:
             entry.setdefault("fresh_restarts", []).append(restart)
             env[FRESH_RESTART_ENV] = json.dumps(restart)
+        # What the ledger records at start.
+        entry.update(
+            {
+                "command": command,
+                # No process yet; an old pid must not be taken for this attempt's.
+                "pid": None,
+                "start": now(),
+                "end": None,
+                "exit_code": None,
+                "classification": None,
+                "error": None,
+                "log": str(self.results / f"{cell.name}.log"),
+                # What the thermal policy did before this attempt, then the samples taken while it runs.
+                "thermal": {**self.waited, "samples": {}, "max_state": None},
+                **provenance(),
+                # Versions, BLAS and the thread variables the cell was started with (the effective counts are the
+                # cell's own, copied from its config.json when it ends).
+                **{key: value for key, value in numerics(env).items() if key != "threads_effective"},
+            }
+        )
+        # Written before the process exists: a death from here on leaves a counted attempt with no end, which the next
+        # invocation records as "orchestrator died". A start that never happened then costs the retry, never the reverse.
+        self.save()
         # The log, appended so every attempt is kept, with a header line.
         log_path = self.results / f"{cell.name}.log"
         with log_path.open("a") as log:
@@ -786,25 +934,8 @@ class Orchestrator:
             proc = subprocess.Popen(
                 command, cwd=REPO, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True
             )
-        # What the ledger records at start.
-        entry.update(
-            {
-                "command": command,
-                "pid": proc.pid,
-                "start": now(),
-                "end": None,
-                "exit_code": None,
-                "classification": None,
-                "error": None,
-                "log": str(log_path),
-                # What the thermal policy did before this attempt, then the samples taken while it runs.
-                "thermal": {**self.waited, "samples": {}, "max_state": None},
-                **provenance(),
-                # Versions, BLAS and the thread variables the cell was started with (the effective counts are the
-                # cell's own, copied from its config.json when it ends).
-                **{key: value for key, value in numerics(env).items() if key != "threads_effective"},
-            }
-        )
+        # The pid, so a later invocation can recognise a runner that outlived this one.
+        entry["pid"] = proc.pid
         # The waiting is charged to this attempt now; the next launch starts counting afresh.
         self.waited = {"cooldown_seconds": 0.0, "hold_seconds": 0.0, "holds": 0}
         # The next launch must pass the gate again.
@@ -893,6 +1024,9 @@ class Orchestrator:
                 "thermal": dict(entry["thermal"]),
             }
         )
+        # Under once_from_scratch the second failure ends the cell at once.
+        if self.once and classification not in ("completed", BUSY) and failures(entry) >= 2:
+            self.mark_missing(entry, name)
         # The mandatory cooldown starts now, whatever the outcome: no cell starts until it is over.
         cooldown = self.manifest.budget["cooldown_seconds"]
         # The wall-clock end is saved so a restarted orchestrator can finish the cooldown.
@@ -946,8 +1080,14 @@ class Orchestrator:
             error = self.ledger["cells"][name]["error"] or ""
             if classification == "refused" and RESUME_REFUSED not in error:
                 self.stop = "refused"
-            # One retry when the policy allows it.
-            if (
+            # Under once_from_scratch an ordinary failure is queued again while the retry is unused. `finish` has
+            # already marked a second one missing; thermal and busy cells wait for a rerun.
+            if self.once:
+                if classification in ("failed", "stalled", "refused") and failures(self.ledger["cells"][name]) < 2:
+                    print(f"{now()} retry {name}", flush=True)
+                    self.pending.insert(0, run["cell"])
+            # Otherwise one retry when the per-class switches allow it.
+            elif (
                 classification in ("failed", "stalled")
                 and self.manifest.retry[classification]
                 and self.attempts_here[name] < 2
@@ -1074,6 +1214,9 @@ class Orchestrator:
         self.pending = []
         for cell in cells:
             if self.state(cell) == "done":
+                # A run that outlived its orchestrator is finished, so the ledger must say so.
+                if self.once:
+                    self.reconcile(cell.name)
                 print(f"skip {cell.name}: complete", flush=True)
             else:
                 self.pending.append(cell)
@@ -1148,6 +1291,12 @@ class Orchestrator:
                 entry = self.record(cell)
                 entry.update({"classification": BUSY, "error": f"{FOLDER_LOCKED}: {held}", "end": now()})
                 print(f"{now()} busy {cell.name}: {held} is in use by another process", flush=True)
+                self.save()
+                continue
+            # The one retry is used: the cell is missing, whatever flag was passed.
+            if self.once and failures(previous) >= 2:
+                self.pending.remove(cell)
+                self.mark_missing(self.record(cell), cell.name)
                 self.save()
                 continue
             # A start from scratch after an earlier attempt needs a decision: the manifest's or the person's.

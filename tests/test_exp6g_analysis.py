@@ -388,7 +388,12 @@ def miss(args: dict, name: str, total: float, stalled: int | None = None) -> Non
     # Flip the flag.
     results.write_text(results.read_text().replace("True,", "False,"))
     # The runner's judgement of why.
-    (folder / "runs/ppo_x/verdict.json").write_text(json.dumps({"stalled": stalled}))
+    verdict = {"stalled": stalled}
+    # A run that reached the cap without stalling carries the runner's mark.
+    if stalled is None and total >= A.CAP_INTERACTIONS:
+        verdict["capped"] = ITERATIONS
+    # Save it where the runner does.
+    (folder / "runs/ppo_x/verdict.json").write_text(json.dumps(verdict))
 
 
 def stopping(out: dict, name: str) -> pd.Series:
@@ -442,17 +447,41 @@ def test_a_run_short_of_the_cap_with_no_stall_refuses(tmp_path):
         A.run(**args)
 
 
+@pytest.mark.parametrize(
+    ("total", "verdict", "message"),
+    [
+        (4e7, {"stalled": None, "capped": 20}, "marked capped"),  # marked, but short of the cap
+        (4e7, {"stalled": 20, "capped": 20}, "marked capped"),  # the same beside a stall
+        (A.CAP_INTERACTIONS, {"stalled": None}, "not marked capped"),  # past the cap, never marked
+    ],
+)
+def test_a_cap_mark_that_disagrees_with_the_count_refuses(tmp_path, total, verdict, message):
+    """The runner's "capped" field and the summed learner decisions must tell the same story."""
+    # Clean data.
+    args = build(tmp_path)
+    # A run short of the criterion with this exposure.
+    miss(args, "h_u2g_s40", total)
+    # And this judgement.
+    next(Path(args["results"]).glob("h_u2g_s40_*/runs/ppo_x/verdict.json")).write_text(json.dumps(verdict))
+    # Refused.
+    with pytest.raises(SystemExit, match=message):
+        A.run(**args)
+
+
 def test_a_thermal_resume_counts_as_complete_only_when_resume_is_validated(tmp_path, monkeypatch):
     """Case 3: a suspended run resumed byte-identically is complete; without the validation it is refused."""
     # Clean data.
     args = build(tmp_path)
     # Suspended once, then resumed and finished.
     edit_ledger(args, "h_u2g_s40", {"classification": "thermal_suspended", "exit_code": 75}, command=["--resume"])
-    # Not validated: refused.
+    # The constant is True since the validation was merged.
+    assert A.CHECKPOINT_RESUME_VALIDATED
+    # Were it not validated, the resumed cell would be refused.
+    monkeypatch.setattr(A, "CHECKPOINT_RESUME_VALIDATED", False)
     with pytest.raises(SystemExit, match="checkpoint-resume is not validated"):
         A.run(**args)
-    # Validated at the freeze.
-    monkeypatch.setattr(A, "CHECKPOINT_RESUME_VALIDATED", True)
+    # Back to the script's own value.
+    monkeypatch.undo()
     # It goes through.
     out = A.run(**args)
     # The category and the outcome.

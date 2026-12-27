@@ -12,6 +12,9 @@ import re
 # Removing a run folder so a cell runs again.
 import shutil
 
+# The real Popen, for the test that dies inside it.
+import subprocess
+
 # The experiments and tests folders are not packages; import their scripts by folder.
 import sys
 
@@ -34,6 +37,9 @@ sys.path.insert(0, str(ROOT / "experiments"))
 sys.path.insert(0, str(ROOT / "tests"))
 # The orchestrator, and the launcher parser the lint test already has.
 import orchestrate
+
+# The 6G analysis script, loaded from its path by its own test file.
+from test_exp6g_analysis import A
 from test_runner_flags import _invocations
 
 # A manifest the loader tests share: a control and a treatment at two seeds, the treatment overriding fields.
@@ -526,3 +532,313 @@ def test_hooks_run_once_the_lock_is_held_and_an_edited_pilot_records_its_new_con
     assert entry["args"] == entry["command"][len(argv[-1].split()) : -2]
     # The cell hook ran for the new folder; the manifest hook did not run again.
     assert analysis_log.read_text().count("===") == 3
+
+
+# ---- retry.policy once_from_scratch (experiment 6G, design section 8a) ------------------------------------------
+
+# A cell whose n-th attempt does the n-th word of FAKE_SCRIPT (the last word repeats).
+ONCE_RUNNER = """
+import datetime, json, os, pathlib, signal, sys, time
+args = sys.argv[1:]
+name = args[args.index("--name") + 1]
+results = pathlib.Path(args[args.index("--results") + 1])
+# Which attempt this is.
+counter = results / f"{name}.n"
+number = int(counter.read_text()) if counter.exists() else 0
+counter.write_text(str(number + 1))
+script = os.environ["FAKE_SCRIPT"].split()
+mode = script[min(number, len(script) - 1)]
+# An implementation failure before any folder exists.
+if mode == "nofolder":
+    sys.exit("boom")
+# The folder: the resumed one, or a new one of its own.
+if "--resume" in args:
+    folder = pathlib.Path(args[args.index("--resume") + 1])
+else:
+    folder = results / f"{name}_{datetime.datetime.now():%Y%m%d_%H%M%S}"
+    while folder.exists():
+        time.sleep(0.1)
+        folder = results / f"{name}_{datetime.datetime.now():%Y%m%d_%H%M%S}"
+    folder.mkdir(parents=True)
+# What the real runner writes when the orchestrator says this is a restart.
+if record := os.environ.get("HG_FRESH_RESTART"):
+    (folder / "fresh_restart.jsonl").write_text(record + "\\n")
+# A failure that leaves a folder and no checkpoint.
+if mode == "bare":
+    sys.exit("boom")
+(folder / "checkpoints").mkdir(exist_ok=True)
+(folder / "checkpoints" / "ppo.ckpt").write_text("x")
+if mode == "fail":
+    sys.exit("boom")
+# A kill signal from outside.
+if mode == "kill":
+    os.kill(os.getpid(), signal.SIGKILL)
+# The user's Ctrl-C reaches the orchestrator, which is this process's parent.
+if mode == "interrupt":
+    os.kill(os.getppid(), signal.SIGINT)
+    time.sleep(60)
+# Silent past the wall-clock limit.
+if mode in ("hang", "die"):
+    time.sleep(60)
+# Heat: ask for it, wait for the suspend request, then exit as the real runner does ("deaf" never answers).
+if mode in ("suspend", "deaf"):
+    flag = pathlib.Path(args[args.index("--suspend-file") + 1])
+    (results / "hot").write_text("x")
+    while not flag.exists():
+        time.sleep(0.05)
+    (results / "hot").unlink()
+    if mode == "deaf":
+        time.sleep(60)
+    sys.exit(75)
+# A finished run: "cap" and "stall" differ only in what the verdict says.
+run = folder / "runs" / "ppo_20200101_000000"
+run.mkdir(parents=True)
+(run / "learning.json").write_text(json.dumps([{"extra_learner_decisions": 100 if mode == "cap" else 1}]))
+verdict = {"stalled": 1 if mode == "stall" else None}
+if mode == "cap":
+    verdict["capped"] = 1
+(run / "verdict.json").write_text(json.dumps(verdict))
+(folder / "results.csv").write_text("variant\\n")
+(folder / "summary.json").write_text("{}")
+"""
+
+# One cell under the new policy; the budget's extra keys are filled in by each test.
+ONCE = """
+name: once
+base: {{methods: ppo, iterations: 1}}
+seeds: [0]
+groups:
+  ok: {{}}
+budget: {{cooldown_seconds: 0, thermal_sample_seconds: 0.1, thermal_recheck_seconds: 0.05,
+         thermal_critical_action: suspend, thermal_suspend_grace_seconds: 0.5, max_hours_per_cell: 0.001}}
+retry: {{policy: once_from_scratch, thermal_resume_validated: true}}
+metadata: {{status: exploratory}}
+"""
+
+
+def once_queue(tmp_path: Path, monkeypatch, script: str):
+    """The one-cell queue under the new policy: a function that runs it once and returns (exit code, ledger entry)."""
+    fake = tmp_path / "fake.py"
+    fake.write_text(ONCE_RUNNER)
+    path = _write(tmp_path, ONCE.format())
+    results = tmp_path / "results"
+    monkeypatch.setenv("FAKE_SCRIPT", script)
+    # The machine is hot only while the fake cell says so.
+    monkeypatch.setattr(orchestrate, "read_state", lambda: "critical" if (results / "hot").exists() else "nominal")
+    argv = [str(path), "--results", str(results), "--runner", f"{sys.executable} {fake}"]
+
+    def run(*extra: str) -> tuple[int, dict]:
+        # Ctrl-C leaves through SystemExit(130).
+        try:
+            code = orchestrate.main([*argv, *extra])
+        except SystemExit as stop:
+            code = stop.code
+        return code, json.loads((results / "once.ledger.json").read_text())["cells"]["ok_s0"]
+
+    return run, results
+
+
+def analysed(results: Path, entry: dict) -> dict:
+    """The 6G analysis script's own reading of the cell (it raises on a ledger it cannot explain)."""
+    folder = entry.get("folder") if entry["classification"] == "completed" else None
+    return A.cell_state("ok_s0", entry, folder, [])
+
+
+@pytest.mark.parametrize(
+    ("mode", "reason"),
+    [("ok", None), ("cap", "scientific censoring"), ("stall", "algorithmic stop (stall rule)")],
+)
+def test_once_policy_never_retries_a_finished_run(tmp_path, monkeypatch, mode, reason):
+    """Criterion met, scientific cap and the trainer's stall rule are all results: one attempt, no interruption."""
+    run, results = once_queue(tmp_path, monkeypatch, mode)
+    for _ in range(2):
+        code, entry = run()
+        assert code == 0 and entry["attempts"] == 1 and entry["classification"] == "completed"
+    assert A.interruptions(entry) == [] and not analysed(results, entry)["missing"]
+    # The finished folder tells the two ways of missing the criterion apart.
+    if reason:
+        monkeypatch.setattr(A, "CAP_INTERACTIONS", 100)
+        assert A.stop_category(entry["folder"], "ok_s0") == reason
+
+
+@pytest.mark.parametrize(
+    ("mode", "category"),
+    [
+        ("interrupt", "operational"),
+        ("kill", "operational"),
+        ("hang", "operational"),
+        ("die", "operational"),
+        ("fail", "implementation"),
+        ("nofolder", "implementation"),
+    ],
+)
+def test_once_policy_retries_a_failure_once_from_scratch(tmp_path, monkeypatch, mode, category):
+    """Every operational and implementation failure gets one recorded retry in a new folder, without --resume."""
+    run, results = once_queue(tmp_path, monkeypatch, f"{mode} ok")
+    if mode == "die":
+        # The orchestrator dies mid-cell: the ledger keeps a start and no end, and no history item.
+        def die(self):
+            running = next(iter(self.running.values()))
+            # Wait for the runner's folder, so the death is in mid-run.
+            while not list(results.glob("ok_s0_*/checkpoints/ppo.ckpt")):
+                time.sleep(0.05)
+            orchestrate.terminate_group(running["proc"])
+            raise KeyboardInterrupt
+
+        with monkeypatch.context() as patch:
+            patch.setattr(orchestrate.Orchestrator, "poll", die)
+            with pytest.raises(KeyboardInterrupt):
+                run()
+    code, entry = run()
+    # A user's interrupt ends the invocation, so the retry is the next one.
+    if mode == "interrupt":
+        assert code == 130
+        code, entry = run()
+    assert code == 0 and entry["classification"] == "completed" and entry["attempts"] == 2
+    assert "--resume" not in entry["command"]
+    assert A.interruptions(entry) == [category] and not analysed(results, entry)["resumed"]
+    # The restart is in the ledger and in the new folder.
+    record = entry["fresh_restarts"][-1]
+    assert record["authorised_by"] == "retry.policy once_from_scratch" and record["attempt"] == 2
+    written = json.loads((Path(entry["folder"]) / "fresh_restart.jsonl").read_text())
+    assert written["old_folder"] == record["old_folder"] != entry["folder"]
+
+
+@pytest.mark.parametrize("script", ["kill kill", "fail fail", "nofolder nofolder"])
+def test_once_policy_records_missing_after_the_retry_and_never_runs_it_again(tmp_path, monkeypatch, script):
+    """Two failures, with or without folders: the cell is missing, on reruns and under --allow-fresh-restart too."""
+    run, results = once_queue(tmp_path, monkeypatch, f"{script} ok")
+    for extra in ([], [], ["--allow-fresh-restart"]):
+        code, entry = run(*extra)
+        assert code == 1 and entry["attempts"] == 2 and entry["classification"] == "missing"
+    assert analysed(results, entry)["missing"]
+    assert "**Missing**" in (results / "once.status.md").read_text()
+
+
+@pytest.mark.parametrize(
+    ("script", "classes", "resumed"),
+    [
+        ("suspend ok", ["thermal_suspended", "completed"], True),
+        ("suspend fail ok", ["thermal_suspended", "failed", "completed"], False),
+        ("deaf ok", ["thermal_terminated", "completed"], False),
+        ("fail suspend ok", ["failed", "thermal_suspended", "completed"], True),
+    ],
+)
+def test_once_policy_thermal_stops_keep_the_retry_and_only_a_suspension_resumes(
+    tmp_path, monkeypatch, script, classes, resumed
+):
+    """A suspension resumes its folder; a later failure still has its retry; a termination starts again."""
+    run, results = once_queue(tmp_path, monkeypatch, script)
+    code, entry = run()
+    assert code == orchestrate.EXIT_THERMAL
+    code, entry = run()
+    assert code == 0 and [item["classification"] for item in entry["history"]] == classes
+    assert ("--resume" in entry["command"]) is resumed
+    named = {"failed": "implementation", "thermal_suspended": "thermal", "thermal_terminated": "thermal"}
+    assert A.interruptions(entry) == [named[c] for c in classes[:-1]]
+    assert analysed(results, entry)["resumed"] is resumed
+    # A resume after a failure is accepted only on the retry's own folder, started after that failure.
+    if resumed and "failed" in classes and classes[0] == "failed":
+        record = entry["fresh_restarts"][-1]
+        for wrong in ({"new_folder": record["old_folder"]}, {"attempt": 1}):
+            with pytest.raises(SystemExit, match="must start from scratch"):
+                analysed(results, {**entry, "fresh_restarts": [{**record, **wrong}]})
+
+
+def test_once_policy_accepts_a_run_that_finished_after_its_orchestrator_died(tmp_path, monkeypatch):
+    """A complete folder with no history item is recorded as completed, so the analysis does not refuse it."""
+    run, results = once_queue(tmp_path, monkeypatch, "ok")
+    run()
+    # Rewrite the ledger as a death just before `finish` would have left it.
+    ledger = json.loads((results / "once.ledger.json").read_text())
+    ledger["cells"]["ok_s0"].update(history=[], end=None, classification=None)
+    (results / "once.ledger.json").write_text(json.dumps(ledger))
+    code, entry = run()
+    assert code == 0 and entry["classification"] == "completed" and A.interruptions(entry) == []
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ("policy: once_from_scratch", "policy: twice", "must be once_from_scratch"),
+        ("policy: once_from_scratch", "policy: once_from_scratch, failed: true", "failed"),
+        ("thermal_resume_validated: true", "thermal_resume_validated: false", "needs retry.thermal_resume_validated"),
+        ("thermal_resume_validated: true", "thermal_resume_validated: 'yes'", "true or false"),
+    ],
+)
+def test_the_once_policy_is_validated(tmp_path, old, new, message):
+    """One policy name, not mixed with the old switches, and no suspend action without validated resume."""
+    with pytest.raises(mf.ManifestError, match=message):
+        mf.load_manifest(_write(tmp_path, ONCE.format().replace(old, new)))
+
+
+def test_a_manifest_can_set_the_scientific_cap(tmp_path):
+    """The `max_interactions` field becomes the runner's flag."""
+    text = ONCE.format().replace("iterations: 1}", "iterations: 1, max_interactions: 95000000}")
+    args = mf.load_manifest(_write(tmp_path, text)).cells[0].args
+    assert args[args.index("--max-interactions") + 1] == "95000000"
+
+
+@pytest.mark.parametrize("retried", [False, True])
+@pytest.mark.parametrize("where", ["provenance", "Popen"])
+@pytest.mark.parametrize("retry", ["once", "old"])
+def test_a_death_while_starting_is_never_a_silent_restart(tmp_path, monkeypatch, retry, where, retried):
+    """Power failing around the launch: a started attempt is in the ledger, and what follows is recorded or refused."""
+    if retry == "old":
+        # The same cell under the two per-class switches.
+        text = ONCE.replace("policy: once_from_scratch, thermal_resume_validated: true", "failed: true")
+        monkeypatch.setattr(sys.modules[__name__], "ONCE", text)
+    run, results = once_queue(tmp_path, monkeypatch, "bare ok" if retried else "ok")
+    real_popen = subprocess.Popen
+    real_provenance = orchestrate.provenance
+    starts = []
+
+    def die(*args, **kwargs):
+        # git runs through Popen too: only the fake cell's launch counts.
+        if where == "Popen" and "--name" not in args[0]:
+            return real_popen(*args, **kwargs)
+        starts.append(1)
+        # The first start goes through when the death is to hit the retry.
+        if len(starts) == (2 if retried else 1):
+            raise KeyboardInterrupt
+        return (real_popen if where == "Popen" else real_provenance)(*args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(*((orchestrate.subprocess, "Popen") if where == "Popen" else (orchestrate, "provenance")), die)
+        with pytest.raises(KeyboardInterrupt):
+            run()
+    code, entry = run()
+    records = entry.get("fresh_restarts", [])
+    if where == "provenance":
+        # Nothing was saved and nothing started, so the next launch is the one that was due.
+        assert code == 0 and entry["attempts"] == 1 + retried and len(records) == int(retried)
+    elif retry == "once" and not retried:
+        # The dead first attempt used the retry, and the restart says so.
+        assert code == 0 and entry["attempts"] == 2 and records[0]["authorised_by"] == "retry.policy once_from_scratch"
+        assert records[0]["old_folder"] == "" and A.interruptions(entry) == ["operational"]
+    elif retry == "once":
+        # A failure and a dead retry: missing, and never run a second time.
+        assert code == 1 and entry["classification"] == "missing" and entry["attempts"] == 2
+    else:
+        # Without the policy a person decides, and a second rerun does not slip past the refusal.
+        for status, cell in ((code, entry), run()):
+            assert status == 1 and cell["classification"] == "refused" and cell["attempts"] == 1 + retried
+        code, entry = run("--allow-fresh-restart")
+        assert code == 0 and entry["fresh_restarts"][-1]["authorised_by"] == "--allow-fresh-restart"
+        assert entry["fresh_restarts"][-1]["reason"] == "interrupted: orchestrator died"
+
+
+def test_once_policy_a_lost_suspension_checkpoint_needs_a_person(tmp_path, monkeypatch):
+    """A suspended attempt with nothing to resume is refused; the flag restarts it, recorded and free."""
+    run, results = once_queue(tmp_path, monkeypatch, "suspend ok")
+    assert run()[0] == orchestrate.EXIT_THERMAL
+    # The checkpoint disappears.
+    next(results.glob("ok_s0_*/checkpoints/ppo.ckpt")).unlink()
+    for _ in range(2):
+        code, entry = run()
+        assert code == 1 and entry["classification"] == "refused" and entry["attempts"] == 1
+        assert "checkpoint lost" in entry["error"]
+    code, entry = run("--allow-fresh-restart")
+    assert code == 0 and "--resume" not in entry["command"]
+    assert entry["fresh_restarts"][-1]["authorised_by"] == "--allow-fresh-restart"
+    assert A.interruptions(entry) == ["thermal"]

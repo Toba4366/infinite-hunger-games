@@ -39,7 +39,11 @@ slept.
 - `test_the_sensitivity_analysis_excludes_overlapped_cells`: the seed and the reference pair leave the second O4 table.
 - `test_scientific_censoring_and_the_algorithmic_stop_are_told_apart`.
 - `test_a_run_short_of_the_cap_with_no_stall_refuses`.
-- `test_a_thermal_resume_counts_as_complete_only_when_resume_is_validated`.
+- `test_a_thermal_resume_counts_as_complete_only_when_resume_is_validated`: the refusal is tested by setting the constant
+  to False.
+- `test_a_cap_mark_that_disagrees_with_the_count_refuses`: marked capped below the cap, or past the cap without the mark.
+- A failed cell whose retry was suspended and resumed is tested with the orchestrator's own ledger, in
+  `test_once_policy_thermal_stops_keep_the_retry_and_only_a_suspension_resumes` (`test_orchestrator.py`).
 - `test_an_operational_interruption_retried_successfully_is_complete`: and a resumed retry is refused.
 - `test_a_cell_missing_after_its_retry_is_listed_and_bounded`: the 6 h stop, a kill, an exception and a refusal.
 - `test_one_retry_owed_refuses_and_so_do_two_retries`.
@@ -67,5 +71,5 @@ The script covers stage 1 only.
   the lead's decisions of 2026-12-26.
 - `STORED_RUNS_SHA256` is unset until the freeze, so the script refuses to run before then.
 - The stopping categories and the missingness rule are in section 8a of the design. `CHECKPOINT_RESUME_VALIDATED` is
-  False until the freeze records the validation. The ledger is always required.
+  True: the validation was reviewed and merged in 6e85972. The ledger is always required.
 - The synthetic runs check arithmetic and refusals, not science.

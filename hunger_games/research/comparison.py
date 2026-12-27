@@ -199,6 +199,9 @@ class ComparisonConfig:
     # warm PPO spent 7,066 of its 8,000 extension iterations on the final lesson with a rising entropy and no
     # criterion, 58 percent of its block's compute, which this rule would have ended after 2,000.
     stall_windows: int = 2
+    # The scientific cap: stop a variant at the first iteration boundary where its learner interactions (the summed
+    # `learner_decisions` of its training games) reach this (None: no cap, the default). REINFORCE and PPO only.
+    max_interactions: int | None = None
     # Games each champion plays in the final tournament.
     tournament_games: int = 75
     # Save the recorded showcase game of every Nth iteration as a .replay file the dashboard can load (0 = never).
@@ -401,6 +404,14 @@ class MethodComparison:
 
     def __init__(self, base_config: SimulationConfig, comparison: ComparisonConfig, variants: list[Variant]) -> None:
         """Remember what to compare."""
+        # A cap that could never work is refused before anything trains.
+        if comparison.max_interactions is not None:
+            # Zero or less would stop every run at once.
+            if comparison.max_interactions <= 0:
+                raise ValueError("max_interactions must be a positive number, or None for no cap")
+            # Only these trainers count learner interactions; for any other the cap would silently never bind.
+            if not all(issubclass(METHODS[v.method][0], ReinforceTrainer) for v in variants):
+                raise ValueError("max_interactions works with reinforce and ppo only; other methods count none")
         # Base settings.
         self.base_config = base_config
         self.comparison = comparison
@@ -420,6 +431,8 @@ class MethodComparison:
         self.failed_lessons: dict[str, list[str]] = {}
         # The iteration at which the stall rule stopped a variant on its final lesson (None: it did not).
         self.stalled: dict[str, int | None] = {}
+        # The iteration at which the scientific cap stopped a variant (absent: the cap did not stop it).
+        self.capped: dict[str, int] = {}
         # Per variant, its learner copies per game and the win bar its criterion asks for (filled by `_build`): the
         # window's significant win count as a rate, or `until_win_rate` without a significance level.
         self.learners: dict[str, int] = {}
@@ -646,6 +659,18 @@ class MethodComparison:
                         f"stopped: {self.comparison.stall_windows} patience windows on the final lesson without "
                         "the win criterion",
                     )
+                break
+            # The scientific cap, judged after the criterion and the stall rule, so the iteration that crosses it can
+            # still meet either. The count comes from the learning history, which a checkpoint carries, so a resumed
+            # run stops at the same iteration. It is checked before the checkpoint below: a capped run writes none.
+            cap = self.comparison.max_interactions
+            # Every training game's learner decisions so far, the analysis's O3 unit.
+            if cap is not None and sum(s.extra["learner_decisions"] for s in trainer.learning_history) >= cap:
+                # Remember where it stopped.
+                self.capped[variant.name] = done
+                # Say so in the log.
+                if on_progress is not None:
+                    on_progress(variant.name, done, f"stopped: the scientific cap of {cap} learner interactions")
                 break
             # The wall-clock cap for this phase.
             if deadline is not None and time.time() >= deadline:
@@ -908,6 +933,9 @@ class MethodComparison:
                 "confirmations": self.confirmations.get(variant.name, []),
                 "learners": self.learners.get(variant.name, 1),
             }
+            # Only a capped run's record has the key, so a run without a cap writes the file it always wrote.
+            if variant.name in self.capped:
+                verdict["capped"] = self.capped[variant.name]
             # A numpy number becomes a plain one; anything else odd becomes its string.
             text = json.dumps(verdict, indent=2, default=lambda v: v.item() if hasattr(v, "item") else str(v))
             self._set_aside(variant.name, subdir)
@@ -964,6 +992,9 @@ class MethodComparison:
             self.extended[name] = int(verdict["extended"])
             self.failed_lessons[name] = list(verdict["failed_lessons"])
             self.stalled[name] = verdict["stalled"]
+            # The cap's mark, present only when the cap stopped the variant.
+            if "capped" in verdict:
+                self.capped[name] = verdict["capped"]
             self.confirmations[name] = list(verdict["confirmations"])
             self.learners[name] = int(verdict["learners"])
             # And what `_build` would have filled in: the criterion's arithmetic and the bar.
@@ -977,10 +1008,14 @@ class MethodComparison:
 
     def _hash_settings(self) -> str:
         """The hash a checkpoint must carry: the three blocks `resume_differences` compares."""
+        settings = asdict(self.comparison)
+        # An unset cap is left out, so a run without one hashes as it did before the option existed.
+        if settings["max_interactions"] is None:
+            del settings["max_interactions"]
         # The base config, the comparison's settings and every variant with its settings.
         return config_hash(
             self.base_config.to_dict(),
-            asdict(self.comparison),
+            settings,
             [{**asdict(v), "settings": asdict(v.settings) if v.settings is not None else None} for v in self.variants],
         )
 
@@ -1023,7 +1058,9 @@ class MethodComparison:
             # rule stopped is not extended: the rule has already judged it stuck on its final lesson, and an
             # extension would only run until the rule fired again.
             stalled = self.stalled.get(variant.name) is not None
-            will_extend = extending and reached[0] is None and not stalled and not self._stop
+            # One the scientific cap stopped has had all its exposure, so it is not extended either.
+            capped = variant.name in self.capped
+            will_extend = extending and reached[0] is None and not stalled and not capped and not self._stop
             self._finish_variant(variant, trainer, reached, started, "runs_first_budget" if will_extend else "runs")
             if will_extend:
                 self._pending[variant.name] = trainer

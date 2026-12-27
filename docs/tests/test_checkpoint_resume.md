@@ -64,6 +64,9 @@ Source: `tests/test_checkpoint_resume.py`. Covers `hunger_games/training/checkpo
   completed cell whose folder was removed needs the flag; a replaced folder is never resumed; a direct resume on
   edited trainer code is refused, and the flag's use is recorded.
 - A disk refusal after a thermal stop does not restart a folder with progress; a thermal resume never picks a
+- The scientific cap stops at the same iteration with and without a suspend and resume (end of the first budget and in the extension), writes `capped` to `verdict.json`, and the 6G analysis reads it as scientific censoring.
+- With the cap off the settings hash is the one from before the option existed.
+- The cap is off by default, refused for a non-positive value or a method that counts no interactions, and a run folder recorded before the option existed still passes the resume flag comparison.
   replaced folder.
 
 ## Gotchas

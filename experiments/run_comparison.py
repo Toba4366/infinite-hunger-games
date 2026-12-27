@@ -215,6 +215,8 @@ def resume_differences(
             default=str,
         )
     )
+    # A folder from before the cap existed ran without one.
+    recorded.get("comparison", {}).setdefault("max_interactions", None)
     # Only the three recorded blocks the command controls; the rest of config.json is the run's own record.
     return differences({key: recorded.get(key) for key in current}, current)
 
@@ -340,6 +342,15 @@ def build_parser() -> argparse.ArgumentParser:
         default=2,
         help="stop a variant that sits on the final lesson for this many patience windows without the win "
         "criterion (0: never; it runs to its cap)",
+    )
+    parser.add_argument(
+        # The scientific cap of experiment 6G.
+        "--max-interactions",
+        type=int,
+        default=None,
+        metavar="N",
+        help="stop a variant at the first iteration boundary where its summed learner decisions in training games "
+        "reach N (default: no cap; reinforce and ppo only)",
     )
     parser.add_argument(
         "--population-learners",
@@ -498,6 +509,8 @@ def comparison_config(args: argparse.Namespace) -> ComparisonConfig:
         lesson_window=args.lesson_window,
         hunt_learners=args.hunt_learners,
         stall_windows=args.stall_windows,
+        # None (the default) is no cap.
+        max_interactions=args.max_interactions,
         save_replays_every=args.save_replays_every,
         population_tournament_learners=args.population_learners,
         tournament_games=args.games,

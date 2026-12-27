@@ -23,9 +23,11 @@ SCOPE: stage 1 only. A separate stage 2 script is written and frozen, with its o
 STOPPING EVENTS (design section "Scientific cap and stopping events"). The scientific cap is CAP_INTERACTIONS learner
 decisions of training games, read from each new run's config.json as comparison.max_interactions. Categories:
   scientific censoring   a finished run without the criterion or a stall, its learning rows summing to the cap or more
+                         and its verdict.json marked "capped" by the runner; a mark and a sum that disagree refuse
   algorithmic stop       a finished run the stall rule ended (verdict.json "stalled" is set); not censoring
   thermal interruption   a ledger attempt thermal_suspended or thermal_terminated; a resumed run counts as complete only
-                         when CHECKPOINT_RESUME_VALIDATED is True (set at the freeze, never after results)
+                         when CHECKPOINT_RESUME_VALIDATED is True. It is: the resumed-equals-uninterrupted validation was
+                         completed, independently reviewed and merged in 6e85972, before any freeze or result
   operational            a ledger attempt "stalled" (the safety stop or a silent log), "interrupted" (the
                          orchestrator died) or "failed" with a negative exit code (killed by a signal)
   implementation         a ledger attempt "failed" (any other), "refused" or "blocked"
@@ -39,7 +41,10 @@ LEDGER FORMAT read (experiments/orchestrate.py writes it): {"cells": {NAME: {"cl
 "interrupted" has no history item of its own, and the next launch overwrites that state, so every attempt counted in
 "attempts" that has no history item is an interruption; a current "interrupted" state counts once. The safety stop in
 hours is the ledger's budget.max_hours_per_cell, never a constant here. The ledger is required. An operational or implementation
-failure is retried once from scratch (no --resume in the command), in its own time-stamped folder. A cell with two or
+failure is retried once from scratch (no --resume in the command), in its own time-stamped folder. The retry may itself be
+thermally suspended and resumed: then --resume must name the folder of the ledger's newest "fresh_restarts" record
+(its "new_folder"), that record's "attempt" must come after the last failure (history items carry "attempt"), and
+it must be the finished folder. A cell with two or
 more such attempts and no finished folder is MISSING; with fewer, a retry is owed and the script refuses.
 
 MISSING OUTCOMES. Contrasts use complete pairs. Every missing cell and every interruption is listed, per arm. A contrast
@@ -106,7 +111,8 @@ STORED_RUNS_SHA256 = None  # placeholder: the freeze sets the SHA-256 of the 6F 
 CAP_KEY = "max_interactions"  # the run config's name for the scientific cap
 CAP_INTERACTIONS = 95_000_000  # learner decisions of training games: 2 x tau_3, the same for every arm
 ITERATION_BUDGET = (150, 9850)  # first and extension judged iterations, high enough never to bind before the cap
-CHECKPOINT_RESUME_VALIDATED = False  # True only if resumed-equals-uninterrupted was validated before the freeze
+# Resumed-equals-uninterrupted was validated, independently reviewed and merged (6e85972) before any freeze or result.
+CHECKPOINT_RESUME_VALIDATED = True
 MAX_MISSING_PAIRS = 1  # more missing pairs than this blocks a contrast's verdict
 BLOCKED = "inconclusive: missingness"  # the verdict of a blocked contrast
 THERMAL = ("thermal_suspended", "thermal_terminated")  # the orchestrator's thermal classes
@@ -187,6 +193,25 @@ def interruptions(entry: dict) -> list[str]:
     return [c for c in map(attempt_category, attempts) if c]
 
 
+def resumed_the_retry(entry: dict, folder: str) -> bool:
+    """Whether the last attempt's --resume continued the retry's own folder, the only resume allowed after a failure."""
+    command = entry["command"]  # the last attempt's words
+    after = command[command.index("--resume") + 1 :]  # the folder it continued comes next
+    restarts = entry.get("fresh_restarts") or []  # the orchestrator's record of every start from scratch
+    if not after or not restarts:  # nothing shows that the folder was a retry's
+        return False
+    retry = restarts[-1]  # the newest start from scratch
+    ended = {a.get("attempt"): a.get("classification") for a in entry.get("history") or []}  # by attempt number
+    failed = [  # the attempts that failed; one with no history item died with the orchestrator
+        n
+        for n in range(1, entry.get("attempts", 0) + 1)
+        if attempt_category({"classification": ended.get(n, "interrupted")}) not in (None, "thermal")
+    ]
+    paths = (after[0], str(retry.get("new_folder")), folder)  # resumed, the retry's own, and finished
+    same = len({os.path.basename(p) for p in paths}) == 1  # names, so a moved results folder still matches
+    return same and retry.get("attempt", 0) > max(failed, default=0)  # and started after the last failure
+
+
 def cell_state(name: str, entry: dict | None, folder: str | None, unfinished: list[str]) -> dict:
     """Whether a planned cell is complete or missing; refuse when the ledger and the folders do not explain it."""
     if entry is None:  # nothing says what happened
@@ -206,7 +231,7 @@ def cell_state(name: str, entry: dict | None, folder: str | None, unfinished: li
     if failures > 1:
         raise SystemExit(f"{name}: completed after more than the one registered retry")
     state["resumed"] = "--resume" in (entry.get("command") or [])  # the last attempt continued a folder
-    if state["resumed"] and failures:
+    if state["resumed"] and failures and not resumed_the_retry(entry, folder):
         raise SystemExit(f"{name}: the retry after a failure resumed a folder; it must start from scratch")
     if state["resumed"] and not CHECKPOINT_RESUME_VALIDATED:
         raise SystemExit(f"{name}: resumed after a thermal interruption, but checkpoint-resume is not validated")
@@ -296,11 +321,17 @@ def check_protocol(folder: str, arm: str, seed: int):
 def stop_category(folder: str, name: str) -> str:
     """Why a finished run missed the criterion: the stall rule or the scientific cap; anything else refuses."""
     trainer_folder, learning = run_folders(folder)
-    if read_json(os.path.join(trainer_folder, "verdict.json")).get("stalled") is not None:  # the registered rule
-        return "algorithmic stop (stall rule)"
+    verdict = read_json(os.path.join(trainer_folder, "verdict.json"))  # the runner's own judgement
     seen = sum(r["extra_learner_decisions"] for r in read_json(learning))  # the run's exposure
-    if seen >= CAP_INTERACTIONS:
+    capped = verdict.get("capped") is not None  # the runner's mark, written only when the cap stopped the run
+    if capped and seen < CAP_INTERACTIONS:  # the mark and the count disagree
+        raise SystemExit(f"{name}: marked capped at {seen:.4g} learner decisions, below the cap {CAP_INTERACTIONS:.4g}")
+    if verdict.get("stalled") is not None:  # the registered rule, checked first, as the runner does
+        return "algorithmic stop (stall rule)"
+    if capped:  # at or past the cap, and the runner says that is why it stopped
         return "scientific censoring"
+    if seen >= CAP_INTERACTIONS:  # it ran past the cap without the runner stopping it there
+        raise SystemExit(f"{name}: {seen:.4g} learner decisions reach the cap but the run is not marked capped")
     raise SystemExit(
         f"{name}: finished at {seen:.4g} learner decisions, below the cap {CAP_INTERACTIONS:.4g}, without the "
         "criterion or a stall: an implementation failure or an unrecorded stop"

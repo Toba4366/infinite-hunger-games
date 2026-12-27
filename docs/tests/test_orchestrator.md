@@ -55,6 +55,19 @@ With only `control_long_20250101_120000/` complete in a folder, `find_folder` fo
 
 A one-cell pilot manifest whose `after_cell` hook is a small script that exits 7 unless `{run}` arrived as exactly one argument naming a folder, and whose `after_manifest` hook is an `echo`. The results folder is `with space/results`, as the repository's own path has a space, so the test proves the hook values are shell-quoted. A lock file naming the test's own (live) pid makes the run refuse with `SystemExit`. The lock is then overwritten with `not a pid`, which counts as stale: the first run renames it to `one.lock.stale.<timestamp>` (exactly one such file, still holding `not a pid`), takes the lock over, completes the cell, leaves exactly two header lines in `one.analysis.log` (one hook each), records exit code 0 for both hooks and removes the lock. A second run skips the cell, prints `Estimated total 0.00 h to run` (a complete cell no longer counts against the budget) and adds no hook line. Then the manifest is edited to `iterations: 2` and the cell's folder removed: the third run reruns the cell, and the ledger's `config.iterations`, `args` and `command` all say 2 with `attempts` 2; the `after_cell` hook ran again (three lines) and the `after_manifest` hook did not.
 
+### The `once_from_scratch` tests
+
+`ONCE_RUNNER` is a fake cell whose n-th attempt does the n-th word of `FAKE_SCRIPT`. Each test also asks the 6G analysis script (`interruptions`, `cell_state`, `stop_category`) to read the ledger the orchestrator wrote.
+
+- `test_once_policy_never_retries_a_finished_run`: completed, scientific cap and stall rule are one attempt each.
+- `test_once_policy_retries_a_failure_once_from_scratch`: user interrupt, kill signal, hung process, orchestrator death, failure with and without a folder, each followed by a recorded retry.
+- `test_once_policy_records_missing_after_the_retry_and_never_runs_it_again`: two failures, also under `--allow-fresh-restart`.
+- `test_once_policy_thermal_stops_keep_the_retry_and_only_a_suspension_resumes`: suspend and resume; suspend, failure, retry; termination; failure, retry, suspend, resume (which the analysis accepts only for the retry's own folder).
+- `test_once_policy_accepts_a_run_that_finished_after_its_orchestrator_died`: the ledger is repaired to `completed`.
+- `test_a_death_while_starting_is_never_a_silent_restart`: the orchestrator dies inside `provenance` (nothing saved, nothing started) or `Popen` (attempt saved), on a first attempt and on a retry, under both policies.
+- `test_once_policy_a_lost_suspension_checkpoint_needs_a_person`.
+- `test_the_once_policy_is_validated` and `test_a_manifest_can_set_the_scientific_cap`: the loader.
+
 ## Gotchas
 
 - The fake runner's `stall` cell leaves a `sleep 60` child; the test waits up to five seconds for the group to disappear. If a platform reparents and reaps more slowly than that, the probe would fail; macOS and Linux reap within milliseconds.

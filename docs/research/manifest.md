@@ -64,6 +64,7 @@ budget:
   thermal_sample_seconds: 60     # between samples while a cell runs (default 60; null turns sampling off)
   thermal_hold_limit_seconds: 1800   # a hold this long pauses the queue (default 1800)
 retry: {failed: true, stalled: false}   # one second attempt for these classes
+# or, instead: {policy: once_from_scratch, thermal_resume_validated: true} (see experiments/orchestrate.md)
 analysis:
   after_cell: ["python3 experiments/analyze_promotions.py {run}"]   # {run}, {cell}, {results} are filled in
   after_manifest: []
@@ -78,6 +79,8 @@ metadata:
 Every key above is the whole vocabulary; anything else is refused with the list of allowed keys. Values are written the way the runner should see them: YAML reads `0.60` as the number 0.6, so a rate that must stay `0.60` in a name or a flag is quoted.
 
 The argument list of a cell is always in the same order: the scalar fields in the order of `SCALAR_FIELDS`, then `--cold-set`, `--warm-set` and `--config` entries in mapping order, then `flags`, then `--seed` and `--name`. Two loads of the same file give the same lists, which is what lets the ledger compare a cell's command with what ran before.
+
+The scalar field `max_interactions` becomes `--max-interactions`, the scientific cap.
 
 ## Walkthrough
 

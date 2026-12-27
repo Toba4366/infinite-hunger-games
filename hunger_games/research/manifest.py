@@ -33,7 +33,21 @@ from hunger_games.research.comparison import METHODS
 from hunger_games.training.checkpoint import THREAD_VARS
 
 # The fields of `base` that become one flag each, in the order the flag list is written.
-SCALAR_FIELDS = ("methods", "curriculum", "iterations", "extend_iterations", "games", "workers", "lesson_patience")
+SCALAR_FIELDS = (
+    # What trains and on what.
+    "methods",
+    "curriculum",
+    # The iteration budgets.
+    "iterations",
+    "extend_iterations",
+    # Tournament games and workers.
+    "games",
+    "workers",
+    # The lesson patience.
+    "lesson_patience",
+    # The scientific cap; last, so the commands of older manifests keep their word order.
+    "max_interactions",
+)
 # The fields that hold a NAME: VALUE mapping and become one repeated flag per entry.
 MAPPING_FIELDS = ("cold_set", "warm_set", "config")
 # Everything `base` (and a group or cell overriding it) may contain; `flags` is raw extra words for the runner.
@@ -78,6 +92,9 @@ BUDGET_DEFAULTS = {
 }
 # The retry policy: whether a failed or a stalled cell is run a second time.
 RETRY_DEFAULTS = {"failed": False, "stalled": False}
+# The opt-in policy of experiment 6G (design section 8a), written `retry: {policy: once_from_scratch}`: an operational
+# or implementation failure is retried exactly once, from scratch; a second one makes the cell missing.
+RETRY_ONCE = "once_from_scratch"
 # Analysis hooks: commands after each completed cell and after the whole manifest completes.
 ANALYSIS_KEYS = frozenset(("after_cell", "after_manifest"))
 # Registration metadata.
@@ -130,8 +147,8 @@ class Manifest:
     cells: list[Cell]
     # max_hours, max_concurrent, max_hours_per_cell, min_free_gb, progress_timeout.
     budget: dict[str, Any]
-    # failed, stalled.
-    retry: dict[str, bool]
+    # failed, stalled; with the once_from_scratch policy also policy and thermal_resume_validated.
+    retry: dict[str, Any]
     # after_cell, after_manifest: lists of command strings.
     analysis: dict[str, list[str]]
     # experiment, questions, hypotheses, registered, status.
@@ -477,10 +494,28 @@ def load_manifest(path: str | Path) -> Manifest:
     ):
         raise ManifestError(f"budget.thread_env must map some of {', '.join(THREAD_VARS)} to positive whole numbers")
     # The retry policy, with defaults; every value must be a real true or false, since a string like "no" is truthy.
-    retry = {**RETRY_DEFAULTS, **(data.get("retry") or {})}
-    check_keys(retry, frozenset(RETRY_DEFAULTS), "retry")
-    if not all(isinstance(value, bool) for value in retry.values()):
-        raise ManifestError("retry values must be true or false")
+    given = data.get("retry") or {}
+    retry = {**RETRY_DEFAULTS, **given}
+    # The once_from_scratch policy replaces the two per-class switches.
+    if "policy" in given:
+        # Its own keys only: mixing it with `failed` or `stalled` would leave two rules in force.
+        check_keys(given, frozenset(("policy", "thermal_resume_validated")), "retry")
+        # There is one policy.
+        if given["policy"] != RETRY_ONCE:
+            raise ManifestError(f"retry.policy must be {RETRY_ONCE}")
+        # Whether resumed-equals-uninterrupted was validated; False unless the author says so.
+        retry.setdefault("thermal_resume_validated", False)
+        # A real true or false.
+        if not isinstance(retry["thermal_resume_validated"], bool):
+            raise ManifestError("retry.thermal_resume_validated must be true or false")
+        # The suspend action is what leads to a resume, so it needs the validation.
+        if budget["thermal_critical_action"] == "suspend" and not retry["thermal_resume_validated"]:
+            raise ManifestError("thermal_critical_action suspend needs retry.thermal_resume_validated: true")
+    else:
+        # The original two switches.
+        check_keys(retry, frozenset(RETRY_DEFAULTS), "retry")
+        if not all(isinstance(value, bool) for value in retry.values()):
+            raise ManifestError("retry values must be true or false")
     # The analysis hooks.
     analysis = data.get("analysis") or {}
     check_keys(analysis, ANALYSIS_KEYS, "analysis")

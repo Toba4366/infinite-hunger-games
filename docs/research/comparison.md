@@ -114,6 +114,7 @@ class ComparisonConfig:
 | `lesson_patience` | `0` | The patience of every lesson in a curriculum: after this many iterations stuck in one stage, promote anyway and record the stage as failed; `0` means the learner must earn every promotion, with no timeout |
 | `hunt_learners` | `None` | Learner copies played on the two hunting lessons of the `lessons_combat`, `lessons_full` and `lessons_fine` curricula; `None` uses the trainer's usual `learners_per_game` |
 | `stall_windows` | `2` | Stop a variant that has sat on the final lesson for this many patience windows (`lesson_patience` iterations each) without meeting the win criterion; `0` never stops it. Experiment 4's warm PPO spent 7,066 of its 8,000 extension iterations on the final lesson with a rising entropy; this would have ended it after 2,000 |
+| `max_interactions` | `None` | Scientific cap on a variant's learner interactions (summed `learner_decisions` of its training games, over both phases); `None` is off. Zero or less, or a method other than REINFORCE and PPO, raises `ValueError` |
 | `tournament_games` | `75` | Games each champion plays in the tournament |
 | `tournament_learners` | `1` | Learner copies per tournament game. One since 0.10.0: the tournament is then the solo benchmark, one champion tribute against the full field, and its win rate is the champion's own |
 | `population_tournament_learners` | `6` | Learner copies in a second tournament, reported as the `population_*` columns; `0` skips it. Six keeps the measure every run before 0.10.0 reported (a game counts as won when any copy wins) beside the solo one, for comparison |
@@ -217,6 +218,8 @@ Runs up to `iterations` steps of one trainer and returns `(iterations completed,
 5. Otherwise, if `deadline` (an absolute time, or `None`) has passed, the loop breaks.
 
 The criterion is tested before the deadline, so a variant that meets both in the same step is recorded as having reached the criterion.
+
+**The scientific cap** (`max_interactions`). After the criterion and the stall rule, and before the deadline and the checkpoint, the learner decisions of the whole learning history are summed; at or above the cap, `capped[name]` records the iteration and the phase ends. The iteration that crosses the cap can still meet the criterion or stall. The history travels in the checkpoint, so a resumed run stops at the same iteration. A capped variant is not extended, and its `verdict.json` carries `"capped": <iteration>`; the key is absent otherwise, so uncapped runs write the file they always did. `results.csv` has no new column. An unset cap is left out of the checkpoint's settings hash, so a run without one hashes as before.
 
 #### `_make_curriculum(self, variant, settings) -> Curriculum | None`
 

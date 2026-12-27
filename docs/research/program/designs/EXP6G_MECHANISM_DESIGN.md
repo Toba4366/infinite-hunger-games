@@ -959,6 +959,25 @@ the hours table says how far the cap is from the stop. The analysis script reads
 U2g project to 5.2 h and E8 to 5.9 h at the cap, and a deterministic slow run would time out again and become missing in
 the slow arm. If the owner keeps 6 h, timeouts are reported as differential missingness.
 
+### Implementation note (lead, 2026-12-27, before freeze)
+
+The reviewed text above is unchanged. The code differs from it, or settles what it leaves open, as follows.
+
+- A `thermal_terminated` attempt restarts from scratch without using the retry, where (iii) says resume. Accepted as the
+  more conservative choice: 6G uses `thermal_critical_action: suspend`, so a termination happens only if a suspend fails.
+  Only a `thermal_suspended` attempt is resumed, including a suspended retry.
+- A `thermal_suspended` attempt whose checkpoint is lost is not restarted by the policy. The cell is refused until a
+  person passes `--allow-fresh-restart`, which is recorded and does not use the retry.
+- The ledger counts an attempt before its process starts, so a death during the start uses the retry.
+- The cap option defaults to None (off), not 0.
+- The cap is checked once per iteration, after the stall rule, and a capped run is not extended.
+- A runner disk refusal uses up the retry.
+- Finished but invalid folders, and gate or protocol mismatches, are not retried; the analysis refuses them.
+- `CHECKPOINT_RESUME_VALIDATED` is True: the validation was completed, independently reviewed and merged in 6e85972.
+- The 6G manifest must set, in `base`, `max_interactions: 95000000`, `iterations: 150` and `extend_iterations: 9850`;
+  `retry: {policy: once_from_scratch, thermal_resume_validated: true}`; and `budget.max_hours_per_cell: 6`. The proposed
+  8 h is still the owner's decision.
+
 ## 9. Code prerequisites, and a confirmation that defaults do not change
 
 Both options are new fields that default to today's behaviour. Together with the merged instrumentation (main, commit d691004) they

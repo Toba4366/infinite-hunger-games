@@ -22,6 +22,9 @@ import sys
 # Waiting for a checkpoint to appear.
 import time
 
+# Turning a config back into the dictionary a run folder records.
+from dataclasses import asdict
+
 # Paths.
 from pathlib import Path
 
@@ -66,6 +69,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "experiments"))
 sys.path.insert(0, str(ROOT / "tests"))
 import orchestrate
+import run_comparison
+
+# The 6G analysis script, loaded from its path by its own test file.
+import test_exp6g_analysis
 from test_orchestrator import _write
 
 # A small arena, one day long, with a small policy, so an iteration takes a fraction of a second.
@@ -1420,3 +1427,84 @@ def test_a_thermal_resume_never_picks_an_abandoned_folder(tmp_path, monkeypatch)
     monkeypatch.setenv("FAKE_MODE", "pass")
     orchestrate.main(argv)
     assert "--resume" not in (heat_cell(results).get("command") or [])
+
+
+def cap_run(tmp_path: Path, name: str, cap: int | None) -> MethodComparison:
+    """The two-plus-three iteration comparison with the scientific cap set."""
+    # The same run as the resume tests use.
+    run = comparison(tmp_path, name)
+    # The cap under test; set before training, so it enters the settings hash.
+    run.comparison.max_interactions = cap
+    return run
+
+
+@pytest.mark.parametrize("stop_at", [2, 4])
+def test_the_scientific_cap_stops_at_the_same_iteration_with_and_without_a_resume(tmp_path, monkeypatch, stop_at):
+    """A cap crossed at iteration 2 (end of the first budget) or 4 (extension); a suspend before it changes nothing."""
+    # An uncapped run shows how many learner interactions each iteration has.
+    plain = cap_run(tmp_path, "plain", None)
+    plain.train_all()
+    decisions = [row["extra_learner_decisions"] for row in plain.learning["ppo"]]
+    # A run without a cap writes the verdict it always wrote.
+    assert "capped" not in json.loads(next(plain.run_dir.glob("runs/ppo_*/verdict.json")).read_text())
+    # One interaction more than the earlier iterations hold, so iteration `stop_at` is the first at or past the cap.
+    cap = sum(decisions[: stop_at - 1]) + 1
+    # The capped run that is never interrupted.
+    reference = cap_run(tmp_path, "ref", cap)
+    reference.train_all()
+    assert reference.capped == {"ppo": stop_at} and len(reference.learning["ppo"]) == stop_at
+    # The same run suspended one iteration before the cap, then continued by a new object.
+    flag = tmp_path / "ppo.suspend"
+    first = cap_run(tmp_path, "cut", cap)
+    first.suspend_file = flag
+    with pytest.raises(SuspendRequestedError):
+        first.train_all(
+            lambda _n, done, what: flag.write_text("1") if done == stop_at - 1 and not isinstance(what, str) else None
+        )
+    flag.unlink()
+    second = cap_run(tmp_path, "scratch", cap)
+    second.run_dir = first.run_dir
+    second.train_all()
+    # Same stopping iteration and the same rows.
+    assert second.capped == reference.capped
+    assert strip(second.learning["ppo"]) == strip(reference.learning["ppo"])
+    # The folder says so, and the 6G analysis reads it as scientific censoring.
+    verdict = json.loads(next(second.run_dir.glob("runs/ppo_*/verdict.json")).read_text())
+    assert verdict["capped"] == stop_at and verdict["stalled"] is None and verdict["criterion"] == [None, None]
+    monkeypatch.setattr(test_exp6g_analysis.A, "CAP_INTERACTIONS", cap)
+    assert test_exp6g_analysis.A.stop_category(str(second.run_dir), "cell") == "scientific censoring"
+    # A restored (already finished) variant keeps the mark.
+    third = cap_run(tmp_path, "again", cap)
+    third.run_dir = second.run_dir
+    third._restore_variants({"ppo": {"rate": 0.5}})
+    assert third.capped == reference.capped
+
+
+def test_an_unset_cap_leaves_the_checkpoint_settings_hash_as_it_was(tmp_path):
+    """Checkpoints written before the option existed still match; a set cap changes the hash."""
+    run = comparison(tmp_path, "hash")
+    # The settings as they were before the field existed.
+    before = asdict(run.comparison)
+    del before["max_interactions"]
+    variants = [{**asdict(v), "settings": asdict(v.settings)} for v in run.variants]
+    assert run._hash_settings() == checkpoint.config_hash(TINY.to_dict(), before, variants)
+    run.comparison.max_interactions = 5
+    assert run._hash_settings() != checkpoint.config_hash(TINY.to_dict(), before, variants)
+
+
+def test_the_cap_is_off_by_default_and_refused_where_it_could_never_bind(tmp_path):
+    """No cap unless asked; a non-positive cap and a method that counts no interactions are errors."""
+    assert ComparisonConfig().max_interactions is None
+    with pytest.raises(ValueError, match="positive"):
+        MethodComparison(TINY, ComparisonConfig(max_interactions=0), [Variant("ppo", "ppo")])
+    with pytest.raises(ValueError, match="reinforce and ppo"):
+        MethodComparison(TINY, ComparisonConfig(max_interactions=5), [Variant("genetic", "genetic")])
+    # The flag reaches the config.
+    parser = run_comparison.build_parser()
+    assert run_comparison.comparison_config(parser.parse_args([])).max_interactions is None
+    assert run_comparison.comparison_config(parser.parse_args(["--max-interactions", "7"])).max_interactions == 7
+    # A folder recorded before the option existed still resumes without it.
+    old = {"base_config": TINY.to_dict(), "comparison": asdict(ComparisonConfig()), "variants": []}
+    del old["comparison"]["max_interactions"]
+    (tmp_path / "config.json").write_text(json.dumps(old, default=str))
+    assert run_comparison.resume_differences(tmp_path, TINY, ComparisonConfig(), []) == []
