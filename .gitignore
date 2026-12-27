@@ -30,3 +30,5 @@ output/*.gif
 /Reward Engineering *.md
 # The copy-count and self-play brief (a generated research document, not part of the project).
 /infinite hunger games & more*.md
+# The owner's private course materials (EECS 182 PDFs and a local index). Local reference only; never published.
+/cs182-materials/
