@@ -21,6 +21,11 @@ that way: whenever code, docs or defaults change, add a line under
   outputs are tested equal after a resume. Recovery is not to be relied on in scientific experiments before review.
 
 ### Added
+- 6G gate 4 result (design section 9), measured on a machine that was not quiet: the mechanism diagnostics cost 21 to
+  25% per early-lesson iteration (5 pairs per arm); arm differences up to 4.3 points, which the run cannot resolve
+  against the 2% rule; 20 of 20 pairs identical apart from clock and diagnostic columns. Draft manifest estimates
+  raised to 33.2 h; the 8 h stop's smallest projected margin is now about 0.2 h. O4 is reported as confounded by instrumentation (lead decision under the design's
+  rule) and a level-off timing benchmark is added; the 8 h stop goes back to the owner.
 - Draft (not frozen) stage 1 manifest for experiment 6G, `experiments/manifests/exp6g_stage1.yaml`, with the pre-launch
   gate 3 configuration comparison, the gate 4 plan and a short reproducibility smoke check in the 6G design, section 9.
 - `run_comparison.py --require-blas-threads N` (off by default): refuses before training unless every loaded BLAS

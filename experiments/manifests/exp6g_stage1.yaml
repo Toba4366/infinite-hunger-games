@@ -34,22 +34,22 @@ groups:
   h_u2g:
     role: treatment
     cold_set: {updates_per_iteration: 2, lr_lesson_decay: 0.010}
-    estimated_hours: 1.2
+    estimated_hours: 1.92
   # The 6F f_s64 configuration.
   h_ref64:
     role: control
     cold_set: {lr_lesson_decay: 0.005}
-    estimated_hours: 0.85
+    estimated_hours: 1.03
   # The 6F f_s128 configuration.
   h_ref128:
     role: control
     cold_set: {episodes_per_epoch: 128, lr_lesson_decay: 0.005}
-    estimated_hours: 1.4
+    estimated_hours: 1.71
   # The 6F g_s128g configuration.
   h_ref128g:
     role: control
     cold_set: {episodes_per_epoch: 128, lr_lesson_decay: 0.010}
-    estimated_hours: 1.36
+    estimated_hours: 1.71
 
 # Run order (design section 8 governs: every reference rerun before any treatment), one generator for all draws:
 #   rng = numpy.random.default_rng(20261227)
@@ -84,7 +84,8 @@ cells:
   - {name: h_u2g_s40, group: h_u2g, seed: 40}
 
 budget:
-  # The design's stage 1 elapsed ceiling (section 8). The estimates add to 24.0 h; cooldowns add about 1.2 h.
+  # The design's stage 1 elapsed ceiling (section 8). The estimates (6F mean hours times the gate 4 overhead) add to
+  # 33.2 h; cooldowns add about 1.2 h.
   # Enforced: no new attempt starts once the ledger's spent hours plus its estimate would pass it.
   max_hours: 45
   enforce_max_hours: true

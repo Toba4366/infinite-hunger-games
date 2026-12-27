@@ -510,7 +510,8 @@ not yet measured (its quiet-machine, per-arm measurement is a freeze gate, secti
 chosen level because the owner asked for optimisation diagnostics and full's extra fields bear directly on the epochs arms (E2, E8) and on policy freshness: entropy before and after the update,
 KL after each pass, and explained variance after the update. One level on every run (references and treatments) keeps
 runs comparable; a mixed level would make O4 comparisons and behaviour-neutrality checks depend on the level. The 10
-percent instrumentation allowance in section 8 stays as a margin.
+percent instrumentation allowance in section 8 is superseded by the gate 4 result (section 8a): the measured
+overhead is 21 to 25 percent, so the stage 1 figures in sections 8 and 8a that use 10 percent are stale until recomputed.
 
 **Per-round diagnostics.** With `updates_per_iteration = 2` the diagnostics are recorded per round as implemented (the
 engineering lane decides the column scheme; the analysis reads the implemented scheme and does not assume one). The
@@ -1151,7 +1152,8 @@ In addition, the rows of `h_ref64_s43` reproduced the stored 6F rows for 20 iter
 and the full golden suite passed with `HG_GOLDEN_FULL=1`. **Gate 3: PASS with declared differences.** The stage 1
 determinism gate on the twelve reference reruns remains the full check.
 
-**Gate 4 plan (to run later, on a quiet machine).**
+**Gate 4 plan (to run later, on a quiet machine).** Status 2026-12-27: run on a machine that was not quiet; see
+"Gate 4 result" below.
 
 1. Arms: the four stage 1 configurations (S64, S128, S128g and U2g), seed 43, `--iterations 60 --extend-iterations 0`.
    U2g must be included: its time per iteration has never been measured.
@@ -1184,27 +1186,100 @@ Clock and memory columns are excluded from the rows. A's first 20 rows also equa
 Median seconds per iteration at level mechanism: A 1.59, B 2.37, C 1.56. These are rough: B took about 45% longer than A
 for the same work, so these runs cannot resolve a 2% overhead. Overhead against level off was not measured.
 
+**Gate 4 result (2026-12-27, 09:45 to 14:36; not a quiet machine).** 40 runs, 5 off/mechanism pairs per arm, seed 43,
+60 iterations, all exit 0. Raw data (git-ignored): `results/gate4/` in the main checkout (`driver.py`,
+`runs.jsonl`, `analyse.py`, `analysis.txt`, the 40 run folders).
+
+*Deviations from the plan.*
+
+- The machine was not quiet. The owner asked for a quiet one; after 3 hours of waiting macOS `mediaanalysisd` still used
+  about 85% of one of 8 cores, and the lead decided to proceed with the paired design. It was the busiest other process at the peak sample
+  in 29 of 40 runs.
+- The RNG check used `--checkpoint-every 30` in pair 1 of each arm and copied the checkpoints while the run was alive,
+  instead of suspending. The same writer saves the same state; no run was suspended or resumed.
+- `caffeinate -i`, later also `-s` (10:03), held the machine awake while the driver ran. No setting was changed. One
+  maintenance sleep (09:56, 73 s) fell in a cooldown, not in a run; it lengthened that gap to 281 s.
+- No thermal or performance warning was recorded before or after any run. The CPU was not otherwise monitored for
+  throttling.
+
+*Non-interference: PASS in all 20 pairs.* Learning rows (without clock, memory and `extra_diag_*` columns), champion
+SHA-256 and `results.csv` (without time columns) were equal within every pair, and each arm gave one champion hash in all
+10 runs. RNG: the generator state was equal at iterations 30 and 60 in pair 1 of every arm. The level off rows of the
+three reference arms also equal the stored 6F seed 43 rows for 60 iterations.
+
+*Overhead* (per iteration `seconds`, mechanism over off at the same iteration, median per pair, mean and 95% t interval
+over pairs).
+
+| Arm | n pairs | Ratio | 95% CI |
+| --- | --- | --- | --- |
+| h_ref64 (S64) | 5 | 1.210 | 1.125 to 1.296 |
+| h_ref128 (S128) | 5 | 1.218 | 1.179 to 1.258 |
+| h_ref128g (S128g) | 5 | 1.254 | 1.150 to 1.357 |
+| h_u2g (U2g) | 5 | 1.249 | 1.165 to 1.332 |
+
+The mechanism level costs 21 to 25% of an off-level iteration on these early lessons, well above the 10% allowance this
+design assumed. **The point estimates differ between arms by up to 4.3 points (S128g against S64), more than the 2%
+limit, but the run cannot resolve 2%:** pair ratios range from 1.13 to 1.40, and the 95% interval of that 4.3 point
+difference is about -7 to +16 points unpaired (Welch), or -0.4 to +9.1 points paired by round. It shows neither that the arms differ nor that they agree within 2%. Read as
+written (the rule acts on the measured difference), section 8's O4 rule applies: O4 is confounded by instrumentation and
+a separate timing benchmark at the default level supplies the efficiency comparison. **Lead decision (2026-12-27):**
+the rule is applied this conservative way, so O4 is reported as confounded by instrumentation and the timing benchmark
+(the same arms at level off, short fixed-iteration runs) is added before the freeze. The owner may revisit it. The
+8 h safety stop is put back to the owner, because the condition of the 2026-12-27 approval (that the estimates
+support it) now holds only narrowly.
+
+*Seconds per iteration* (mean over 5 runs of each run's mean over 60 iterations; range of run means in brackets).
+
+| Arm | off | mechanism | Over S128g, same round, off (95% CI) | mechanism |
+| --- | --- | --- | --- | --- |
+| S64 | 1.77 (1.60 to 1.97) | 2.13 (2.04 to 2.24) | 0.534 (0.487 to 0.581) | 0.514 (0.493 to 0.536) |
+| S128 | 3.43 (3.14 to 3.57) | 4.16 (3.96 to 4.28) | 1.036 (0.955 to 1.117) | 1.005 (0.942 to 1.067) |
+| S128g | 3.32 (3.19 to 3.43) | 4.15 (3.87 to 4.60) | 1 | 1 |
+| U2g | 3.75 (3.61 to 4.15) | 4.70 (4.64 to 4.74) | 1.131 (1.068 to 1.193) | 1.137 (1.037 to 1.237) |
+
+*Background load* (percent of one core, all processes outside the run's process group, sampled every 10 s). Mean of the
+40 run means 58 (range 18 to 83); 57 over the off runs and 58 over the mechanism runs; largest single sample 354. Run
+time relative to its arm and level correlates with load (r = 0.43, n = 40). The pair ratio against the pair's load
+difference gives r = 0.32 (n = 20), which is not distinguishable from zero. Load outside the run also depends on how much
+CPU the run itself takes, so neither figure is a causal estimate.
+
+*What "not quiet" means here.* Pairing protects the ratios only partly: the load changed within pairs, and the spread
+above swamps a 2% resolution. Absolute seconds are probably affected by the load, but they are not higher than 6F's: at
+level off, the first 60 iterations of seed 43 took 0.99 (S64), 0.81 (S128) and 0.96 (S128g) of the stored 6F time. So
+the measured seconds cannot be assumed conservative for the 8 h check.
+
+*Limit.* Only early lessons were measured. Overhead and the U2g ratio in late lessons are unknown.
+
+*Updated estimates (step 6).* Manifest `estimated_hours` are the 6F mean hours times the arm's overhead; U2g is S128g's
+1.36 h times 1.131 (off, over S128g) times 1.249: S64 1.03, S128 1.71, S128g 1.71, U2g 1.92 (before: 0.85, 1.40, 1.36,
+1.20). Dry run: 20 cells, 33.16 h estimated (about 34.3 h with cooldowns) against the enforced 45 h; manifest sha256 `6da54d33c055`.
+This replaces the 24.04 h above and the 0.85 to 1.4 h in the budget paragraph: the last permitted launch can now end at
+about 52.0 h. The hour figures of sections 8 and 9 for later stages were not recomputed.
+
 **The 8 h safety stop against the dry run.** Hours a run would take to reach 95,000,000 interactions, projected from
-the 6F runs at seeds 39 to 46. `f_s64_s45` is excluded because the machine slept during it. "Whole run" uses a run's
-average rate plus its setup and tournament time. "Late" uses the rate over its last 500 iterations (training only; add
-at most 0.11 h). The last column adds the design's 10% instrumentation allowance to the slowest late rate.
+the 6F runs at seeds 39 to 46 (level off), times the gate 4 overhead of the arm. `f_s64_s45` is excluded because the
+machine slept during it. "Whole run" uses a run's average rate plus its setup and tournament time. "Late" uses the rate
+over its last 500 iterations (training only; add at most 0.11 h). U2g is S128g's figures times 1.131 (gate 4, level off)
+times U2g's overhead. The last column replaces the earlier assumed 10% allowance.
 
-| Arm | Rates from | Median, whole run | Slowest, whole run | Slowest, late | Slowest late x 1.1 |
+| Arm | Rates from | Slowest late, level off | Median, whole run | Slowest, whole run | Slowest, late |
 | --- | --- | --- | --- | --- | --- |
-| h_ref64 | S64, n=7 | 3.82 | 4.20 | 6.34 | 6.97 |
-| h_ref128 | S128, n=8 | 3.48 | 4.10 | 5.69 | 6.26 |
-| h_ref128g | S128g, n=8 | 3.48 | 3.83 | 5.15 | 5.67 |
-| h_u2g | unmeasured; S64 assumed | 3.82 | 4.20 | 6.34 | 6.97 |
-| (not in stage 1) | C128, n=8 | 4.20 | 5.35 | 5.86 | 6.45 |
+| h_ref64 | S64, n=7 | 6.34 | 4.62 | 5.08 | 7.67 |
+| h_ref128 | S128, n=8 | 5.69 | 4.24 | 5.00 | 6.93 |
+| h_ref128g | S128g, n=8 | 5.15 | 4.36 | 4.80 | 6.46 |
+| h_u2g | S128g, n=8, scaled | 5.82 | 4.91 | 5.41 | 7.27 |
+| (not in stage 1; 10% allowance, not measured) | C128, n=8 | 5.86 | 4.62 | 5.89 | 6.45 |
 
-No stage 1 arm is projected to exceed 8 h; the smallest margin is about 1 h. Under the earlier 6 h stop the late
-projections for S64 and S128 would have exceeded it. U2g's time per iteration has never been measured. The stop is per
-attempt, so a run resumed after a thermal suspension starts a new 8 h.
+At the point estimates no stage 1 arm is projected to exceed 8 h, but the smallest margin is now about 0.2 h (S64,
+slowest late rate plus 0.11 h), not 1 h. At the upper 95% limit of the overhead S64 (8.2 h) and U2g (8.2 h, with the
+upper limits of both of its factors) would exceed it; both figures exclude the 0.11 h of setup and tournament, and with it
+are about 8.3 h. These projections apply early-lesson overhead to late lessons,
+which is not measured. The stop is per attempt, so a run resumed after a thermal suspension starts a new 8 h.
 
-The dry run estimates 24.04 h (about 25.2 h with cooldowns) and `max_hours` stays 45, now enforced for new launches.
-If every cell ran to the cap at the last column's rate the stage would need about 132.5 h; if every cell ran to the 8 h
-stop, 161.2 h; with retries, about 321 h. The enforced budget stops new launches long before any of those: the lead would
-then escalate with the stage unfinished.
+The dry run estimates 33.16 h and `max_hours` stays 45, enforced for new launches. If every cell ran to the cap at the
+last column's rate (plus 0.11 h) the stage would need about 145 h; if every cell ran to the 8 h stop, 161.2 h; with
+retries, about 321 h. The enforced budget stops new launches long before any of those: the lead would then escalate with
+the stage unfinished.
 
 ## 10. Risks
 
