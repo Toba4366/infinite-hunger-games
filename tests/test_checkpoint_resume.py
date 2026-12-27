@@ -1508,3 +1508,53 @@ def test_the_cap_is_off_by_default_and_refused_where_it_could_never_bind(tmp_pat
     del old["comparison"]["max_interactions"]
     (tmp_path / "config.json").write_text(json.dumps(old, default=str))
     assert run_comparison.resume_differences(tmp_path, TINY, ComparisonConfig(), []) == []
+
+
+# A record as numerics() writes it, with eight BLAS threads and an OpenMP pool that must not count.
+EIGHT = {"threads_effective": [["blas", 8], ["openmp", 2]]}
+
+
+def _start(monkeypatch, tmp_path, flags, record):
+    """Run the runner's main with a faked numerics record; "started" means it reached the comparison."""
+
+    # Stands in for the comparison, so no test here trains anything.
+    def reached(*args):
+        raise SystemExit("started")
+
+    # The comparison is replaced.
+    monkeypatch.setattr(run_comparison, "MethodComparison", reached)
+    # So is the environment record the check reads.
+    monkeypatch.setattr(checkpoint, "numerics", record)
+    # The command line of the run.
+    monkeypatch.setattr(sys, "argv", ["run_comparison.py", "--methods", "ppo", "--results", str(tmp_path), *flags])
+    with pytest.raises(SystemExit) as stop:
+        run_comparison.main()
+    # Both outcomes end the program; the message tells them apart.
+    return str(stop.value)
+
+
+def test_required_blas_threads_that_match_let_the_run_start(monkeypatch, tmp_path):
+    """The declared count equals the effective BLAS count: the run goes on."""
+    # A fake record with eight BLAS threads.
+    assert _start(monkeypatch, tmp_path, ["--require-blas-threads", "8"], lambda: EIGHT) == "started"
+
+
+@pytest.mark.parametrize("effective", [[["blas", 4]], [["blas", 8], ["blas", 1]], [], "not observable"])
+def test_required_blas_threads_that_differ_refuse_before_training(monkeypatch, tmp_path, effective):
+    """Another count, a second library that disagrees, or nothing observable: refused before the comparison."""
+    # The record with this case's counts, run with eight required.
+    record = {"threads_effective": effective}
+    said = _start(monkeypatch, tmp_path, ["--require-blas-threads", "8"], lambda: record)
+    # Refused with the registered words.
+    assert said.startswith(checkpoint.THREAD_REFUSAL)
+
+
+def test_the_thread_check_is_off_by_default(monkeypatch, tmp_path):
+    """Without the flag the record is never read."""
+
+    # Reading it would be the check running.
+    def unread():
+        raise AssertionError("numerics read without --require-blas-threads")
+
+    # No flag, so the run simply starts.
+    assert _start(monkeypatch, tmp_path, [], unread) == "started"

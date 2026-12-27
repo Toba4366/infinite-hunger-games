@@ -1,5 +1,8 @@
 """Tests for the experiment manifests (hunger_games/research/manifest.py) and the orchestrator (experiments/orchestrate.py)."""
 
+# Start times of a dead attempt.
+import datetime
+
 # The ledger is JSON.
 import json
 
@@ -250,6 +253,8 @@ def test_loader_expands_groups_by_seeds_and_inherits_with_overrides(tmp_path):
         "thermal_critical_action": "flag",
         "thermal_suspend_grace_seconds": 300,
         "thread_env": None,
+        # The default: warn only.
+        "enforce_max_hours": False,
     }
     assert loaded.status == "pilot" and loaded.retry == {"failed": False, "stalled": False}
     # The cost model: 10 iterations at 4.41 s.
@@ -449,6 +454,106 @@ def test_an_attempt_is_classified_from_its_own_log_text_only(tmp_path):
     entry = json.loads((results / "refuse.ledger.json").read_text())["cells"]["refuse_s0"]
     assert entry["attempts"] == 2 and entry["classification"] == "failed" and "boom" in entry["error"]
     assert orchestrate.DISK_REFUSAL in (results / "refuse_s0.log").read_text()
+
+
+# Two quick cells under a budget far shorter than one of them.
+BUDGET = """
+name: money
+base: {methods: ppo, iterations: 1}
+seeds: [0]
+groups:
+  ok: {}
+  second: {}
+budget: {max_hours: MAX, enforce_max_hours: ENFORCE, cooldown_seconds: 0, thermal_gate: false}
+metadata: {status: exploratory}
+"""
+
+
+@pytest.mark.parametrize(
+    # Cases: generous and enforced; spent and enforced; spent and not enforced.
+    ("limit", "enforce", "status", "done"),
+    [("1", "true", 0, 2), ("0.00001", "true", 3, 1), ("0.00001", "false", 0, 2)],
+)
+def test_an_enforced_budget_refuses_only_new_cells(tmp_path, limit, enforce, status, done):
+    """Below the budget all launch; past it the next is refused and the running one finished; unenforced only warns."""
+    # The fake runner's quick cell takes 0.3 s, far past the 0.036 s budget, and is never killed for it.
+    fake = tmp_path / "fake.py"
+    fake.write_text(FAKE_RUNNER)
+    # This case's budget written into the manifest; exit code 3 below is a stopped queue.
+    path = _write(tmp_path, BUDGET.replace("MAX", limit).replace("ENFORCE", enforce))
+    results = tmp_path / "results"
+    assert orchestrate.main([str(path), "--results", str(results), "--runner", f"{sys.executable} {fake}"]) == status
+    ledger = json.loads((results / "money.ledger.json").read_text())
+    # How many cells ran to the end.
+    assert [c["classification"] for c in ledger["cells"].values()].count("completed") == done
+    # The refusal is in the ledger exactly when the queue stopped on it.
+    assert [r["cell"] for r in ledger.get("budget_refusals", [])] == (["second_s0"] if status == 3 else [])
+
+
+def test_an_enforced_budget_also_holds_back_a_retry(tmp_path):
+    """The owed retry is a new launch: refused once the budget is spent, and the cell keeps its failed state."""
+    # A runner that always fails, almost no budget, and the one-retry policy.
+    fake = tmp_path / "fake.py"
+    fake.write_text("raise SystemExit('boom')")
+    text = BUDGET.replace("MAX", "0.000001").replace("ENFORCE", "true") + "retry: {policy: once_from_scratch}\n"
+    results = tmp_path / "results"
+    argv = [str(_write(tmp_path, text)), "--results", str(results), "--runner", f"{sys.executable} {fake}"]
+    assert orchestrate.main(argv) == 3
+    ledger = json.loads((results / "money.ledger.json").read_text())
+    # The first cell ran once, failed, and was not retried.
+    cell = ledger["cells"]["ok_s0"]
+    assert cell["attempts"] == 1 and cell["classification"] == "failed"
+    # The refusal names whichever launch came next.
+    assert ledger["budget_refusals"][0]["cell"] in ("ok_s0", "second_s0")
+
+
+def test_a_dead_attempt_counts_its_hours_from_its_log(tmp_path):
+    """An attempt whose orchestrator died is charged from start to its log's last write, with no history item."""
+    # The results folder as the dead invocation left it.
+    results = tmp_path / "results"
+    results.mkdir()
+    # An attempt started two hours ago, never ended.
+    start = datetime.datetime.now() - datetime.timedelta(hours=2)
+    # Its ledger entry: counted, with no history item.
+    entry = {"attempts": 1, "history": [], "start": start.isoformat(), "end": None}
+    # Written where the orchestrator will read it.
+    (results / "money.ledger.json").write_text(json.dumps({"cells": {"ok_s0": entry}}))
+    # Its log was last written one hour after the start.
+    log = results / "ok_s0.log"
+    log.write_text("iteration 1")
+    os.utime(log, (start.timestamp() + 3600,) * 2)
+    # Half an hour of budget: the lost hour alone spends it.
+    path = _write(tmp_path, BUDGET.replace("MAX", "0.5").replace("ENFORCE", "true"))
+    # So nothing may start.
+    assert orchestrate.main([str(path), "--results", str(results), "--runner", "false"]) == 3
+    # One hour charged, and still no history item for the analysis to misread.
+    ledger = json.loads((results / "money.ledger.json").read_text())
+    assert ledger["cells"]["ok_s0"]["lost_seconds"] == pytest.approx(3600, abs=1)
+    assert ledger["cells"]["ok_s0"]["history"] == []
+    # The refusal is in the status file too.
+    assert "**Budget refusals**" in (results / "money.status.md").read_text()
+
+
+def test_frozen_manifests_do_not_enforce_their_budget():
+    """The frozen 6F manifests keep the warning alone."""
+    # Both frozen stages load, as shipped, with the switch off.
+    for name in ("exp6f_stage1", "exp6f_stage2"):
+        assert (
+            mf.load_manifest(ROOT / "experiments" / "manifests" / f"{name}.yaml").budget["enforce_max_hours"] is False
+        )
+
+
+def test_a_thread_refusal_is_classified_refused_and_stops_the_queue(tmp_path):
+    """A runner that refuses its thread count would do so in every cell, so the queue stops at the first."""
+    # A fake runner that only prints the refusal.
+    fake = tmp_path / "fake.py"
+    fake.write_text(f"raise SystemExit('{orchestrate.THREAD_REFUSAL}: 8 required')")
+    results = tmp_path / "results"
+    argv = [str(_write(tmp_path, REFUSE)), "--results", str(results), "--runner", f"{sys.executable} {fake}"]
+    # Exit code 3 is the stopped queue.
+    assert orchestrate.main(argv) == 3
+    # Classed as refused, not failed.
+    assert json.loads((results / "refuse.ledger.json").read_text())["cells"]["refuse_s0"]["classification"] == "refused"
 
 
 def test_a_confirmatory_manifest_that_changed_after_its_ledger_is_refused(tmp_path):

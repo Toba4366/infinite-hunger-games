@@ -158,6 +158,10 @@ if __name__ == "__main__":
 
 Three flags, all off by default and none recorded in `config.json`: `--checkpoint-every N` writes a resumable checkpoint of each PPO or REINFORCE variant every N iterations (0: only on a suspend); `--suspend-file PATH` makes the run write a checkpoint and exit with code 75 when that file exists at an iteration boundary (the orchestrator creates it under a critical thermal state); `--checkpoint-allow-code-change` lets `--resume` continue on changed code, committed or not (without it every such resume is refused; each use is recorded in `code_changes.jsonl`, and the result is then a new experiment). `main()` catches `SuspendRequestedError`, prints how to continue and exits 75. The run folder holds `.run.lock` while a runner writes it; a second runner on the same folder exits 77 without writing. `--resume-from previous` (default `latest`) recovers a damaged or missing latest checkpoint from the one before it and records it in `recovery.jsonl`; without it such a resume is refused. `config.json` also carries `numerics`: the numpy version, the BLAS build and the five thread variables (null when unset); a resume under different ones warns. Details and limits: [../training/checkpoint.md](../training/checkpoint.md).
 
+## Thread check
+
+`--require-blas-threads N` is off by default and not recorded in `config.json`. When given, `main()` reads the same `numerics()` record that `config.json` carries and refuses before any training unless every loaded BLAS library reports N effective threads. An unobservable count (threadpoolctl not installed) is also refused. The message starts `thread check refused`. OpenMP pools are not checked. Experiment 6G passes 8 through its manifest's `flags`.
+
 ## How to use it / experiment
 
 **The headline experiment: five methods to the win criterion, then the tournament.**

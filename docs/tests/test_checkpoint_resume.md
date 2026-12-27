@@ -73,3 +73,7 @@ Source: `tests/test_checkpoint_resume.py`. Covers `hunger_games/training/checkpo
 
 The comparison tests train on a 40 by 40 arena for one day, so they take a few seconds each; the orchestrator tests
 use real subprocesses and take a few seconds each.
+
+## Thread check
+
+The thread check of `--require-blas-threads`: a match starts, a mismatch or an unobservable count refuses before training, and without the flag the record is never read (6 cases).

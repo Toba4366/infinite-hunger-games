@@ -79,6 +79,8 @@ from hunger_games.training.checkpoint import (
     FRESH_RESTART_ENV,
     MANIFEST_ENV,
     RESUME_REFUSED,
+    # The words a runner prints when its thread count is wrong.
+    THREAD_REFUSAL,
     numerics,
 )
 
@@ -460,10 +462,39 @@ class Orchestrator:
         """Wall-clock hours spent in every attempt recorded, including the ones running now."""
         # Finished attempts.
         seconds = sum(a.get("seconds", 0) for entry in self.ledger["cells"].values() for a in entry["history"])
+        # Attempts whose orchestrator died, measured from their logs.
+        seconds += sum(entry.get("lost_seconds", 0.0) for entry in self.ledger["cells"].values())
         # Running ones.
         seconds += sum(time.monotonic() - run["started"] for run in self.running.values())
         # Hours.
         return seconds / 3600
+
+    def over_budget(self, cell: Cell) -> str | None:
+        """Why starting this cell would pass an enforced `budget.max_hours` (None: it may start)."""
+        # The budget section, defaults filled in.
+        budget = self.manifest.budget
+        # Off unless the manifest asks; frozen manifests keep the warning alone.
+        if not budget["enforce_max_hours"]:
+            # Nothing to refuse.
+            return None
+        # The ledger's finished attempts and the running ones so far.
+        used = self.hours_used()
+        # What the running cells are still expected to take (nothing at max_concurrent 1).
+        owed = sum(
+            max(estimate_hours(other, self.seconds_per_iteration) - (time.monotonic() - run["started"]) / 3600, 0)
+            for other in self.manifest.cells
+            if (run := self.running.get(other.name)) is not None
+        )
+        # A retry or a resume is charged a whole cell again: the cautious reading.
+        estimate = estimate_hours(cell, self.seconds_per_iteration)
+        # Refused when the budget is already spent, or this cell's estimate would pass it.
+        if used < budget["max_hours"] and used + owed + estimate <= budget["max_hours"]:
+            return None
+        return (
+            # The three numbers that were added up, and the limit.
+            f"experiment budget: {used:.2f} h spent + {owed:.2f} h running + {estimate:.2f} h estimated "
+            f"reaches budget.max_hours {budget['max_hours']:g}"
+        )
 
     def state(self, cell: Cell) -> str:
         """done, running, pending or a failure class, from the ledger and the results folders."""
@@ -502,7 +533,7 @@ class Orchestrator:
             entry = self.ledger["cells"].get(cell.name, {})
             counts[state] = counts.get(state, 0) + 1
             # Hours spent on it so far.
-            spent = sum(a.get("seconds", 0) for a in entry.get("history", [])) / 3600
+            spent = (sum(a.get("seconds", 0) for a in entry.get("history", [])) + entry.get("lost_seconds", 0)) / 3600
             if cell.name in self.running:
                 spent += (time.monotonic() - self.running[cell.name]["started"]) / 3600
             # Its estimate, and what is left of it.
@@ -543,6 +574,14 @@ class Orchestrator:
         interrupted = [c.name for c in self.manifest.cells if self.state(c) in THERMAL_CLASSES]
         if interrupted:
             summary += f"\n\n**Thermal interruptions** (resume by rerunning when nominal): {', '.join(interrupted)}."
+        # Every launch the enforced budget turned down, oldest first.
+        refusals = self.ledger.get("budget_refusals", [])
+        # Listed in the status file too, because the console line is soon gone.
+        if refusals:
+            # One bullet a refusal.
+            lines = "\n".join(f"- {r['time']} {r['cell']}: {r['reason']}" for r in refusals)
+            # Under its own heading.
+            summary += f"\n\n**Budget refusals** (no new attempt was started):\n\n{lines}"
         if self.totals.get("paused"):
             summary += f"\n\n**QUEUE PAUSED FOR HEAT**: {self.totals['paused']}"
         elif self.totals.get("alert"):
@@ -981,7 +1020,8 @@ class Orchestrator:
             error = last_error_line(tail) or f"exit code {proc.returncode} while a thermal suspend was pending"
         elif run["killed"]:
             classification, error = run["killed"], run["reason"]
-        elif DISK_REFUSAL in tail or RESUME_REFUSED in tail:
+        # A wrong thread count would fail every cell alike, so it is a refusal, which stops the queue.
+        elif DISK_REFUSAL in tail or RESUME_REFUSED in tail or THREAD_REFUSAL in tail:
             classification, error = "refused", last_error_line(tail)
         else:
             classification, error = "failed", last_error_line(tail) or f"exit code {proc.returncode}, no results"
@@ -1207,8 +1247,20 @@ class Orchestrator:
         # With the lock held, pay off any cooldown the previous invocation left unfinished.
         self.resume_cooldown()
         # With the lock held, a cell started by an earlier invocation that never ended died with its orchestrator.
-        for entry in self.ledger["cells"].values():
+        for name, entry in self.ledger["cells"].items():
             if entry.get("start") and not entry.get("end"):
+                # The dead attempt left no duration; its log's last write is the last sign it was alive.
+                log = self.results / f"{name}.log"
+                # Without a log there is nothing to measure from.
+                if log.exists():
+                    # Seconds from the recorded start to that last write.
+                    lost = log.stat().st_mtime - datetime.datetime.fromisoformat(entry["start"]).timestamp()
+                    # The safety stop bounds any one attempt (none: no upper bound).
+                    limit = self.manifest.budget["max_hours_per_cell"]
+                    # Never negative, never more than the safety stop.
+                    lost = max(lost, 0.0) if limit is None else min(max(lost, 0.0), limit * 3600)
+                    # Kept beside the history: an extra history item would hide the interruption from the analysis.
+                    entry["lost_seconds"] = entry.get("lost_seconds", 0.0) + lost
                 entry.update({"end": entry["start"], "classification": "interrupted", "error": "orchestrator died"})
         # The cells still to run, in dependency order, minus the complete ones.
         self.pending = []
@@ -1321,6 +1373,20 @@ class Orchestrator:
                 self.stop = "refused"
                 print(f"{now()} refused {cell.name}: under {minimum} GB free", flush=True)
                 self.save()
+                return
+            # The experiment's budget, at the launch boundary only: a running cell is never touched by it.
+            over = self.over_budget(cell)
+            if over is not None:
+                # Kept beside the cells, so a retry or a suspension the cell owes keeps its own classification.
+                record = {"time": now(), "cell": cell.name, "reason": over}
+                self.ledger.setdefault("budget_refusals", []).append(record)
+                # The whole queue stops: a later, cheaper cell must not jump the registered order.
+                self.stop = "refused"
+                # Said on the console too.
+                print(f"{now()} refused {cell.name}: {over}", flush=True)
+                # The ledger and the status file are written at once.
+                self.save()
+                # Nothing more is launched in this pass.
                 return
             # The cooldown and the thermal gate stand between a ready cell and its start.
             if not self.gate_open():

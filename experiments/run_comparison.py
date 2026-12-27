@@ -480,6 +480,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="previous: with --resume, recover a variant whose latest checkpoint is damaged or missing from the one "
         "before it, and record that in recovery.jsonl (never done unasked)",
     )
+    # A start-up check, off by default and not recorded in config.json (the numerics it reads already are).
+    parser.add_argument(
+        # The flag: an expected count; absent means no check.
+        "--require-blas-threads",
+        type=int,
+        default=None,
+        metavar="N",
+        help="refuse to start unless every loaded BLAS library reports N effective threads (needs threadpoolctl)",
+    )
     # Done.
     return parser
 
@@ -597,6 +606,17 @@ def main() -> None:
         parse_config_overrides(args.cold_config, config),
         parse_config_overrides(args.warm_config, config),
     )
+    # The opt-in thread check, before any training is spent: the thread count changes the results.
+    if args.require_blas_threads is not None:
+        # Imported here because the module-level imports wait on the sys.path line.
+        from hunger_games.training.checkpoint import numerics, thread_refusal
+
+        # The same record config.json will carry.
+        refusal = thread_refusal(args.require_blas_threads, numerics())
+        # A reason means this environment is not the declared one.
+        if refusal is not None:
+            # Exit with the reason, which the orchestrator reads from the log.
+            raise SystemExit(refusal)
     # The disk check, before any training is spent.
     if args.min_free_gb > 0:
         free = free_gigabytes(args.results)

@@ -120,3 +120,7 @@ which can change floating-point results.
 - `trainer_code_hash()` is captured when the module is imported, like `code_hash`. Checkpoints written before it
   existed count as a mismatch.
 - Keep run state on the trainer (`self.x`), never in a module global, or it will not be saved.
+
+## Start-up thread check
+
+`thread_refusal(expected, record)` judges a `numerics()` record for the runner's `--require-blas-threads` check. It returns the reason to refuse (prefix `THREAD_REFUSAL`), or `None`. It is not a resume check and is off unless the flag is given.

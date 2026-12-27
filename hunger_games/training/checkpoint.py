@@ -63,6 +63,8 @@ SETTINGS_ATTRIBUTES = ("rl", "scenario")
 EXIT_SUSPENDED = 75
 # The words a runner puts in front of a refused resume; the orchestrator looks for them in the cell's log.
 RESUME_REFUSED = "resume refused"
+# The words in front of a refused start (--require-blas-threads); the orchestrator stops the queue on them.
+THREAD_REFUSAL = "thread check refused"
 # The runner's exit code when another process holds the run folder's lock.
 EXIT_FOLDER_LOCKED = 77
 
@@ -156,6 +158,19 @@ def numerics(env: dict | None = None) -> dict:
         "thread_env": {name: env.get(name) for name in THREAD_VARS},
         "threads_effective": _effective_threads(),
     }
+
+
+def thread_refusal(expected: int, record: dict) -> str | None:
+    """Why a run that declares `expected` BLAS threads may not start under this `numerics()` record (None: it may)."""
+    # The record holds (library kind, thread count) pairs, or a string where they cannot be observed.
+    effective = record["threads_effective"]
+    # Only the BLAS libraries' counts matter; an unobservable record gives none.
+    counts = [count for kind, count in effective if kind == "blas"] if isinstance(effective, list) else []
+    # Something was observed and every BLAS library agrees with the declaration.
+    if counts and all(count == expected for count in counts):
+        return None
+    # Say what was asked and what was seen (an unobservable count is refused: it cannot be verified).
+    return f"{THREAD_REFUSAL}: {expected} BLAS thread(s) required, effective {effective!r} (needs threadpoolctl)"
 
 
 def intact(path: str | Path) -> bool:

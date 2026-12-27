@@ -73,3 +73,9 @@ A one-cell pilot manifest whose `after_cell` hook is a small script that exits 7
 - The fake runner's `stall` cell leaves a `sleep 60` child; the test waits up to five seconds for the group to disappear. If a platform reparents and reaps more slowly than that, the probe would fail; macOS and Linux reap within milliseconds.
 - `signal.signal` works in the main thread only. These tests call `orchestrate.main` directly in pytest's main thread; running them under a thread-based plugin would break the handler installation.
 - The 5b test hard-codes the launcher's default seeds and rates. Changing `FRONTIER_SEEDS` or `BAR_RATES` in the script without changing the manifest fails the test, which is the point.
+
+## Thread check
+
+A runner's thread refusal is classified `refused` and stops the queue.
+
+The enforced budget: below it both cells launch, past it the second is refused while the first finishes, unenforced it only warns, a retry is held back, and the 6F manifests do not enforce (5 cases). One more case: a dead attempt is charged from its log and the refusal reaches the status file.

@@ -1,0 +1,116 @@
+# DRAFT, NOT FROZEN. Do not launch. Experiment 6G, stage 1: the U2g arm (two updates of 64 games per judged iteration)
+# with twelve reference reruns of the 6F configurations S64, S128 and S128g.
+# The manifest schema has no draft status, so nothing here blocks a launch: gates 5 and 6 of the design do.
+name: exp6g_stage1
+description: >
+  Cold PPO on the combat lessons, seeds 39 to 46. Groups: h_u2g (new arm, eight seeds) and the reference reruns
+  h_ref64, h_ref128, h_ref128g (the 6F f_s64, f_s128 and g_s128g settings at four drawn seeds). Differences from 6F,
+  all declared by the design: the interaction cap with its iteration budget, instrument level mechanism, the pinned
+  thread variables, the once-from-scratch retry policy, thermal suspend, and the 8 h safety stop.
+  Design: docs/research/program/designs/EXP6G_MECHANISM_DESIGN.md (sections 4, 8, 8a). The twelve reference reruns come first and
+  must reproduce the stored 6F runs before any U2g cell is launched; the orchestrator does not check that itself.
+
+base:
+  methods: ppo
+  curriculum: lessons_combat
+  iterations: 150
+  extend_iterations: 9850
+  max_interactions: 95000000
+  games: 75
+  workers: 6
+  lesson_patience: 1000
+  cold_set:
+    episodes_per_epoch: 64
+    entropy_bonus: 0.001
+    retention_games: 5
+    lr_schedule: lesson
+    instrument: mechanism
+  config: {reward.discount: 0.995}
+  # The last flag refuses a start under any other effective BLAS thread count (design section 8).
+  flags: --until-win 0.5 --window 5 --min-free-gb 5 --require-blas-threads 8
+
+groups:
+  # U2g: two updates of 64 games, decay 0.010.
+  h_u2g:
+    role: treatment
+    cold_set: {updates_per_iteration: 2, lr_lesson_decay: 0.010}
+    estimated_hours: 1.2
+  # The 6F f_s64 configuration.
+  h_ref64:
+    role: control
+    cold_set: {lr_lesson_decay: 0.005}
+    estimated_hours: 0.85
+  # The 6F f_s128 configuration.
+  h_ref128:
+    role: control
+    cold_set: {episodes_per_epoch: 128, lr_lesson_decay: 0.005}
+    estimated_hours: 1.4
+  # The 6F g_s128g configuration.
+  h_ref128g:
+    role: control
+    cold_set: {episodes_per_epoch: 128, lr_lesson_decay: 0.010}
+    estimated_hours: 1.36
+
+# Run order (design section 8 governs: every reference rerun before any treatment), one generator for all draws:
+#   rng = numpy.random.default_rng(20261227)
+#   ref = rng.choice(range(39, 47), 4, replace=False)          # 43, 40, 45, 41
+#   refs = [(g, s) for g in ("h_ref64", "h_ref128", "h_ref128g") for s in ref]
+#   first = rng.permutation(12)                                # order of the twelve reference reruns
+#   second = rng.permutation(8)                                # order of the eight U2g seeds, 39 + index
+# The orchestrator does not compare results. Run the references alone (--only h_ref64 h_ref128 h_ref128g), check the
+# determinism gate, and only then run the h_u2g group.
+cells:
+  # Reference reruns.
+  - {name: h_ref128_s45, group: h_ref128, seed: 45}
+  - {name: h_ref64_s41, group: h_ref64, seed: 41}
+  - {name: h_ref128g_s41, group: h_ref128g, seed: 41}
+  - {name: h_ref128_s43, group: h_ref128, seed: 43}
+  - {name: h_ref128_s41, group: h_ref128, seed: 41}
+  - {name: h_ref128_s40, group: h_ref128, seed: 40}
+  - {name: h_ref64_s45, group: h_ref64, seed: 45}
+  - {name: h_ref128g_s40, group: h_ref128g, seed: 40}
+  - {name: h_ref128g_s43, group: h_ref128g, seed: 43}
+  - {name: h_ref64_s43, group: h_ref64, seed: 43}
+  - {name: h_ref128g_s45, group: h_ref128g, seed: 45}
+  - {name: h_ref64_s40, group: h_ref64, seed: 40}
+  # Treatment, after the gate.
+  - {name: h_u2g_s39, group: h_u2g, seed: 39}
+  - {name: h_u2g_s45, group: h_u2g, seed: 45}
+  - {name: h_u2g_s46, group: h_u2g, seed: 46}
+  - {name: h_u2g_s44, group: h_u2g, seed: 44}
+  - {name: h_u2g_s41, group: h_u2g, seed: 41}
+  - {name: h_u2g_s43, group: h_u2g, seed: 43}
+  - {name: h_u2g_s42, group: h_u2g, seed: 42}
+  - {name: h_u2g_s40, group: h_u2g, seed: 40}
+
+budget:
+  # The design's stage 1 elapsed ceiling (section 8). The estimates add to 24.0 h; cooldowns add about 1.2 h.
+  # Enforced: no new attempt starts once the ledger's spent hours plus its estimate would pass it.
+  max_hours: 45
+  enforce_max_hours: true
+  max_concurrent: 1
+  # The owner's 2026-12-27 decision: 8 h, the same for every cell. An operational stop, never censoring.
+  max_hours_per_cell: 8
+  progress_timeout: 900
+  min_free_gb: 5
+  cooldown_seconds: 210
+  thermal_gate: true
+  thermal_critical_action: suspend
+  # The design's pinned numerical environment (section 8).
+  thread_env: {OPENBLAS_NUM_THREADS: 8, OMP_NUM_THREADS: 8, VECLIB_MAXIMUM_THREADS: 8}
+
+retry:
+  policy: once_from_scratch
+  thermal_resume_validated: true
+
+analysis:
+  after_cell:
+    - python3 experiments/analyze_promotions.py {run}
+    - python3 experiments/analyze_retention.py {run}
+    - python3 experiments/analyze_behaviour.py {run} --workers 6
+  after_manifest:
+    - python3 experiments/check_runs.py --legacy {results}
+
+metadata:
+  experiment: EXP-6G-S1
+  status: exploratory

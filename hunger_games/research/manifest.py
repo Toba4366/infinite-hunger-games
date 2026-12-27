@@ -67,6 +67,8 @@ MANIFEST_KEYS = frozenset(
 # paper), so 900 leaves a two-fold margin over the worst case and a hundred-fold over normal operation.
 BUDGET_DEFAULTS = {
     "max_hours": None,
+    # Opt-in: refuse a new attempt that would pass max_hours (false: max_hours only warns once a queue is running).
+    "enforce_max_hours": False,
     "max_concurrent": 1,
     "max_hours_per_cell": None,
     "min_free_gb": None,
@@ -454,6 +456,15 @@ def load_manifest(path: str | Path) -> Manifest:
     # At least one cell at a time.
     if not isinstance(budget["max_concurrent"], int) or budget["max_concurrent"] < 1:
         raise ManifestError("budget.max_concurrent must be an integer of at least 1")
+    # Enforcement is a real boolean, and needs a positive number of hours to enforce.
+    if not isinstance(budget["enforce_max_hours"], bool):
+        # Anything else is a typo.
+        raise ManifestError("budget.enforce_max_hours must be true or false")
+    # A YAML boolean would pass as a number, so it is excluded by name.
+    hours = budget["max_hours"]
+    if budget["enforce_max_hours"] and not (type(hours) in (int, float) and hours > 0):
+        # There would be nothing to enforce.
+        raise ManifestError("budget.enforce_max_hours needs a positive budget.max_hours")
     # The progress watchdog's silence limit: a positive number of seconds, or null to turn it off.
     timeout = budget["progress_timeout"]
     # A YAML `yes` would otherwise pass as the integer 1 (bool is a subclass of int) and kill every cell after a minute.

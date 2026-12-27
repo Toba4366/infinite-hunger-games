@@ -284,6 +284,18 @@ Determinism means their trajectories equal the controls', so the diagnostics des
 Seeds for the 20 runs: 39 to 46 for U2g; four of them (drawn) for each reference arm. Run order: preflight three, then
 the remaining 17 in a random order drawn with the same generator, one at a time.
 
+**Note, 2026-12-27 (lead and owner): sections 4 and 8 on run order.** Section 4 runs three preflight references and then
+the other 17 cells in one random order. Section 8 requires the reference reruns to reproduce 6F before any treatment run.
+Section 8 governs: all twelve reference reruns run first, in a random order among themselves, the gate is checked, and
+then the eight U2g cells run in a random order. No separate preflight remains.
+
+This confounds execution order with arm: machine state, thermal history and background load can differ between the two
+blocks. It matters for timing (O4, hours), not for O3 interactions, which are deterministic given seed and code. U2g
+timing set against the stored 6F controls is already a comparison across time. The analysis should therefore read U2g's
+O4 as confounded with time, show the reference reruns' timing ratio to their 6F hours as the drift check, and draw no
+timing conclusion that the drift could explain. That ratio comes from the first block only and cannot detect a change
+during the second. The analysis script is not changed.
+
 ### Stage 2. Sub-mechanisms inside the 128-game setting (seeds 39 to 46; 25 runs)
 
 Run after stage 1 is analysed, because the lead may drop arms (section 6, decision rules) and because the diagnostics
@@ -816,6 +828,8 @@ measurements for new arms.
 - Priority order if hours must be saved: stage 1 (25 h expected, answers mechanism 1 and the decomposition); EV;
   E8; E2; P; KL. The reference reruns are not optional because they are the gate.
 
+  **Note, 2026-12-27:** 8 h approved by the owner; see the note under "The 6 h safety stop" in section 8a.
+
 ## 8a. Scientific cap and stopping events (amendment of 2026-12-26, for independent statistical review)
 
 This section replaces the open freeze item of section 8. A run killed at the 6 h wall clock keeps no usable learning
@@ -894,6 +908,9 @@ freeze, not after.
 No existing option does this. `--iterations` and `--extend-iterations` count judged iterations, and `--extend-hours` is
 wall clock. The change is an engineering item under the planning gate with its own review; it is **not implemented**.
 
+**Note, 2026-12-27.** `max_interactions` and the `once_from_scratch` retry policy are implemented and merged in
+12df17a.
+
 - `ComparisonConfig.max_interactions: int = 0` (0 is off) and `--max-interactions N`.
 - In `Comparison._train_steps`, the sum of the learning history's learner decisions is compared with N after the
   criterion check and the stall check (so the iteration that crosses the cap can still meet the criterion), and also
@@ -959,6 +976,10 @@ the hours table says how far the cap is from the stop. The analysis script reads
 U2g project to 5.2 h and E8 to 5.9 h at the cap, and a deterministic slow run would time out again and become missing in
 the slow arm. If the owner keeps 6 h, timeouts are reported as differential missingness.
 
+**Note, 2026-12-27 (owner).** An 8 h safety stop, the same for every arm, is approved provided the revised dry-run
+estimates support it. It never overrides thermal protections, checkpoint validation or interruption handling. The
+scientific cap stays at 95,000,000. The evidence is in section 9, "Pre-launch gates 3 and 4 (draft)".
+
 ### Implementation note (lead, 2026-12-27, before freeze)
 
 The reviewed text above is unchanged. The code differs from it, or settles what it leaves open, as follows.
@@ -977,6 +998,8 @@ The reviewed text above is unchanged. The code differs from it, or settles what 
 - The 6G manifest must set, in `base`, `max_interactions: 95000000`, `iterations: 150` and `extend_iterations: 9850`;
   `retry: {policy: once_from_scratch, thermal_resume_validated: true}`; and `budget.max_hours_per_cell: 6`. The proposed
   8 h is still the owner's decision.
+
+**Note, 2026-12-27:** 8 h approved by the owner; see the note under "The 6 h safety stop" in section 8a.
 
 ## 9. Code prerequisites, and a confirmation that defaults do not change
 
@@ -1008,6 +1031,8 @@ that a run built without the flag has window 5 in every curriculum kind, and one
 **P3. An interaction cap** (`max_interactions`, section 8a). Added by the amendment of 2026-12-26; not implemented. It is
 required before launch, with the orchestrator's retry from scratch.
 
+**Note, 2026-12-27:** implemented; see the note under "Enforcement" in section 8a.
+
 **Why neither changes defaults.** Neither adds a draw or reorders a draw at its default; both are verified by the golden
 test and by the twelve reference reruns of stage 1, which must equal the stored runs exactly. The defaults of
 `config.py`, the README's defaults table and every recorded decision stay as they are; no setting is proposed to change.
@@ -1015,6 +1040,171 @@ test and by the twelve reference reruns of stage 1, which must equal the stored 
 **Not code, but a dependency.** The instrumentation is merged in main (commit d691004) with behaviour-neutrality tests, so it is
 no longer a blocker. The reference reruns carry its diagnostics; the gate on real cells is still the stage 1 reference reruns.
 If the diagnostics were dropped, mechanism 5 would be untested.
+
+### Pre-launch gates 3 and 4 (draft)
+
+Dated 2026-12-27. Draft, not frozen, nothing launched. Manifest: `experiments/manifests/exp6g_stage1.yaml`
+(status `exploratory`; the schema has no draft status, so nothing in the orchestrator blocks a launch). Dry run: 20
+cells, 24.04 h estimated (about 25.2 h with cooldowns), budget 45 h. Order: the twelve reference reruns, then the eight
+U2g cells, each block permuted by `default_rng(20261227)` after its first draw
+`rng.choice(range(39, 47), 4, replace=False)`, which gives 43, 40, 45, 41. A draft status is not needed: the lead
+launches only after the freeze and the final review.
+
+**Budget.** `max_hours` 45 is section 8's stage 1 ceiling (1.2 x 36.4 h conservative = 43.7, stated as 45). The
+manifest sets `enforce_max_hours`, so no new cell, retry or thermal resume starts once spent hours plus its estimate
+would pass 45. A running cell is not killed.
+
+The check uses the manifest's estimates (0.85 to 1.4 h a cell), not the 8 h stop. The last permitted launch has
+spent + estimate at most 45, so spent is at most 45 - e, and that cell may still run 8 h: 45 - 0.85 + 8 = 52.15 h
+(45 - 1.4 + 8 = 51.6 h for an S128 cell). The stage can therefore end at about 52 h.
+
+**Thread check.** A runner that refuses its thread count is classed `refused`: an implementation failure that uses the
+cell's one retry although no training ran. This is accepted as the registered class. It is conservative, not silent,
+and it stops the queue.
+
+**Launch procedure.** The orchestrator does not enforce the reference gate. From the repository root, after the freeze
+(which sets `STORED_RUNS_SHA256`):
+
+1. The twelve reference cells:
+
+```bash
+python3 experiments/orchestrate.py experiments/manifests/exp6g_stage1.yaml --only h_ref64 h_ref128 h_ref128g
+```
+
+2. The analysis script's determinism gate on them. The script's command line needs all 20 cells, so this calls its
+   functions; it writes nothing.
+
+```bash
+python3 -I - <<'EOF'
+import importlib.util
+spec = importlib.util.spec_from_file_location("g", "docs/research/program/analyses/scripts/exp6g/analysis.py")
+g = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(g)
+new = {(a, s): g.S2.find_one("results", g.NEW_ARMS[a], s)[0] for a in g.TWIN for s in g.REF_SEEDS}
+old = {(a, s): g.S2.find_one("results", p, s)[0] for a, p in g.STORED_ARMS.items() for s in g.REF_SEEDS}
+assert all(new.values()) and all(old.values()), "a reference or stored run folder is missing"
+runs = g.read_new_runs("results", new, True)
+stored = g.read_stored("results/exp6f_stage2_analysis/runs.csv")
+print(g.determinism_gate(runs, stored, old).to_string(index=False))
+print("GATE PASS")
+EOF
+```
+
+3. Only if it prints `GATE PASS`:
+
+```bash
+python3 experiments/orchestrate.py experiments/manifests/exp6g_stage1.yaml --only h_u2g
+```
+
+Horizon arithmetic: 150 + 9,850 = 10,000 judged iterations. In the 6F runs at seeds 39 to 46 the smallest run-average
+interactions per iteration was 15,846 (S64), 31,368 (S128) and 29,962 (S128g). The cap of 95,000,000 therefore binds by
+about 6,000 iterations (S64) or 3,200 (128 games). The iteration budget does not bind first. Consistent with section 8a.
+
+**Gate 3: configuration.** Each 6G arm was compared with its 6F cells at seeds 43, 40, 45, 41 (U2g: 39 to 46, against
+S128g): the manifest command words, and the settings the current runner builds against the stored `config.json`
+(32 simulation, 25 comparison and 28 trainer-setting fields). Names and results folder are ignored.
+
+| Difference | 6F value | 6G value | Arms | Declared in |
+| --- | --- | --- | --- | --- |
+| `max_interactions` | none | 95,000,000 | all | 8a |
+| `extend_iterations` | 3,000 | 9,850 | all | 8a |
+| `instrument` | absent (off) | mechanism | all | 4 |
+| `lesson_window` (recorded) | absent (5 built in) | 5 | all | 9, P2 |
+| `updates_per_iteration` (recorded) | absent (1) | 1; U2g 2 | all | 9, P1 |
+| `episodes_per_epoch` | 128 | 64 | U2g only | 4 |
+| thread variables | unset | 8 | all | 8 |
+| retry | failed and stalled | once from scratch | all | 8a |
+| critical thermal action | flag | suspend | all | 8a |
+| safety stop, `max_hours_per_cell` | 12 | 8 | all | 8a; owner, 2026-12-27 |
+| `--require-blas-threads` | none | 8 | all | 8 |
+| experiment budget | warns (95 and 33 h) | enforced, 45 h | all | 8; owner, 2026-12-27 |
+
+| Arm | 6F configuration | Settings | Code path |
+| --- | --- | --- | --- |
+| h_ref64 | `f_s64` (stage 1) | PASS | see below |
+| h_ref128 | `f_s128` (stage 1) | PASS | see below |
+| h_ref128g | `g_s128g` (stage 2) | PASS | see below |
+| h_u2g | `g_s128g` plus U2g's overrides | PASS | see below |
+| stored controls | the 6F folders themselves | PASS (nothing is rerun) | 6F commits a06797a and f045663 |
+
+Since the first draft of this table the manifest also passes `--require-blas-threads 8` (section 8's thread pin), and
+all 20 cells build `neural.initializer = xavier_uniform`.
+
+**Note, 2026-12-27: code path, declared differences.** 6F ran commits a06797a and f045663. These commits under
+`hunger_games/` came after a06797a and are declared for 6G. The evidence is tests, review and the row comparison below,
+not a proof.
+
+| Commit | What it adds | Why results at the 6G settings should not change |
+| --- | --- | --- |
+| 07ac5d8 | orthogonal initialiser fix | touches only `orthogonal`; all 44 stored 6F run folders and all 20 6G cells use `xavier_uniform` |
+| 129a736 | simulator v2 M0: extension flags, environment record | every flag off and nothing reads them; its goldens kept every earlier value byte-identical |
+| d691004 | per-update diagnostics | read-only; `tests/test_instrumentation.py` compares weights, Adam moments and rows across levels |
+| 1fe274d | diagnostic level `mechanism` (on in 6G) | draws nothing from the generator; same hashes at default, full and mechanism |
+| cea28c5 | `updates_per_iteration`, `--lesson-window` | defaults 1 and 5; stored run fingerprints reproduced |
+| 77898c4 | cooldown and thermal gate | orchestrator and manifest only; acts between cells |
+| c337a6c | checkpoint, resume, run lock, numerics record | checkpoints off by default; resumed equals uninterrupted |
+| 6e85972 | checkpoint follow-up | resume refusals and restart records only |
+| 12df17a | interaction cap, once-from-scratch retry | opt-in; the cap acts only at 95,000,000 interactions |
+| this round (uncommitted) | thread check, enforced budget | both opt-in; neither is read during training |
+
+In addition, the rows of `h_ref64_s43` reproduced the stored 6F rows for 20 iterations (smoke, below),
+and the full golden suite passed with `HG_GOLDEN_FULL=1`. **Gate 3: PASS with declared differences.** The stage 1
+determinism gate on the twelve reference reruns remains the full check.
+
+**Gate 4 plan (to run later, on a quiet machine).**
+
+1. Arms: the four stage 1 configurations (S64, S128, S128g and U2g), seed 43, `--iterations 60 --extend-iterations 0`.
+   U2g must be included: its time per iteration has never been measured.
+2. Levels: `instrument=off` (what 6F ran) and `mechanism`, at least 5 pairs per arm. Pairs are run back to back, order
+   alternated (off first, then mechanism first), arms interleaved, 210 s apart, thermal state checked before each.
+3. Non-interference: within a pair, learning rows (without clock, memory and `extra_diag_*` columns), champion SHA-256
+   and `results.csv` (without time columns) must be equal. RNG: suspend one pair per arm at the same iteration and
+   compare the generator state in the two checkpoints.
+4. Overhead: per iteration `seconds`, ratio mechanism over off at the same iteration; the median per pair; mean and 95%
+   t interval over the pairs, per arm. If arms differ by more than 2% of iteration time, section 8's O4 rule applies.
+5. Cost: 40 runs, roughly 3 h, mostly cooldown. Limit: 60 iterations only reach the early lessons, where games are
+   short; a resumed late-run checkpoint would be needed to measure late-lesson overhead.
+6. Update the estimates: replace each arm's assumed time per iteration with the measured one (U2g against S128g from
+   the same session, scaled onto the 6F rates), then recompute the manifest's `estimated_hours`, the dry run and the 8 h
+   table below before the freeze.
+
+**Gate 4 smoke result (not the gate).**
+Run 2026-12-27, 01:52 to 02:06, on `h_ref64_s43` with `--iterations 20 --extend-iterations 0` and the manifest's thread
+variables. Four invocations, 210 s apart, thermal state nominal before each, no other training or test process seen.
+All 20 iterations are in the first lesson (`survive`).
+
+| Comparison (n = 1 pair each) | 20 learning rows, diagnostic columns included | Champion SHA-256 | `results.csv` (1 row, 24 columns) |
+| --- | --- | --- | --- |
+| A against B (repeat) | identical | identical | only `train_seconds` differs |
+| A against C (checkpoint at iteration 11, exit 75, resumed) | identical | identical | only `train_seconds` differs |
+
+Clock and memory columns are excluded from the rows. A's first 20 rows also equal the stored 6F `f_s64_s43` rows
+(level off, thread variables unset), `extra_diag_*` columns aside. This covers 20 early iterations only, not the gate.
+
+Median seconds per iteration at level mechanism: A 1.59, B 2.37, C 1.56. These are rough: B took about 45% longer than A
+for the same work, so these runs cannot resolve a 2% overhead. Overhead against level off was not measured.
+
+**The 8 h safety stop against the dry run.** Hours a run would take to reach 95,000,000 interactions, projected from
+the 6F runs at seeds 39 to 46. `f_s64_s45` is excluded because the machine slept during it. "Whole run" uses a run's
+average rate plus its setup and tournament time. "Late" uses the rate over its last 500 iterations (training only; add
+at most 0.11 h). The last column adds the design's 10% instrumentation allowance to the slowest late rate.
+
+| Arm | Rates from | Median, whole run | Slowest, whole run | Slowest, late | Slowest late x 1.1 |
+| --- | --- | --- | --- | --- | --- |
+| h_ref64 | S64, n=7 | 3.82 | 4.20 | 6.34 | 6.97 |
+| h_ref128 | S128, n=8 | 3.48 | 4.10 | 5.69 | 6.26 |
+| h_ref128g | S128g, n=8 | 3.48 | 3.83 | 5.15 | 5.67 |
+| h_u2g | unmeasured; S64 assumed | 3.82 | 4.20 | 6.34 | 6.97 |
+| (not in stage 1) | C128, n=8 | 4.20 | 5.35 | 5.86 | 6.45 |
+
+No stage 1 arm is projected to exceed 8 h; the smallest margin is about 1 h. Under the earlier 6 h stop the late
+projections for S64 and S128 would have exceeded it. U2g's time per iteration has never been measured. The stop is per
+attempt, so a run resumed after a thermal suspension starts a new 8 h.
+
+The dry run estimates 24.04 h (about 25.2 h with cooldowns) and `max_hours` stays 45, now enforced for new launches.
+If every cell ran to the cap at the last column's rate the stage would need about 132.5 h; if every cell ran to the 8 h
+stop, 161.2 h; with retries, about 321 h. The enforced budget stops new launches long before any of those: the lead would
+then escalate with the stage unfinished.
 
 ## 10. Risks
 
