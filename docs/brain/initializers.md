@@ -91,9 +91,9 @@ The three scaled rules for the default brain's first layer (`fan_in = 50`, `fan_
 1. Draw a standard normal matrix of shape `(fan_in, fan_out)`.
 2. `q, r = np.linalg.qr(...)` splits it into an orthogonal part `q` and an upper-triangular `r`.
 3. Multiply each column of `q` by the sign of the matching diagonal entry of `r`, which makes the draw uniform over all orthogonal matrices instead of biased.
-4. QR only produces `min(fan_in, fan_out)` orthogonal columns. If the layer is wider than it is tall (`fan_in < fan_out`), `q` is padded with zero columns to reach the right shape.
+4. QR only produces `min(fan_in, fan_out)` orthogonal columns. For a layer wider than it is tall (`fan_in < fan_out`) the function therefore factors the transpose and transposes the result back, so the rows are perpendicular unit vectors and every column is non-zero. A matrix that wide cannot also have orthonormal columns: 64 perpendicular unit vectors do not fit in 50 dimensions.
 
-Orthogonal columns are perpendicular unit vectors, so the layer neither stretches nor shrinks the signal. The test checks `q.T @ q` is the identity for an 8 by 8 layer.
+Orthogonal columns are perpendicular unit vectors, so the layer neither stretches nor shrinks the signal. The tests check `q.T @ q` is the identity for an 8 by 8 and a 64 by 32 layer, and `q @ q.T` is the identity for a 50 by 64 layer.
 
 ### `identity(rng, fan_in, fan_out, scale, sparsity) -> np.ndarray`
 
@@ -233,7 +233,7 @@ for name in ACTIVATIONS:
 - `scale` is only read by `constant`, `uniform`, `normal` and `sparse`. Changing `init_scale` in the dashboard does nothing for the Xavier, He, LeCun, orthogonal and identity rules.
 - `sparsity` is only read by `sparse`.
 - `identity` on a non-square layer is `np.eye(fan_in, fan_out)`: inputs beyond `fan_out`, or outputs beyond `fan_in`, get all-zero weights.
-- `orthogonal` pads with zero columns when `fan_in < fan_out`, so those extra outputs start at exactly zero (plus bias).
+- Before 2026-12-26 `orthogonal` zero-padded a wide layer, so with 50 inputs and 64 hidden units, 14 units started with all-zero input weights. No recorded run used `orthogonal` (the default is `xavier_uniform`), so no result is affected. A wide layer now has orthonormal rows; draws for square and tall layers are unchanged, number for number.
 - `zeros`, `ones` and `constant` are symmetric. A network built from them can be evolved by the genetic algorithm (mutation breaks the symmetry), but gradient descent keeps every neuron in a layer identical.
 - The `relu` derivative is 0 at `z == 0` exactly. With float inputs this almost never happens, but it does for a `zeros` network on the first step, where every `z` is 0 and no gradient reaches the weights below.
 - The derivative functions assume `a` really is `f(z)`. Pass in a mismatched pair and `tanh` and `sigmoid` return nonsense with no error.

@@ -108,23 +108,23 @@ def lecun_normal(rng: Generator, fan_in: int, fan_out: int, scale: float, sparsi
 def orthogonal(rng: Generator, fan_in: int, fan_out: int, scale: float, sparsity: float) -> np.ndarray:
     """Columns (or rows) are perpendicular unit vectors, so the layer neither
     stretches nor shrinks the signal. Helps deep and recurrent networks.
+
+    A tall or square matrix (fan_in >= fan_out) gets orthonormal columns. A wide
+    one (fan_in < fan_out) cannot have more perpendicular columns than it has
+    rows, so it gets orthonormal rows instead, and every column is non-zero.
     """
     # Start with a random Gaussian matrix.
     random_matrix = rng.normal(0.0, 1.0, (fan_in, fan_out))
+    # Remember whether the layer is wider than it is tall.
+    wide = fan_in < fan_out
+    # QR gives orthonormal columns only for a tall matrix, so factor the transpose of a wide one.
+    to_factor = random_matrix.T if wide else random_matrix
     # QR decomposition splits it into an orthogonal part (Q) and the rest (R).
-    q, r = np.linalg.qr(random_matrix)
+    q, r = np.linalg.qr(to_factor)
     # Fix the signs so the result is uniformly distributed over orthogonal matrices.
     q = q * np.sign(np.diag(r))
-    # QR only gives min(fan_in, fan_out) orthogonal columns, so pad if the layer is wider.
-    if q.shape != (fan_in, fan_out):
-        # Build a fresh matrix of the right shape.
-        padded = np.zeros((fan_in, fan_out))
-        # Copy in as much of Q as fits.
-        padded[: q.shape[0], : q.shape[1]] = q
-        # Use the padded version.
-        q = padded
-    # Return the orthogonal matrix.
-    return q
+    # Transpose a wide layer back, so its rows (not its columns) are the perpendicular unit vectors.
+    return q.T if wide else q
 
 
 def identity(rng: Generator, fan_in: int, fan_out: int, scale: float, sparsity: float) -> np.ndarray:

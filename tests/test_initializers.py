@@ -45,6 +45,22 @@ def test_orthogonal_identity_and_sparse():
     assert 0.05 < (sparse != 0).mean() < 0.15
 
 
+def test_orthogonal_handles_wide_and_tall_layers():
+    """A wide layer gets orthonormal rows with no all-zero column; a tall one gets orthonormal columns."""
+    # A wide layer, the shape of the 50-input, 64-unit first layer of the default network.
+    wide = initialize("orthogonal", np.random.default_rng(3), 50, 64)
+    # The right shape comes back.
+    assert wide.shape == (50, 64)
+    # Its rows are perpendicular unit vectors.
+    assert np.allclose(wide @ wide.T, np.eye(50), atol=1e-8)
+    # No hidden unit starts with all-zero input weights (the old code zero-padded 14 of them).
+    assert np.all(np.abs(wide).sum(axis=0) > 0)
+    # A tall layer keeps perpendicular unit columns.
+    tall = initialize("orthogonal", np.random.default_rng(4), 64, 32)
+    # Shape and column orthonormality both hold.
+    assert tall.shape == (64, 32) and np.allclose(tall.T @ tall, np.eye(32), atol=1e-8)
+
+
 def test_activations_behave():
     """Each activation squashes or clips as advertised."""
     x = np.array([-2.0, 0.0, 2.0])

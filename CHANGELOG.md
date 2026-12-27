@@ -59,6 +59,14 @@ that way: whenever code, docs or defaults change, add a line under
   at 128 games per update gives the same decay per training game as d = 0.005 at 64 (the code decays once per
   update). Full suite 283 passed, 1 skipped.
 
+### Fixed
+- `orthogonal` initialiser (`hunger_games/brain/initializers.py`): for a layer wider than it is tall it zero-padded
+  the QR result, so with 50 inputs and 64 hidden units 14 units started with all-zero input weights. It now factors
+  the transpose, giving orthonormal rows and no zero column; square and tall layers draw exactly the same numbers as
+  before. Found by the completion-matrix audit of 2026-12-26 (row C09). No recorded run used `orthogonal` (the
+  default is `xavier_uniform`), so no result changes. New test
+  `test_orthogonal_handles_wide_and_tall_layers`, which fails on the old code.
+
 ## 0.12.3 - 2026-12-21 (environment-step and learner-interaction counts; the S128g decay corrected)
 
 ### Added

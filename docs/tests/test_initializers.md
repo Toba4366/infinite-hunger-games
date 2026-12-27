@@ -13,7 +13,7 @@ Without these tests a typo in one formula, say `sqrt(6 / fan_in)` where `sqrt(2 
 
 ## Concepts you need
 
-**Test discovery.** pytest collects every `test_*` function in this file. There are six.
+**Test discovery.** pytest collects every `test_*` function in this file. There are seven.
 
 **`pytest.approx`.** Floating point maths rarely gives exact answers. `x == pytest.approx(-0.02)` passes if `x` is within a tiny relative tolerance of `-0.02`. Use it whenever the expected value comes from a formula.
 
@@ -37,7 +37,7 @@ Without these tests a typo in one formula, say `sqrt(6 / fan_in)` where `sqrt(2 
 
 **`for name in INITIALIZERS: assert name in INITIALIZER_NOTES`.** The dashboard shows `INITIALIZER_NOTES[name]` as a tooltip. A registry entry without a note would raise `KeyError` in the UI. This is the test that fires when someone adds an initializer and forgets the note.
 
-**`assert initialize(name, rng, 7, 5).shape == (7, 5)`.** Every initializer must return a `(fan_in, fan_out)` matrix. A rectangular shape catches transposed results, which a square shape would miss. `orthogonal` in particular pads its QR result when the layer is wider than it is tall, and this line proves the padding produces the right shape.
+**`assert initialize(name, rng, 7, 5).shape == (7, 5)`.** Every initializer must return a `(fan_in, fan_out)` matrix. A rectangular shape catches transposed results, which a square shape would miss. A 7 by 5 layer is taller than it is wide; the wide case has its own test below.
 
 **Why 7 and 5.** Small, unequal, and not a multiple of each other, so a swapped axis or an off-by-one in the padding shows up.
 
@@ -72,6 +72,14 @@ These three lines each check an upper bound only. If an implementation drew from
 **`assert np.array_equal(initialize("identity", rng, 4, 4), np.eye(4))`.** Exact comparison. `np.eye` puts ones on the diagonal.
 
 **`sparse = initialize("sparse", rng, 100, 100, scale=0.1, sparsity=0.1)` then `assert 0.05 < (sparse != 0).mean() < 0.15`.** With 10000 entries and a 10 percent keep mask, the non-zero fraction lands very close to 0.10. The wide window, 0.05 to 0.15, means the test never flakes, while still failing if `sparsity` were ignored (fraction 1.0) or inverted (fraction 0.9).
+
+### `test_orthogonal_handles_wide_and_tall_layers()`
+
+This test was added with the fix for a bug in `orthogonal`. QR decomposition of a 50 by 64 matrix gives only 50 orthonormal columns, and the old code filled the other 14 with zeros, so 14 hidden units started with no input weights at all.
+
+**`wide = initialize("orthogonal", ..., 50, 64)`.** The shape of the default network's first layer. The test checks the shape, that `wide @ wide.T` is the 50 by 50 identity (the rows are perpendicular unit vectors), and that no column sums to zero in absolute value. On the old code that last assertion fails: 14 columns were zero.
+
+**`tall = initialize("orthogonal", ..., 64, 32)`.** A layer taller than it is wide keeps orthonormal columns, `tall.T @ tall` equal to the identity.
 
 ### `test_activations_behave()`
 
