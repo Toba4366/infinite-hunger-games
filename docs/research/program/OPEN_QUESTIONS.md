@@ -392,3 +392,74 @@ Since 2026-12-26, 6F stage 2 (F-084a, F-084b) bears on RQ-078 and RQ-082; the ne
 designs/EXP6G_MECHANISM_DESIGN.md, awaiting the owner. Statuses the audit judged stale (RQ-050, RQ-054, RQ-077,
 RQ-024 and the supported questions that rest on preliminary findings) carry a dated note in the registry with the
 audit's proposal marked "owner to confirm"; none was changed.
+
+## Registered 2026-12-26 (late night): chest economics, access, victory rules, fire and smoke, curriculum branches (RQ-101 to RQ-120)
+
+Registered on the owner's decisions of 2026-12-26 (RESEARCH_DECISIONS.md, "late night", items 1 to 7). All are status
+proposed, none authorised, and each carries prerequisites (simulator milestones), candidate designs, evaluation measures
+and a requirement that fixed-policy and retrained-policy evaluations are both reported. Hypotheses H-116 to H-147 are
+exploratory; effect sizes are to be set at design time with a power analysis. Audience approval and entertainment
+measures are simulated proxies. The design for the lessons is designs/CURRICULUM_BRANCHES_V2.md.
+
+| Id | Question in brief | Priority | Needs |
+| --- | --- | --- | --- |
+| RQ-101 | Ownership institutions and access rules for chests | 2 | M5a, M5c, M10 |
+| RQ-102 | Relocation costs and redeployment constraints | 2 | M5a, M5b |
+| RQ-103 | Territoriality around chests | 3 | M5a |
+| RQ-104 | Alliance dissolution and resource competition | 2 | M5a, M5c, M10 |
+| RQ-105 | Four access-control configurations; endowment against learned decision | 2 | M5c, M5d, M2, M1 |
+| RQ-106 | Securing resources before dissolution | 3 | M5a, M5d, M10 |
+| RQ-107 | Dynamic victory rules: tribute responses, six configurations | 3 | M9b, M10; M14 |
+| RQ-108 | Credibility, audience approval and influence under victory rules | 4 | M9b, M11; M14 |
+| RQ-109 | Adaptive against fixed rules: diversity; dissolution types | 4 | M9b, M10, RQ-119 |
+| RQ-110 | Fire for warmth and cooking; condition-dependent strategy | 3 | M6, M7a, M1 |
+| RQ-111 | Smoke, concealment, decoys, signalling and deception | 3 | M7a, M7b |
+| RQ-112 | Taught against discovered skills | 2 | branch milestones |
+| RQ-113 | Retention of taught skills across later lessons | 3 | RQ-112 |
+| RQ-114 | Scarcity and total supply | 3 | M5a |
+| RQ-115 | Learned against imposed sharing | 3 | M4b, M10 |
+| RQ-116 | Strategic commitment | 4 | M5a, M5d, M10 |
+| RQ-117 | Comparative advantage and specialisation | 3 | M1, M6, M10 |
+| RQ-118 | Environmental adaptation under changing incentives | 3 | M6, M7a, M9b |
+| RQ-119 | Measuring emergent behavioural diversity | 2 | existing logs |
+| RQ-120 | Health-belief rules B0 to B4 and never-encountered priors (30 runs) | 2 | M2, B-24 |
+
+The owner's seven victory-rule questions map as follows: (a) alliance formation, stability and dissolution, (b)
+adaptation to changing incentives and (c) anticipation of reversals to RQ-107; (d) credibility and cooperation, (e)
+audience approval as a constraint and (f) learning to influence institutional decisions to RQ-108; (g) whether adaptive
+rules give more diverse or complex behaviour to RQ-109 (with RQ-119). The six configurations are in RQ-107.
+
+Existing questions linked from the new ones (their registry entries carry a `cross_references` note): RQ-022, RQ-031,
+RQ-036, RQ-040, RQ-044, RQ-046, RQ-060, RQ-063, RQ-064, RQ-065, RQ-067, RQ-079, RQ-087, RQ-093, RQ-094, RQ-095,
+RQ-096, RQ-100.
+
+Owner approvals recorded (2026-12-26): the minimum viable chest (M4a, M5a, sponsor container), subject to the owner's
+earlier constraints; risk attitude as a distinct dimension with a risk-neutral baseline (B-24); the usability audit.
+None of these launches a run.
+
+Now defined in SIMULATOR_V2_SPEC.md Part II (a proposal awaiting review): chest-location memory and forgetting (15.4),
+the four lock configurations with cost and complexity (16), dissolution, ownership and death rules per access class
+(15.3, 18), victory rules (19), fire and smoke (20), milestones (21).
+
+Open for the owner:
+
+| Open decision | Affects |
+| --- | --- |
+| B-25 abandonment criterion | RQ-101, RQ-104 |
+| B-26 permissions across ownership change | RQ-101, RQ-105 |
+| B-27 a dead tribute's carried chest | RQ-101, RQ-102, RQ-114 |
+| B-28 deposit by knowledge alone | RQ-101, RQ-104, RQ-105 |
+| B-29 chest count as a controlled quantity | RQ-101, RQ-102, RQ-114 |
+| B-30 dissolution under joint victory | RQ-107, RQ-109 |
+| B-31 introduce and revoke costs | RQ-107, RQ-108 |
+| B-32 joint-victory eligibility and reward | RQ-107, RQ-109 |
+
+Also open for RQ-120: the choice of belief-study design. A (registered) is 30 runs, 31.8 and 46.8 h, detectable ratio
+about 2.8. B (recommended) is N0, B0, B1 and B4 at 8 seeds, 32 runs, 33.9 and 49.9 h, about 1.77 (1.92 conservative),
+with no retrained B2 or B3 test and no retrained N-time arm; under B, H-145 covers B1 and B4 only and H-146 moves to
+scripted games. Ratios are on log O3, because days survived has no measured spread. The scripted contrasts and risk
+factorial use the new BeliefVotingBrain.
+
+Also open: the B0 to B4 definitions and scope option P (RQ-120); whether an ally-only signal channel is wanted (RQ-111;
+not specified); confirmation of the a to g lettering of the victory-rule questions, which the owner's entry did not
+number. Victory modes 5 and 6 need M14.

@@ -30,29 +30,31 @@ applied once on the capacity side. The old 296 h budget is history.
 **Commits on local main since the last push** (none pushed): the 6F stage 2 freeze and results (f045663, 12dd168);
 instrumentation d691004; thermal gate 77898c4; orthogonal fix 07ac5d8; planning documents 77dc8f1; registry
 reconciliation 678f4c7; roadmap 6913a56; reviewed older documents 78e897d; owner approvals, PyTorch plan, decision
-package and revised 6G design cd31303; course-materials ignore rule 4fdbbb9; 6G code options cea28c5 (main's head).
-The milestone that mentioned "eight commits" listed seven (d691004 to 78e897d); seven is correct.
+package and revised 6G design cd31303; course-materials ignore rule 4fdbbb9; 6G code options cea28c5; the owner's
+decisions on the decision package, simulator v2 decisions, coursework phase 1 and recomputed PyTorch sizes cc2badc;
+the reconciled June 14 roadmap 374a164. **Main's head is 374a164.**
 
 **Status words used below.** Completed: the work is done. Reviewed: an independent reviewer approved it. Committed: it
 is on local main (never pushed). Approved: the owner authorised it. Blocked: it cannot proceed until the named
 condition holds.
 
-**Workstreams (each in its own worktree under the home folder, never under /private/tmp), as of 2026-12-26 night:**
+**Workstreams (each in its own worktree under the home folder, never under /private/tmp), as of 2026-12-26, end of day:**
 
-| Workstream | Branch / worktree | State | Next gate |
+| Workstream | Branch / worktree | State | Outstanding gate |
 | --- | --- | --- | --- |
-| 6G code options (`RLConfig.updates_per_iteration`, `--lesson-window`) | exp6g-options (hg-6g) | approved, completed, reviewed (code review APPROVE; fingerprints recomputed on a 78e897d checkout match), security clean, committed cea28c5 | none |
-| 6G diagnostics extension (importance ratios, ESS, update and round cosines, optimiser-step counters TD-086) | diag-extension (hg-diag) | in progress, new opt-in level only | reference and mutation tests, goldens, review, merge |
-| 6G design | exp6f-log (designs/EXP6G_MECHANISM_DESIGN.md) | reviewed (statistics), approved by the owner; U2g-stale trigger recorded | analysis script to the spec, manifest freeze with hashes, then stage 1 launches under standing authority |
-| Correctness audit (Adam, clipping, schedules; imitation mask TD-083; orthogonal check) | correctness-refs (hg-correct) | in progress | report, review |
-| Checkpoint-and-resume (TD-080; section 22.4) | checkpoint-resume (hg-ckpt) | in progress, default off | per-component and byte-identical resume tests, review |
-| dev-0.13.0 rebase onto main | dev-0.13.0 (hg-dev13), now fd5ff91, 24dc31d, faad974, 1080d35 on 78e897d; backup ref `backup/dev-0.13.0-pre-rebase-2026-12-26` = 557eae6 | completed, reviewed (APPROVE; substance identical over 42 files; 7D manifests byte-identical); not merged, not pushed | a further rebase onto main's head (merge-tree clean; check its CHANGELOG entries stay under Unreleased); 7D provenance note added to EXPERIMENT_REGISTRY.yaml |
-| Simulator v2 infrastructure independent of open choices (golden-coverage extension first, the RQ-056 prerequisite; M0 versioning; per-family generators; benchmark_tick) | simv2-infra (hg-simv2) | approved, in progress | goldens byte-identical, review |
-| Owner's decisions on the decision package (research questions, B-01 to B-23) | exp6f-log | approved by the owner; applied to Part A, the registries (RQ-094 to RQ-100 new) and SIMULATOR_V2_DECISIONS.md | cross-check, then commit |
-| Simulator proposals (minimum viable chest, B0 to B4 health beliefs with five layers, B-24 risk attitude, scope options P/Q/R, usability audit) | exp6f-log (designs/SIMULATOR_V2_DECISIONS.md) | completed, labelled proposals | blocked on the owner's review |
-| Roadmap reconciliation (twelve tracks, milestone kinds, coursework delta, RQ-064 reduced opponent-pool study, PyTorch staged) | exp6f-log (designs/ROADMAP_JUNE_2027.md) | in progress | cross-check, commit |
-| Coursework audit | exp6f-log (coursework/) | phase 1 completed, cross-checked, fixes applied; phase 2 blocked | the owner creating the dedicated local materials folder and granting read access to it only |
-| PyTorch backend | exp6f-log (designs/PYTORCH_BACKEND_PLAN.md) | staged approach approved in principle; sample sizes recomputed by simulation after cross-check (primary 37 pairs, joint 60 per arm, 254/374 h) | stage 1 engineering plan (correctness and benchmarks); the comparability study needs separate approval |
+| 6G code options | exp6g-options | approved, completed, reviewed, committed (cea28c5) | none |
+| 6G diagnostics extension (importance ratios, ESS, update and round cosines, optimiser-step counters TD-086) | diag-extension (hg-diag) | approved, in progress, a new opt-in level only | reference and mutation tests, goldens unchanged, independent review, security review, merge |
+| 6G freeze and launch | exp6f-log | design approved and reviewed; U2g-stale trigger registered | after the diagnostics merge: analysis script to the design's specification, manifest freeze with hashes, review, then stage 1 launches under standing authority |
+| Checkpoint-and-resume (TD-080; section 22.4) | checkpoint-resume (hg-ckpt) | approved, completed by its lane, default off | independent review in progress (real-runner end-to-end suspend and resume, full suite, pickle format risk), security review, merge, then TD-080 closed |
+| Correctness audit (Adam, clipping, schedules; imitation mask TD-083; orthogonal check) | correctness-refs (hg-correct) | approved, in progress | report, review, merge |
+| Simulator v2 infrastructure (golden-coverage extension, the RQ-056 prerequisite; M0 versioning; per-family generators; benchmark_tick) | simv2-infra (hg-simv2) | approved, in progress | goldens byte-identical, overhead within the 2 percent all-flags-off target, review, merge |
+| dev-0.13.0 | dev-0.13.0 (hg-dev13), rebased onto 78e897d; backup ref `backup/dev-0.13.0-pre-rebase-2026-12-26` = 557eae6 | approved, completed, reviewed; not merged, not pushed | a further rebase onto main's head (merge-tree clean; keep its CHANGELOG entries under Unreleased) |
+| The owner's late-night revisions (chests as transferable resources, access and knowledge layers, four access-control configurations, victory rules as a Gamemaker institution, fire and smoke, curriculum branches) | exp6f-log | recorded in RESEARCH_DECISIONS.md; simulator design lane and registry-and-curriculum lane in progress | cross-check, roadmap reconciliation, security review, commit |
+| Minimum viable chest, B-24 risk attitude (risk-neutral baseline), usability audit | exp6f-log (designs/SIMULATOR_V2_DECISIONS.md) | approved by the owner 2026-12-26 | folded into the design lane's revision |
+| Owner briefings: B0 to B4 definitions, option P scope, W49 grid | exp6f-log (designs/BRIEFING_*) | W49 briefing in progress; B0 to B4 and option P start when the design lane finishes | cross-check, then to the owner |
+| W49 (architecture-by-environment grid) | roadmap | provisionally retained, additive base case | blocked: not launched until the owner reviews its briefing |
+| Coursework phase 2 | exp6f-log (coursework/) | approved (personal graded exams and assignments excluded) | blocked: the dedicated course-materials folder outside the repository does not exist yet |
+| PyTorch backend | exp6f-log | staged approach approved in principle | stage 1 engineering plan (correctness and benchmarks); the comparability study needs separate approval |
 
 **Known test flake:** `tests/test_worker_pool.py::test_a_stalled_batch_is_reported_retried_once_then_raised` fails
 intermittently on main as well (TD-089); rerun it alone before treating a full-suite failure there as a regression.
@@ -61,12 +63,14 @@ intermittently on main as well (TD-089); rerun it alone before treating a full-s
 experiments/manifests/exp6f_stage1.yaml and exp6f_stage2.yaml, analyses/scripts/exp6f/ and analyses/scripts/exp6f_stage2/;
 the 7D manifests under experiments/cross_manifests/.
 
-**Awaiting the owner:** review of the simulator proposals listed above; read access to the course-materials folder for
-coursework phase 2; approval of the cross-backend comparability study once proposed. Nothing else waits.
+**Awaiting the owner:** the remaining simulator decisions after the three briefings (B0 to B4, option P, W49); placing the
+course materials in the dedicated folder for coursework phase 2; approval of the cross-backend comparability study once
+proposed. Nothing else waits.
 
-**Next actions in order:** commit the cross-checked decision documents; merge the diagnostics extension; write and
-freeze the 6G analysis script and manifest, then launch 6G stage 1; merge the simulator infrastructure after its golden
-proof; PyTorch stage 1 engineering plan; rebase dev-0.13.0 onto main's head; monthly capacity review.
+**Next actions in order:** merge the diagnostics extension, then freeze and launch 6G stage 1; merge checkpoint-and-resume
+after its review; merge the simulator infrastructure after its golden proof; cross-check and commit the late-night revision
+documents and reconcile the roadmap; deliver the three briefings; PyTorch stage 1 engineering plan; rebase dev-0.13.0 onto
+main's head; monthly capacity review.
 
 **Resuming a stopped experiment:** rerun `python experiments/orchestrate.py <manifest>`; it reads the ledger in
 `results/<name>.ledger.json` and honours the remaining cooldown; the status file is `results/<name>.status.md`.

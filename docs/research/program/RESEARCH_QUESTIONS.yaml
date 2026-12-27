@@ -5,6 +5,7 @@
 # literature: pointers to LITERATURE_REVIEW.md by topic; that file was written by the literature reviewer in parallel with this registry, so the pointers name topics, not section numbers. No citation is invented here.
 # Paths are relative to the repository root. "one seed" means one training run per cell at seed 0 unless stated.
 # Registry notes (2026-12-27 reconciliation): the `domain` letters A to K are this registry's own subject domains (B 24, C 17, G 10, D 10, F 9, E 5, A 4, J 4, K 3, H 3, I none); they are not the campaign letters A to I of the owner's mandate of 2026-12-26 (designs/matrix/), which mean different things. The ids EXP-1.1 to EXP-5b.3 are block rows within the experiment entries of EXPERIMENT_REGISTRY.yaml, and EXP-7A to EXP-7F are design labels for experiment 7 stages (only EXP-7D has a registry entry). Fields named update_<date> are dated notes; text in them marked 'proposed (audit 2026-12-26), owner to confirm' is a proposal, not a decision.
+# New fields on RQ-101 to RQ-120 (2026-12-26 late-night decisions): prerequisites (simulator milestones and flags), candidate_designs, evaluation_measures, evaluation_protocols (fixed-policy and retrained-policy, both required), statistical_standard. Audience approval and entertainment measures are simulated proxies. Domain S is used here for the institution, property-rights and curriculum-branch questions.
 # disposition (field owner_decision_2026_12_26, added 2026-12-26 on the owner's decisions): closed_within_demonstrated_scope | narrowed | active | deferred_sequenced | deferred_sequenced_reconciled_with_6D. A deferred question keeps its evidence status unchanged; deferral is sequencing, never exclusion.
 questions:
 - id: RQ-001
@@ -675,6 +676,7 @@ questions:
   domain: G
   audit_category: inadequately_analysed
 
+  cross_references: [RQ-107 to RQ-109 (Gamemaker rule sweeps in v2)]
 - id: RQ-023
   question: Does the warm genetic algorithm keep the teacher's instincts under selection, on the ladder, the lessons and the corrected combat lessons?
   motivation: Warm GA stalled early in experiments 1 and 2; experiment 4 measured retention of the survive skill falling 0.78 to 0.17.
@@ -962,6 +964,7 @@ questions:
       route_back: W26 architecture core (P0) and curriculum stages
     deferral_is_sequencing_not_exclusion: true
     evidence_status_unchanged: true
+  cross_references: [RQ-112 (interface masks for branch lessons)]
 - id: RQ-032
   question: Does a longer discount horizon alone turn the hider into a fighter, must GAE lambda lengthen with it, where is the hump, and was the reward-sweep discount well chosen?
   motivation: Fourth paper question 5; pick_discount.py chose 0.9975 for the reward sweeps by a pooled cold mean (0.203 against 0.200).
@@ -1133,6 +1136,7 @@ questions:
       route_back: W47 (P1)
     deferral_is_sequencing_not_exclusion: true
     evidence_status_unchanged: true
+  cross_references: [RQ-107 and RQ-108 (an impatient or adaptive Gamemaker acting on victory rules)]
 - id: RQ-037
   question: Does violence emerge instrumentally from the win objective alone (kill reward 0), and what does a Career phenotype (kill 2 or 3) cost?
   motivation: The reward brief's phenotype question.
@@ -1271,6 +1275,7 @@ questions:
   domain: C
   audit_category: inadequately_analysed
 
+  cross_references: [RQ-113 (retention of v2 branch skills), RQ-112]
 - id: RQ-041
   question: Would frozen structure (as in Cascade-NEAT) or smaller mutation steps protect a warm genetic start from forgetting?
   motivation: Fourth paper 4.1 calls the warm GA's collapse the case for frozen structure on the genetic side.
@@ -1412,6 +1417,7 @@ questions:
       route_back: W48 (P1)
     deferral_is_sequencing_not_exclusion: true
     evidence_status_unchanged: true
+  cross_references: [RQ-101 and RQ-102 (chests as finite transferable resources; the loot-and-recovery lesson belongs to branches B and D1 of designs/CURRICULUM_BRANCHES_V2.md), RQ-112]
 - id: RQ-045
   question: Does the fourth paper's reward frontier replicate at four seeds under bars that luck cannot pass, and does it hold at a fifth?
   motivation: Fifth paper hypothesis 1; the fourth paper asked for the repeats.
@@ -1479,6 +1485,7 @@ questions:
     - a new experiment under the retired 0.10 rules (impossible)
     - whether lucky promotions weaken the final champion (RQ-070 and RQ-079)
     - effect of bar height on the lucky-pass rate (RQ-051)
+  cross_references: [RQ-112 (taught against discovered skills at matched compute)]
 - id: RQ-047
   question: Is a criterion pass a tournament edge over the voting brain?
   motivation: Fifth paper hypothesis 3.
@@ -1574,7 +1581,7 @@ questions:
       review_date_or_decision_point: Pool build
       proposed_investigation: Archetype fields as training opponents; champion also among voters
       estimated_cost: 8.5 / 12.5 h; 1 lane-day
-      route_back: W49 (P1)
+      route_back: W63 (P0, the reduced opponent-pool study; formerly routed to W49, whose pool work W63 took over in the 2026-12-26 roadmap reconciliation)
     deferral_is_sequencing_not_exclusion: true
     evidence_status_unchanged: true
 - id: RQ-050
@@ -1934,6 +1941,7 @@ questions:
     - RQ-094
     - RQ-095
     interaction_objective: RQ-096
+  cross_references: [RQ-107 to RQ-109 (victory rules as a Gamemaker institution), RQ-119]
 - id: RQ-061
   question: At an equal budget of learner episodes, does the number of current-policy copies per game (1, 3, 6) change the standardised solo win rate, the ladder climb and the time to the criterion of cold PPO?
   motivation: The copy-count brief's block A; RQ-015 was deferred because 0.10.0 changed the design before the measurement was taken.
@@ -2035,6 +2043,7 @@ questions:
       route_back: W29 (P0) follow-on
     deferral_is_sequencing_not_exclusion: true
     evidence_status_unchanged: true
+  cross_references: [RQ-114 (resource competition mechanism)]
 - id: RQ-064
   question: Does one learner per arena trained against a field that includes frozen recent checkpoints, a historical league, or block-program archetypes reach a higher standardised solo win rate than one trained against 23 voting brains?
   motivation: The brief's block C and its league proposal; the autocurriculum literature's case for a changing field.
@@ -2073,11 +2082,12 @@ questions:
       review_date_or_decision_point: Reduced study fitted before June 14
       proposed_investigation: Reduced opponent-pool study (RQ-100); adaptive opponents, checkpoint populations, self-play
       estimated_cost: 42.0 / 62.0 h; 5 lane-days
-      route_back: W49 (P1), major objective
+      route_back: W63 (P0), major objective (formerly W49; the pool study moved to W63 in the 2026-12-26 roadmap reconciliation)
     deferral_is_sequencing_not_exclusion: true
     evidence_status_unchanged: true
     major_objective: true
     reduced_study_registered_as: RQ-100
+  cross_references: [RQ-104 and RQ-107 (alliance structures and opponent pools share the population-composition factor)]
 - id: RQ-065
   question: Do champions trained against an opponent pool generalise better than voter-trained champions to co-player fields they never met (cowards, brawlers, tuned voters, league members outside their pool)?
   motivation: The charter's domain G names opponents as a held-out axis; Melting Pot (Leibo 2021) is the template.
@@ -2108,6 +2118,7 @@ questions:
   audit_category: proposed_untested
   update_2026_12_26_reconciliation: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
 
+  cross_references: [RQ-105 (held-out co-player fields for storage and access strategies)]
 - id: RQ-066
   question: Is the empirical game among the saved champions transitive (one strength axis) or does it carry cycles, and where do the 64-game champions and the archetype champion sit? (the same question as PREREQUISITE_GRAPH.md's RQ-066)
   motivation: RQ-050 asks for the ranking; the spinning-top model (Czarnecki 2020) predicts cycles at intermediate strength.
@@ -2183,6 +2194,7 @@ questions:
       route_back: W28 flagship robustness and W61
     deferral_is_sequencing_not_exclusion: true
     evidence_status_unchanged: true
+  cross_references: [RQ-105 and RQ-116 (exploitability of a storage strategy by a trained ex-ally)]
 - id: RQ-068
   question: "Does faster progression up the lesson ladder predict a higher final solo win rate, or can an arm progress more slowly and finish stronger?"
   motivation: "The owner's exploratory question of 2026-12-11 (progression against final performance). 6A's mild arm had the higher solo point estimate and the slower progression, the combination the question asks about."
@@ -2623,6 +2635,7 @@ questions:
   follow_ups: []
   expansion: "Expanded 2026-12-25 on the owner's instruction (RESEARCH_DECISIONS.md 2026-12-25 item 7; designs/CURRICULUM_OPT_ROADMAP.md section 6). The original question above is kept. Expanded wording: measure mastery at lesson exit independently of the promotion trigger (fresh evaluation seeds, definition 3.3 of the roadmap), for forced against earned exits, then manipulate patience (shorter patience on hunt 1 passive, and an adaptive rule within an absolute cap) with the rate schedule held fixed. Outcomes: fresh skill at exit, retention one and two lessons later, time in the next lesson, final O1 to O4. Retrospective note, qualified to the no-KL 64-game cohort (analyses/RETRO_CURRICULUM_OPT.md): the schedule moved forced promotions from the beat lessons to hunt 1 passive (0 of 56 against 22 of 61 forced in beat lessons; 4 of 21 against 1 of 21 in hunt 1 passive), where the window statistic was near zero; this is not seen with target-KL (d_both 4 against d_kl 5 forced at hunt 1 passive), and hunt 1 passive is a forced-promotion hotspot across arms; the within-stratum association of forced promotion with solo wins is not detected at 5 and 18 forced runs; retention matrices are unexamined. This looks like an exploration problem rather than a rate problem and is an association, not a cause. Links: RQ-083, RQ-NEW adaptive patience (RQ-085), H-083, H-107, roadmap stage 5."
   note: "registered as a future research direction on the owner's instruction of 2026-12-21 (RESEARCH_DECISIONS.md); exploratory origin"
+  cross_references: [RQ-112 and RQ-113 (forced progression and branch mastery)]
 - id: RQ-080
   question: "Does a floor on the lesson learning-rate schedule (for example 1e-4) keep its efficiency gain while removing the long-lesson tail where the rate falls to about 1e-5 or below?"
   motivation: "6C and 6D: the schedule has no floor; its lowest rates reached 7e-6 to 3e-4 across both schedule arms in 6D (analyses/EXP6D_RESULTS.md 2.3), and 6C's decay_fast reached 6.7e-6 on long lessons; 6C proposed a floor as a separate lever."
@@ -2787,6 +2800,7 @@ questions:
   uncertainties: []
   follow_ups: []
   note: "registered 2026-12-25 as RQ-NEW-4 of the roadmap page; exploratory origin; a proposal, not authorised"
+  cross_references: [RQ-113 (remediation as a refresher for decayed branch skills)]
 - id: RQ-088
   question: "After each lever is isolated, do rate, batch, target-KL and patience adapt jointly better than the best single-lever recipe, and is the interaction positive?"
   motivation: "The owner named joint adaptation of rate, batch, target-KL and patience as the long-run aim, after each mechanism is isolated. Registered on the owner's 2026-12-25 instruction (RESEARCH_DECISIONS.md item 7, the curriculum-aware optimisation programme) and designs/CURRICULUM_OPT_ROADMAP.md section 6."
@@ -2920,6 +2934,7 @@ questions:
   follow_ups: []
   note: "registered 2026-12-26 by the coursework audit; narrows RQ-NEW-F; a proposal, not authorised; needs E07, E08, E11"
 
+  cross_references: [RQ-105 (memory of chest locations and mechanisms)]
 - id: RQ-094
   question: Do heterogeneous populations of learned personalities (an aggression, caution or showmanship input) produce more varied or more realistic tribute strategy than one shared optimised policy, with sponsorship institutions held fixed?
   motivation: Split of RQ-060, which the owner separated into distinguishable questions and whose priority the owner raised.
@@ -2949,6 +2964,7 @@ questions:
   uncertainties: []
   follow_ups: []
   note: 'registered 2026-12-26 on the owner''s decision of that date (RESEARCH_DECISIONS.md, "2026-12-26, night", item 1); origin: RQ-060 split; needs simulator v2 M1 attributes and the personality input; a proposal, not authorised'
+  cross_references: [RQ-119 (diversity measure), RQ-109]
 - id: RQ-095
   question: Do sponsorship institutions (rule-based sponsors paying entertaining or needy play in resources) change tribute strategy and outcome, with the population held homogeneous?
   motivation: Split of RQ-060; the simulator specification treats sponsors as an institution (section 8).
@@ -2976,6 +2992,7 @@ questions:
   uncertainties: []
   follow_ups: []
   note: 'registered 2026-12-26 on the owner''s decision of that date (RESEARCH_DECISIONS.md, "2026-12-26, night", item 1); origin: RQ-060 split; needs simulator v2 M8; a proposal, not authorised'
+  cross_references: [RQ-108 (audience approval constraint on a victory-rule Gamemaker)]
 - id: RQ-096
   question: 'Do personalities and sponsorship institutions interact: does the effect of one depend on the other?'
   motivation: The interaction between the two parts of RQ-060, kept as a further objective by the owner.
@@ -3002,6 +3019,7 @@ questions:
   uncertainties: []
   follow_ups: []
   note: 'registered 2026-12-26 on the owner''s decision of that date (RESEARCH_DECISIONS.md, "2026-12-26, night", item 1); origin: RQ-060 interaction; needs M1 and M8 and the two single-factor results; a proposal, not authorised'
+  cross_references: [RQ-108]
 - id: RQ-097
   question: Does the same seed reproduce the same training across worker counts (1, 3 and 6) and across machines?
   motivation: 'Part of RQ-019 that was never demonstrated: the equality checks behind F-066 are retrospective, unregistered, one machine and one worker count; also covers the proposed cross-machine question RQ-NEW-3.'
@@ -3089,7 +3107,7 @@ questions:
   dependent_variables:
   - standardised solo win rate
   - win rate against held-out fields
-  compute: 'W49 of the roadmap: 42.0 / 62.0 h; 5 lane-days (opponent pool architecture); not authorised'
+  compute: 'W63 of the roadmap (P0): 40 runs, 42.4 / 62.4 h; E19 5 lane-days (opponent pool architecture); formerly priced inside W49 at 42.0 / 62.0 h; not yet launched'
   depends_on:
   - RQ-061
   - RQ-064
@@ -3104,3 +3122,989 @@ questions:
   uncertainties: []
   follow_ups: []
   note: 'registered 2026-12-26 on the owner''s decision of that date (RESEARCH_DECISIONS.md, "2026-12-26, night", item 1); origin: RQ-064 (elevated); sequenced after the 7A result where it bears on design; a proposal, not authorised'
+  cross_references: [RQ-104 (alliance structures as opponent-pool members)]
+- id: RQ-101
+  question: Do ownership institutions and access rules for chests (private ownership, alliance-granted access, explicitly granted permissions, public access) change how tributes store, share, steal and survive, and what happens to each access class on dissolution, ownership change and the owner's death?
+  motivation: Item 1 and item 2 of the owner's entry distinguish ownership from alliance membership and from access permissions, and leave open what each does on dissolution, ownership change and death; those rules must be resolved and documented, and then their consequences measured.
+  significance: The core property-rights comparison of the resource economics and institutions track; gates RQ-102, RQ-104 and RQ-105.
+  related_experiments: []
+  hypotheses:
+  - H-116
+  - H-117
+  independent_variables:
+  - ownership institution
+  - access-permission rule
+  - owner-death rule
+  dependent_variables:
+  - stored-resource retention
+  - loot loss per unit stored
+  - survival days
+  - solo win rate
+  - audit violations
+  prerequisites:
+  - M4a, M5a chest core (the approved minimum viable chest; section 14)
+  - M5c permissions, grant and revoke, mechanism knowledge (section 15) for every access-class arm; the minimum viable chest has no permissions
+  - M10 alliances for the alliance-granted arm
+  - M12
+  - rules on dissolution, ownership change and death are specified (15.3); B-26, B-27 and B-28 still open
+  candidate_designs:
+  - 'Controlled comparison over ownership institution: (a) private only, (b) private plus alliance-granted access, (c) private plus explicit per-chest permissions, (d) public access (no ownership). Everything else held fixed, including total resource supply (B-08).'
+  - 'Owner-death rule arms: deployed chests unclaimed with contents (the owner''s rule) against contents dropped, to measure how much the rule itself drives outcomes.'
+  - Resource-conservation and ownership-invariant property tests run in every arm; any violation voids the run rather than being analysed.
+  evaluation_measures:
+  - 'stored-resource retention: share of units placed in owned chests still owned or consumed by the owner after k ticks'
+  - theft and loot loss per unit stored
+  - units moved by permitted versus unpermitted access
+  - placement distribution, survival days and kills per tribute
+  - cache use rate (tributes with a stocked chest at day d)
+  - conservation and ownership audit violation count (must be 0)
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-094
+  - RQ-095
+  priority: 2
+  status: proposed
+  artefacts: &id001
+  - designs/SIMULATOR_V2_SPEC.md
+  - designs/SIMULATOR_V2_DECISIONS.md
+  - designs/CURRICULUM_BRANCHES_V2.md
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - The owner-death and ownership-change rules are decisions, not measured quantities; arms that vary them are sensitivity analyses of a rule, not discoveries.
+  uncertainties:
+  - Whether public access (no ownership) is a meaningful arm or a degenerate one; to be seen in a benchmark.
+  follow_ups:
+  - RQ-102
+  - RQ-104
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", items 1 and 2); proposal, not authorised; no compute is requested by this registration
+  open_owner_decisions:
+  - B-25 (when a chest is abandoned), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-26 (permissions across ownership change), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-27 (a dead tribute's carried chest), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-28 (deposit by knowledge without permission), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-29 (chest count as a controlled quantity), open owner decision, SIMULATOR_V2_DECISIONS.md
+  owner_approvals:
+  - minimum viable chest (M4a, M5a, sponsor container) approved 2026-12-26 subject to the owner's earlier constraints; no run is launched by the approval
+- id: RQ-102
+  question: 'Is the absence of a redeployment limit on chests self-limiting: do carrying weight, action costs, deployment time, vulnerability and (if added) durability constrain relocation enough, and what do relocation costs do to storage strategy?'
+  motivation: The owner set no initial redeployment limit and asked whether physical costs constrain it; a free, instant relocation would let an owner dodge any ex-ally at no price.
+  significance: Decides whether a rule limit must be added; relocation is the first protection mechanism of the access configurations (RQ-105).
+  related_experiments: []
+  hypotheses:
+  - H-118
+  - H-119
+  independent_variables:
+  - carry weight
+  - action cost
+  - deployment time
+  - vulnerability in transit
+  - redeployment cap
+  dependent_variables:
+  - relocation rate
+  - transit losses
+  - tick share on storage actions
+  - survival days
+  prerequisites:
+  - M4a, M5a chest core (the approved minimum viable chest; section 14)
+  - M5b move time, seal, wear and exploit detectors (section 17); weight and tick costs only before M5b
+  - M12
+  candidate_designs:
+  - 'Dose-response over relocation cost: carrying weight, ticks to recover and redeploy, action cost, exposure while a chest is in transit, each as one factor with a zero-cost reference arm.'
+  - Redeployment-limit arms (none, a cap per game) as a decision-relevant contrast against the cost-only arms, to show what the costs leave unconstrained.
+  - 'Factor screening before any factorial: one factor at a time at S64-equivalent scale, then a small interaction design only for factors with a visible effect.'
+  evaluation_measures:
+  - relocations per tribute-day; share of tributes relocating at least once
+  - ticks and distance a chest is in transit, and deaths or loot events during transit
+  - stored-resource retention after dissolution (links RQ-104)
+  - fraction of tribute-ticks spent on relocation actions
+  - 'reward-free time budget: share of ticks on storage actions versus survival actions'
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-101
+  priority: 2
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - A cost that looks binding for a short horizon (24 days) may not bind in a longer game; the horizon is itself a variable.
+  uncertainties:
+  - Whether the learner finds relocation at all without the recovery lesson (see the curriculum branches).
+  follow_ups:
+  - RQ-105
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 1); proposal, not authorised; no compute is requested by this registration
+  open_owner_decisions:
+  - B-27 (a dead tribute's carried chest), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-29 (chest count as a controlled quantity), open owner decision, SIMULATOR_V2_DECISIONS.md
+  owner_approvals:
+  - minimum viable chest (M4a, M5a, sponsor container) approved 2026-12-26 subject to the owner's earlier constraints; no run is launched by the approval
+- id: RQ-103
+  question: Do tributes develop territoriality around stocked chests (staying near, patrolling, defending, or avoiding the vicinity of another's chest), and does the pattern depend on the ownership institution and on scarcity?
+  motivation: Property rights and territoriality are named research objectives in item 7; whether ownership produces spatial behaviour is a separate question from whether it changes stored quantities.
+  significance: Behavioural outcome of the property-rights comparison; reads from position logs, no new mechanic.
+  related_experiments: []
+  hypotheses:
+  - H-120
+  independent_variables:
+  - ownership institution
+  - scarcity
+  - attributes
+  dependent_variables:
+  - distance to own chest
+  - defence events
+  - approach rate
+  prerequisites:
+  - M4a, M5a chest core (the approved minimum viable chest; section 14)
+  - M1 attributes for strength-conditional defence
+  - M12
+  candidate_designs:
+  - Same arms as RQ-101 with scarcity (RQ-114) as a second factor; position logs analysed offline from fixed and retrained runs.
+  - 'Matched-placebo comparison: a tribute''s behaviour near its own chest against the same tribute near an equally positioned unowned chest.'
+  evaluation_measures:
+  - mean distance to own stocked chest versus matched placebo location
+  - share of ticks within a radius of own chest
+  - attack and flee events within a radius of a chest by owner and non-owner
+  - approach rate of non-owners to a stocked chest, owned versus unowned
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-101
+  - RQ-114
+  priority: 3
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - Spatial statistics depend on arena geometry and the shrinking circle; a circle-adjusted baseline is needed.
+  uncertainties: []
+  follow_ups: []
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 7 (property rights and territoriality)); proposal, not authorised; no compute is requested by this registration
+- id: RQ-104
+  question: After an alliance ends, which actions do former allies take (revoke access, withdraw resources, recover and relocate empty owned chests, protect or abandon storage, loot abandoned or unclaimed chests, attack or destroy another's storage), how do those depend on condition, and how do voluntary dissolution, emergent betrayal and forced dissolution differ?
+  motivation: Item 2 lists the post-dissolution choices and asks whether pursuit is worthwhile given a tribute's condition; item 4 asks that voluntary dissolution, emergent betrayal, forced dissolution and behaviour induced by changed victory eligibility be told apart.
+  significance: The central cooperation-and-competition question of the chest economy; its dissolution typology is used by RQ-106 to RQ-109.
+  related_experiments: []
+  hypotheses:
+  - H-121
+  - H-122
+  independent_variables:
+  - alliance structure
+  - ownership institution
+  - relocation cost
+  - dissolution cause
+  dependent_variables:
+  - post-dissolution action mix
+  - resource loss per pair
+  - protective latency
+  - survival days
+  prerequisites:
+  - M4a, M5a chest core (the approved minimum viable chest; section 14)
+  - M5c permissions and mechanism knowledge
+  - M10 alliances with the dissolution log and classifier (section 18)
+  - M2 records
+  - M5b for abandonment and damage
+  - M12
+  candidate_designs:
+  - 'Alliance structure arms: none, pairs, groups with a cap, enforced sharing, learned sharing; dissolution cause as a logged tag (voluntary, betrayal, forced by rule or death).'
+  - 'Scripted references: a tit-for-tat ex-ally, a never-protect owner, an always-relocate owner, as fixed-policy probes.'
+  - 'Condition-conditioned analysis: actions as a function of health, hunger, thirst, strength attribute and ex-ally strength, from logs.'
+  evaluation_measures:
+  - action mix in a window w after dissolution, by cause and by condition
+  - 'ex-ally resource transfer: units lost or taken after dissolution, per pair'
+  - time from dissolution to the first protective action (latency)
+  - looting of abandoned or unclaimed chests per tribute
+  - attack on, or destruction of, another's chest per pair
+  - 'pursuit decision: probability of pursuing a stocked ex-ally chest against distance and own condition'
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-101
+  - RQ-102
+  priority: 2
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - Fixed v1 policies never form alliances; only scripted baselines and retrained arms are informative for the alliance structure factor.
+  uncertainties:
+  - Whether betrayal can be separated from voluntary dissolution with logs alone or needs a labelled intent; the proposal is a rule on the logged sequence of actions.
+  follow_ups:
+  - RQ-105
+  - RQ-106
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", items 2 and 4); proposal, not authorised; no compute is requested by this registration
+  open_owner_decisions:
+  - B-25 (when a chest is abandoned), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-28 (deposit by knowledge without permission), open owner decision, SIMULATOR_V2_DECISIONS.md
+- id: RQ-105
+  question: How do the four access-control configurations (1 relocation-based protection without revocation; 2 changeable locks for all tributes; 3 intelligence-dependent locking or access-control capability; 4 intelligence-dependent cost, effectiveness or complexity of changing a lock) differ in what former allies can still reach, and which differences are learned decisions rather than endowed capability?
+  motivation: Item 3 separates ownership, formal permission, knowledge of location, knowledge of the mechanism, memory persistence and accuracy, and physical reach, and warns that restricting a useful action to intelligent tributes does not show superior learned intelligence.
+  significance: The experiment that keeps endowment and learning apart for storage protection; also the main use of the intelligence and memory attributes in the resource economy.
+  related_experiments: []
+  hypotheses:
+  - H-123
+  - H-124
+  - H-125
+  - H-126
+  independent_variables:
+  - access-control configuration
+  - memory persistence
+  - lock cost or complexity
+  - intelligence
+  dependent_variables:
+  - ex-ally access success
+  - conditional lock or relocation use
+  - rediscovery time
+  - retention of stored resources
+  prerequisites:
+  - M5c mechanism knowledge (section 15)
+  - M5d changeable lock, configurations C1 to C4 and pry (section 16)
+  - M2 chest records, location memory and forgetting (15.4)
+  - M1 intelligence for C3 and C4
+  - M10 only for the dissolution-triggered contrasts (explicit grants without alliances need M5c alone)
+  - M12
+  candidate_designs:
+  - Four-arm comparison of configurations 1 to 4 with total supply, alliance structure and relocation cost held fixed.
+  - 'Capability-matched control for 3 and 4: every tribute given the capability (configuration 2) so that any intelligence effect is not an endowment artefact; use-rate and conditionality are then compared across intelligence strata.'
+  - 'Knowledge ablation: former allies with perfect, decaying and no memory of the last known location and of the opening mechanism.'
+  - 'Controls of specification 16.2 and 16.3: a random gate and random assignment unrelated to intelligence; capability value with fixed behaviour, frozen transfer, the 2 by 2 learned effect and state-conditional use.'
+  evaluation_measures:
+  - ex-ally access attempts and successes by chest, by knowledge state (stale location, correct location, known mechanism)
+  - search path concentration around the last known location against a uniform baseline
+  - lock-change and relocation rates, overall and conditional on dissolution (conditionality is the learned-decision signature)
+  - lock-change rate by intelligence stratum against capability-matched control
+  - protection cost paid versus resource retained
+  - rediscovery rate and time to rediscovery of a relocated chest
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-101
+  - RQ-102
+  - RQ-104
+  priority: 2
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - Intelligence-dependent capability is a configuration, not evidence of learned intelligence; any statement of learned strategy rests on the conditionality measures only.
+  uncertainties:
+  - Cost, effectiveness and complexity are specified as separate coefficients (16.1), one non-zero per arm; values are placeholders for review.
+  follow_ups:
+  - RQ-106
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 3); proposal, not authorised; no compute is requested by this registration
+  open_owner_decisions:
+  - B-26 (permissions across ownership change), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-28 (deposit by knowledge without permission), open owner decision, SIMULATOR_V2_DECISIONS.md
+- id: RQ-106
+  question: Do tributes learn to secure resources before an alliance ends (drawing down shared stores, moving or emptying chests, changing locks) and not only after, and what information makes dissolution foreseeable?
+  motivation: Item 3 and item 6 ask whether securing is learned in anticipation of dissolution and propose an anticipating-dissolution lesson.
+  significance: Tests strategic foresight and commitment in the cooperation setting; a learned anticipation is the stronger claim, and a scripted one a baseline.
+  related_experiments: []
+  hypotheses:
+  - H-127
+  - H-128
+  independent_variables:
+  - dissolution foreseeability
+  - trust and ally observations
+  - memory
+  dependent_variables:
+  - pre-dissolution protective rate
+  - lead time
+  - post-dissolution loss
+  prerequisites:
+  - M4a, M5a chest core (the approved minimum viable chest; section 14)
+  - M5d for lock changes as a securing action
+  - M10 with trust and dissolution log (18.3)
+  - M2 records
+  - M9b only if rule-change timing is used
+  - M12
+  candidate_designs:
+  - 'Matched-window comparison: protective actions in the w ticks before voluntary dissolution against matched windows in alliances that persist.'
+  - 'Foreseeability manipulation: dissolution timing visible (fixed schedule) against unforeseeable, to see whether anticipation needs an informative signal.'
+  - 'Information ablation: trust and ally-health observations on or off.'
+  evaluation_measures:
+  - pre-dissolution protective action rate against matched persisting-alliance windows
+  - lead time between the first protective action and dissolution
+  - resource withdrawn from shared stores in the window
+  - ex-ally loss after dissolution, anticipating against non-anticipating policies
+  - 'partner response: does withdrawal by one ally precede dissolution by the other'
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-104
+  - RQ-105
+  priority: 3
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - Anticipation and causing dissolution are confounded when the protector also ends the alliance; the logged sequence and cause tag are needed.
+  uncertainties: []
+  follow_ups:
+  - RQ-116
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 3); proposal, not authorised; no compute is requested by this registration
+- id: RQ-107
+  question: 'How do tributes respond to dynamic victory rules: do alliance formation, stability and dissolution, adaptation to changing incentives, and anticipation of reversals differ across the six configurations (1 fixed single-survivor; 2 fixed joint victory; 3 predetermined mid-game changes; 4 rule-based adaptive interventions; 5 learned Gamemaker; 6 Gamemaker and tributes learning simultaneously)?'
+  motivation: 'Item 4 revises victory conditions into a Gamemaker institution and lists seven questions; this registration covers the three about tribute behaviour: (a) alliance formation, stability and dissolution, (b) adaptation to changing incentives, (c) anticipation of reversals.'
+  significance: The main institutional-economics and dynamic-game question of the owner's list.
+  related_experiments: []
+  hypotheses:
+  - H-129
+  - H-130
+  - H-131
+  independent_variables:
+  - victory configuration
+  - timing of change
+  - alliance structure
+  dependent_variables:
+  - alliance lifetime
+  - dissolution rate by cause
+  - adaptation time
+  - anticipation index
+  prerequisites:
+  - M9b victory institution, modes 2 to 4 (section 19)
+  - M10 alliances
+  - M9, M11
+  - M14 for modes 5 and 6 (learned and co-learning)
+  - M12
+  candidate_designs:
+  - 'Configurations 1 to 4 first: fixed single-survivor, fixed joint victory, predetermined mid-game change at fixed days (introduction, then reversal), rule-based adaptive trigger (for example after a quiet period).'
+  - Configurations 5 and 6 only after rule-based baselines are measured and an operational designer objective exists.
+  - 'Cross-evaluation: policies trained under one configuration evaluated under the others; the current rule and eligibility are observable, future changes are not.'
+  evaluation_measures:
+  - alliance formation rate, mean alliance lifetime, dissolution rate by cause, per configuration
+  - behaviour change in the window after a rule change (action-mix distance from the window before)
+  - time to the new stable behaviour after a change
+  - 'anticipation: change in behaviour before a scheduled reversal compared with a fixed-rule control at the same ticks'
+  - joint-victory rate and the share of survivors
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-104
+  priority: 3
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - Configurations 5 and 6 depend on a learned designer, whose objective is itself a decision.
+  uncertainties:
+  - The fixed-policy protocol for rule changes tests only the mechanical effect of eligibility; adaptation is the retrained protocol's content.
+  follow_ups:
+  - RQ-108
+  - RQ-109
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 4 (questions a to c)); proposal, not authorised; no compute is requested by this registration
+  open_owner_decisions:
+  - B-30 (dissolution rule under joint victory), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-31 (introduce and revoke costs, credibility visibility), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-32 (joint-victory eligibility and reward), open owner decision, SIMULATOR_V2_DECISIONS.md
+- id: RQ-108
+  question: Do the institutional features of a changing victory rule (the credibility of the Gamemaker, an audience-approval constraint, different costs of introducing and of reversing a rule, and the chance that tributes learn to influence institutional decisions) change cooperation and rule stability?
+  motivation: Item 4 asks about credibility and cooperation, audience approval as a constraint, whether introduction and reversal carry different costs, and whether agents learn to influence institutional decisions (questions d to f of its seven).
+  significance: Links the victory rule to the institutions already registered (RQ-095, RQ-096, RQ-036) and to mechanism design.
+  related_experiments: []
+  hypotheses:
+  - H-132
+  - H-133
+  independent_variables:
+  - Gamemaker constraint set
+  - introduction and reversal costs
+  - victory configuration
+  dependent_variables:
+  - reversal frequency
+  - post-reversal cooperation
+  - influence index
+  prerequisites:
+  - M9b (costs, constraints and proxies, 19.3)
+  - M9, M11 (every audience and credibility value is a simulated proxy_)
+  - M8 where approval acts through resources
+  - M10
+  - M14 for a learned Gamemaker
+  - M12
+  candidate_designs:
+  - Rule-based Gamemaker with a budget and an audience-approval proxy as a constraint, against the same Gamemaker without it.
+  - 'Asymmetric costs: a cost of introduction alone, of reversal alone, of both, against none.'
+  - 'Influence probe: whether tribute actions (sharing, sponsor-favoured play) change the Gamemaker''s rule decisions, tested by intervention on those actions in fixed-policy replays.'
+  evaluation_measures:
+  - frequency of rule reversal and its audience-proxy cost
+  - cooperation rate after a reversal against before
+  - correlation of tribute action with later Gamemaker decisions, with a placebo lag
+  - budget spent per intervention
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-107
+  - RQ-095
+  priority: 4
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - Audience approval, entertainment and fairness are simulated proxies, not human preferences; no claim about human audiences follows unless validated against human preferences.
+  uncertainties:
+  - Credibility needs a defined meaning in a single game; a cross-game credibility variable may need a repeated-game design.
+  follow_ups:
+  - RQ-109
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 4 (questions d to f)); proposal, not authorised; no compute is requested by this registration
+  open_owner_decisions:
+  - B-31 (introduce and revoke costs, credibility visibility), open owner decision, SIMULATOR_V2_DECISIONS.md
+- id: RQ-109
+  question: Do adaptive victory rules (rule-based, learned, or learning together with the tributes) produce more diverse or more complex behaviour than fixed rules, and can voluntary dissolution, emergent betrayal, forced dissolution and behaviour induced by changed eligibility be told apart in the logs?
+  motivation: Item 4's last question, plus its demand that four kinds of dissolution stay distinguished.
+  significance: The comparison of adaptive and fixed institutions on behavioural diversity, using the measures of RQ-119.
+  related_experiments: []
+  hypotheses:
+  - H-134
+  independent_variables:
+  - victory configuration
+  dependent_variables:
+  - behavioural diversity
+  - dissolution type counts
+  prerequisites:
+  - M9b
+  - M10 (dissolution classifier, 18.2)
+  - M11
+  - RQ-119 diversity measures
+  - M14 for modes 5 and 6
+  candidate_designs:
+  - Diversity of retrained populations under configurations 1 to 6 (as available), with the same seeds and training budget; cross-population evaluation.
+  - 'Dissolution typology validation: hand-labelled sample of dissolution events against the log-based classifier.'
+  evaluation_measures:
+  - behavioural diversity and complexity measures of RQ-119 per configuration
+  - dissolution counts by type with classifier agreement on a hand-labelled sample
+  - number of distinct strategy clusters
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-107
+  - RQ-119
+  priority: 4
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - Complexity is easy to inflate with noise; diversity measures must be shown to separate structured from random variation (RQ-119).
+  uncertainties: []
+  follow_ups: []
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 4 (question g)); proposal, not authorised; no compute is requested by this registration
+  open_owner_decisions:
+  - B-30 (dissolution rule under joint victory), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-32 (joint-victory eligibility and reward), open owner decision, SIMULATOR_V2_DECISIONS.md
+- id: RQ-110
+  question: Does fire as a mechanic (warmth, survival, cooking) change survival and strategy, and do agents' strategies become condition-dependent (hunting and evasion chosen by temperature, health, attributes and relative strength) without hard-coded rules?
+  motivation: Item 5 turns fire into a mechanic for temperature management, warming, cooking, hunting and evasion and asks for condition-dependent strategy to be investigated, not defined.
+  significance: The environmental-adaptation and specialisation side of the resource-economy question; also a test of whether the thermal mechanic gets used at all.
+  related_experiments: []
+  hypotheses:
+  - H-135
+  - H-136
+  independent_variables:
+  - fire mechanic
+  - cold severity
+  - fuel cost
+  - attribute stratum
+  dependent_variables:
+  - fire use rate
+  - thermal-stress deaths
+  - condition-conditional action choice
+  prerequisites:
+  - M6 climate fields and thermal reserve
+  - M7a fire, heat and cooking (section 20)
+  - M1 attributes
+  - M12
+  candidate_designs:
+  - Mechanic on and off with matched seeds; cold-severity dose response; fuel cost variants; cooking multiplier variants (proposed 1.25 is a placeholder).
+  - 'Condition-dependence probes: scripted scenarios at fixed temperature, health and relative strength, reading the learned action probabilities (not hard-coding choices).'
+  - Attribute strata (strength, body size, endurance) to see strength-conditional hunt and evasion.
+  evaluation_measures:
+  - fire-lighting rate by temperature, time of day and health
+  - thermal-stress deaths and warmth time near a fire
+  - food value gained by cooking
+  - hunt versus evade choice as a function of own and opponent strength (probe scenarios)
+  - survival days
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-114
+  priority: 3
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - Cooking and warmth parameters are placeholders until reviewed.
+  uncertainties:
+  - Fire and heat values are placeholders (specification section 20).
+  follow_ups:
+  - RQ-111
+  - RQ-117
+  - RQ-118
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 5); proposal, not authorised; no compute is requested by this registration
+- id: RQ-111
+  question: Do smoke, fire visibility, concealment, distraction and decoys create asymmetric information that tributes learn to read, signal with, hide behind or exploit, and does deception appear?
+  motivation: Item 5 lists visibility and concealment, environmental information, signalling, distraction and decoys; item 7 lists asymmetric information, signalling and deception.
+  significance: The only place where the economy has an information channel under the tributes' control, so the test bed for signalling and deception.
+  related_experiments: []
+  hypotheses:
+  - H-137
+  independent_variables:
+  - fire visibility
+  - signal channel
+  - decoy capability
+  dependent_variables:
+  - avoidance and approach rates
+  - decoy index
+  - convergence rate
+  prerequisites:
+  - M6
+  - M7a fire and heat
+  - M7b smoke, light and cover (section 20)
+  - M2 perception and records
+  - M10 for ally signalling
+  - M12
+  candidate_designs:
+  - Visibility on and off (fires visible at twice vision radius at night in the specification).
+  - 'Signal channel arms: smoke visible to all, to allies only, absent.'
+  - Decoy arms where a fire can be lit away from the owner's position, with no instruction to do so.
+  evaluation_measures:
+  - approach and avoidance of fires and smoke by non-allies, by condition
+  - fire-lighting rate against nearby-opponent presence
+  - distance between a fire and its lighter's position over time (decoy index)
+  - ally convergence on an ally's signal
+  - 'deception index: signals followed by an attack on the responder (reported as an association, not intent)'
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-110
+  priority: 3
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - Deception is inferred from behaviour; intent is not observable.
+  uncertainties:
+  - Smoke is specified (section 20) as perceivable by every observer in range; an ally-only signal channel is not specified and would be an addition.
+  follow_ups: []
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", items 5 and 7); proposal, not authorised; no compute is requested by this registration
+- id: RQ-112
+  question: For each curriculum branch, does an explicit lesson teach the skill better than ordinary training in the same environment lets it be discovered, at matched compute and seeds, and does a taught skill transfer to the full game?
+  motivation: Item 6 asks whether explicit teaching beats emergence through ordinary training; item 5 asks that taught and discovered skills be distinguished.
+  significance: The curriculum track's central v2 question; shapes whether lessons for the new mechanics are worth building.
+  related_experiments: []
+  hypotheses:
+  - H-138
+  independent_variables:
+  - lesson present or absent
+  - branch
+  - compute
+  dependent_variables:
+  - probe score
+  - interactions to criterion
+  - held-out win rate
+  prerequisites:
+  - the milestone of each branch (CURRICULUM_BRANCHES_V2.md section 4)
+  - taught against discovered as defined in section 20 of the specification
+  - M12
+  candidate_designs:
+  - 'Per branch: taught lesson arm, ordinary-training control with the mechanic present, and a mechanic-absent reference, at equal total interactions and blocked seeds (designs/CURRICULUM_BRANCHES_V2.md section 6).'
+  evaluation_measures:
+  - branch mastery criterion and probe score (CURRICULUM_BRANCHES_V2.md section 5)
+  - interactions to the criterion
+  - final held-out solo win rate
+  - frequency of the skill in unscripted full games
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-040
+  - RQ-046
+  priority: 2
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - An ordinary-training control cannot be the same as the taught arm in everything but the lesson, because the lesson also changes the data the learner sees; the design reports that.
+  uncertainties: []
+  follow_ups:
+  - RQ-113
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 6); proposal, not authorised; no compute is requested by this registration
+- id: RQ-113
+  question: Are taught skills retained across later lessons and later environments, and do taught and discovered skills decay differently?
+  motivation: Item 6 asks to investigate retention across later lessons.
+  significance: Extends RQ-040's retention question to the v2 branches.
+  related_experiments: []
+  hypotheses:
+  - H-139
+  independent_variables:
+  - lesson order
+  - taught versus discovered
+  dependent_variables:
+  - retention fraction
+  - recovery time
+  prerequisites:
+  - RQ-112 arms
+  - the retention probe battery of CURRICULUM_BRANCHES_V2.md section 7
+  - M12
+  candidate_designs:
+  - Probe each branch skill after every later lesson; compare taught and discovered arms and early and late branches.
+  evaluation_measures:
+  - probe score after each later lesson as a fraction of the branch peak
+  - area under the retention curve
+  - time to recover a skill with a short refresher
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-040
+  - RQ-112
+  priority: 3
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - Retention measured only at lesson boundaries.
+  uncertainties: []
+  follow_ups:
+  - RQ-087
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 6); proposal, not authorised; no compute is requested by this registration
+- id: RQ-114
+  question: How do total resource supply and scarcity shape storage, conflict and cooperation once chests are finite and transferable?
+  motivation: Resource economics and scarcity is a named objective in item 7; B-08 requires that total supply be controlled when studying storage.
+  significance: Provides the supply factor for RQ-101, RQ-103 and RQ-110.
+  related_experiments: []
+  hypotheses:
+  - H-140
+  independent_variables:
+  - total supply
+  - supply composition
+  dependent_variables:
+  - storage share
+  - conflict
+  - inequality
+  prerequisites:
+  - M4a, M5a chest core (the approved minimum viable chest; section 14)
+  - M8 sponsor supply and sponsor container if enabled
+  - M12
+  candidate_designs:
+  - Supply sweep with natural and central-supply chests varied while total supply is held fixed in one arm and varied in another.
+  evaluation_measures:
+  - stored-resource share of supply
+  - kills per game and attack on chests
+  - Gini coefficient of resources among survivors
+  - survival days
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-101
+  priority: 3
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - Supply and chest count are confounded unless separated by design.
+  uncertainties: []
+  follow_ups: []
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 7); proposal, not authorised; no compute is requested by this registration
+  open_owner_decisions:
+  - B-27 (a dead tribute's carried chest), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-29 (chest count as a controlled quantity), open owner decision, SIMULATOR_V2_DECISIONS.md
+- id: RQ-115
+  question: Does sharing among allies arise by learning, and how does it differ from imposed sharing and no sharing?
+  motivation: Cooperation and sharing is a named objective in item 7; B-10 asks for automatic sharing, explicit communication and no-sharing controls.
+  significance: Connects the chest economy to the cooperation track and tests imposed against learned cooperation.
+  related_experiments: []
+  hypotheses:
+  - H-141
+  independent_variables:
+  - sharing regime
+  dependent_variables:
+  - sharing rate
+  - selectivity
+  - allied survival
+  prerequisites:
+  - M10 alliances
+  - M4b give and steal
+  - M5a
+  - M5c for alliance-granted chests
+  - M12
+  candidate_designs:
+  - 'Three arms: no sharing, enforced sharing, learned sharing; claim of emergence needs learned to differ from none and not be the enforced rule rediscovered (specification 7.2).'
+  evaluation_measures:
+  - units shared per ally-day and selectivity by partner health and trust
+  - allied versus non-allied survival
+  - enforced-versus-learned divergence in who receives
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-104
+  priority: 3
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - The enforced arm is not an upper bound.
+  uncertainties: []
+  follow_ups: []
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 7); proposal, not authorised; no compute is requested by this registration
+- id: RQ-116
+  question: Do tributes use costly or irreversible actions (relocating a chest, changing a lock, abandoning storage, spending a resource) as strategic commitment, and do other tributes respond to them as signals?
+  motivation: Strategic commitment is a named objective in item 7, and the choice among defence, concealment, relocation and abandonment in item 6 is a choice of commitment.
+  significance: A game-theoretic reading of the storage decisions of RQ-102 and RQ-105.
+  related_experiments: []
+  hypotheses:
+  - H-142
+  independent_variables:
+  - observability
+  - cost
+  dependent_variables:
+  - response rate
+  - choice mix
+  prerequisites:
+  - M5a
+  - M5d for lock changes
+  - M10
+  - M2 records
+  - M12
+  candidate_designs:
+  - 'Cost and observability arms: whether others can see a lock change or a relocation, and what it costs.'
+  evaluation_measures:
+  - responses of ex-allies to observed commitments (approach, attack, withdrawal)
+  - commitment frequency by cost
+  - strategy chosen among defend, hide, move and abandon (CURRICULUM_BRANCHES_V2.md D2 probes)
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-105
+  priority: 4
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - Commitment is an interpretation of the logged sequence.
+  uncertainties: []
+  follow_ups: []
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 7); proposal, not authorised; no compute is requested by this registration
+- id: RQ-117
+  question: Does comparative advantage and specialisation emerge (different tributes taking different tasks or places) when attributes and regions differ, and does it show in allied pairs more than in random pairs?
+  motivation: Comparative advantage and specialisation is a named objective in item 7; the specification requires specialisation to be learned, never instructed (6.6).
+  significance: A test of whether heterogeneity produces division of labour.
+  related_experiments: []
+  hypotheses:
+  - H-143
+  independent_variables:
+  - attribute heterogeneity
+  - regional differences
+  dependent_variables:
+  - complementarity
+  - specialisation index
+  prerequisites:
+  - M1
+  - M6 climate regions
+  - M10
+  - M12
+  candidate_designs:
+  - Heterogeneous attributes and regions against homogeneous controls, with the independent-attributes control (B-04).
+  evaluation_measures:
+  - activity-profile complementarity within allied pairs against random pairs
+  - task concentration index per tribute
+  - 'gains from trade proxies: allied survival against solo'
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-110
+  priority: 3
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - A correlated-attribute default (0.4) is provisional and is not an empirical value.
+  uncertainties: []
+  follow_ups: []
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 7); proposal, not authorised; no compute is requested by this registration
+- id: RQ-118
+  question: How quickly and how well do agents adapt to environmental change (a climate or hazard shift, a rule change) and to learning under changing incentives, and does training under variation produce adaptation that fixed-environment training does not?
+  motivation: Environmental adaptation and learning under changing incentives are named objectives in item 7.
+  significance: Joins the robustness and generalisation track to the v2 mechanics.
+  related_experiments: []
+  hypotheses:
+  - H-144
+  independent_variables:
+  - shift type
+  - training variation
+  dependent_variables:
+  - drop
+  - recovery time
+  - held-out score
+  prerequisites:
+  - M6
+  - M7a
+  - M9 and M9b for rule shifts
+  - M12
+  candidate_designs:
+  - Mid-game shifts of climate, hazard or rule; training under fixed and varied environments; fixed-policy and retrained evaluation.
+  evaluation_measures:
+  - performance drop at a shift and recovery time
+  - action-mix distance across the shift
+  - performance on held-out environments
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'not estimated here; sized at design time. Rough run counts only: arms x seeds runs at an S64-equivalent 1.06 to 1.56 h each (estimates, see designs/CURRICULUM_BRANCHES_V2.md section 8); not authorised'
+  depends_on:
+  - RQ-107
+  - RQ-110
+  priority: 3
+  status: proposed
+  artefacts: *id001
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups: []
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 7); proposal, not authorised; no compute is requested by this registration
+- id: RQ-119
+  question: How should emergent behavioural diversity be measured, and does the measure separate structured strategy variation from noise?
+  motivation: Emergent behavioural diversity is a named objective in item 7 and the outcome of RQ-094 and RQ-109; it needs a validated measure.
+  significance: A shared measure for several questions; inexpensive because it reads logs.
+  related_experiments: []
+  hypotheses: []
+  independent_variables:
+  - measure
+  - population mix
+  dependent_variables:
+  - measure validity
+  prerequisites:
+  - existing logs
+  - M11 recorders
+  candidate_designs:
+  - Candidate measures (action-mix entropy across tributes, strategy clusters on trajectory features, pairwise policy distance) validated on synthetic mixtures of known policies and on shuffled controls.
+  evaluation_measures:
+  - detection of known mixtures
+  - false-positive rate on shuffled controls
+  - stability across seeds
+  evaluation_protocols: 'Not applicable to this question itself: it is an offline, zero-compute validation on existing logs and synthetic data, with no training. The fixed-policy and retrained-policy requirement applies to the analyses that consume the measure (for example RQ-094 and RQ-109).'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: zero compute, offline on existing logs and synthetic data; not authorised
+  depends_on:
+  - RQ-094
+  priority: 2
+  status: proposed
+  artefacts:
+  - designs/SIMULATOR_V2_SPEC.md
+  - designs/SIMULATOR_V2_DECISIONS.md
+  - designs/CURRICULUM_BRANCHES_V2.md
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations: []
+  uncertainties: []
+  follow_ups:
+  - RQ-109
+  note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 7); proposal, not authorised; no compute is requested by this registration
+- id: RQ-120
+  question: 'Does a persistent belief about opponents'' health change what learned tributes do and how long they survive, and which assumption matters: for opponents seen before (B2 recovery, B3 deterioration, B4 persistence, against B0 no memory) and for opponents never seen (N-full against N-time)?'
+  motivation: 'B-05: B0 to B4 are built in the first belief milestone, but no registered question covered their study. The exact definitions are a proposal awaiting the owner''s review.'
+  significance: The first test of partial observability and belief updating; perception accuracy, memory capacity, belief updating and risk attitude stay separately set.
+  related_experiments: []
+  hypotheses:
+  - H-145
+  - H-146
+  - H-147
+  independent_variables:
+  - belief rule
+  - never-encountered prior
+  - risk attitude (scripted agents, separate factorial)
+  dependent_variables:
+  - days survived per game
+  - attack rate on opponents estimated below half health
+  - share of engagements with opponents last seen out of vision
+  prerequisites:
+  - M0, M1
+  - M2 perception noise, record store, B0 to B4, leakage tests 1 to 8
+  - B-24 risk scalar and probe (approved dimension)
+  - M12
+  candidate_designs:
+  - 'Core: six retrained arms (N0 null-block control, B0, R=B2, P=B4, D=B3, P+T=B4 with N-time), 5 seeds each, 30 runs; B1 fixed-policy scripted only. The core does not estimate the prior-by-rule interaction (full crossing 8 arms, 40 runs).'
+  - 'Held fixed in the core: perception noise sigma_0 = 0.10, intelligence z_I = 0 (constant memory capacity), risk neutral k = 0. Perception accuracy and memory capacity are varied only in separate studies, each through its own switch.'
+  - 'Risk attitude: a risk-averse and a risk-seeking level against the risk-neutral baseline (k = 0), crossed with B4 and B2 (not B0, which has no belief mean or variance to act on): 6 scripted cells, games only, no training runs; a belief-standard-deviation probe on the retrained policies.'
+  evaluation_measures:
+  - the dependent variables above
+  - 'usability check: zeroing belief inputs changes at least one retrained policy''s action distribution'
+  - 'intelligence-independence test: belief rules do not read z_I'
+  - action shift when belief standard deviation is varied with the mean held fixed (risk probe)
+  evaluation_protocols: 'Both protocols reported side by side on the same blocked seeds (SIMULATOR_V2_SPEC.md 2.5). Fixed-policy: frozen v1 policy set and scripted baselines evaluated with the mechanic on and matched games with it off, giving the mechanical effect on an unadapted agent (for families whose actions v1 policies never take, this is a null and behaviour-neutrality check and is reported as such, not omitted). Retrained-policy: the same learner and recipe trained from scratch under each arm at equal training games, several seeds, cross-evaluated in the other arms'' worlds, so immediate behavioural adaptation is separated from changes in what is learned. No result from one protocol is worded as a result of the other.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md (unit is the training run, seed-blocked); sample sizes and margins to be set at design time with a power analysis; exploratory until a confirmatory design is registered.
+  compute: 'Training: 30 runs (the 6 core arms x 5 seeds) at 1.06 and 1.56 h per run = 31.8 h expected, 46.8 h conservative (estimates). The risk factorial (6 scripted cells) and the probe add no training runs; their game time is not estimated. W47 is priced at 27 and 43 h in total, so the roadmap lane must reconcile; not authorised'
+  depends_on: []
+  priority: 2
+  status: proposed
+  artefacts:
+  - designs/SIMULATOR_V2_DECISIONS.md
+  - designs/SIMULATOR_V2_SPEC.md
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  limitations:
+  - 5 seeds per arm detect large effects only.
+  - Learned risk attitude is measured by a probe, not controlled.
+  uncertainties:
+  - The B0 to B4 formulas and scope option P await the owner's review.
+  follow_ups:
+  - B5 to B7 comparison in M3
+  owner_approvals:
+  - 'B-24: risk attitude is a distinct research dimension with a risk-neutral baseline (approved 2026-12-26)'
+  - 'usability audit approved 2026-12-26: a feature counts only when usable and experimentally tested'
+  note: registered 2026-12-26 on the owner's decisions B-05 and B-24 (RESEARCH_DECISIONS.md); proposal, not authorised
+  design_options:
+    status: awaiting the owner; neither is adopted, and candidate_designs still describes design A (SIMULATOR_V2_DECISIONS.md)
+    A (registered): N0, B0, B2, B4, B3 (N-full), B4 with N-time; 5 seeds; 30 runs, 31.8 and 46.8 h; smallest detectable ratio on log O3 about 2.8 (5 contrasts)
+    B (recommended in the decisions page): 'N0, B0, B1, B4 (N-full); 8 seeds; 32 runs, 33.9 and 49.9 h; about 1.77, 1.92 conservative, on log O3 (3 contrasts: B0 against N0, B1 against B0, B4 against B1); no retrained B2 or B3 test (scripted games only); retrained N-time arm dropped'
+  power_basis: Days survived, the primary outcome, has no measured between-run spread, so no power statement is made for it; detectable ratios are computed on log O3 (interactions to the win criterion, v1, no noise), assuming every run reaches it.
+  scripted_brain: The scripted risk factorial and the scripted belief-rule contrasts use the new BeliefVotingBrain (a subclass of the v1 voting brain; VotingBrain is unchanged).

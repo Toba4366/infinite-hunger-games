@@ -1,6 +1,6 @@
 # Simulator v2 specification: versioned extensions to the Hunger Games environment
 
-**Date:** 2026-12-26. **Author:** the simulator-specification lane. **Status:** design only. Nothing here is
+**Date:** 2026-12-26, revised the same day (late night): **Part II (sections 14 to 23) supersedes parts of Part I**; read its table first. **Author:** the simulator-specification lane. **Status:** design only. Nothing here is
 implemented, and every parameter value below is a proposal flagged **[for independent review]**, because the
 owner's mandate (RESEARCH_DECISIONS.md, 2026-12-26, items 7 to 13 and 16) makes balancing values reviewed
 experimental parameters, not facts.
@@ -312,7 +312,10 @@ v1: exact health and threat for any tribute within 8 cells. v2 proposal: the rep
 `h_reported = clip(h_true + eps, 0, 1)`, `eps ~ Normal(0, sigma)`, with
 `sigma = sigma_0 * exp(-0.25 z_I) * (1 + 0.5 * d / vision_radius)`: noise grows with distance, and shrinks with
 intelligence. Initial sigma_0 = 0.10, range 0 to 0.30, **[for independent review]**. `sigma_0 = 0` is exactly v1
-(with the mechanism's flag on). The threat number is noised the same way. Own-state values (own health, thirst)
+(with the mechanism's flag on). The threat number is **not** noised separately. v1 threat is `0.4 survival + 0.4 weapon + 0.2 health`
+(`player.py`, `threat_level`), so it is rebuilt as `0.4 survival + 0.4 weapon + 0.2 h`, where `survival` and `weapon` are what
+v1 threat already reveals (remembered from the last sighting) and `h` is the reported health in sight or the believed health
+out of sight, never true health. This holds at every belief level, B0 included. Own-state values (own health, thirst)
 are never noised. Noise is drawn from the family generator (rule V2).
 
 Temporally correlated noise (candidate belief-model item 5 in 4.3) is a property of the noise process, so it
@@ -433,6 +436,9 @@ because the world put it there.
   be flagged in analyses.
 
 ### 5.4 Chests
+
+> **Revised.** Sections 14 to 17 supersede this subsection where they differ: chests are finite and transferable,
+> deployment never destroys one, and recovery has no initial cap.
 
 A chest is a limited consumable deployment resource. **Provenance.** The owner's item 10 specifies only: no
 crafting; chests are limited consumable deployment resources; they come from three sources (found, sponsored,
@@ -880,8 +886,8 @@ refers to throughput and to the golden gate. Dependencies are earlier milestones
 | --- | --- | --- | --- | --- | --- |
 | M0 | Versioning scaffold: `ExtensionConfig`, flags, `env_version_id`, manifest fields, loader tolerance, observation and action prefix rules, per-family generators, `benchmark_tick.py` | M | none | Low | Golden unchanged with explicit all-off; round trip of historical configs; version id stability |
 | M1 | Attributes (S, I, B), copula sampler, district shifts, modifiers | M | M0 | Low | Copula, modifier monotonicity, no-dominance sweep |
-| M2 | Perception noise and the entity record store (4.2, 4.4) with B0 to B2 | M | M0, M1 (intelligence) | Medium | Shuffle and perturbation leak tests, record-source test, negative control |
-| M3 | Remaining rule-based belief models B3 to B7 | M | M2 | Medium (B7) | Model comparison on identical games; filter calibration |
+| M2 | Perception noise and the entity record store (4.2, 4.4) with B0 to B4 (owner decision B-05) | M | M0, M1 (intelligence) | Medium | Shuffle and perturbation leak tests, record-source test, negative control |
+| M3 | Remaining rule-based belief models B5 to B7 | M | M2 | Medium (B7) | Model comparison on identical games; filter calibration |
 | M4 | Inventory, capacity, drop, give, steal, death drops | M | M0, M1 | Low | Conservation, state invariants |
 | M5 | Chests (5.4) | L | M4 | Low to medium | Chest state machine property tests, full-chest rule, recovery caps, conservation |
 | M6 | Climate fields, regions, day-night, thermal reserve | L | M0, M1 | Medium | Field determinism, region partition, thermal dynamics |
@@ -969,3 +975,578 @@ schedule. **Not measured:** actual throughput cost, which is why M0 includes the
 20. **Empty carried chests.** Carried chests are always empty in this proposal (this resolves the full-chest
     contradiction). Is an empty container still worth sponsoring or placing at the centre, or should a carried
     chest be loadable (which needs a new load action and a rule for deploying a full one)?
+
+---
+
+# Part II. Revision of 2026-12-26 (late night): finite chests, access and knowledge, institutions, fire and smoke
+
+**Status of Part II.** Design only, and a proposal awaiting the owner's review. The owner's late-night decisions
+(RESEARCH_DECISIONS.md, entry "2026-12-26, late night", items 1 to 7) are binding; every mechanism, number and flag
+below that goes beyond the owner's text is a proposal marked **[for independent review]**. Implementation status of
+everything in Part II: missing. Evidence status: untested.
+
+**What Part II supersedes in Part I.** Where Part I and Part II disagree, Part II governs.
+
+| Part I text | Status |
+| --- | --- |
+| 5.1 and 5.4: a chest is "a limited consumable deployment resource"; a carried chest item "is consumed by deployment" | Superseded. A chest is a finite, transferable resource. Deployment moves it from a carrier's inventory into the world and never destroys it (section 14). |
+| 5.4 acquisition: the central supply places empty carried chest items | Superseded by B-22: central chests are stocked, unclaimed, deployed chests in and around the centre. Only sponsor containers arrive empty and carried. |
+| 4.3 priors for opponents never encountered | Defined in 15.5. |
+| 5.4 "Recovery of a deployed chest": once only, half durability, cap of 2 redeployments | Superseded. Recovery of an empty owned chest is permitted with no redeployment limit initially (sections 14 and 17). Durability loss on redeployment is a parameter, default zero. |
+| 5.4 "Moving": the empty-before-moving rule for owned chests described as "proposed, not owner-specified" | Now owner-decided (late night, item 1) and extended to every move path, including claiming. |
+| 5.6 and M5 tests: "recovery caps hold"; 4.3 and 12: belief milestone split | Replaced by the tests of 14.6; B0 to B4 are in M2. |
+| 6.5 fire paragraph and 6.7 `climate` block fire fields | Extended by section 20 (heat, cooking, light, smoke). `light_fire` itself is unchanged. |
+| 7.1 "Termination" (alliance ends automatically when fewer than 3 are alive) | Stays the baseline for single-survivor victory only; suspended under joint-victory configurations (section 19.7). |
+| 8.3 Gamemaker interventions list | Gains the victory-rule institution (section 19). |
+| 13, Q9 and Q20 | Answered by the owner's decisions; see section 23. |
+
+**Guiding rule for the whole of Part II.** Every new mechanic sits behind its own flag defaulting to off (section 22).
+With all flags off the simulator equals v1 byte for byte (rule V1 to V4 of 2.2 and the golden gate of 2.4). No
+behaviour is hard-coded: the mechanics, costs and information are provided, and what agents do with them is measured.
+
+## 14. Chests as finite, transferable resources: the state machine
+
+### 14.1 What the owner decided (and what it leaves open)
+
+Decided: empty unclaimed chests can be claimed and collected; stocked unclaimed chests must be emptied before
+collection; stocked owned chests must be emptied before relocation; empty owned chests can be recovered and
+redeployed; deployment never destroys a chest; claiming a stocked chest never bypasses empty-before-moving; a dead
+tribute's deployed chests become unclaimed and keep their contents; abandoned chests may become unclaimed; chests can be
+looted or damaged, and destruction releases contents; alliance membership and permissions stay distinct from
+ownership; no redeployment limit initially; ownership and conservation tests are required.
+
+Left open (each becomes an open decision in SIMULATOR_V2_DECISIONS.md): the abandonment criterion; whether permissions
+survive an ownership change; what happens to a chest a tribute is carrying when it dies; whether a tribute with
+knowledge of a chest's mechanism but no permission may deposit; whether the total number of chests, not only the
+items inside them, is a controlled quantity.
+
+### 14.2 The chest record
+
+A chest is one row in a struct of arrays (rule: arrays, not objects, for throughput, 11). Each chest has a permanent
+id, created once and never reused.
+
+| Field | Meaning |
+| --- | --- |
+| `provenance` | `natural`, `central` or `sponsor`. Fixed for life. These are the three sources; there is no fourth. |
+| `place` | `CARRIED`, `DEPLOYED`, `DESTROYED` or `RETIRED` (a retired chest left the game without being destroyed; see 14.5, transition 11). |
+| `holder` | Tribute id; defined only when `place` is `CARRIED`. |
+| `x, y` | Cell; defined only when `place` is `DEPLOYED`. At most one deployed chest per cell. |
+| `owner` | A tribute id or `NONE`. While `CARRIED`, `owner` equals `holder`. |
+| `former_owner`, `abandoned` | History flags, written when ownership is released. For analysis and for what a tribute can observe (section 15), never for rules. |
+| `contents` | A count per item kind. **Stocked** means total weight above zero; **empty** means zero. Both are derived, not stored. |
+| `capacity` | `K_c` weight units (initial 3.0 **[for independent review]**). |
+| `hp`, `hp_max` | Durability. **Damaged** means `hp < hp_max`. Destroyed means `hp = 0`. |
+| `mech` | The mechanism version, an integer, initially 0. It changes only by a lock change (section 16). Relocation never changes it. |
+| `grants` | The set of tribute ids with an explicit grant, plus two flags, `perm_alliance` and `perm_public` (section 15). |
+| `seal_left` | Ticks of the post-deployment vulnerability window still to run (section 17). |
+| `moves` | Count of completed recover-then-deploy cycles. A measurement, never a cap by default. |
+| `last_owner_touch` | Tick of the owner's last interaction (open, deposit, withdraw, claim, deploy, lock change). Used by the abandonment rule. |
+
+The three axes a reader asked about are independent and orthogonal. **Placement** is `CARRIED`, `DEPLOYED`,
+`DESTROYED` or `RETIRED`. **Control** is unclaimed (`owner = NONE`), owned, or (as a recorded history) abandoned.
+**Content and condition** are stocked or empty, and intact or damaged. Not every combination exists (a carried chest
+is always owned and always empty), and section 14.4 lists the invariants that say which.
+
+### 14.3 Why a carried chest is always empty
+
+The owner's rules say a stocked chest must be emptied before it moves. Every move turns a deployed chest into a carried
+one (collect or recover). So a chest that has just become carried is empty. There is no action that loads a carried chest
+(Part I, Q20, still unchanged: stocked sponsor deliveries are a separate later treatment, B-20). This is an invariant,
+not a separate rule.
+
+### 14.4 Invariants (each is a test; section 14.6)
+
+| Id | Invariant |
+| --- | --- |
+| IC-1 | **Conservation of chests.** Every chest ever created is in exactly one place state. `created = carried + deployed + destroyed + retired`, every tick. Chests are created only by the three sources: natural and central at generation, sponsor at delivery. |
+| IC-2 | **Conservation of contents.** Total item weight in the world (ground, inventories, chests) equals the initial total plus sponsor deliveries minus consumption, every tick (the 5.6 test, unchanged). Deposit and withdraw move items between a tribute and a chest and create none. Destruction moves a chest's items to the ground at the chest's cell in the same tick, with the same total. |
+| IC-3 | **At most one owner.** `owner` is one tribute id or `NONE`; no chest has two. `CARRIED` implies `owner = holder`. A dead tribute is never an owner after the tick of its death. |
+| IC-4 | **No duplication.** Chest ids are unique. The set of chests with `place = CARRIED` and `holder = t` equals the chest items in t's inventory. At most one deployed chest per cell. Deploying consumes the carried entry and creates no second row. |
+| IC-5 | **Empty-before-moving on every path.** A chest changes from `DEPLOYED` to `CARRIED` only through `collect` or `recover`, and each checks `contents = empty` at the moment of commit (not only when the action started). `claim`, `abandon`, owner death, grant, revoke and lock change never move a chest. There is no action that claims and carries in one step, and a claim followed by `collect` in the same tick still fails on a stocked chest. |
+| IC-6 | **Death releases ownership and keeps contents.** When owner t dies, every deployed chest with `owner = t` becomes `NONE`-owned with `contents` unchanged, `grants` cleared, in the tick of death. |
+| IC-7 | **Destruction releases contents.** A destroyed chest has `place = DESTROYED`, no owner, no grants, no holder, no location, zero contents, and its former contents lie on the ground at its cell. It never returns. |
+| IC-8 | **Mechanism versions only rise** and only through a lock change; relocation, claim, abandonment and death never change `mech`. |
+| IC-9 | **Contents change only through** `deposit`, `withdraw` and destruction. No other transition touches `contents`. |
+| IC-10 | **No leak.** No observation feature depends on a chest the observer has not perceived or remembered (rule L1, 4.5; the shuffle test is extended to chests). |
+| IC-11 | **Determinism and flag-off equivalence.** Transitions draw random numbers only from the chest family generator (V2); with `chests` off no chest code runs. |
+
+### 14.5 Transitions
+
+A transition is legal only when every precondition holds at the moment it commits. Multi-tick actions (`deploy`,
+`recover`, `collect`, `pry`, `change_lock`) keep a progress counter on the actor, are visible to others as "busy", and
+re-check their preconditions at the final tick; if one has failed, the action aborts and the progress is lost. Actions
+in one tick resolve in the existing shuffled turn order, one at a time, each against the state left by the previous.
+"Adjacent" means the same cell or one of the eight neighbours. Access is defined in 15.2.
+Transition 7 needs `chests.abandon_timeout` or `chests.abandon_action`; 9 and 10 need `chests.damage`; 13 needs
+`chests.permissions`; 14 needs `chests.access.lock_change`.
+
+| # | Transition | Preconditions | Effects |
+| --- | --- | --- | --- |
+| 1 | **claim**(a, c) | c `DEPLOYED`, `owner = NONE`; a alive and adjacent. Allowed whether c is stocked or empty. | `owner = a`; `grants` cleared; `last_owner_touch = now`. Contents and location unchanged. A claim never moves the chest. |
+| 2 | **deposit**(a, c, item) | c `DEPLOYED`; `may_deposit` (15.2); item in a's inventory; capacity not exceeded. One item per tick. | Item moves from a to c. If the actor is the owner, `last_owner_touch = now`. |
+| 3 | **withdraw**(a, c, item) | c `DEPLOYED`; `may_withdraw` (15.2); c holds the item; a's carrying capacity allows it. One item per tick. | Item moves from c to a. If the actor is not the owner and c is owned, the log marks the event a **loot** event. |
+| 4 | **collect**(a, c) | c `DEPLOYED`, `owner = NONE`, **empty** (re-checked at commit); a adjacent; a has carrying capacity for weight 1.0; `T_recover` ticks of progress. | `place = CARRIED`, `holder = a`, `owner = a`, location cleared, `moves` unchanged, `grants` cleared. |
+| 5 | **recover**(a, c) | c `DEPLOYED`, `owner = a`, **empty** (re-checked at commit); same capacity and progress rules. | As 4, and `grants` cleared. |
+| 6 | **deploy**(a, c) | c `CARRIED`, `holder = a`; a stands on walkable land with no object on the cell; `T_deploy` ticks of progress. | `place = DEPLOYED`, cell set, `holder` cleared, `owner = a`, `seal_left = T_seal`, `hp_max` reduced by the wear parameter, `moves += 1` if c has been deployed before, `last_owner_touch = now`. `mech` unchanged. |
+| 7 | **abandon**(c) | Either the explicit action by the owner (optional flag) or the timeout rule (open decision B-25); c `DEPLOYED`, owned. | `owner = NONE`, `former_owner` set, `abandoned = true`, `grants` cleared. Contents, location and `mech` unchanged. |
+| 8 | **owner death**(t) | Tribute t dies. | For each deployed chest owned by t, as 7 with cause `death` (so the chest is unclaimed, contents kept). For a chest t is carrying, see 14.5 note and open decision B-27. |
+| 9 | **damage**(a, c, d) | c `DEPLOYED`; a adjacent; a uses `attack_chest`; `hp > 0`. | `hp -= d`. If `hp = 0`, transition 10. The owner learns of it only if they perceive the attacker (L1). |
+| 10 | **destroy**(c) | `hp = 0`, or a hazard destroys it. | As IC-7; the contents join the ground pile of that cell (below). |
+| 11 | **retire**(c) | A carried chest whose holder dies while the death-drop flag (B-07) is off, under B-27 option (a); or any carried chest of a dead holder under option (c). | `place = RETIRED`, `owner = NONE`, `holder` cleared (IC-3); recorded in the ledger. Never occurs under option (b), or under (a) with death drops on. |
+| 12 | **pry**(a, c) | c `DEPLOYED`, owned, a adjacent without access; progress `T_pry`. Optional (flag `chests.pry`). | One withdrawal batch is allowed; the log marks a **forced** access; optionally `hp` loss. |
+| 13 | **grant**/**revoke**(a, c, target) | `owner = a`; a adjacent (or any distance, a parameter). | Edit `grants`, `perm_alliance` or `perm_public` (15.1). |
+| 14 | **change_lock**(a, c) | `owner = a`; adjacent; the lock-change capability condition of the configured access mode (section 16). | `mech += 1`; the owner's own knowledge is updated; permitted parties are taught the new version on their next open; progress cost per section 16. |
+| 15 | **spawn** and **sponsor delivery** | At generation (natural and central: `DEPLOYED`, `owner = NONE`, stocked from the supply budget) or at a sponsor drop (empty, `CARRIED` by the recipient). | Only creation events (IC-1). |
+
+**Ground pile.** v1 holds one resource kind per cell (section 1), so spilled and dropped items do not go into the v1
+resource grid. With the chest or inventory family on, each cell also has a pile: a count per item kind with no limit. A
+destroyed chest adds its contents to the pile at its cell, `pick_up` takes from it, and it counts in IC-2. The pile is
+visible like other ground resources. With the families off it does not exist.
+
+**Relocation is not a primitive.** Relocating is the sequence `recover`, walk, `deploy`. This is deliberate: the
+protection a relocation offers (section 15) comes from the cost and exposure of the three steps, and an atomic
+relocate action would hide them.
+
+**The carried chest of a tribute who dies.** The owner's text says only what happens to deployed chests. This
+specification gives no default and lists the options in decision B-27. A dropped chest goes to the first walkable cell with
+no object, searched by increasing distance from the death cell (same-distance ties by row, then column), so two chests never
+share a cell (IC-4) and no random number is drawn. The options: (a) retire the chest when death drops are off
+and drop it, as a deployed empty unclaimed chest at the death cell, when they are on; (b) always drop it; (c) always
+retire it. The ledger of IC-1 stays balanced in each case.
+
+### 14.6 Tests for the state machine
+
+1. **Stateful property test.** A model-based test (Hypothesis `RuleBasedStateMachine` if the owner accepts that
+   development dependency; otherwise seeded random walks of 10,000 action sequences of length 200 over 3 to 24 tributes
+   and 1 to 12 chests) applies random legal and illegal actions, including simultaneous actions in one tick, and checks
+   IC-1 to IC-9 after every action.
+2. **Differential test.** A deliberately slow reference model (a list of dictionaries, written independently from the
+   array implementation, with no shared code) runs the same action sequences; the full chest table must match after
+   every tick.
+3. **Targeted tests.** Claim then collect a stocked chest in one tick fails. Deposit by one tribute and `recover` by
+   another in the same tick, in both orders, never moves a stocked chest. A `recover` whose chest is stocked
+   at its commit tick (a deposit landed during the progress) aborts. Owner death mid-`deploy` leaves the chest carried
+   state resolved by B-27. Destroy a stocked chest and check the ground contents equal the chest contents. A chest
+   deployed, recovered and redeployed 100 times keeps one id, one row and the same `provenance`.
+4. **Mutation tests (negative controls).** Mutants with a known bug (claim-and-carry allowed; `owner` not cleared on death;
+   destruction deletes contents; deployment creates a copy) must each fail at least one invariant test. A suite that
+   passes a mutant is broken.
+5. **Replace the Part I consumption test.** The earlier test "deploying a carried chest removes the item and a collected
+   chest cannot be collected twice" is retired. In its place: deploying changes `place` and nothing else about the
+   chest's identity, and chest count is conserved.
+6. **Golden gate.** Every flag of this section off equals v1, including the final `Game.rng` state (2.4).
+
+## 15. Access and knowledge: six separate layers
+
+### 15.1 The layers
+
+| Layer | The question it answers | Where it lives |
+| --- | --- | --- |
+| 1. Ownership | Whose chest is it? | `owner` on the chest (14.2). Governs who may claim, recover, grant and change the lock. |
+| 2. Formal permission | Who is allowed to use it? | `perm_alliance`, `grants`, `perm_public` on the chest. |
+| 3. Location knowledge | Where does this tribute believe it is? | The tribute's chest record (15.4). |
+| 4. Mechanism knowledge | Does this tribute know how to open it? | `mech_known` in the chest record, compared with the chest's `mech`. |
+| 5. Memory persistence and accuracy | How long does layer 3 or 4 last, and how right is it? | Forgetting limits and belief rules (15.4). |
+| 6. Physical access | Can it get at the contents now? | Computed each time from the world (15.2). Never stored. |
+
+There are four **permission classes**. **Private**: the owner only (the default on claim and on deploy).
+**Alliance-granted**: `perm_alliance` is set; the members of the owner's alliance at the moment of the check are
+permitted. **Explicit grant**: the tribute is in `grants`, independently of any alliance. **Public**: `perm_public` is set;
+everyone is permitted. An unclaimed chest is open to everyone and has no permissions.
+
+### 15.2 The access rule
+
+```
+physical(t, c)     = t alive and not busy, c is DEPLOYED, t adjacent to c
+permitted(t, c)    = c unclaimed, or t owns c, or (perm_alliance and t is in the owner's alliance),
+                     or t in grants, or perm_public
+knows(t, c)        = t holds a mechanism memory of c whose version equals c.mech
+may_withdraw(t, c) = physical and (permitted or knows or seal_left > 0)
+may_deposit(t, c)  = physical and permitted            (proposal, open decision B-28)
+forced access      = pry (transition 12), only with the flag chests.pry
+```
+
+**Teaching rule (this is what makes the owner's approval hold).** A tribute's mechanism memory of c is set to the
+current `mech` (a) when it claims or deploys c, (b) at the moment it is given a permission on c (the grant, the setting
+of `perm_alliance` while it is a member, or joining an alliance whose owner has set it), and (c) on any successful open.
+Granting permission is sharing the access method. So when a permission later lapses, the tribute's physical access is
+exactly what it was: it still knows how to open the chest. Losing a permission changes how an opening is **logged** (it
+becomes a loot event) and removes the right to deposit. It does not stop a withdrawal. This follows the owner's approval
+of 2026-12-26: dissolution never automatically erases knowledge or revokes physical access. Only two intentional acts
+take access away, moving the chest (the former ally must find it again) and changing its lock (the former ally's method
+no longer works, 16). Forgetting (15.4) is the only passive loss.
+
+**When the permissions flag is off** (the approved minimum viable chest), there are no permission classes and no locks:
+any adjacent tribute may withdraw from or deposit into any deployed chest. Ownership then governs only claim and recover.
+
+Every access is logged with one class: `owner`, `alliance`, `grant`, `public`, `unclaimed`, `knowledge` (opened
+without permission; a loot event), `seal` (a withdrawal open only because of the seal window; a loot event) or `forced`.
+The seal window never allows a deposit (consistent with B-28 option (a)).
+
+### 15.3 What each event does to each layer
+
+| Layer | Alliance dissolution | Ownership change (claim, abandonment) | Owner death | Relocation | Lock change | Rediscovery |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ownership | No change | New owner or none | Released to none | No change (carrier stays owner) | No change | No change |
+| Formal permission | See next table | All cleared (proposal, B-26) | All cleared (proposal, B-26) | Stays with the chest | Stays; permitted parties learn the new method at their next open | No change |
+| Location knowledge | No change | No change | No change | Current-location knowledge becomes wrong for everyone except the mover and witnesses; the memory of the last known location stays | No change | Record overwritten with the new cell |
+| Mechanism knowledge | No change | No change | No change | No change (the lock moves with the chest) | Old version stops working; the old memory stays | Opens if the version still matches |
+| Memory persistence | Neither erased nor refreshed | Same | Same | A visit to the old cell marks the location refuted | A failed open marks the mechanism refuted | Refreshes the record and its age |
+| Physical access | No change for anyone who knows the method | No change for anyone who knows the method | No change; everyone may now open (unclaimed) | Needs the new location | Lost for holders of the old version who are not permitted | Restored if adjacent and the method still works |
+
+Per permission class:
+
+| Class | Alliance dissolution | Ownership change | Owner death |
+| --- | --- | --- | --- |
+| Private | No change | Passes to the new owner as private | Chest becomes unclaimed and open |
+| Alliance-granted | Permission lapses at once (it is checked live); physical access stays through the teaching rule | Flag cleared | Flag cleared; chest open to all |
+| Explicit grant | Stays until the owner revokes it (revocation is permitted after dissolution); physical access stays | Cleared (B-26) | Cleared; chest open to all |
+| Public | No change | Cleared (B-26) | Chest open to all anyway |
+
+**Revocation has two meanings, and they are different actions.** `revoke` removes a formal permission: it changes the
+log class and stops deposits. `change_lock` changes the access method: it stops withdrawals by those who only know the
+old one.
+
+### 15.4 Location memory, forgetting and beliefs about chests
+
+A tribute keeps one **chest record** per chest it has perceived or been told of. This extends the entity record store
+of 4.4 (milestone M2) as arrays of shape (24 tributes, maximum chests, fields).
+
+| Field | Written when |
+| --- | --- |
+| `ever_seen` | First sight or first telling |
+| `last_x`, `last_y`, `loc_tick` | Each sight (chest sight radius 3, proposal) |
+| `last_state` (stocked, empty, unknown), `last_owner_seen` | Each sight that shows it (contents only when opened) |
+| `loc_refuted` | The tribute sees the remembered cell and the chest is not there |
+| `mech_known`, `mech_tick` | The teaching rule of 15.2 |
+| `mech_refuted` | An open with the remembered method fails |
+
+**Forgetting.** A location entry is dropped when `now - loc_tick > loc_ttl`; a mechanism entry when
+`now - mech_tick > mech_ttl`. Each limit is `base * (1 + 0.3 z_I)` as in the health-record store, with separate
+switches, so either memory can be varied alone. `base` initial 192 ticks (8 days of 24 ticks), range 24 to unlimited
+**[for independent review]**; unlimited is the control. A tribute's own deployed chest follows the same rule unless
+the flag `chests.own_location_never_forgotten` is on (off by default).
+
+**Accuracy.** A remembered cell is exact at the time it was seen. It becomes wrong only because the chest moved.
+Position noise is not modelled; it would be a separate perception mechanism.
+
+**Belief rules, matching B0 to B4.** CB0: no memory, a chest is in the observation only while visible. CB1
+(persistence, the B4 analogue): the last cell and state are reported with their age. CB2 (decaying confidence, the
+time-dependent analogue): as CB1 plus `confidence = exp(-age / tau_c)` (tau_c initial 96 ticks). The policy decides what
+to do with the age or confidence; no rule says "go back". Perception, memory limit, belief rule and risk attitude stay
+four separately set things, as for health (4.1).
+
+**No leak.** Records are written only from the tribute's own perception and events. The true location of a chest out of
+sight never enters an observation. The shuffle test of 4.5 moves every unseen chest and requires a byte-identical
+observation. A flag `stale_truth` (is this memory wrong?) exists for analysis only.
+
+**Tests.** Relocate an unseen chest: the former ally's record keeps the old cell. Visit the old cell: `loc_refuted`
+set. Rediscover with `mech` unchanged: opens. Rediscover after `change_lock`: fails and sets `mech_refuted`. Dissolve an
+alliance: every record is byte-identical before and after. Forgetting off: no entry is ever dropped.
+
+### 15.5 Priors for opponents never encountered (health beliefs, M2)
+
+An opponent with no health record (never seen, or forgotten) gets one of two priors, set separately from the belief rule
+B0 to B4: **N-full**, mean health 1.0; **N-time**, mean `1 - c * t / T`, with `t` the current tick, `T` the game length (576)
+and `c` = 0.25 (range 0 to 0.5, **[for independent review]**). Both carry the maximum variance, 1/12. The exact B0 to B4
+text is in SIMULATOR_V2_DECISIONS.md and awaits the owner.
+
+**Rules the belief milestone must also meet** (details in the same place): threat is rebuilt from perceived or believed
+health (4.2), with a leak test that fails if true health reaches any observation slot; the scripted reader is a new
+`BeliefVotingBrain`, leaving v1 voting unchanged; records are never deleted when an opponent dies, and death is known only
+through public inputs, which v1 updates on the same tick; memory `base` is 192 ticks (provisional); B2 and B3 are invertible
+by a policy that sees time since seen, so scripted contrasts are the primary test of rule differences.
+
+## 16. Access control: four configurations and how to attribute an advantage
+
+### 16.1 The changeable lock
+
+`change_lock` is one action by the owner, adjacent, on a deployed chest. It takes `T_lock` ticks of progress (initial
+2, range 1 to 12), during which the owner is visibly busy, and then `mech` rises by one. It costs the ordinary hunger
+and thirst of those ticks. It needs no item and no crafting. Three quantities can depend on intelligence, each by its
+own coefficient (zero means no dependence):
+
+| Quantity | Form (proposal) | What it changes |
+| --- | --- | --- |
+| Cost | `T_lock * exp(-k_cost * z_I)` of the changer | Ticks of exposure to change a lock |
+| Effectiveness | `T_pry * (1 + k_eff * z_I)` of the last changer, stored on the chest | How long an outsider needs to force it (needs `chests.pry`) |
+| Complexity | An onlooker learns the method only after watching `n = max(1, round(1 + k_cx * z_I))` opens (changer's z_I); only with the flag `chests.observational_learning`, off by default | How easily the method spreads by watching |
+
+### 16.2 The four configurations
+
+| Config | Flags (`chests.access.*`) | Matched control (differs in one thing) |
+| --- | --- | --- |
+| C1 relocation-only | `lock_change = off`, `recover = on`, `permissions = on` | `recover = off` (an owner cannot move its own chest): the value of owner relocation as protection |
+| C2 changeable locks for all | `recover = on`, `permissions = on`, `lock_change = on`, `gate = none`, all coefficients 0 | C1: the value of having a lock change at all |
+| C3 intelligence-gated capability | `recover = on`, `permissions = on`, `lock_change = on`, `gate = z_I >= theta` | (a) C2; (b) C1; (c) **random gate**: the same share of tributes can change locks, chosen at random, unrelated to intelligence |
+| C4 intelligence-dependent cost, effectiveness or complexity | `recover = on`, `permissions = on`, `lock_change = on`, `gate = none`, one coefficient non-zero per arm | (a) C2 with the population-average value; (b) **random assignment**: the same spread of values dealt out at random |
+
+With `recover` off, unclaimed chests (natural, central, or left by a dead owner) can still be collected and deployed; only
+recovery of an owned chest is removed. That control also keeps both abandonment flags off, since abandoning and then
+collecting would relocate an owned chest.
+
+The random controls separate "this tribute can do more with locks" from everything else intelligence does here (less
+perception noise, longer memory, more food use).
+
+### 16.3 Endowed capability against learned decision-making (B-17 logic)
+
+A tribute that may change locks has an **endowment**. Choosing well when to do it is **learned**. A higher win rate of
+the capable tributes in C3 shows neither by itself. A study therefore reports four numbers, on the same seeds:
+
+1. **Capability value with fixed behaviour.** Scripted tributes with and without the capability, using it never, always
+   after a dissolution, or at random at a matched rate. This is what the endowment is worth without learning.
+2. **Untrained or frozen transfer.** A policy trained without the action, given it at evaluation (it cannot choose it
+   well).
+3. **Learned effect.** The interaction in a 2 by 2: (trained with the capability, trained without) by (evaluated with,
+   evaluated without). Learned value is the gain of the trained-with policy over the best scripted rule of 1, in the
+   capability-present world.
+4. **Use conditional on state.** Lock changes per opportunity, split by whether a former ally knows the method. A policy
+   that decides changes more often when someone knows it.
+
+A claim of better learned decision-making requires 3 above zero with an interval and 4 showing state dependence. A
+difference explained by 1 is reported as an endowment effect. No policy gets credit for endowment (B-17).
+
+## 17. Redeployment without a hard cap
+
+The owner set no redeployment limit at first. The question is whether ordinary costs constrain it enough. All values
+are provisional experimental parameters **[for independent review]**.
+
+| Constraint | Parameter | Default | Sweep | Flag |
+| --- | --- | --- | --- | --- |
+| Weight | carried empty chest (capacity `C_0` = 2.0) | 1.0 | 0.5, 1.0, 2.0 | `inventory` |
+| Action cost | hunger and thirst multiplier on busy ticks | 1.0 (ordinary) | 1, 2 | `chests.move_cost` |
+| Deployment time | `T_deploy`, `T_recover`, `T_collect` | 2 ticks each when the flag is on, 1 when off | 1, 2, 4 | `chests.move_time` |
+| Vulnerability window | `T_seal`: after deploy, anyone adjacent may open and damage is doubled | 0 when off, 3 when on | 0, 3, 8 | `chests.seal` |
+| Durability wear | `hp_max` lost per redeployment (initial `hp_max` 3) | 0 | 0, 0.5, 1 | `chests.wear` (needs `chests.damage`) |
+| Hard cap | `max_redeploys` | unlimited | not used | exists only as a later, owner-approved configuration |
+
+**What would show the costs are enough.** Recorded per game: redeployments per chest and per tribute (mean, 95th
+percentile, maximum); share of ticks a chest is carried; chests controlled per tribute. **Exploit detectors** (pure
+functions of the event log): churn (recover, deploy, recover within 12 ticks with no deposit, withdraw or nearby
+opponent); escape (recovery that begins while an attacker or pry is at the chest); hoarding (one tribute controls more
+than 3 chests). Provisional reading: the constraints suffice if churn occurs in under 5 percent of games, the 95th
+percentile of redeployments per chest is at most 4, and both hold in retrained policies. These thresholds are proposals.
+If redeployment does not change across the sweep, either the costs do not bind or nobody redeploys; the report must say
+which.
+
+Note that with recovery and collection, **storage capacity** can be gathered by one tribute. The total number of chests
+is therefore a controlled quantity in every arm (proposal, open decision B-29), separately from item supply (B-08).
+
+## 18. Alliance dissolution
+
+Needs M10. Alliances themselves are as in 7.1.
+
+### 18.1 What a former ally may do
+
+No action is taken away by a dissolution. Only alliance-derived permissions, `assist` and alliance information sharing end.
+
+| Permitted afterwards | Action | Condition |
+| --- | --- | --- |
+| Revoke access | `revoke` | Owner of the chest |
+| Change the lock | `change_lock` | Owner; the configured access mode |
+| Withdraw resources | `withdraw` | Permission or knowledge of the method |
+| Recover and relocate | `recover`, `deploy` | Owner; chest empty |
+| Protect | Stay near, `attack` | Ordinary rules |
+| Abandon storage | Walk away, or `abandon` if enabled | Owner |
+| Loot unclaimed or abandoned chests | `withdraw`, `claim`, `collect` | Ordinary rules |
+| Get at another's storage | `withdraw` (knowledge), `pry`, `attack_chest` | Flags `chests.pry`, `chests.damage` |
+| Pursue or not | `move` | The policy decides from its own condition and memory; no new action |
+
+### 18.2 Classifying a dissolution from the log
+
+Each ending writes `alliance_end(tick, members, cause)`. Harmful acts (attack, steal, destroying a member's chest) and
+victory-rule changes are also logged. The label is computed by the first rule that matches.
+
+| Order | Label | Operational definition |
+| --- | --- | --- |
+| 1 | **Forced** | The simulator ended it: the endgame rule (B-23), a Gamemaker separation, or deaths not caused by any member leaving fewer than two members. An ending triggered by one member killing another is never Forced, even if the endgame rule fires on the same tick; rule 2 labels it. |
+| 2 | **Emergent betrayal** | A member did a harmful act against another member, unforced, in the `W_b` = 6 ticks up to and including the end (or the act itself ends it, including a killing). |
+| 3 | **Victory-eligibility-induced** | A member left within `W_v` = 24 ticks after a rule change that made this alliance ineligible to win jointly (or made leaving the only way to win), with no harmful act first. |
+| 4 | **Voluntary** | A member used `leave` and none of the above applies. |
+
+`W_b` and `W_v` are proposals **[for independent review]**; results are reported at half and double each. Label 3 is a
+label by timing and eligibility, not proof of cause. Cause is claimed only at population level, from the excess
+dissolution rate after a rule change over the rate at the same alliance ages without one. A withdrawal from a shared
+chest while still permitted is not betrayal. Tests: hand-built logs for each label and each tie; every ending gets
+exactly one label.
+
+### 18.3 Securing resources before the end
+
+Measured as an event study: the rate of securing actions (withdraw from own or shared chest, recover, change lock) by
+each member in the 24 ticks before a voluntary or betrayal ending, against the rate at matched alliance age and state
+in alliances that continued. An excess is consistent with anticipation. Endings the simulator schedules give a cue and
+are analysed separately.
+
+## 19. Victory rules as a Gamemaker institution
+
+### 19.1 Rule, eligibility and end of game
+
+The rule is `single` (v1; the standard start) or `joint`. Under `joint`, a set of survivors wins together if it has at
+most `k_joint` members (2 by default), all are in one alliance, and that alliance is at least `T_elig` = 24 ticks old
+(so it cannot be formed at the last moment). The game ends when the living tributes form such a set, otherwise as v1.
+The joint winners each receive the full win reward by default; splitting it is a flagged alternative with its own
+version id (open decision B-32).
+
+### 19.2 What tributes observe
+
+A `victory` block of 6 numbers: rule (one-hot, 2), `k_joint`, ticks since the last change, "am I in an eligible group
+now", number of eligible partners alive. A change is announced to all living tributes. **The future is not observable**:
+no schedule, no timer, no budget, audience or credibility value (a separate flag `show_credibility`, off). Unknown means
+absent from the observation. Over many training games a policy can still learn the statistics of a schedule; that is
+anticipation to be measured, and scheduled configurations draw their change times at random per game.
+
+### 19.3 Interventions, costs and constraints
+
+The Gamemaker family (8.3) gains two interventions, `enable_joint` and `revoke_joint`, decided once per day. Its budget
+is its own, separate from the sponsor budget.
+
+| Quantity | Meaning | Default (proposal) |
+| --- | --- | --- |
+| `c_enable`, `c_revoke` | Budget units | 1 and `r * c_enable` |
+| `r` | Revoke-to-introduce cost ratio | 1 (symmetric control); sweep 0.5, 2, 4 |
+| `proxy_audience` | Approval in [0, 1], driven by 8.4 event measures, reduced at each change by `a_enable` or `a_revoke = r * a_enable` | starts 0.5; `a_enable` 0.05 |
+| `proxy_credibility` | In [0, 1]; a revoke within 48 ticks of the enable multiplies it by `1 - lambda`; recovers slowly toward 1 | starts 1; lambda 0.3 |
+| Cost multiplier | `1 + gamma * (1 - proxy_credibility)` | gamma 1 |
+| Constraints | Budget; `proxy_audience` floor; `proxy_credibility` floor; fairness: the change in the Gini coefficient of eligibility among the living at most a limit | each off or on, reviewed |
+
+Every audience, entertainment, fairness and credibility value here is a **simulated proxy**, carries the prefix
+`proxy_` in configuration and logs, and is labelled so in every result. None is a validated human preference (B-13, B-14).
+
+### 19.4 The six configurations (`gamemaker_rules.victory.mode`)
+
+| # | Mode | What decides the rule | Needs | Matched control |
+| --- | --- | --- | --- | --- |
+| 1 | `single` | Nothing; v1 | none | The baseline |
+| 2 | `joint` | Fixed from the start | M10 | 1 |
+| 3 | `scheduled` | Predetermined changes at hidden, randomly drawn times | M10, M9 | 1 and 2 |
+| 4 | `rule_adaptive` | Public triggers (for example low `proxy_audience` or few alive) | M9, M11 | 3 with the same number of changes at random times |
+| 5 | `learned` | A Gamemaker policy observing public events | M14 | 4 |
+| 6 | `colearn` | Gamemaker and tribute populations learn together | M14, population training | 5 with frozen tributes, and 4 |
+
+A learned Gamemaker needs one training objective, while B-13 forbids an arbitrary aggregate. Proposal: maximise one
+registered proxy subject to floors on the others. For 5 and 6, evaluate each side against frozen earlier versions of the
+other, because both targets move.
+
+### 19.5 Measures
+
+Alliance formation rate; dissolution hazard and the four labels; time from a rule change to a change in alliance
+behaviour; behaviour before a revocation against matched ticks without one; cooperation against `proxy_credibility`;
+whether tribute behaviour shifts the triggers of mode 4 (a learned policy may game a public rule); behavioural diversity
+across modes. Each with fixed-policy and retrained evaluation (2.5).
+
+### 19.6 Plug-in points
+
+The terminal check in `game.py`; `gamemaker.py` (two interventions, budget); the M11 recorders (proxy inputs); the
+`institutions` observation block (8.6); `RewardConfig` (joint win). Sponsors are unchanged.
+
+### 19.7 Dissolution under joint victory
+
+The baseline rule "alliances end when fewer than 3 are alive" (7.1, B-23) would end every pair before it could win
+jointly. Proposal (open decision B-30): the automatic rule applies only while the current rule is `single`; under `joint`
+it is suspended for eligible groups. After a revocation it applies again from the next tick, labelled Forced only if the
+simulator, not a member, ends the alliance.
+
+## 20. Fire and smoke
+
+Needs M6 (temperature, moisture, vegetation, light). `light_fire` is as in 6.5: fuel is the cell's vegetation and a
+little hunger; nothing is carried or crafted.
+
+| Mechanic | Rule (all values **[for independent review]**) | Flag |
+| --- | --- | --- |
+| Ignition and fuel | Success `1 - moisture` (1 if no climate moisture); burns `T_fire` 12 ticks, uses 0.2 vegetation | `climate.fire` |
+| Heat | Warming of the thermal reserve within radius 2, falling with distance | `climate.fire` |
+| Cooking | `eat` beside a fire gives 1.25 times the food value | `climate.cooking` |
+| Light | A fire is visible at night from 2 times vision radius | `climate.light` |
+| Smoke | A field `S(x, y)`: each burning cell adds `e * (1 + moisture)` per tick; each tick a share `D` = 0.2 spreads to neighbours (shifted by wind if climate supplies it), then `S` is multiplied by `1 - delta`, delta 0.15 | `climate.smoke` |
+| Smoke as a signal | A plume is perceivable from 3 times vision radius by day; the observer gets its bearing and strength, not who lit it | `climate.smoke` |
+| Smoke as cover | Detection range of a pair is multiplied by `1 - 0.5 * min(1, S)` at the more smoky end | `climate.smoke_cover` |
+| Risks | Standing on a burning cell costs health; fire spreads to vegetation cells with a small chance; it damages chests (`chests.damage`); dense smoke health cost is 0 by default | `climate.fire_risk` |
+
+Destroyed-chest contents and ground items do not burn in the first version, so item conservation needs no new ledger
+entry.
+
+**Observation block `fire_smoke`, 9 numbers:** warmth from fire here; own cell burning; local smoke; bearing to the
+strongest plume (2) and its strength; bearing to the nearest visible fire (2); visibility factor. A remembered fire is
+not included in the first version. **Action:** `light_fire` only (a `douse` action is a possible later extension).
+
+**Nothing is hard-coded.** No scripted brain uses fire or smoke, no reward term names warmth, cooking, hiding or
+decoys, and fire has no "signal" or "decoy" action. Lighting a fire and leaving is all a decoy needs.
+
+**Taught against discovered.** A behaviour has a metric computed from logs (for example fires lit per cold exposure;
+movement toward or away from a plume; share of threatened ticks spent in smoke). A behaviour is **taught** if the
+policy had a lesson, reward term or demonstration aimed at it (recorded in the manifest). It is **discovered** if it
+exceeds the random-policy rate by a registered margin in a registered number of independent seeds with the mechanic on
+and no such lesson, reward or demonstration. Retention is the metric measured again after later lessons. "Decoy" and
+"signalling" name patterns in the log, not intentions.
+
+**Tests.** Smoke total is bounded and decays to zero without fires; spread is deterministic given seed and wind; cover
+never increases detection range; flags off equals the climate-only baseline.
+
+## 21. Milestones, dependencies and order
+
+All lane-days below are **estimates** (a lane-day is one working day of one implementation lane). None is measured.
+
+| Milestone | Content | Lane-days | Depends on | In option P |
+| --- | --- | --- | --- | --- |
+| M0, M1, M8, M12 | As section 12 | 10 to 14 together | in order | Yes |
+| M2 | Perception noise, records (opponents and chest locations), B0 to B4 | 3 to 5 | M0, M1 | Yes |
+| B-24 | Risk scalar and probe (approved dimension) | 2 | M2 | Yes |
+| M4a | Typed inventory, weight, capacity, carried chest | 2 to 3 | M0, M1 | Yes |
+| M5a | Chest core: claim, deposit, withdraw, collect, recover, deploy, empty-before-moving, death release, invariants and property tests | 5 to 7 | M4a, M2 records | Yes |
+| Sponsor container | Empty chest by sponsor drop | 1 | M5a, M8 | Yes |
+| M9, M11 | Gamemaker interventions and measures | 3 to 5 | M0, M8 | Yes |
+| M5b | Damage, destruction, abandonment, move time and seal and wear, exploit detectors | 3 to 4 | M5a | No |
+| M5c | Permissions, grant and revoke, mechanism knowledge | 3 to 4 | M5a, M2 | No |
+| M5d | Changeable lock and configurations C2 to C4, pry | 3 to 4 | M5c, M1 | No |
+| M4b | Give, steal, death drops | 1 to 2 | M4a | No |
+| M10 | Alliances, plus dissolution log and classifier (1 to 2) and alliance permissions (1) | 7 to 13 | M2, M4a, M5c | No |
+| M9b | Victory institution, modes 2 to 4 | 5 to 8 | M9, M10, M11 | No |
+| M3 | B5 to B7 | 2 to 4 | M2 | No |
+| M6 | Climate fields | 5 to 10 | M0, M1 | No |
+| M7a, M7b | Fire, heat, cooking (3 to 5); smoke, light, cover (3 to 4) | 6 to 9 | M6 | No |
+| M14 | Learned and co-learning Gamemakers (modes 5 and 6) | over 10 | M9b | No |
+
+Dependencies in one line each: locks need mechanism knowledge (M5c), which needs records (M2; M3 is not required);
+dissolution needs alliances (M10); dynamic victory needs the Gamemaker institution (M9) and alliances (M10); smoke needs
+fire, which needs climate (M6).
+
+**Priority after option P**, by dependency, feasibility and scientific value: (1) M5b, small and needed to test "no
+redeployment limit"; (2) M5c, which already tests revoke, relocation and knowledge through explicit grants without
+alliances; (3) M10 with dissolution labels; (4) M5d; (5) M9b; (6) M6 and M7; (7) M3, M4b; (8) M14.
+
+**Before June 14.** Option P (26 to 37 lane-days, against the roadmap's 26 to 36) is the most that fits, and only at
+or below the middle of its range. With M5b and M5c added the total is 32 to 45, up to 9 lane-days over, which needs a
+second lane. Alliances, dissolution, locks, victory rules, fire and smoke do not fit with one lane.
+
+## 22. Flags, baselines and parameters
+
+**Flags, all default off.**
+
+| Flag | Requires |
+| --- | --- |
+| `chests.enabled` (claim, deposit, withdraw, collect, deploy) | `inventory`, `beliefs.entity_records` |
+| `chests.recover` | `chests.enabled` |
+| `chests.abandon_timeout`, `chests.abandon_action` | `chests.enabled` |
+| `chests.damage`, `chests.pry` | `chests.enabled` |
+| `chests.move_time`, `chests.move_cost`, `chests.seal`, `chests.wear` | `chests.recover`; wear also `chests.damage` |
+| `chests.permissions` | `chests.enabled` |
+| `chests.access.lock_change` and `gate`, coefficients, `chests.observational_learning` | `chests.permissions`, `attributes` for gates and coefficients |
+| `alliances.enabled` | as 2.2 |
+| `gamemaker_rules.victory.mode` (default `single`) | `alliances` for every mode but `single` |
+| `climate.fire`, `climate.cooking`, `climate.light`, `climate.smoke`, `climate.smoke_cover`, `climate.fire_risk` | `climate` |
+
+Rules V1 to V6 apply to each: an off flag runs no code and draws no random number. **All flags off equals the current
+simulator**, checked by the golden gate including the final `Game.rng` state. A family with a new flag off behaves
+identically to the same family without that feature. Fixed-rule environments (`single` victory, scripted brains, no new
+mechanic) stay as controlled baselines. **No historical experiment is affected**: every finished run is `hg-env-1.0`.
+
+**Parameter register additions** (all **[for independent review]**; defaults and ranges are in the sections named):
+chest move times, seal, wear and cost (17); memory limits and `tau_c` (15.4); `T_lock`, `theta`, `k_cost`, `k_eff`,
+`k_cx` (16); abandonment timeout 48 ticks, range 24 to 192 (B-25); `W_b`, `W_v` (18); `k_joint`, `T_elig`, costs, `r`,
+audience and credibility values (19); fire and smoke values (20).
+
+## 23. Open questions: changes to section 13
+
+Q9 (empty-before-moving for owned chests): answered yes, on every move path. Q20 (empty carried chests): empty first
+(B-20). Q12 (endgame): replaced by section 19. New decisions B-25 to B-32, with options and recommendations, are in
+SIMULATOR_V2_DECISIONS.md and await the owner.

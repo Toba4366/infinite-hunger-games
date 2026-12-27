@@ -26,13 +26,15 @@ are in [SIMULATOR_V2_SPEC.md](SIMULATOR_V2_SPEC.md); the schedule is in [ROADMAP
 
 ## Fixed owner constraints (not options)
 
-From RESEARCH_DECISIONS.md, entries "2026-12-26" and "2026-12-26, later" item 7. No generalized crafting, crafting
-proficiency or chest recipes. No independent swimming characteristic. Chests are limited consumable deployment resources
-acquired through discovery, sponsorship or natural placement. Unclaimed stocked chests in the central supply must be emptied
-before they can be moved. Perception is intelligence-dependent and opponent-health beliefs persist. Perception accuracy, belief
-updating and risk attitude are three distinct mechanisms and a study that varies one fixes the other two. Heterogeneous agents,
-environmental specialization, storage, alliances and institutional research are priorities. No starting-inventory chests
-(owner, 2026-12-26, night).
+From RESEARCH_DECISIONS.md, entries "2026-12-26", "2026-12-26, later" item 7, "night" and "late night". No generalized
+crafting, crafting proficiency or chest recipes. No independent swimming characteristic. **Chests are finite, transferable
+resources** (late night; this revises the earlier "consumable deployment resource"), acquired through discovery,
+sponsorship or natural placement; deployment never destroys one. Stocked unclaimed chests must be emptied before collection
+and stocked owned chests before relocation. **No starting-inventory chests** (still holds). Perception is
+intelligence-dependent and opponent-health beliefs persist. Perception accuracy, belief updating and risk attitude are three
+distinct mechanisms and a study that varies one fixes the other two. Every balancing value is an experimental parameter.
+Fixed-rule environments stay as controlled baselines, and no historical experiment is affected. Heterogeneous agents,
+environmental specialization, storage, alliances and institutional research are priorities.
 
 ## Status of this page and what the owner has decided
 
@@ -41,7 +43,11 @@ section below begins with a line marked **Owner decision 2026-12-26**, which sta
 earlier recommendation and alternatives for the record. The owner's wording governs where it differs from the earlier
 recommendation. Balancing values stay experimental parameters until reviewed and validated.
 
-The following are **proposals awaiting the owner's review**, not decisions: the minimum viable chest (section "Minimum viable
+**Later the same day** the owner (late night) revised B-09, B-12, B-21, B-22 and B-23, and then approved the minimum viable
+chest, B-24 (risk attitude) and the usability audit. **Still awaiting the owner's review:** the B0 to B4 definitions (a
+briefing was requested), scope option P (a briefing was requested), and the new decisions B-25 to B-32.
+
+The following **were** proposals when this page was first written (those approved since are marked in their sections): the minimum viable chest (section "Minimum viable
 chest"), the minimum persistent health-belief system (section "Minimum persistent health-belief system"), the risk-attitude
 decision B-24, the scope plan (section "Scope plan for B-01") and the usability audit. They are marked "Proposal" where they
 appear. The owner's earlier request for these four items stands.
@@ -66,7 +72,8 @@ expected and 1.56 h conservative per S64 run including the 210 s cooldown.
    lane-days; M1 needed by March 1 for W27, M12 by April 15 for W28) and a P1 part (M4, M5, M9, M11: inventory, chests,
    gamemakers, measures; 14 to 18 lane-days; due May 1). An earlier version of this page priced chests, institutions and
    inventory as extra lane-days on top of the first release. That double counted the roadmap's P1 part, and the corrected
-   comparison below is against the budget the roadmap already carries (26 to 36 lane-days in all).
+   comparison below is against the budget the roadmap already carries (now 29 to 39 lane-days in all: 23 to 32 in P0, 6 to 7
+   in P1, after the chest engineering moved to P0).
 2. **The B4 inconsistency is resolved by the owner's B-05 decision**: B0 to B4 are built in the first belief milestone, M2. The
    spec's milestone table (section 12) must be corrected to put B3 and B4 in M2 (they are short rules once the record store
    exists). M3 then keeps B5 to B7, and B8 and B9 stay M13. This makes M2 larger than the spec's band: the author's estimate is 3 to
@@ -84,132 +91,152 @@ expected and 1.56 h conservative per S64 run including the 210 s cooldown.
 | Piece | Milestones | Lane-days | Where it sits in the roadmap |
 | --- | --- | --- | --- |
 | Owner's minimum, as the spec has it | M0, M1, M2 (B0 to B2), M8, M12 | 12 to 18 | E12 P0 part |
-| Persistent health beliefs (B3, B4, prior for never-encountered opponents, variance, leakage harness) | M2 growth | +1 to +2 | Adds to the P0 part |
+| Persistent health beliefs (B3, B4, prior for never-encountered opponents, variance, leakage harness) | M2 growth | +1 | Adds to the P0 part |
 | Risk-attitude minimum implementation (B-24) | M2 | +2 | Adds to the P0 part |
-| Minimum viable chest | M4a, M5-MVC, sponsor container delivery in M8 | 7 to 10 (M4a 2 to 3, M5-MVC 4 to 6, sponsor container 1) | Inside the P1 part |
+| Minimum viable chest (with the late-night rules) | M4a, M5a, sponsor container delivery in M8 | 8 to 11 (M4a 2 to 3, M5a 5 to 7, sponsor container 1) | Inside the P1 part |
 | Institutions | M9 (M), M11 (S) | 3 to 5 | Inside the P1 part |
 | Rest of inventory (give, steal, death drops, B-07) | M4b | 1 to 2 | P1 part, if room |
 | Advanced rule-based beliefs | M3 (B5 to B7) | 2 to 4 | P2 in the roadmap |
 | Environmental specialisation | M6 (L), M7 (M) | 7 to 14 | P2 in the roadmap |
 | Alliances | M10 (L) | 5 to 10 | P2 in the roadmap |
 
-### Options for the order of the later milestones (the minimum is fixed)
+### Option P: the complete scope (proposal, awaiting the owner's review)
 
-The roadmap's budget is 12 to 18 (P0 part) plus 14 to 18 (P1 part), so 26 to 36 lane-days.
+Option P is the owner's minimum, plus the approved minimum viable chest, plus the approved risk dimension, plus the
+Gamemaker institution and measures. All lane-days are estimates.
 
-| Option | Order within the remaining capacity | Total lane-days | Against the roadmap's 26 to 36 | Experiments added, machine hours (expected, conservative) | Not reached before June 14 |
-| --- | --- | --- | --- | --- | --- |
-| P (recommended) | M2 growth and B-24 in the P0 part (15 to 22); then the P1 part chest-first: minimum viable chest (7 to 10), then M9 and M11 (3 to 5) | 25 to 37 | Overlaps the band (its top, 37, is one lane-day above 36); net cost is the 3 to 4 lane-days of M2 growth and B-24 | Belief study 31.8, 46.8; chest study 21.2, 31.2; total 53.0, 78.0 | M3, M4b, climate, alliances |
-| Q | P, then M4b and M3 | 28 to 43 | Up to 7 lane-days over | P plus advanced-belief and death-drop arms (not yet designed, not priced) | Climate, alliances |
-| R | Q, then M6 and M7 (environmental specialisation) | 35 to 57 | Up to 21 lane-days over; needs a second lane or experiments after June 14 | Q plus climate arms (W60 prices S24 to S26 and S34 to S37 at 41.5 and 61.5 h with alliances) | Alliances |
+**Delivered.**
 
-Alliances (M10) stay in the prioritised roadmap after these options.
+| Piece | Exactly what | Lane-days |
+| --- | --- | --- |
+| M0 | Flags, version ids, manifests, per-family generators, tick benchmark, golden gate | 10 to 14 for M0, M1, M8 and M12 together |
+| M1 | Strength, intelligence, body size; correlation sampler; district shifts | 10 to 14 for M0, M1, M8 and M12 together |
+| M2 | Noisy perception, opponent records, chest-location records, belief rules B0 to B4 with both never-encountered priors, leakage tests | 3 to 5 |
+| M8 | Sponsor budget, rules, announcements, drops | 10 to 14 for M0, M1, M8 and M12 together |
+| M12 | Flagship tiers T1, T2, T3a; fixed-policy and retrained harness | 10 to 14 for M0, M1, M8 and M12 together |
+| B-24 | Scalar `k_averse` (0 is the risk-neutral baseline) for the scripted brain, and the probe for learned policies | 2 |
+| Chest (M4a, M5a, sponsor container) | The approved minimum viable chest | 8 to 11 |
+| M9, M11 | Named Gamemaker interventions (circle, centre supply drop, announcement only, none) and the operational measures | 3 to 5 |
 
-**Recommendation (proposal).** Commit to P. Treat Q as the next step at a dated decision point (suggested: the March 31
-release-candidate tag) if the M0 benchmark shows the all-flags-off cost within the 2 percent initial target and M4a to M5-MVC are on
-schedule. Do not commit to R before the P studies have reported. Reason: the owner ranked chests first, and P is the smallest plan
-under which the chest constraints, the persistent-health-belief constraint and the risk-attitude separation are exercised by an
-experiment, not only implemented, while staying inside the budget the roadmap already carries.
+Total **26 to 37 lane-days**, no more than the 29 to 39 the roadmap now carries for E12 (its low end is below 29).
+
+**Deferred (not in option P).** Damage, destruction, abandonment, deployment-time, seal and wear parameters (M5b).
+Permissions, grant and revoke, mechanism locks, pry (M5c, M5d). Alliances, dissolution, sharing (M10). Give, steal, death
+drops (M4b). Dynamic victory rules (M9b) and learned Gamemakers (M14). Belief rules B5 to B9 (M3, M13). Climate, fire,
+smoke (M6, M7). Flagship tiers T3b (optional once the chest passes its definition of done) and T3c (needs M6).
+
+**What becomes experimentally testable.**
+
+| Question | Under option P |
+| --- | --- |
+| Belief rules and priors (B-05): which assumption about unseen opponents changes behaviour and survival | Yes, the belief study below. **No registered research question covers it yet**; one is needed |
+| Risk attitude (B-24) | Yes for scripted agents; learned policies are probed, not controlled |
+| Attributes and endowment (W27, W28) | Yes, as in the minimum |
+| RQ-095, sponsorship institutions with a homogeneous population | Yes (M8), if a design is registered |
+| RQ-102, is the lack of a redeployment limit self-limiting | Partly: weight, capacity and action count only; no deployment time, seal or wear |
+| RQ-103, territoriality around stocked chests | Partly: location behaviour is measurable; no permissions |
+| RQ-114, supply and scarcity with finite chests | Partly: the W71 optional scarcity arm gives partial evidence only; not testable as a full study under P (it depends on RQ-101) |
+| RQ-101 ownership and access institutions; RQ-104 to RQ-106 dissolution and locks; RQ-107 to RQ-109 victory rules; RQ-110, RQ-111 fire and smoke; RQ-115 sharing | No |
+
+**Experiments priced in option P** (machine hours including the 210 s cooldown, expected and conservative): belief study (design B) 32
+runs, 33.9 and 49.9 h; chest study 25 runs, 26.5 and 39.0 h; total **57 runs, 60.4 and 88.9 h**. The optional scarcity
+extension adds 10 runs (10.6 and 15.6 h): 71.0 and 104.5 h in all. The risk factorial uses games only and no training.
+
+**Alternatives.** Q is P plus M5b and M5c (32 to 45 lane-days; needs a second lane); R is Q plus M10, then M6 and M7
+(at least 50 to 77; not before June 14 with one lane). The order after P is in spec section 21.
+
+**Recommendation (proposal).** Commit to P. Decide on M5b and M5c at the March 31 release-candidate tag if the benchmark is
+within the 2 percent target and the chest core is on schedule. P is the smallest plan under which the chest rules, the
+persistent-health-belief constraint and risk separation are exercised by an experiment.
 
 ### Effect on the roadmap (proposal)
 
-- **Packages that move.** The chest core of W48 (inventory and chests, P1, 19 h expected and 28 h conservative) moves to P0 as a
-  minimum-viable-chest study, and the belief part of W47 (P1, 27 and 43 h as a whole) moves to P0 as the health-belief study. The
-  institutional part of W47 stays P1 (needs M9). W28's tier T3b stays optional until M5-MVC passes its definition of done. W27 and
-  W28 are unaffected except that the null-block control arm has a different input size once the observation grows.
-- **P0 load.** If neither study overlaps what W47 and W48 already hold, P0 rises from 647.1 expected hours to 700.1 (25.7 percent of
-  2,720 hours) and from 955.0 conservative hours to 1,033.0 (50.6 percent of 2,040). The overlap with W47 and W48 reduces P1 by the
-  same amount; the roadmap lane must assign it, and this page does not.
-- **Calendar.** The belief study needs the M2 release (March 31 candidate) and fits April, whose P0 load rises from 146.4 to about
-  193 conservative hours of 360 (about 54 percent), leaving about 95 h of P1 room after the 20 percent reserve. The chest
-  milestone is due May 1 in the roadmap's P1 part; the chest study runs after it, in May, where P0 load is 0 and P1 room is 298 h.
-  M4 and M5 depend only on M0 and M1, so they can start after March 1 and run beside M2, M8 and M12 if a second lane exists;
-  with one lane the May 1 date is at risk and the chest study moves later in May.
-- **Benchmark implications.** Spec estimates per tick for 24 tributes: attributes under 3 percent, perception noise 3 to 8, records
-  and rule-based beliefs 5 to 15, inventory 2 to 5, chests 3 to 8. Under P that is about 8 to 23 percent with the belief system on and
-  about 5 to 13 percent with the minimum chest on, each over the v1 tick; the two are not additive in the worst case. The policy input
-  grows from 50 to about 79 numbers (about 1.6 times the first-layer cost). The all-flags-off path must stay within the 2 percent
-  initial target (B-15), measured by repeated benchmarks. Determinism: every new draw (noise, chest placement, sponsor container
-  delivery, copula) comes from a per-family generator, never `Game.rng`, so a flags-off game and its final generator state equal
-  v1's; the golden gate runs in both modes before each merge.
+- **Packages that move.** The chest core of W48 (P1, 19 and 28 h) moves to P0 as the chest study; the belief part of W47
+  (P1, 27 and 43 h as a whole) moves to P0 as the belief study. The institutional part of W47 stays P1 (needs M9).
+- **P0 load.** The current roadmap P0 is 721.4 expected and 1,064.9 conservative hours (ROADMAP_JUNE_2027.md section 12)
+  and already includes the chest study. Option P with design B adds only the belief study's 33.9 and 49.9 h, giving 755.3
+  (27.8 percent of 2,720) and 1,114.8 (54.6 percent of 2,040).
+- **Calendar.** The belief study needs the March 31 release candidate and fits April. The chest milestone is due May 1; the
+  chest study runs in May. With one lane the May 1 date is at risk.
+- **Benchmark.** Spec estimates per tick, unmeasured: records and beliefs 5 to 15 percent, inventory 2 to 5, chests 3 to 8.
+  With the belief and chest blocks on, the policy input grows from 50 to 80 numbers. The flags-off path stays within the
+  2 percent target (B-15), and every new draw comes from a family generator, never `Game.rng`.
 
-## Minimum viable chest (proposal, awaiting the owner's review)
+## Minimum viable chest (approved)
 
-**What is decided and what is proposed.** The owner decided (B-08, B-09, B-20, B-21, B-22 and the constraint list) that chests
-come from three sources only (discovery, sponsorship, natural placement or central supply); that there is no starting-inventory
-chest and no crafting; that 6 natural and 3 central-supply chests are calibration values with total supply controlled; that the
-empty-before-moving rule covers unclaimed and owned chests; that carried chests and sponsor containers are empty; that deployed
-chest items are not recovered or redeployed by default while natural and central chests can be collected once emptied; and that
-central chests are stocked, unclaimed, in and around the central supply, and emptied before collection. What follows is the
-proposal for the smallest chest system that honours those decisions and can be tested with learned agents before June 14.
+**Owner approval 2026-12-26**, subject to the earlier constraints: former allies keep previously acquired knowledge of
+chest locations and access methods; alliance dissolution never automatically erases knowledge or revokes physical access;
+moving a chest, or intentionally changing its access mechanism, may provide alternatives, subject to observation,
+intelligence and implementation rules. The text below is updated to the late-night rules (recovery and claiming are now
+part of the minimum). Numbers, arms and costs stay estimates and experimental parameters; arm C4 and the updated costs postdate
+the approval, and no run is launched by it.
+
+**How the approval holds in this design** (spec 15). The minimum viable chest has no permissions and no locks: any adjacent
+tribute can open any deployed chest, so nothing can be revoked. Location knowledge is a per-tribute record that only
+forgetting, a refuting visit or a new sighting changes. When permissions and alliances arrive (M5c, M10), granting a
+permission also teaches the access method, so a lapsed permission removes no physical access.
 
 ### Essential and optional mechanics
 
 | Mechanic | Class | Reason |
 | --- | --- | --- |
-| Spawn: natural chests (6, deployed, unclaimed, stocked) | Essential | Source 1 (discovery); the owner's calibration count |
-| Spawn: central supply (3, deployed, unclaimed, stocked, in and around the centre) | Essential | Source 3; constraint 4 binds here |
-| Spawn: sponsor container (empty carried chest delivered by a sponsor drop) | Essential | Source 2; B-20 first treatment |
-| Carried versus deployed (a carried chest is an empty container of weight 1.0; `deploy` consumes the carried item and creates a deployed chest object, empty) | Essential | The lifecycle the owner defined; consumption on deployment is tested |
-| Store and retrieve (`deposit` and `withdraw` of food and medicine, one item per tick) | Essential | Without it a chest is not storage |
-| Empty-before-moving rule, for unclaimed and owned chests (B-09) | Essential | Constraint 4 and B-09; moving means `collect` |
-| `collect` of a natural or central chest, once empty, becomes a carried chest (at most once per chest) | Essential | Owner decision B-21: collecting stays possible |
-| Provenance and ownership as records (`provenance` in natural, central, sponsor; `owner` none or a tribute id set by `deploy`) | Essential | The owner asks for ownership and provenance tests; the owned-chest rule needs an owner field |
-| Supply conservation (chest contents drawn from the v1 supply budget) | Essential | B-08: total supply controlled |
-| `claim`, locks, `grant` and `revoke`, `pry`, concealment | Optional | Permissions and theft; need alliances and carry a large action increase |
-| Destruction (`attack_chest`) | Optional | Needs the gamemaker and hazards for full meaning |
-| Recovery and redeployment of deployed chest items | Excluded by default | Owner decision B-21; see B-21 |
-| Weapons, give, steal, death drops | Out of the chest MVC | M4b |
-
-The `deploy` and `collect` rules together mean a chest has at most one relocation (`moves_used` at most 1) and is a consumable
-resource: a sponsor container is used up when deployed, and a collected natural or central chest, once redeployed, cannot be
-collected again. The single relocation limit is this page's proposal; the owner's text says collecting stays possible and
-redeployment of deployed items is off by default, and does not give a cap.
+| Spawn: natural chests (6) and central supply (3), deployed, unclaimed, stocked | Essential | Sources 1 and 3; calibration counts (B-08, B-22) |
+| Spawn: sponsor container (empty carried chest) | Essential | Source 2; B-20 first treatment |
+| `claim` an unclaimed chest, stocked or empty | Essential | Owner rule; claiming never moves a chest |
+| `deploy` (carried to environment; the chest is never destroyed) | Essential | Late night, item 1 |
+| `deposit`, `withdraw` of food and medicine | Essential | Without them a chest is not storage |
+| `collect` (empty unclaimed) and `recover` (empty owned), then redeploy, no cap | Essential | Late night, item 1; `recover` sits behind its own flag so it can be a control |
+| Empty-before-moving on every move path, checked when the move completes | Essential | B-09 as revised |
+| Death of an owner: deployed chests become unclaimed and keep contents | Essential | Late night, item 1 |
+| Ownership, provenance, chest-count and content conservation | Essential | Owner asks for invariant tests (spec 14.4, 14.6) |
+| Chest-location records with forgetting | Essential | Approval condition; records come with M2 |
+| Permissions, `grant`, `revoke`, changeable lock, `pry` | Later (M5c, M5d) | Need their own studies |
+| Damage, destruction, abandonment, move time, seal, wear | Later (M5b) | Priority 1 after option P |
+| Weapons, give, steal, death drops | Out | M4b |
 
 ### Milestones, modules and cost
 
 - **Milestones.** M0 and M1 (prerequisites; M1 for body-size carrying capacity), then a first part of M4 (**M4a**: typed inventory
-  with weights and capacity, carried chest item, `pick_up` and `drop` of items), then **M5-MVC** (the chest object, the state
-  machine, `deploy`, `deposit`, `withdraw`, `collect`, natural and central placement), and the sponsor container delivery inside M8
-  (needs M5-MVC).
+  with weights and capacity, carried chest item, `pick_up` and `drop` of items), then **M5a**, also called M5-MVC (the chest record, the state
+  machine, `claim`, `deploy`, `deposit`, `withdraw`, `collect`, `recover`, natural and central placement), and the sponsor
+  container delivery inside M8 (needs M5a).
 - **Code modules.** `hunger_games/config.py` (extension flags and counts); a new `hunger_games/chests.py` (chest state as arrays: x,
-  y, state, owner, provenance, `moves_used`, contents counts); `hunger_games/player.py` and `resources.py` (typed inventory,
+  y, place, holder, owner, provenance, `moves`, contents counts); `hunger_games/player.py` and `resources.py` (typed inventory,
   carried chest); `hunger_games/actions.py` (new `ActionType` members); `hunger_games/perception.py` (blocks, `VECTOR_SIZE`,
   `VECTOR_NAMES`); `hunger_games/brain/neural.py` (`MENU_SIZE` and the legal-action mask); `hunger_games/game.py`
   (`_resolve_action`, placement hook, supply calibration); `hunger_games/arena.py` (natural and central placement, from the family
   generator); `hunger_games/sponsors.py` (empty container gift); `hunger_games/recorder.py` and `records.py` (events: deploy,
-  deposit, withdraw, collect); tests and a docs page for each.
-- **Cost.** M4a 2 to 3 lane-days, M5-MVC 4 to 6, sponsor container 1: **7 to 10 lane-days**, author's estimate (the spec gives M4
+  claim, deposit, withdraw, collect, recover); tests and a docs page for each.
+- **Cost.** M4a 2 to 3 lane-days, M5a 5 to 7, sponsor container 1: **8 to 11 lane-days**, author's estimate (the spec gives M4
   2 to 4 and M5 5 to 10 for the full versions). The pack fields of v1 `player.py` were not re-audited for this estimate.
 - **Observation changes.** Block `inventory`, 8 numbers: load fraction; counts of food, medicine, carried chest and one spare; distance
   and direction to the nearest remembered chest from own memory (3); adjacent-to-chest flag. Block `chest-visible`, 6 numbers for the
   nearest visible chest: relative position (2); owner state as one-hot none, me, other (3); full or empty (1). Together 14 more
   inputs, appended after the existing ones (the prefix rule), so `VECTOR_SIZE` goes from 50 to 64 for this block alone.
-- **Action changes.** Six entries appended to the flat action menu: `deploy`, `collect`, `deposit_food`, `deposit_medicine`,
+- **Action changes.** Eight entries appended to the flat action menu: `claim`, `recover`, `deploy`, `collect`, `deposit_food`, `deposit_medicine`,
   `withdraw_food`, `withdraw_medicine`. The existing menu is a flat categorical with a legality mask, so a factored head is not
   needed for the MVC, and illegal actions (no chest adjacent, chest not empty for `collect`) are masked. Weapons are not storable in
   the MVC.
 
-### Tests the MVC must carry (owner's list)
+### Tests the MVC must carry
 
-Ownership (owner set by `deploy` only; none for natural and central; an owned chest that holds items cannot be collected).
-Provenance (each chest keeps its source; central chests stay stocked until emptied). Conservation (items on ground, carried and in
-chests equal the v1 supply plus sponsor deliveries minus consumption, every tick, 1,000 random games; chests-on supply equals
-v1's after calibration). Consumption (deploying a carried chest removes the item; a collected chest cannot be collected twice).
-Empty-before-moving (a full chest never moves, claim-free, owned or unclaimed). Golden gate with every flag off.
+Invariants IC-1 to IC-11 and the tests of spec 14.6: chest and content conservation every tick, at most one owner, no
+duplication, a stocked chest never moves on any path, death releases ownership and keeps contents, deployment changes only
+the chest's place, supply calibration against v1, and the golden gate with every flag off.
 
 ### Evaluating experiment (proposal)
 
 - **Question.** Do learned tributes use chests (deposit, withdraw, collect), does stored supply change survival, and does the
   empty-before-moving rule at the central supply change opening-phase behaviour, with total supply controlled?
 - **Arms, 5 seeds each (the S64 working configuration).** N0 null-block control (enlarged input fed zeros, chest actions masked); C1
-  natural chests only; C2 natural plus central stocked chests; C3 C2 plus sponsor empty containers. 4 arms, 20 runs.
+  natural chests only; C2 natural plus central stocked chests; C3 C2 plus sponsor empty containers (C1 to C3 with `recover`
+  off); C4 C3 with `recover` on, the value of owner relocation (with `recover` off, unclaimed chests can still be collected). 5 arms, 25 runs. Total chest count is held fixed across C4 and C3.
 - **Primary outcome.** The fraction of consumption events that came from a chest, with an interval; secondary, days survived and
   the opening-phase action counts. The spec sets no power target (STATISTICAL_REPORTING_STANDARD.md governs), so 5 seeds detect large
   effects only and the report must say so.
-- **Cost.** 20 runs at 1.06 and 1.56 h per run including cooldown: **21.2 h expected, 31.2 h conservative**. Optional extension: a
-  scarcity arm (half the food supply) on N0 and C3, 10 more runs, 10.6 and 15.6 h (31.8 and 46.8 h in all), because chests may be
-  used only under scarcity (spec 5.6). The roadmap prices W48 at 19 and 28 h, so the 20-run core is about 2 h and 3 h above it. A
+- **Cost.** 25 runs at 1.06 and 1.56 h per run including cooldown: **26.5 h expected, 39.0 h conservative**. Optional extension: a
+  scarcity arm (half the food supply) on N0 and C3, 10 more runs, 10.6 and 15.6 h (37.1 and 54.6 h in all), because chests may be
+  used only under scarcity (spec 5.6). The roadmap prices W48 at 19 and 28 h, so the 25-run core is 7.5 h and 11 h above it. A
   fixed-policy check with v1 champions (passive mechanical effect and conservation) is games-only and not priced in the roadmap
   (estimate under 2 h, unmeasured).
 - **Retraining.** Included above: every arm is a retrained arm; the null-block control is arm N0.
@@ -219,7 +246,7 @@ Empty-before-moving (a full chest never moves, claim-free, owned or unclaimed). 
 A chest feature counts as completed only when all of the following hold. (1) **Built:** merged with tests and a docs page, and the
 golden gate (v1 config and v2 code with all flags off, including the final `Game.rng` state) passes. (2) **Usable by agents:** every
 new action is in the action menu with a correct legality mask, the new observation blocks are populated and appear in a learned
-policy's input, and a scripted exerciser agent completes the full lifecycle (collect an emptied chest, deploy it, deposit, withdraw)
+policy's input, and a scripted exerciser agent completes the full lifecycle (claim, empty, recover or collect, deploy, deposit, withdraw)
 in a test game. (3) **Experimentally tested:** the evaluating experiment above has run, is reported with intervals, and at least one
 retrained policy shows a nonzero use rate of each new action, or the report states which actions were never used. (4) **Documented:**
 the benchmark cost per flag is recorded, and the changelog, docs page and results page exist. A feature that is built but not
@@ -239,20 +266,69 @@ its text. M2 is therefore the single belief milestone before June 14.
 | Layer | Meaning | Structure | Written by |
 | --- | --- | --- | --- |
 | 1. True state | What the simulator holds | Existing `Player` objects and `Game` state (health, location, inventory) | The game rules only; never passed to the observation builder |
-| 2. Perceived information | What the sensor reports this tick | `Report` arrays for the pairs in sight: reported health, reported threat, noise sigma used; reported health is `clip(h + eps, 0, 1)` with `sigma = sigma_0 * exp(-0.25 z_I) * (1 + 0.5 d / vision)` (spec 4.2) | The perception call |
-| 3. Remembered observations | What is kept and for how long | `RecordStore`, a struct of arrays of shape (24, 23, F): `ever_encountered`, `last_seen_tick`, `last_health_reported`, `last_sigma`, `last_x`, `last_y`. A record older than `memory_ticks = base * (1 + 0.3 z_I)` is evicted; `ever_encountered` is kept | The perception call and events the agent was party to |
+| 2. Perceived information | What the sensor reports this tick | `Report` arrays for the pairs in sight: reported health, threat rebuilt from reported health (spec 4.2; never from true health), noise sigma used; reported health is `clip(h + eps, 0, 1)` with `sigma = sigma_0 * exp(-0.25 z_I) * (1 + 0.5 d / vision)` (spec 4.2) | The perception call |
+| 3. Remembered observations | What is kept and for how long | `RecordStore`, a struct of arrays of shape (24, 23, F): `ever_encountered`, `last_seen_tick`, `last_health_reported`, `last_sigma`, `last_survival`, `last_weapon`, `last_x`, `last_y`. A record older than `memory_ticks = base * (1 + 0.3 z_I)` is evicted; `ever_encountered` is kept | The perception call and events the agent was party to |
 | 4. Inferred belief | The belief rule applied to a record | `BeliefModel.estimate(record, now) -> (mean, variance)`, one object per rule, pure functions of the record and the clock | On demand, nearest K = 3 |
 | 5. Uncertainty | Variance carried with each belief | `belief_var`, a float beside `belief_mean`: observation variance at last sighting plus `q * dt`; maximal for a never-encountered or evicted opponent | Same call as layer 4 |
 
-### Belief rules (B0 to B4, as the owner decided)
+### Belief rules B0 to B4: exact definitions (proposal, awaiting the owner's review)
 
-Never-encountered opponents (no record): prior **full health** (mean 1.0, maximal variance) or a **time-dependent prior**
-`mean(t) = 1 - c * t / T` (c a parameter, T the game length; the opponent is assumed to have lost health as the game progresses;
-an own-state-anchored variant is a registered alternative). Previously encountered opponents: **recovery toward full health** (B2),
-**persistence at the last observed value** (B4), **deterioration** (B3, drift below 0.5 only), with B0 (no memory; an unseen opponent
-is absent) as the baseline and B1 (full health after a sighting) as a special case of the prior. A record evicted by the memory limit
-falls back to the never-encountered prior, so memory capacity and update rule stay separate. All rule parameters (tau, tau_b, c, q)
-are experimental parameters, flagged for review.
+The owner decided that B0 to B4 are built first (B-05). These formulas are this page's proposal for what they are.
+Notation: `h` is the last reported (noisy) health of an opponent, `dt` is ticks since that report (24 ticks are a day; a game
+is at most 576), and each rule gives the mean belief. Parameters are experimental and flagged for review.
+
+| Rule | Name | Belief about a previously seen opponent now out of sight | Parameters |
+| --- | --- | --- | --- |
+| B0 | No memory (v1) | None. The opponent is absent from the observation | none |
+| B1 | Full-health reset | `1.0` for every `dt` of 1 or more | none |
+| B2 | Recovery toward full health | `h + (1 - h) * (1 - exp(-dt / tau))` | tau 24 ticks, range 6 to 96 |
+| B3 | Deterioration | `h * exp(-dt / tau_b)` if `h < 0.5`, else `h` | tau_b 96 ticks (new proposal), range 24 to 384 |
+| B4 | Last-observation persistence | `h` | none |
+
+**Opponents never encountered** (and records dropped by the memory limit) have no `h`. Two priors, independent of the rule
+above: **N-full**, mean `1.0`; **N-time**, mean `1 - c * t / T`, with `t` the current tick, `T` = 576 and `c` = 0.25 (new
+proposal, range 0 to 0.5).
+
+**Memory base (provisional).** `base = 192` ticks (8 days, a third of the longest game), range 24 to unlimited, with unlimited
+as the control. Rationale: it is long enough for B2 (tau 24) to finish its change and for B3 (tau_b 96) to reach `exp(-2)`,
+about 0.14 of the reading, before a record is dropped, and it equals the chest-memory value (spec 15.4). It is not measured.
+
+**Uncertainty.** `var = sigma_last^2 + q * dt`, capped at `var_max = 1/12` (the variance of a uniform guess on 0 to 1);
+never-encountered opponents have `var_max`. `q` = 0.0005 per tick (new proposal). B0 has neither mean nor variance. The
+same variance rule is used by B1 to B4, so they differ only in the mean.
+
+**Information available to the agent:** its own noisy sightings, the tick, its own state and public announcements. Never
+the opponent's true current health, position or inventory.
+
+**Implementation requirements:** M0; M1 (intelligence sets noise and memory); the record store of spec 4.4; one pure
+function per rule; the two priors; the scripted voting brain reading beliefs; the leakage tests below.
+
+**Computational cost:** one arithmetic expression per record; at most 24 by 23 records. Spec estimate for records and
+rule-based beliefs together: 5 to 15 percent more time per tick (unmeasured). The policy input grows by 16 numbers.
+
+**The scripted belief-reading rule (M2).** A new brain, `BeliefVotingBrain`, a subclass of the v1 voting brain that
+replaces only the danger vote (`_vote_danger`). The v1 `VotingBrain` is unchanged.
+
+1. **Target:** the nearest opponent among those in sight and those with a record (distance to the last seen cell).
+2. **Health and spread:** in sight, the reported health and `std` = the report's sigma; out of sight, the belief mean and
+   `std = sqrt(var)`. B0 has no records, so only visible targets.
+3. **Strength:** `threat_hat = 0.4 survival + 0.4 weapon + 0.2 h`, then
+   `threat_used = clip(threat_hat + k_averse * std, 0, 1)`. `std` is applied on the threat scale. Carrying it through the 0.2
+   health weight instead would move the decision by at most about 0.06 and would probably be undetectable.
+4. **Decision:** as v1, with `advantage = my_strength - threat_used`. Confident: attack only a visible target in reach,
+   otherwise move toward the (last seen) cell. Not confident: flee from that cell, with v1's two weights by distance.
+   `closeness` is clipped at 0, so a remembered target beyond sight range plus one casts no votes.
+
+**What a retrained policy can undo.** It receives the belief mean and the time since seen. B2 can be inverted to the last
+reading, and so can B3, whose outputs for readings below and above 0.5 do not overlap (B2's inversion is exact on paper and
+numerically weak after long gaps). Retrained contrasts between update rules therefore mostly test presentation. **The
+scripted contrasts are the primary test of differences between rules.**
+
+**The N-time prior adds nothing to a retrained policy.** It is a fixed function of the day fraction, which the policy
+already has (input 40). Options: (a) drop the retrained N-time arm; (b) make the time-dependent prior depend on something the
+policy lacks. **Recommendation: (a).** Inventing new information would change the owner's definition of the prior. Note that
+the rule above never targets an opponent with no location, so N-time has no scripted effect either: it is implemented and
+unit-tested, and is not experimentally compared until a rule that reads it is designed.
 
 **Keeping the mechanisms distinguishable.** Perception accuracy enters only through `sigma` (`beliefs.perception`); memory capacity
 only through `memory_ticks` (`beliefs.records`); belief updating only through the rule (`beliefs.update`); risk attitude only after
@@ -263,14 +339,16 @@ in `z_I`, given identical records and clock, receive identical belief means and 
 
 ### Observation and cost
 
-- **Observation.** The nearest K = 3 records, five numbers each (relative last location 2, time since seen, belief mean, belief
-  standard deviation): 15 more inputs, so `VECTOR_SIZE` goes from 50 to 65 for this block, and the visible-player health entries
-  carry the noisy report. No new actions.
+- **Observation.** The nearest K = 3 records (by last seen location), five numbers each (relative last location 2, time since
+  seen, belief mean, belief standard deviation), plus **one number: the never-encountered prior mean at this tick**. Without
+  that sixteenth input a never-encountered opponent has no location and no slot, so the prior could not reach a policy and the
+  time-dependent prior could not be represented at all (for a retrained policy it still adds nothing, see above). 16 inputs, so `VECTOR_SIZE` goes from 50 to 66 for this block. B0 feeds zeros for the
+  record slots. The visible-player health entries carry the noisy report. No new actions.
 - **Modules.** `hunger_games/config.py` (flags); a new belief module with the record store and the rules; `perception.py` (noisy
   report, blocks); `game.py` (the perception call); `brain/voting.py` (the scripted brain must read the belief so fixed-policy
   evaluation of B-03 and B-05 is possible; see the usability audit); `brain/neural.py` (input size); tests and a docs page.
-- **Cost.** M2 grows to **3 to 5 lane-days** (spec band 2 to 4 for B0 to B2): B3, B4, the prior, the variance field and the leakage
-  harness add 1 to 2. Tick cost 5 to 15 percent with records on (spec estimate); no `Game.rng` draws (noise from the family
+- **Cost.** M2 grows to **3 to 5 lane-days** (chest-location records included) (spec band 2 to 4 for B0 to B2): B3, B4, the prior, the variance field and the leakage
+  harness add 1. Tick cost 5 to 15 percent with records on (spec estimate); no `Game.rng` draws (noise from the family
   generator).
 
 ### Leakage tests (rule L1 of the spec, made executable)
@@ -288,6 +366,15 @@ in `z_I`, given identical records and clock, receive identical belief means and 
    preceded in the same tick by a perception of that target or an event involving it.
 5. **Negative control.** A deliberately leaky builder (reads true health) must fail tests 1 to 3; if it passes, the tests are broken.
 6. **Intelligence independence test** (above): belief rules do not read `z_I`.
+7. **True-health leak.** With beliefs on, hold every reported value fixed (a stub supplies them) and change the true health of
+   every other tribute, visible ones included. The whole observation, the threat slot included, must be byte-identical. It
+   fails if true health reaches any slot. Tests 1 to 3 cannot catch this, because the target is in sight.
+8. **Death timing.** Kill an unseen tribute. The **record slots** must be unchanged. Public inputs (alive fraction, field
+   strength) may change on the same tick: v1 updates them immediately, with no nightly delay, and that immediate update is the
+   public announcement.
+
+**Deaths and records.** A belief record is never deleted or altered because its opponent died. A death becomes known only
+through the public channels above. Forgetting (the memory limit) is the only thing that drops a record.
 
 ### Evaluating experiment (proposal)
 
@@ -295,29 +382,40 @@ in `z_I`, given identical records and clock, receive identical belief means and 
   assumption (for opponents seen before, for opponents never seen) matters?
 - **Fixed during the study.** Perception noise sigma_0 = 0.10, intelligence z_I = 0 for all agents (so memory capacity is constant),
   risk attitude neutral (B-24). Only the belief rule varies.
-- **Arms, 5 seeds each.** N0 null-block control (enlarged input, no noise, belief inputs zero); B0 noise on, no memory; R recovery
-  toward full health; P persistence; D deterioration (R, P, D with the full-health prior); P+T persistence with the time-dependent
-  prior. 6 arms, 30 runs. A full 2 (prior) by 3 (rule) crossing plus B0 and N0 would be 8 arms and 40 runs (42.4 and 62.4 h); the 6
-  arm core does not estimate the prior-by-rule interaction and the report must say so.
+- **Two designs for the owner.** N0 is the null-block control (enlarged input, no noise, belief inputs zero); B0 is noise on with
+  no memory.
+
+| Design | Retrained arms | Runs, machine hours (expected, conservative) | Smallest detectable ratio on log O3 (80 percent power, Bonferroni) |
+| --- | --- | --- | --- |
+| A (as first proposed) | N0, B0, B2, B4, B3 (N-full), B4 with N-time; 5 seeds | 30 runs, 31.8 and 46.8 h | about 2.8 (5 contrasts) |
+| B (**recommended**) | N0, B0, B1, B4 (N-full); 8 seeds | 32 runs, 33.9 and 49.9 h | about 1.77, 1.92 conservative (3 contrasts) |
+
+  Design B's contrasts each add one thing: B0 against N0 (noise), B1 against B0 (remembering where and when), B4 against B1
+  (remembering how healthy). B2 and B3 are compared with scripted agents, games only. B is recommended because it detects
+  much smaller effects for 2 more runs, and it drops the uninformative N-time arm. It gives no retrained test of B2 or B3.
+  The B0 to B4 definitions still await the owner's review.
+- **Power caveat.** The ratios come from the between-run SD measured for log O3 (training interactions to the win criterion,
+  v1, no noise), and assume every run reaches the criterion. The named primary outcome, days survived, has **no measured
+  spread**, so no power statement can be made for it.
 - **Outcome.** Primary, days survived per game; secondary, attack rate on opponents estimated below half health, and the share of
   engagements with opponents last seen out of vision. Fixed-policy evaluation: the scripted voting brain with belief inputs, games
   only. The usability check: zeroing the belief inputs at evaluation must change at least one retrained policy's action
   distribution, else the policy ignores the feature.
-- **Cost.** 30 runs at 1.06 and 1.56 h: **31.8 h expected, 46.8 h conservative**, retraining included (every arm is retrained). The
+- **Cost.** Design B, 32 runs at 1.06 and 1.56 h: **33.9 h expected, 49.9 h conservative**, retraining included. The
   roadmap prices all of W47 at 27 and 43 h, so the belief study alone exceeds it; the roadmap lane must reconcile.
-- **n.** 5 seeds per arm detect large effects only; no power target is set by the spec.
+- **n.** No power target is set by the spec. A null result at these sizes is inconclusive.
 
 ### Definition of done (proposal)
 
 Built (tests, docs page, golden gate with flags off including the final `Game.rng` state); usable by agents (belief inputs in the
 policy input and in the scripted brain, with a scripted exerciser showing the belief changes its decisions); experimentally tested
-(the study above reported with intervals); leakage tests 1 to 6 green. Without the study the feature is "built, not evaluated".
+(the study above reported with intervals); leakage tests 1 to 8 green. Without the study the feature is "built, not evaluated".
 
 ## Summary table
 
-Decisions B-01 to B-23 are the owner's of 2026-12-26 (night); B-24 is a proposal.
+Decisions B-01 to B-23 are the owner's of 2026-12-26 (night, five revised late night); B-24 is approved; B-25 to B-32 await the owner.
 
-| ID | Topic | Owner decision (B-24: proposal) | Dimensions most affected |
+| ID | Topic | Owner decision or status | Dimensions most affected |
 | --- | --- | --- | --- |
 | B-01 | Scope before June 14 | M0, M1, M2, M8, M12 are the minimum; other milestones stay in the prioritised roadmap, inventory and chests first | evolution/MARL, historical, compute |
 | B-02 | First attribute set | Strength, intelligence, body size; endurance with the environmental mechanics, never a swimming attribute | diversity, historical, compute |
@@ -327,10 +425,10 @@ Decisions B-01 to B-23 are the owner's of 2026-12-26 (night); B-24 is a proposal
 | B-06 | Drowning and heavy loads | Move-success penalty first; health consequences as reviewed extensions | diversity, strategy, resources |
 | B-07 | Item death drops | Behind an independent flag; incentive effects investigated | strategy, resources, indiv/pop |
 | B-08 | Chest numbers | 6 natural and 3 central chests as calibration values; supply controlled | resources, historical |
-| B-09 | Full-chest rule scope | Empty-before-moving extends to owned chests | strategy, resources |
+| B-09 | Full-chest rule scope | Empty-before-moving extends to owned chests. Revised late night: every move path, claiming included | strategy, resources |
 | B-10 | Information in alliances | Automatic sharing, explicit communication and no-sharing controls | evolution/MARL, strategy, partial obs |
 | B-11 | Public reputation | None in the first alliance implementation; registered as future research | partial obs, strategy |
-| B-12 | Endgame with alliances | Single survivor is the baseline; a team-victory configuration kept | strategy, historical |
+| B-12 | Endgame with alliances | Single survivor is the baseline; a team-victory configuration kept. Revised late night: Gamemaker may enable and revoke joint victory | strategy, historical |
 | B-13 | Entertainment definitions | Operational measurements, components reported without an aggregate | evolution/MARL (institutions), generalisation |
 | B-14 | Human study | Deferred; any future study follows ethics requirements | generalisation |
 | B-15 | Performance gate | 2 percent all-flags-off initial target; repeated benchmarks; backends only with exactness or comparability | compute, historical |
@@ -339,10 +437,18 @@ Decisions B-01 to B-23 are the owner's of 2026-12-26 (night); B-24 is a proposal
 | B-18 | Retrained-policy compute | Retraining charged to the owning campaign; flagship costs to its packages | learning, evolution/MARL, compute |
 | B-19 | Sleep state | No sleep | strategy, historical |
 | B-20 | Empty carried chests | Empty carried chests and sponsor containers first; stocked sponsor deliveries a separate treatment | resources, strategy |
-| B-21 | Chest recovery and redeployment | No recovery or redeployment of deployed chest items by default; collecting emptied natural and central chests stays possible | resources, strategy, compute |
-| B-22 | Central-supply chests | Stocked, unclaimed chests in and around the central supply, emptied before collection | strategy, resources, learning |
-| B-23 | Alliance dissolution below three alive | Automatic dissolution as baseline; persistent-alliance configurations kept; forced dissolution never counted as betrayal | strategy, historical |
-| B-24 | Risk attitude | Proposal: scripted scalar k plus a behavioural probe, built in M2 | partial obs, learning, strategy |
+| B-21 | Chest recovery and redeployment | No recovery or redeployment of deployed chest items by default; collecting emptied natural and central chests stays possible. Revised late night: recovery and redeployment permitted, no initial cap | resources, strategy, compute |
+| B-22 | Central-supply chests | Stocked, unclaimed chests in and around the central supply, emptied before collection. Revised late night: central chests may be claimed, and moved once empty | strategy, resources, learning |
+| B-23 | Alliance dissolution below three alive | Automatic dissolution as baseline; persistent-alliance configurations kept; forced dissolution never counted as betrayal. Revised late night: four dissolution types distinguished | strategy, historical |
+| B-24 | Risk attitude | Approved: distinct dimension with a risk-neutral baseline; implementation by scripted `k_averse` and probe proposed | partial obs, learning, strategy |
+| B-25 | Abandonment criterion | Proposal (new) | strategy, resources |
+| B-26 | Permissions across ownership change | Proposal (new) | strategy, evolution/MARL |
+| B-27 | A dead tribute's carried chest | Proposal (new) | resources, strategy |
+| B-28 | Deposit by knowledge alone | Proposal (new) | strategy |
+| B-29 | Chest count as a controlled quantity | Proposal (new) | resources, historical |
+| B-30 | Dissolution rule under joint victory | Proposal (new) | strategy |
+| B-31 | Revoke and introduce costs | Proposal (new) | evolution/MARL |
+| B-32 | Joint-victory eligibility and reward | Proposal (new) | strategy, learning |
 
 Conflicts with the constraints (resolved in the constraint's favour in Part B): B-22 option (a) of the spec is removed;
 B-21's recovery is off by default; B-06 option (c) would change spec rule 3.3 and let endurance act as a swimming trait, so it
@@ -536,6 +642,8 @@ draws do not disturb v1 draws; W27 arms; B-17 (tier increments are in z units, s
 
 **Owner decision 2026-12-26.** The empty-before-moving rule extends to owned chests.
 
+**Owner revision 2026-12-26 (late night).** Empty unclaimed chests can be claimed and collected; stocked unclaimed chests must be emptied before collection; stocked owned chests must be emptied before relocation; claiming a stocked chest never bypasses the rule. It applies on every move path (spec 14.4, IC-5).
+
 **Question.** The rule that a full chest must be emptied before moving: apply to owned chests too?
 **Recommendation.** (a) apply to all chests, recorded as a flagged proposal beside the fixed owner rule for unclaimed chests.
 **Alternatives.** (b) unclaimed only; (c) unclaimed, with a separate rule for owned chests.
@@ -601,6 +709,8 @@ draws do not disturb v1 draws; W27 arms; B-17 (tier increments are in z units, s
 ## B-12. Endgame with alliances
 
 **Owner decision 2026-12-26.** Single survivor is the baseline; a team-victory configuration is kept.
+
+**Owner revision 2026-12-26 (late night).** The standard game starts with single-survivor victory; the Gamemaker may enable joint victory when it serves its objectives and revoke it if justified, under budget, audience, fairness and credibility constraints. Six configurations are preserved (spec 19). The single-survivor text above and the table below are kept for the record.
 
 **Question.** Keep the single-survivor win, or add a team win?
 **Recommendation.** (a) single survivor; (b) team win as a later registered config.
@@ -800,6 +910,8 @@ draws do not disturb v1 draws; W27 arms; B-17 (tier increments are in z units, s
 
 **Owner decision 2026-12-26.** No recovery or redeployment of deployed chest items by default. This is distinct from collecting naturally placed or central chests after they are emptied, which stays possible. Tests for ownership, provenance, conservation and consumption on deployment.
 
+**Owner revision 2026-12-26 (late night).** This supersedes the decision above. Empty owned chests can be recovered and redeployed; deployment moves a chest from carried inventory into the environment and never destroys it; there is no redeployment limit initially, and weight, action cost, deployment time, vulnerability and possibly durability are to be investigated as constraints (spec 17). The consumable-chest reading, the consumption-on-deployment test and the alternatives below are kept for the record.
+
 **Question.** May an owner recover an empty deployed chest and redeploy it up to two times?
 **Earlier recommendation (superseded by the owner's decision).** (a) no recovery by default.
 **Alternatives (now future configurations, not registered arms).** (b) recovery once; (c) recovery with a cap of 2. Both would make a deployed chest a partly reusable tool, which does not sit with constraint 3 (chests are consumable deployment resources); they would need the owner to relax constraint 3 explicitly first, and neither is in the minimum viable chest.
@@ -821,6 +933,8 @@ draws do not disturb v1 draws; W27 arms; B-17 (tier increments are in z units, s
 ## B-22. Form of central-supply chests
 
 **Owner decision 2026-12-26.** Stocked, unclaimed chests in and around the central supply, emptied before collection.
+
+**Owner revision 2026-12-26 (late night).** Central chests stay stocked and unclaimed and must be emptied before collection. They may also be claimed; claiming does not allow moving a stocked chest; once empty they can be collected or recovered and redeployed without limit.
 
 **Question.** Should central-supply chests be stocked, unclaimed, deployed chests rather than empty carried items?
 **Earlier recommendation (now settled by the owner).** (b) stocked, unclaimed, deployed chests that must be emptied before moving, in and around the central supply; the variant (c) with a few extra empty carried containers is not part of the decision.
@@ -844,6 +958,8 @@ draws do not disturb v1 draws; W27 arms; B-17 (tier increments are in z units, s
 
 **Owner decision 2026-12-26.** Automatic dissolution as the baseline; persistent alliances under single-survivor rules and collective victory kept as configurations; forced dissolution or unavoidable endgame competition is never classified as spontaneous betrayal.
 
+**Owner revision 2026-12-26 (late night).** Dissolution type now matters: voluntary, emergent betrayal, forced, and induced by changed victory eligibility are distinguished (spec 18.2). Former allies may revoke access, withdraw, recover and relocate empty owned chests, protect or abandon storage, loot, attack storage and decide whether to pursue. Automatic dissolution below three alive is the single-survivor baseline; its interaction with joint victory is open decision B-30.
+
 **Question.** Should an alliance end automatically when fewer than three tributes are alive?
 **Recommendation.** (a) end it, and report the consequence in every analysis.
 **Alternatives.** (b) the last allied pair persists and breaks by the win condition; (c) tie it to B-12.
@@ -864,7 +980,15 @@ draws do not disturb v1 draws; W27 arms; B-17 (tier increments are in z units, s
 
 ## B-24. Risk attitude: representation and milestone
 
-**Status.** Proposal, awaiting the owner's review. Part B has no decision for risk attitude, although the owner's constraint
+**Owner approval 2026-12-26.** Risk attitude is a distinct research dimension, with a **risk-neutral baseline** and controlled
+comparisons of alternative risk preferences. **Sign convention (stated once, used everywhere):** the parameter is `k_averse`; the decision treats an opponent's strength
+as its estimate plus `k_averse * std` (clipped to 0 to 1). Positive is **risk-averse** (the opponent is treated as stronger, so the
+agent engages less), negative is risk-seeking, zero is neutral. The baseline is `k_averse = 0`: every study runs at `k_averse = 0` unless risk attitude is the
+factor under study, and the comparisons are `k_averse = +1` (averse) and `k_averse = -1` (seeking) against it, holding perception, memory and
+belief rule fixed. The implementation below (approach 1 and the probe) is the proposed way to do this; it controls `k` only for
+scripted agents.
+
+**Status.** Dimension and baseline approved (above); the approaches are the assessment behind the proposal. Part B has no decision for risk attitude, although the owner's constraint
 (and B-05) require perception accuracy, belief updating and risk attitude to be experimentally distinguishable. Spec 4.1 names
 risk attitude ("how the policy uses an estimate, learned or a scripted bias") but gives no flag design, range or milestone.
 
@@ -878,25 +1002,25 @@ belief rule, and it must not be implied by a pessimistic prior (B-05).
 
 | Approach | Mechanism | Fit with the current PPO and NumPy stack | Cost (author's estimate) | What it lets us study | Confounds |
 | --- | --- | --- | --- | --- | --- |
-| 1. Fixed risk parameter | A scalar k: decisions use `mean + k * std` of the belief (k below 0 risk-averse, above 0 risk-seeking) in scripted brains | Fits; no training change; needs the scripted voting brain to read beliefs | S to M, about 2 lane-days with a probe harness | Effect of opponents' risk on outcomes; a known risk setting as a controlled factor | Applies to scripted agents only; learned agents' attitude is not set; thresholds in the voting brain interact with belief variance |
+| 1. Fixed risk parameter | A scalar `k_averse`: scripted brains use `mean + k_averse * std` as the opponent's strength (sign convention above) | Fits; no training change; needs the scripted voting brain to read beliefs | S to M, about 2 lane-days with a probe harness | Effect of opponents' risk on outcomes; a known risk setting as a controlled factor | Applies to scripted agents only; learned agents' attitude is not set; thresholds in the voting brain interact with belief variance |
 | 2. Nonlinear utility (CARA, CRRA) on reward or health | Transform per-step reward or the health-loss term, for example a convex penalty `damage_taken * loss^p` | Fits; a `RewardConfig` field; NumPy | S to M, 1 to 3 lane-days, plus retraining arms | Whether a risk-averse reward changes learned engagement | A per-step transform is not a utility of the return (the utility of a sum is not the sum of utilities); changes reward scale and so the effective learning rate; entangled with reward-design studies (W20) |
 | 3. Distributional RL | Learn the distribution of returns; choose actions by a risk measure | Poor fit: PPO has a scalar value head (`training/ppo.py`); needs a new critic and a projection step; better with the optional PyTorch backend, whose staged plan is not complete | XL, over 10 lane-days | The full return distribution; any risk measure after training | New architecture and critic confound risk with capacity; PyTorch results are labelled and not pooled with NumPy |
 | 4. CVaR objectives | Optimise the mean of the worst alpha fraction of returns | Partial fit: tail-weighting of episode returns in the policy gradient is possible in NumPy | M to L, 4 to 8 lane-days, plus tuning | Behaviour under an explicit worst-case objective | With alpha 0.1 only about a tenth of games drive the gradient, so risk is confounded with sample efficiency; high variance at 64 games per update |
 | 5. Learned preferences | A per-agent k sampled each game, shown to the policy as an input, with the reward linked to k | Fits (one more input, reward from approach 2); NumPy | M, 3 to 5 lane-days, plus retraining | How one policy conditions on preference; evolved or mixed populations | Needs approach 2 for k to mean anything; a visible k is a signal to opponents; the policy must learn the mapping |
-| 6. State-dependent preferences | k rises as health falls (a desperation rule) | Fits as a scripted rule on approach 1 or inside approach 2 | S on top of approach 1 | Gambles by weak agents; how risk and health interact | A learned policy already conditions on health, so state dependence cannot be told from ordinary policy behaviour unless it is scripted or in the reward only |
+| 6. State-dependent preferences | `k_averse` falls as health falls (a desperation rule) | Fits as a scripted rule on approach 1 or inside approach 2 | S on top of approach 1 | Gambles by weak agents; how risk and health interact | A learned policy already conditions on health, so state dependence cannot be told from ordinary policy behaviour unless it is scripted or in the reward only |
 
 ### Proposed minimum viable implementation (one approach)
 
-**Approach 1, with a behavioural probe for learned agents.** (a) A flag family `beliefs.risk` with a single parameter k, default 0
-(neutral, equals v1 behaviour). (b) The scripted voting brain applies `mean + k * std` where it currently uses an opponent's
-health or threat. (c) A **risk probe** for learned policies: build a test observation, hold the belief mean fixed, vary the belief
+**Approach 1, with a behavioural probe for learned agents.** (a) A flag family `beliefs.risk` with a single parameter `k_averse`, default 0
+(neutral, equals v1 behaviour). (b) The scripted voting brain is the `BeliefVotingBrain` rule of the belief system (`threat_used = threat_hat + k_averse * std`). (c) A **risk probe** for learned policies: build a test observation, hold the belief mean fixed, vary the belief
 standard deviation, and record the shift of the action distribution; this measures a learned policy's risk attitude by intervention,
-without changing perception, memory or the belief rule. (d) k never depends on intelligence, noise, memory length or the belief rule
+without changing perception, memory or the belief rule. (d) `k_averse` never depends on intelligence, noise, memory length or the belief rule
 (a test checks this). **Milestone:** M2, beside the belief system, about 2 lane-days (author's estimate; the spec gives no band).
 **Dependencies:** M0 (flag), M2 (estimates and variance exist only with noise and records), B-03 and B-05 (the mechanisms it must
 stay separable from), the no-leak harness (a scalar must not carry hidden truth). **Evaluation:** a factorial fixed-policy study of
-k in {-1, 0, +1} crossed with belief rule (B0 against B4) with scripted agents, games only (6 cells; cost not measured, estimated
-at a few hours), plus the probe applied to the 25 retrained policies of the belief study (no extra training).
+`k_averse` in {-1, 0, +1} crossed with belief rule (B4 against B2; B0 has no mean or variance for it to act on) with scripted agents, games only (6 cells; cost not measured, estimated
+at a few hours), plus the probe applied to the 16 retrained B1 and B4 policies of the belief study, which have a standard-deviation input
+(no extra training).
 
 **Rule for studies.** Any study that varies perception accuracy (B-03) or belief updating (B-05) holds risk attitude fixed at the
 same value in every arm, or varies it factorially in a registered design. A study that varies risk attitude fixes the other two in
@@ -919,8 +1043,23 @@ confound control.
 | Partial obs | Central: the third mechanism of the constraint. With perception and belief fixed it shows how an uncertain estimate is acted on. |
 | Generalisation | A policy trained against one k mix may fail against another; scripted k values supply held-out mixes. |
 | Evolution/MARL | **DIFFERS** approach 5 makes risk evolvable and the mix endogenous; the minimum keeps it exogenous, easier to interpret. |
-| Historical | Off by default; k = 0 equals v1. Part of the version id. |
+| Historical | Off by default; `k_averse = 0` equals v1. Part of the version id. |
 | Compute | One multiply-add per estimate for scripted agents; no random draws; negligible against the belief system's 5 to 15 percent. |
+
+---
+
+## New open decisions from the late-night rules (all proposals, awaiting the owner's review)
+
+| ID | Question | Options | Recommendation and reason |
+| --- | --- | --- | --- |
+| B-25 | When is a chest abandoned? ("abandoned chests may become unclaimed") | (a) only an explicit `abandon` action; (b) no owner interaction for a timeout; (c) timeout and owner far away; (d) never, only death releases | (b), 48 ticks (range 24 to 192), with the explicit action as a later flag. No extra action, computable from logs. The cost: a distant hidden cache is released too, so include a no-timeout control |
+| B-26 | Do permissions survive an ownership change? | (a) all cleared on release or claim; (b) pass to the new owner; (c) survive only public access | (a). The new owner never gave them. Former grantees keep their knowledge of the method either way |
+| B-27 | What happens to a chest a tribute carries when it dies? | (a) follows the death-drop flag B-07: dropped at the death cell (deployed, empty, unclaimed) when on, retired when off; (b) always dropped; (c) always retired | (b). Chests are finite transferable resources and this never removes one. It does create a small kill incentive with death drops off, which (a) avoids; (b) needs that effect reported |
+| B-28 | May a tribute who knows the method, without permission, deposit? | (a) no, withdraw only; (b) yes | (a) once permissions exist. Otherwise a rival can restock a chest to stop its owner moving it. (b) is an interesting later arm |
+| B-29 | Is the number of chests controlled, as item supply is? | (a) fixed and reported per arm; sponsor containers count; (b) free | (a). A movable chest is storage capacity, so more chests is more of a resource |
+| B-30 | Does "alliances end below three alive" apply under joint victory? | (a) suspended for eligible groups while the rule is joint; (b) always applies; (c) joint groups of three or more only | (a). Under (b) no pair could ever win jointly |
+| B-31 | Do introducing and revoking a rule cost the same, and can tributes see credibility? | ratio 1, 0.5, 2 or 4; credibility hidden or shown | Ratio 1 as the control and sweep the rest; hidden by default, since showing it hints at the future |
+| B-32 | Who is eligible to win jointly, and what is the reward? | group of at most 2 or 3; minimum alliance age; full reward each or split | At most 2, age 24 ticks, full reward each, with a split-reward arm |
 
 ---
 
@@ -930,7 +1069,7 @@ confound control.
 2. **B-01 and the roadmap (M9, M11).** W47 (institutional baselines) needs M9, and B-13's recorders need M8 and M9 (M11); both are in the roadmap's P1 part, after the chests in the proposed order.
 3. **B-05, B-01 and the milestone table.** B4 was in M2 by text but M3 by table; the owner's decision puts B0 to B4 in M2, so the table is corrected. Constraint 5 (persistent opponent-health beliefs) is then delivered inside the minimum, provided the health-belief proposal's study is run.
 4. **B-03, B-04 and B-05 (constraint 6).** Intelligence sets noise; the belief model sets how noise is used; risk attitude is decided by B-24, which this page adds because Part B has none. A study that varies B-03's intelligence must fix the belief model (B-05) and the B-24 risk setting, or vary them factorially.
-5. **B-07, B-09, B-21 and B-22.** Death drops supply goods, the full-chest rule controls chest transport, collecting an emptied natural or central chest lets it be moved once, and stocked centre chests make emptying a contest. Together they set the theft and looting economy; the first inventory study should not vary more than one of them at a time.
+5. **B-07, B-09, B-21 and B-22.** Death drops supply goods, the full-chest rule controls chest transport, an emptied chest can be moved and redeployed without limit (late night), and stocked centre chests make emptying a contest. Together they set the theft and looting economy; the first inventory study should not vary more than one of them at a time.
 6. **B-07, B-12 and B-23.** Death drops reward kills; single survivor forces the last allies to fight; dissolution below three removes the alliance. All three act on betrayal rates, so betrayal must be reported with all three settings.
 7. **B-02, B-15, B-16 and B-18.** Each attribute or belief block enlarges the observation, which raises the first-layer cost (about 2x with everything on), changes the version id, and multiplies retraining compute. The prefix rule keeps old indices stable but a v1 champion cannot use new blocks.
 8. **B-04 and B-17.** Tier advantages are +1 z, so the meaning of "z" depends on the correlation structure and on the endowment distribution; changing R changes the size of T2.
@@ -939,9 +1078,12 @@ confound control.
 11. **B-08 and B-22 (supply conservation).** The centre's stocked chests and the six natural chests must share a single supply budget equal to v1's supply; counting them separately would add supply.
 12. **B-15 and B-05.** The B7 filter is the main reason a compiled backend is wanted; if B7 is deferred (B-05 (a)), the compiled backend is not needed before June 14.
 
-## Usability audit (proposal, awaiting the owner's review)
+## Usability audit (approved)
 
-I went through all 24 decisions and listed every feature that is nominally in scope under the owner's minimum (M0, M1, M2, M8,
+**Owner approval 2026-12-26.** The audit is approved. It is updated below for the late-night rules; rows marked "new" were added
+after the approval and are part of the same standing rule (a feature counts only when usable and experimentally tested).
+
+The first version went through all 24 decisions and listed every feature that is nominally in scope under the owner's minimum (M0, M1, M2, M8,
 M12) or under the proposed plan P, but that agents cannot use, or that cannot be evaluated or investigated scientifically. A
 feature is "usable" when it is in the observation or action menu and reachable by a scripted exerciser, and "evaluable" when an
 experiment can measure its effect. Decisions not listed have no such gap (for example B-14, B-19, which build nothing, and B-15,
@@ -949,24 +1091,32 @@ B-16 once their tooling exists). Costs are author's estimates in lane-days and m
 
 | Decision | Feature | Why it is unusable or unevaluable | Fix and cost |
 | --- | --- | --- | --- |
-| B-01 | Sponsor chest drops in M8; flagship tier T3b | They need M5, which the minimum excludes | Minimum viable chest in plan P: 7 to 10 lane-days |
+| B-01 | Sponsor chest drops in M8; flagship tier T3b | They need M5, which the minimum excludes | Minimum viable chest in plan P: 8 to 11 lane-days |
 | B-01 | Institutional baselines (W47), entertainment proxies (B-13) | They need M9 and M11, outside the minimum | M9 and M11, 3 to 5 lane-days, inside the roadmap's P1 part |
-| B-03 | Intelligence benefit (noise and memory) and its no-dominance test | The scripted voting brain does not read noisy health or records, so a fixed-policy test would show no benefit; only a retrained policy could show it | The voting brain reads belief inputs: part of the 1 to 2 lane-days of M2 growth; the retrained study (31.8 and 46.8 h) |
+| B-03 | Intelligence benefit (noise and memory) and its no-dominance test | The scripted voting brain does not read noisy health or records, so a fixed-policy test would show no benefit; only a retrained policy could show it | The voting brain reads belief inputs: part of the 1 to 2 lane-days of M2 growth; the retrained study (33.9 and 49.9 h) |
 | B-04 | The independent-attributes control | W27 has 4 cells by 3 seeds (12 runs); the roadmap row does not say the control is among the cells, and 3 seeds are too few to separate correlation from attribute effects | If absent, add the control: 12 runs, 12.7 and 18.7 h; or label the result exploratory |
-| B-05 | Beliefs B3 to B7 comparison; persistent health beliefs | B0 to B4 now in M2, but without scripted use or a retrained study the belief rules cannot be told apart | The belief study above (30 runs); B5 to B7 stay in M3 (2 to 4 lane-days) |
+| B-05 | Beliefs B3 to B7 comparison; persistent health beliefs | B0 to B4 now in M2, but without scripted use or a retrained study the belief rules cannot be told apart | The belief study above (design B, 32 runs); B5 to B7 stay in M3 (2 to 4 lane-days) |
 | B-06 | Load term of the water move-success formula | Load is zero until inventory exists (M4a), so the formula has no load effect before then | M4a is in the minimum viable chest (included) |
 | B-07 | Death drops behind a flag | Needs M4b; no study before it | M4b, 1 to 2 lane-days, then a paired arm of 5 runs (5.3 and 7.8 h), outside plan P |
 | B-08 | Chest counts 6 and 3; supply control | Only testable with M5; the calibration test is the first check | Included in the minimum viable chest; scarcity extension 10 runs (10.6 and 15.6 h) |
 | B-09 | Empty-before-moving for owned chests | Owned chests exist only after `deploy`, and the rule bites only when `collect` exists | Both in the minimum viable chest; unit tests plus the chest study |
 | B-10, B-11, B-12, B-23 | Alliances, sharing arms, team victory, dissolution | M10 is not in plan P; nothing can be used before June 14 | M10, 5 to 10 lane-days; three-arm study (enforced, learned, none) at 5 seeds is 15 runs, 15.9 and 23.4 h; priced as P2 in the roadmap |
 | B-13 | Entertainment, fairness, uncertainty, cost recorders | M11 needs M9 as specified | Build M11 against M8 and the v1 gamemaker events if the owner accepts it: about 1 lane-day; no retraining |
-| B-15 | The 2 percent gate | The tick benchmark measures the game only, not the larger policy input that every flag adds (50 to about 79 numbers) | Benchmark both the game tick and a full training iteration per flag in `benchmark_tick.py`: about 0.5 lane-day inside M0 |
+| B-15 | The 2 percent gate | The tick benchmark measures the game only, not the larger policy input that every flag adds (50 to about 80 numbers) | Benchmark both the game tick and a full training iteration per flag in `benchmark_tick.py`: about 0.5 lane-day inside M0 |
 | B-17 | Tier T3c (favourable biome) | Needs M6, outside plan P | Drop T3c from the June 14 tiers, or add M6, 5 to 10 lane-days |
 | B-17 | Matched baselines | A baseline must receive the same advantage; scripted baselines must be able to use a found chest and a sponsor | Chest and sponsor access in the voting brain: included in the chest lane (about 1 lane-day) |
 | B-20 | Stocked sponsor deliveries as a separate treatment | Owner decided empty containers first; the stocked treatment is not in the minimum viable chest | A later arm (about 1 lane-day and 5 runs, 5.3 and 7.8 h) |
-| B-21 | Recovery and redeployment arms | Excluded by default | Future configuration only: not registered; see B-21 |
+| B-21 | Recovery and redeployment (revised: permitted) | Usable in the minimum viable chest; without time, seal or wear the only costs are weight and ticks | Arm C4 of the chest study (5 runs); M5b, 3 to 4 lane-days, then a parameter sweep (not priced) |
 | B-24 | Risk attitude in learned agents | The minimum sets k only for scripted agents; learned risk is measured by a probe, not controlled | Learned preferences (approach 5) in the later extensions: 3 to 5 lane-days |
-| Chest options | `claim`, locks, `grant`, `pry`, concealment, `attack_chest` | Optional in the minimum viable chest, so these actions would be unusable and unevaluated | Keep them out of scope for June 14, or add each with its own study; not counted as completed |
+| Chest options | Locks, `grant`, `pry`, concealment, `attack_chest` | Not in the minimum viable chest (`claim` now is) | Keep out of June 14 unless a second lane exists; not counted as completed |
+| New: B-05 | The never-encountered prior | It had no observation input | One input added (see the belief system) |
+| New: abandonment | "Abandoned chests may become unclaimed" | No criterion and not in the minimum | B-25 and M5b |
+| New: permissions | Grant and revoke without alliances | Usable only through explicit grants; alliance permissions need M10 | M5c, 3 to 4 lane-days, then a design for RQ-101 (not priced) |
+| New: locks C2 to C4 | Lock change and its gates | Needs M5c and M5d and a random-gate control | M5d, 3 to 4 lane-days |
+| New: dissolution labels | The four classes | Nothing to label before M10 | With M10, 1 to 2 lane-days |
+| New: victory rules | Modes 2 to 6 | Joint victory needs alliances; learned modes need M14 | M9b, 5 to 8 lane-days after M10 |
+| New: fire and smoke | Heat, cooking, smoke, cover | Needs M6; no thermal survival pressure without it | 11 to 19 lane-days for M6 and M7; post-June 14 with one lane |
+
 
 ## Simulator infrastructure that does not depend on any open question
 

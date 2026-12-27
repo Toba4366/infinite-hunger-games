@@ -3,6 +3,103 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-26, approvals after the late-night revisions (minimum viable chest, risk attitude, usability audit, coursework phase 2; three briefings requested)
+
+Recorded in the owner's terms.
+1. **Minimum viable chest approved**, subject to the owner's earlier constraints. Former allies keep previously acquired
+   knowledge of chest locations and access methods; alliance dissolution never automatically erases knowledge or revokes
+   physical access. Moving a chest or intentionally changing its access mechanism may provide alternatives, subject to
+   observation, intelligence and implementation rules.
+2. **Risk attitude approved as a distinct research dimension** (B-24), with a risk-neutral baseline and controlled comparisons
+   of alternative risk preferences.
+3. **Simulator usability audit approved.**
+4. **Coursework phase 2 authorised** to read the dedicated course-materials folder, excluding personal graded exams and
+   assignments unless separately approved. (Lead note: the dedicated folder outside the repository does not exist yet; phase 2
+   starts once the owner places the materials there. The in-repository copy stays unread; its read permission is not worked
+   around.)
+5. **Before the remaining simulator decisions**, the owner asked for three briefings: the exact definitions of B0 to B4
+   (implementation requirements, information available to agents, computational costs, recommended comparisons); the complete
+   scope of option P (delivered, deferred, research questions made testable); and the W49 grid (parameter combinations,
+   objectives, power, overlap with other campaigns, consequences of keeping or dropping it).
+6. **W49 provisionally retained** in the roadmap (the additive base case); it is not launched until the owner reviews the
+   briefing.
+7. Continue the authorised engineering and research preparation; nothing pushed without separate approval.
+
+## 2026-12-26, late night (the owner revises B-09, B-12, B-21, B-22 and B-23; chest economics, access and knowledge; dynamic victory rules; fire and smoke; curriculum branches)
+
+Recorded in the owner's terms. These supersede the "night" entry's B-09, B-12, B-21, B-22 and B-23 where they differ, and
+revise the fixed constraint that chests are consumable deployment resources. Unchanged: no generalised crafting, no
+independent swimming characteristic, no starting-inventory chests, every balancing value an experimental parameter, fixed-rule
+environments kept as controlled baselines, and no historical experiment affected.
+
+**1. Chests as finite, transferable economic resources (revises B-09, B-21, B-22 and the consumable constraint).** Rules:
+empty unclaimed chests can be claimed and collected; stocked unclaimed chests must be emptied before collection; stocked owned
+chests must be emptied before relocation; empty owned chests can be recovered and redeployed; deployment moves a chest from
+carried inventory into the environment and never destroys the chest resource; claiming a stocked chest never bypasses
+empty-before-moving; a dead tribute's deployed chests become unclaimed and keep their contents; abandoned chests may become
+unclaimed; chests can be looted or damaged, releasing their contents on destruction; alliance membership and access permissions
+stay distinct from ownership. No redeployment limit initially: investigate whether carrying weight, action costs, deployment
+time, vulnerability and possibly durability constrain it enough. Resource-conservation and ownership-invariant tests are kept so
+that no chest can be duplicated, owned by two tributes at once, or exploited through inconsistent state transitions.
+
+**2. Alliance dissolution and resource competition.** After an alliance ends agents may revoke access, withdraw resources,
+recover and relocate empty owned chests, protect or abandon storage, loot abandoned or unclaimed chests, attempt to access or
+destroy another agent's storage, and decide whether pursuit is worthwhile given their condition. Private ownership,
+alliance-granted access, explicitly granted permissions and public access are distinguished; what happens to each on
+dissolution, ownership change and the owner's death is to be resolved and documented.
+
+**3. Access, knowledge and memory (further revision).** Distinguished: ownership; formal access permissions; knowledge of a
+chest's location; knowledge of its opening or locking mechanism; memory persistence and accuracy; physical ability to reach its
+contents. Dissolution does not erase what former allies learned; their knowledge decays only through the memory and forgetting
+mechanisms. Initially the owner protects resources by emptying, recovering and relocating a chest: relocation invalidates a
+former ally's knowledge of the current location, never its memory of the last known location or of how the chest opens; a
+former ally that rediscovers the chest can open it if the mechanism is unchanged. An explicit revocation mechanism, changing the
+lock, is preserved as an alternative. Four experimentally distinguishable configurations: (1) relocation-based protection
+without revocation; (2) changeable locks available to all tributes; (3) intelligence-dependent locking or access-control
+capability; (4) intelligence-dependent cost, effectiveness or complexity of changing a lock. Restricting a useful action to
+intelligent tributes does not demonstrate superior learned intelligence: endowed capability and learned decision-making are
+kept apart. Relevant: intelligence, memory, opponent-health beliefs, trust, planning, awareness of former allies. Whether
+tributes learn to secure resources before an alliance ends, not only after, is to be investigated.
+
+**4. Victory conditions as a Gamemaker institution (revises B-12 and B-23).** The standard game begins with single-survivor
+victory; the Gamemaker may enable joint victory when it serves its objectives and revoke it if justified, subject to budget,
+audience approval, entertainment objectives, perceived fairness, institutional credibility and other independently reviewed
+constraints. Whether introducing and reversing a rule carry different costs (audience dissatisfaction, lost credibility) is to
+be considered. The current victory condition and eligibility are observable to tributes; future changes are not known in
+advance. Six configurations preserved: (1) fixed single-survivor; (2) fixed joint victory; (3) predetermined mid-game rule
+changes; (4) rule-based adaptive Gamemaker interventions; (5) learned Gamemaker interventions; (6) Gamemakers and tribute
+populations learning simultaneously. Questions: effects on alliance formation, stability and dissolution; adaptation to
+changing incentives; anticipation of reversals; credibility and cooperation; audience approval as a constraint; whether agents
+learn to influence institutional decisions; whether adaptive rules produce more diverse or complex behaviour than fixed rules.
+Voluntary dissolution, emergent betrayal, forced dissolution and behaviour induced by changed victory eligibility are
+distinguished. Audience approval and entertainment stay labelled simulated proxies unless validated against human preferences.
+Part of the institutional economics, mechanism design, dynamic game theory and multi-agent learning campaigns.
+
+**5. Fire, smoke and environmental tactics.** Fire and smoke become mechanics, not visual effects: temperature management,
+warming and survival, cooking, visibility and concealment, environmental information, hunting and evasion, signalling,
+distraction and decoys, condition-dependent strategy. Behaviours are never hard-coded as definitions of intelligence or
+strength: the mechanics and learning opportunities are provided and emergence is investigated; what is taught through lessons
+is distinguished from what agents discover.
+
+**6. Curriculum branches.** Register lessons, grouped into coherent branches rather than one campaign each: claiming and using
+chests; inventory and stored-resource management; establishing and protecting caches; recovering and relocating chests; sharing
+with allies; protecting resources after dissolution; looting or breaking former allies' or opponents' chests; recognising
+abandoned resources; evaluating acquisition risk; warmth and exposure; fire for warmth and cooking; responding to smoke and
+other signals; concealment, distraction and decoys; adapting hunting, evasion and environmental strategy to attributes and
+relative strength; remembering resource locations; protecting previously shared resources; finding relocated storage; changing
+locks where enabled; anticipating dissolution; choosing among defence, concealment, relocation and abandonment. Investigate
+retention across later lessons and whether explicit teaching beats emergence through ordinary training.
+
+**7. Research objectives.** Integrate with resource economics and scarcity, property rights and territoriality, cooperation and
+sharing, alliance stability and dissolution, strategic commitment, asymmetric information, signalling and deception,
+comparative advantage and specialisation, environmental adaptation, emergent behavioural diversity and learning under changing
+incentives, with hypotheses, measures, candidate designs and curriculum prerequisites where relevant. Controlled comparisons
+across ownership institutions, access rules, relocation costs, environmental conditions and alliance structures. Both
+fixed-policy and retrained-policy evaluations are preserved, to separate immediate behavioural adaptation from changes in what
+agents learn. These are extensions of the scientific program, prioritised by dependencies, feasibility and scientific value.
+Update the simulator specification, decision package, curriculum roadmap, registries and June 14 roadmap; continue authorised
+work with independent design, engineering, statistical and performance reviews.
+
 ## 2026-12-26, night (the owner's decisions on the decision package: research questions, simulator v2, PyTorch, coursework, twelve research tracks)
 
 Recorded in the owner's terms. Full rationale is in designs/OWNER_DECISION_PACKAGE_2026-12.md and

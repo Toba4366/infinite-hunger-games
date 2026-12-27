@@ -1,5 +1,6 @@
 # Hypotheses of the Infinite Hunger Games program, one per stated or implied prediction, keyed to RESEARCH_QUESTIONS.yaml.
 # status: untested | supported | not_supported | mixed | superseded
+# H-116 to H-147 (2026-12-26 late night) add the fields label, measure, direction, supported_if, not_supported_if and power_note; all are exploratory, and none has an effect size (to be set at design time with a power analysis).
 # Evidence pointers are files in the repository (paths relative to the root) or finding ids in FINDINGS.md.
 hypotheses:
 - {id: H-001, rq: RQ-001, statement: Gradient methods (imitation, REINFORCE, PPO) reach a winning policy faster than the evolutionary ones (GA, NEAT) at equal iterations., status: supported, evidence: [F-003, F-071, docs/results/full_methods/paper.md section 4.1, docs/results/lessons_methods/paper.md section 4.1]}
@@ -117,3 +118,485 @@ hypotheses:
 - {"id": "H-113", "rq": "RQ-057", "statement": "The efficiency gain of the lesson schedule is retained by a global decay without promotion resets (roadmap stage 3 arm G). Competing: it is lost, so the reset is the active ingredient.", "status": "proposed", "evidence": ["F-082a", "F-083 (descriptive: the schedule main effect on iterations)"], "source": "proposed 2026-12-25: designs/CURRICULUM_OPT_ROADMAP.md section 6 (H-NEW-7); a split of H-100, on the owner's instruction of 2026-12-25 for items H-107 onward", "decided_by": "Roadmap stage 3.", "note": "exploratory origin"}
 - {"id": "H-114", "rq": "RQ-088", "statement": "A within-lesson batch increase from 64 to 128 on stagnation shortens late-lesson time without the early-lesson sample penalty seen at fixed 128 (6F O3).", "status": "proposed", "evidence": ["F-083a (the fixed-128 penalty)"], "source": "proposed 2026-12-25: designs/CURRICULUM_OPT_ROADMAP.md section 6 (H-NEW-8), on the owner's instruction of 2026-12-25 for items H-107 onward", "decided_by": "Roadmap stage 8; deferred.", "note": "exploratory origin"}
 - {"id": "H-115", "rq": "RQ-079", "statement": "The forced hunt 1 passive lessons under the schedule are exploration-limited, not rate-limited: the learner has produced almost no kills in them (window statistic 0.0008 of the bar at updates 300 to 399), and a restart or a higher rate at the lesson does not raise the share earned.", "status": "proposed", "evidence": ["analyses/RETRO_CURRICULUM_OPT.md"], "source": "proposed 2026-12-25: designs/CURRICULUM_OPT_ROADMAP.md section 6 (H-NEW-9), on the owner's instruction of 2026-12-25 for items H-107 onward", "decided_by": "Roadmap stage 5's first step (kills per game from existing logs), then the hunt 1 passive restart arm of stage 7.", "note": "exploratory origin"}
+- id: H-116
+  rq: RQ-101
+  statement: Stored-resource retention is higher under private ownership than under public access (no ownership) at equal total supply.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: stored-resource retention at k ticks (share of units placed that the placer still owns or has consumed)
+  direction: private greater than public
+  supported_if: the interval for private minus public lies above the practical margin set at design time
+  not_supported_if: the interval includes zero or lies below it, or the ownership audit is violated
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 1
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-117
+  rq: RQ-101
+  statement: Alliance-granted access raises allied pairs' joint survival days relative to private-only ownership, at the price of a larger loss of stored resources after dissolution.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: allied-pair joint survival days; resource loss per pair after dissolution
+  direction: survival up, post-dissolution loss up
+  supported_if: both contrasts have the stated sign with intervals clear of zero
+  not_supported_if: either contrast has the opposite sign or an interval around zero
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), items 1 and 2
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-118
+  rq: RQ-102
+  statement: Relocation frequency falls monotonically as relocation cost (carry weight, deployment time, transit vulnerability) rises.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: relocations per tribute-day against cost level
+  direction: negative dose-response
+  supported_if: a monotone trend across at least three cost levels, with the trend's interval clear of zero
+  not_supported_if: no trend, or a trend reversed in either protocol
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 1
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-119
+  rq: RQ-102
+  statement: With no redeployment limit and zero relocation cost, a sizeable share of tributes relocate repeatedly (a degenerate churn), and non-zero physical costs remove it, so that no rule limit is needed.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: share of tributes with two or more relocations in a game; tick share on storage actions
+  direction: churn in the zero-cost arm, absent with costs
+  supported_if: the churn share in the zero-cost arm exceeds the share with costs, with the cost-arm share near zero
+  not_supported_if: churn is absent without costs (so no limit is ever binding) or persists with costs (so a limit is needed)
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 1
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-120
+  rq: RQ-103
+  statement: Owners of a stocked chest spend more time near it than the same tributes spend near a matched unowned location, and more so under scarcity.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: share of ticks within a radius of the own chest minus the matched placebo
+  direction: owner proximity greater than placebo; larger under scarcity
+  supported_if: a positive difference, with a larger one in the scarce arm
+  not_supported_if: no difference from the placebo
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 7 (territoriality)
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-121
+  rq: RQ-104
+  statement: A tribute's rate of protective storage actions (emptying, recovering, relocating) is higher in the window after an alliance ends than in the same tribute's window before it.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: protective action rate, after minus before, per tribute
+  direction: increase after dissolution
+  supported_if: a positive within-tribute difference in the retrained protocol
+  not_supported_if: no difference, or the increase appears equally in a persisting-alliance control window
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 2
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-122
+  rq: RQ-104
+  statement: Looting of abandoned or unclaimed chests by former allies rises as total resource supply falls.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: looting events per tribute-day against supply level
+  direction: negative relation to supply
+  supported_if: a negative trend across at least three supply levels
+  not_supported_if: no trend
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), items 2 and 7
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-123
+  rq: RQ-105
+  statement: Under configuration 1 (relocation without revocation), a former ally's search after a relocation concentrates near the last known location more than a uniform search would.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: mean distance of search positions to the last known location against a uniform baseline
+  direction: search closer than uniform
+  supported_if: the observed distance lies below the baseline's distribution
+  not_supported_if: no difference from uniform (the memory is not used)
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 3
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-124
+  rq: RQ-105
+  statement: When changeable locks are available (configuration 2), relocation is used less than under configuration 1, so locks and relocation act as substitutes.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: relocation rate by configuration
+  direction: lower under configuration 2
+  supported_if: a lower relocation rate with an interval clear of zero
+  not_supported_if: equal or higher relocation, which would make them complements
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 3
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-125
+  rq: RQ-105
+  statement: In configurations 3 and 4, the use of lock changes is conditional on dissolution in retrained agents (lock change after dissolution exceeds lock change without it), and this conditionality, not the endowed capability alone, is what indicates a learned decision.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: probability of lock change given dissolution minus given no dissolution; use rate by intelligence stratum against the capability-matched control
+  direction: positive conditionality
+  supported_if: positive conditionality in retrained agents and not in the fixed-policy run
+  not_supported_if: use is unconditional, or equal to the capability-matched control
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 3
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-126
+  rq: RQ-105
+  statement: In configuration 4, lock-change frequency falls as the cost or complexity of changing a lock rises.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: lock changes per owner-day against cost level
+  direction: negative dose-response
+  supported_if: a monotone decrease across at least three levels
+  not_supported_if: no change
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 3
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-127
+  rq: RQ-106
+  statement: Retrained tributes take more protective actions in the window before a voluntary dissolution than in matched windows of alliances that persist.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: protective action rate in the pre-dissolution window against matched windows
+  direction: higher before dissolution
+  supported_if: a positive difference with the cause tag excluding the protector's own ending of the alliance
+  not_supported_if: no difference, or the difference disappears when the protector's own act is excluded
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 3
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-128
+  rq: RQ-106
+  statement: 'Pre-dissolution securing needs an observable signal: it is present when trust and ally observations are available and reduced when they are removed.'
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: pre-dissolution protective rate with and without the trust and ally observation block
+  direction: lower without the signal
+  supported_if: a lower rate with the block removed
+  not_supported_if: equal rate (anticipation needs no signal, or is not learned)
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 3
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-129
+  rq: RQ-107
+  statement: Fixed joint victory (configuration 2) yields more alliances with longer lifetimes than fixed single-survivor victory (configuration 1).
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: alliance formation rate; mean alliance lifetime
+  direction: higher under configuration 2
+  supported_if: both higher with intervals clear of zero
+  not_supported_if: either equal or lower
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 4 (question a)
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-130
+  rq: RQ-107
+  statement: Revoking joint victory mid-game (configuration 3) causes a spike of dissolutions and betrayals in the window after the revocation compared with the same days under fixed joint victory.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: dissolution and betrayal counts in the window after revocation against matched fixed-rule days
+  direction: spike after revocation
+  supported_if: a larger count after revocation in the retrained protocol
+  not_supported_if: no difference
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 4 (questions a and b)
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-131
+  rq: RQ-107
+  statement: Tributes trained under predetermined rule changes change behaviour before a scheduled reversal, while tributes trained under a fixed rule do not.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: action-mix distance between the days before and just before the scheduled reversal, by training arm
+  direction: anticipation in the changing-rule arm only
+  supported_if: the changing-rule arm shows a larger pre-reversal shift than the fixed arm
+  not_supported_if: both arms shift equally, or neither does
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 4 (question c)
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-132
+  rq: RQ-108
+  statement: After the Gamemaker reverses a victory rule, the cooperation rate falls below its pre-reversal level and below the level in a fixed-rule control (a credibility effect).
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: sharing events per ally-day after reversal against before and against the control
+  direction: drop after reversal
+  supported_if: a drop larger than the fixed-rule control's drift
+  not_supported_if: no drop beyond drift
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 4 (question d)
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-133
+  rq: RQ-108
+  statement: A Gamemaker constrained by a simulated audience-approval proxy reverses rules less often than the same Gamemaker without the constraint. The approval measure is a simulated proxy, not a human preference.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: reversals per game
+  direction: fewer with the constraint
+  supported_if: fewer reversals with an interval clear of zero
+  not_supported_if: no difference
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 4 (question e)
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-134
+  rq: RQ-109
+  statement: Adaptive victory rules (configurations 4 to 6) produce higher behavioural diversity than fixed rules (1 and 2), as measured by a diversity measure shown valid in RQ-119.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: diversity measure of RQ-119 per configuration
+  direction: higher under adaptive rules
+  supported_if: a higher measure with an interval clear of zero, and the measure passing its validity checks
+  not_supported_if: no difference, or the measure fails validation
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 4 (question g)
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-135
+  rq: RQ-110
+  statement: 'Fire-lighting is conditional on cold: the lighting rate is higher at low temperature and at night than in warm conditions, in retrained agents.'
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: fire-lighting rate by temperature band and time of day
+  direction: higher when cold
+  supported_if: a positive cold effect after controlling for fuel availability
+  not_supported_if: rate unrelated to temperature
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 5
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-136
+  rq: RQ-110
+  statement: After retraining under strength differences, the hunt-attempt rate rises with own strength relative to the opponent, and weaker tributes use evasion more.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: hunt attempts and flee actions as a function of relative strength in probe scenarios
+  direction: hunt up and flee down with relative strength
+  supported_if: both gradients with the stated sign
+  not_supported_if: no gradient (strategy not condition-dependent)
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 5
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-137
+  rq: RQ-111
+  statement: Fire-lighting rate falls when armed or stronger non-allies are near, because a fire is visible at long range (a conspicuousness trade-off).
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: fire-lighting rate against nearby non-ally presence
+  direction: lower with opponents near
+  supported_if: a negative association with intervals clear of zero
+  not_supported_if: no association
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 5
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-138
+  rq: RQ-112
+  statement: An explicit lesson reaches the branch mastery criterion in fewer interactions than ordinary training with the mechanic present, at matched seeds and compute; whether final competence differs is left two-sided.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: interactions to the branch mastery criterion; final held-out solo win rate (two-sided)
+  direction: lesson faster to mastery; final competence no direction assumed
+  supported_if: the interactions ratio has an interval clear of 1 in favour of the lesson
+  not_supported_if: no speed advantage, or a disadvantage
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 6
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-139
+  rq: RQ-113
+  statement: Skills retained from an explicit lesson decline more after later lessons than skills discovered in ordinary training, at equal initial probe score. The direction is a guess and either result is informative, so the test is two-sided.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: retention fraction after later lessons, taught against discovered
+  direction: two-sided
+  supported_if: a difference with an interval clear of zero, in either direction
+  not_supported_if: no difference
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 6
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-140
+  rq: RQ-114
+  statement: Conflict over chests (attacks on chests and on owners near them) rises as total supply falls.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: attacks on chests per tribute-day against supply level
+  direction: negative relation to supply
+  supported_if: a negative trend across at least three supply levels
+  not_supported_if: no trend
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 7
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-141
+  rq: RQ-115
+  statement: Learned sharing differs from enforced sharing in who receives (it is more selective by partner health and trust), and differs from no sharing; emergence is claimed only if both hold and the learned rule is not the enforced one rediscovered.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: units shared by recipient health and trust; learned against none and against enforced
+  direction: learned more selective than enforced
+  supported_if: learned differs from none and its recipient pattern differs from enforced
+  not_supported_if: learned equals none, or reproduces the enforced pattern exactly
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), items 7 and B-10
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-142
+  rq: RQ-116
+  statement: Observable lock changes or relocations lower the rate at which former allies approach the chest, so that the act works as a signal of commitment.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: ex-ally approach rate to a chest after an observable commitment, against after an unobservable one
+  direction: lower approach after an observable act
+  supported_if: a lower approach rate with an interval clear of zero
+  not_supported_if: equal approach
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 7
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-143
+  rq: RQ-117
+  statement: Allied pairs show more complementary activity profiles than random pairs when attributes and regions differ, and not in the independent-homogeneous control.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: complementarity index, allied against random pairs, by population
+  direction: more complementary within allied pairs, only under heterogeneity
+  supported_if: a positive allied-minus-random difference under heterogeneity and none in the control
+  not_supported_if: no difference, or a difference in the control
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 7
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-144
+  rq: RQ-118
+  statement: Agents trained under varied environments lose less performance at a mid-game climate or rule shift than agents trained in a fixed environment.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: performance drop at the shift, by training variation
+  direction: smaller drop with varied training
+  supported_if: a smaller drop with an interval clear of zero
+  not_supported_if: no difference or a larger drop
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/CURRICULUM_BRANCHES_V2.md
+  source: proposed 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night"), item 7
+  decided_by: A registered design for the named RQ, after the simulator milestone it needs; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+- id: H-145
+  rq: RQ-120
+  statement: Retrained tributes with a persistent belief block (B2, B3 or B4) behave differently and survive for a different number of days than with no memory (B0); no direction is assumed.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: days survived per game; action distribution
+  direction: two-sided
+  supported_if: a difference from B0 with an interval clear of zero, and the usability check passes
+  not_supported_if: no difference, or zeroing the belief inputs changes no policy
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/SIMULATOR_V2_DECISIONS.md
+  source: proposed 2026-12-26 on the owner's decisions B-05 and B-24
+  decided_by: The belief study of RQ-120 after M2; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+  under_design_B: Retrained B1 and B4 against B0 only; B2 and B3 are not retrained, so the statement would need rewording to "B1 or B4" if B is chosen. Power is computed on log O3; days survived has no measured spread.
+- id: H-146
+  rq: RQ-120
+  statement: Attacks on previously weakened opponents now out of sight are least frequent under recovery toward full health (B2) and more frequent under persistence (B4) and deterioration (B3).
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: attack rate on opponents last reported below half health and since out of vision
+  direction: B2 below B4 and B3
+  supported_if: both contrasts have the stated sign with intervals clear of zero
+  not_supported_if: either contrast has the opposite sign or an interval around zero
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/SIMULATOR_V2_DECISIONS.md
+  source: proposed 2026-12-26 on the owner's decisions B-05 and B-24
+  decided_by: The belief study of RQ-120 after M2; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately
+  under_design_B: 'Moves to the scripted contrasts (BeliefVotingBrain, games only): B2 against B3 and B4. No retrained test, so the retrained-policy half of the note does not apply; reword if B is chosen.'
+- id: H-147
+  rq: RQ-120
+  statement: Scripted tributes that are more risk-tolerant engage opponents of uncertain health more, and more risk-averse ones (who treat such opponents as stronger) engage less, than the risk-neutral baseline (k = 0), with belief rule and perception fixed.
+  status: proposed
+  label: exploratory (no confirmatory design registered)
+  measure: engagement rate on opponents of uncertain health, by risk-attitude level
+  direction: increasing in risk tolerance
+  supported_if: a monotone increase from the risk-averse through the risk-neutral to the risk-seeking level
+  not_supported_if: no monotone trend, or belief means that change with the risk setting
+  power_note: to be set at design time with a power analysis; no effect size is assumed here
+  evidence:
+  - designs/SIMULATOR_V2_DECISIONS.md
+  source: proposed 2026-12-26 on the owner's decisions B-05 and B-24
+  decided_by: The belief study of RQ-120 after M2; not authorised
+  note: exploratory origin; evaluated under both fixed-policy and retrained-policy protocols, reported separately; the scripted risk factorial uses the new BeliefVotingBrain
