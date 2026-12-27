@@ -65,6 +65,21 @@ answers each item is tracked in RESEARCH_STATUS.md and the June 14 roadmap.
 18. **June 14, 2027 roadmap** with estimates, dependencies, critical path and an honest feasibility assessment; no
     silent scope removal; a finite catalogue of questions to resolve, with new extensions marked post-June 14.
 19. **June 14 completion criteria:** the fourteen deliverables the owner listed.
+    (Full text of section 19 added 2026-12-26 from the owner's message.) By June 14, the owner wants the following available for personal review:
+    1. A complete research question registry with the disposition of every planned question.
+    2. A concept-by-concept implementation and scientific evidence matrix.
+    3. Independently reviewed implementations of the planned capabilities.
+    4. Reproducible experimental results and documented analysis procedures.
+    5. Confirmation or replication of the most consequential findings.
+    6. Transparent documentation of negative and inconclusive findings.
+    7. Mechanistic analyses where the evidence supports them.
+    8. A stable, versioned simulator and research infrastructure.
+    9. Longitudinal computational performance measurements.
+    10. Organized data, checkpoints, and experimental provenance.
+    11. Reproducible visualizations and tables.
+    12. A consolidated scientific synthesis of the research program.
+    13. An explicit record of remaining limitations, unresolved questions, and genuinely deferred investigations.
+    14. A prioritized list of candidate manuscripts and their supporting evidence.
 20. **After June 14:** the owner's review, writing and targeted follow-up; literature continues before then without
     displacing the research.
 21. **Immediate execution** in the owner's order, then continued execution without routine approvals. Escalate

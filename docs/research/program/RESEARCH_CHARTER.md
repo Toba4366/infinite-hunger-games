@@ -26,7 +26,7 @@ follow-up. Scientific validation, independent review, reproducibility and Engine
 work is organised in campaigns A to I with a completion matrix that keeps implementation maturity apart from
 scientific evidence (currently in three parts under `designs/matrix/`: `matrix_A_to_E.md`, `matrix_F_to_I_and_sim.md` and
 `rq_evidence_audit.md`, to be merged into `designs/COMPLETION_MATRIX.md`) and a deadline-driven roadmap
-(`designs/ROADMAP_JUNE_2027.md`, in preparation).
+([`designs/ROADMAP_JUNE_2027.md`](designs/ROADMAP_JUNE_2027.md)).
 
 ## Research domains
 

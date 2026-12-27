@@ -9,6 +9,13 @@ that way: whenever code, docs or defaults change, add a line under
 ## Unreleased
 
 ### Added
+- The June 14, 2027 roadmap (`docs/research/program/designs/ROADMAP_JUNE_2027.md`): 61 work packages over the 243
+  completion-matrix concepts (9 already done, 212 covered, 22 post-June 14 extensions; none removed), a dependency graph
+  and critical path, monthly milestones mapped to the owner's fourteen section 19 deliverables (now quoted in
+  `RESEARCH_DECISIONS.md`), and one de-duplicated budget: P0 647 h expected and 955 h conservative, P1 622 and 930,
+  P2 407 and 593, against 1,632 h conservative and 2,176 h expected plannable capacity after a 20 percent reserve. P0
+  fits on either basis; P0 and P1 together are about 253 h over on the conservative basis; engineering and review
+  effort, not machine hours, is the binding constraint on P1. Independently cross-checked, fixes applied.
 - Planning documents for the owner's mandate of 2026-12-26, each independently reviewed (required changes applied)
   and fact cross-checked, nothing launched: the completion matrix in three parts under
   `docs/research/program/designs/matrix/` (campaigns A to E, 123 rows: implementation missing 54, partial 25,
