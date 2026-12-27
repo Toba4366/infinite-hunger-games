@@ -3,6 +3,78 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-26, later (the owner's approvals: 6G, PyTorch backend, rebase, section 22.4 completed, flagship P0)
+
+The owner reviewed the milestone, the June 14 roadmap and the open decisions. Recorded in the owner's terms.
+
+1. **Experiment 6G approved.** Add `RLConfig.updates_per_iteration` and `--lesson-window`, defaults preserving
+   existing behaviour. Launch under standing authority once implementation checks, independent reviews,
+   reproducibility gates, statistical review and the freeze have passed; no further approval needed. As far as the
+   design permits, distinguish optimiser-update frequency, policy freshness, optimisation intensity, optimiser steps
+   and epochs, rollout batch size, evaluation cadence, curriculum patience, promotion-window effects and
+   learning-rate exposure. U2g changes both update frequency and when experience is collected under the updated
+   policy: do not describe it as isolating update frequency unless justified. Collect optimisation and curriculum
+   diagnostics; keep registered confirmatory outcomes distinct from exploratory mechanism analyses.
+2. **Coursework assessment.** The owner's consolidated assessment joins the repository
+   (`coursework/COURSEWORK_ASSESSMENT.md`, the "prepared for" line generalised) after review. The original course
+   materials (lecture notes, homework, final exam, textbooks) are primary references and stay local: never
+   committed, published or duplicated, and no personal filesystem path in public documents. A coursework and research
+   audit agent cross-references every concept against the implementation and the materials, corrects descriptions,
+   maps concepts to RQs, hypotheses, findings, experiments and technical debt, finds concepts missing from the
+   matrix, registers questions and tasks, reviews graphing, methodology and statistics recommendations, reconciles
+   with the 61-package roadmap, and estimates effort and compute. Implementation and evidence status stay distinct;
+   every concept gets an explicit disposition; no concept is excluded merely for not suiting the current PPO; related
+   techniques are grouped into coherent campaigns.
+3. **PyTorch approved as an optional backend** for advanced architectures and algorithms; the hand-written NumPy
+   implementation stays a supported reference backend; no wholesale migration. A staged integration plan covers
+   shared interfaces, forward, gradient, optimiser, masking and distribution, PPO loss and value parity, checkpoint
+   versioning, random-number management, CPU and MPS, precision and performance benchmarking, and extensibility.
+   Within-backend determinism is distinct from cross-backend numerical and statistical equivalence; results from
+   different backends are not interchangeable; MPS speed is benchmarked on representative workloads, not assumed.
+4. **Rebase of `dev-0.13.0` onto main approved**, with clean trees, a backup reference, recorded commit ids, a check
+   of experiment dependencies, independent review of conflict resolutions, comparison with the original, the full
+   suite, golden and compatibility checks, and provenance and handoff updates. No remote history rewrite, no force
+   push, nothing pushed without separate authorisation.
+5. **Section 22.4 completed.** Monitor the thermal state throughout active runs where reliable monitoring exists.
+   Nominal: run. Fair: monitor and record without interrupting a valid run. Serious: block new workloads and assess.
+   Critical: protect the hardware through a validated checkpoint-and-suspend or graceful termination; do not continue
+   intensive training under sustained critical pressure to preserve a run. Prioritise checkpoint-and-resume that
+   preserves parameters, optimiser state, scheduler state, curriculum state, promotion history, counters, random
+   states, configuration, and relevant rollout and evaluation state; where deterministic resumption is not possible,
+   document it and build a recovery protocol. Thermal interruptions are recorded separately from scientific stopping
+   criteria, stagnation, failure to reach a criterion, watchdog stalls, algorithmic instability and infrastructure
+   failures. Require recovery before launching or resuming intensive work. Never disable, override or bypass macOS
+   thermal protections. Maintained by Engineering Excellence with independent testing and review.
+6. **Instrumentation and correctness.** Diagnostics stay off by default, enabled for mechanism experiments. Investigate
+   the imitation legal-action-mask discrepancy (TD-083) and whether it affects historical imitation and warm-start
+   results; add reference tests for Adam arithmetic, moments, bias correction, epsilon, clipping, schedules and
+   optimiser-state preservation against trusted references; verify the orthogonal correction and the absence of
+   affected runs from actual run configurations. These are scientific validity requirements.
+7. **Research-question retirement.** RQ-021 and RQ-046 are not retired; RQ-056 is not permanently deferred without
+   justification. Each proposed retirement or deferral goes to the owner separately with the question, motivation,
+   evidence, reason, supersession, coverage elsewhere, consequences and a recommendation. No question is retired to
+   improve completion percentages. The simulator v2 open questions go to the owner as one decision package with
+   options, recommendation, implementation considerations and consequences, preserving the owner's design decisions
+   (no crafting, no swimming characteristic, consumable chests from discovery, sponsorship or natural placement,
+   stocked central-supply chests emptied before moving, intelligence-dependent perception and persistent health
+   beliefs, perception accuracy, belief updating and risk attitude kept distinct). Simulator infrastructure that does
+   not depend on those questions continues.
+8. **Flagship agent stays P0.** Item 16 is a required deliverable in addition to section 19's fourteen. An integrated
+   evaluation of the program: frozen reference baseline, prospective selection rules, evidence-based components,
+   ablations, fresh seeds, held-out environments, unseen opponents, robustness, generalisation, competence and
+   efficiency comparisons, full provenance; not the highest development win rate; policy quality distinguished from
+   attribute, environment or sponsorship advantages; success criteria fixed before the final evaluation.
+9. **Roadmap accounting.** Verify the 20 percent reserve is not double counted. Account separately for training,
+   evaluation, calibration, cooldowns, thermal holds, reruns and recovery, engineering benchmarks, total machine
+   occupancy, engineering effort and review effort. Identify the critical path and concurrent work. Reconcile with
+   the coursework materials before the roadmap is final. Capacity reviews monthly or more often. Under constraint,
+   bring prioritisation recommendations; never silently remove objectives, reduce rigour or declare questions
+   complete. Reserve time for flagship evaluation, replication, analysis, documentation and synthesis.
+10. **Continue execution** of everything else; only the simulator v2 decision package and proposed retirements or
+    permanent deferrals await the owner. Complete AGENT_HANDOFF.md; reconcile the milestone's "eight commits" with the
+    seven listed (the correct count is seven: d691004, 77898c4, 07ac5d8, 77dc8f1, 678f4c7, 6913a56, 78e897d). Nothing
+    pushed without separate authorisation.
+
 ## 2026-12-26 (the owner's expanded mandate: stage 2 accepted, deadline-driven planning, campaigns A to I, simulator expansion, thermal management)
 
 The owner reviewed the stage 2 results and revised the standing mandate. Recorded in the owner's terms; the work that

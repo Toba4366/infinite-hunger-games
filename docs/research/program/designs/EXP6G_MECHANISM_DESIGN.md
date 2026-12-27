@@ -14,10 +14,14 @@ against samples; gradient variance and update geometry; and their interactions. 
   training game (S128g) did not close it (1.71 against S64, 1.38 to 2.12). The number of updates to the criterion was
   about the same in all three arms (mean 1,255, 1,160, 1,219). So the extra cost is almost exactly the doubled games per
   update. The design asks why a 64-game update makes as much progress as a 128-game one.
-- **One new arm decomposes the whole gap.** A new arm U2g takes two updates of 64 games and judges the learner once per
-  128 games. It is S64 in update frequency and S128g in everything the curriculum counts. Against S128g it isolates
-  update frequency. Against S64 it isolates the curriculum and evaluation clock. Both contrasts reuse arms that
-  already exist at the same eight seeds. This needs one small code option, default off.
+- **One new arm splits the gap into two parts.** A new arm U2g takes two updates of 64 games and judges the learner once
+  per 128 games. The second round of 64 games is collected under the policy that the first round's update produced, so
+  U2g changes **both** how often the optimizer updates **and** how fresh the policy is that collects the data. Against
+  S128g, U2g therefore estimates the combined effect of update frequency and policy freshness, not update frequency
+  alone. Against S64 it estimates the effect of the curriculum and evaluation clock (a bundle). Both contrasts reuse arms
+  that already exist at the same eight seeds. This needs one small code option, default off. Section 3a lists, for every
+  arm, which of the owner's nine factors it changes and which it holds, and section 4 describes an optional extra arm
+  (U2g-stale) that would separate frequency from freshness; it is not in the budget below.
 - **Three arms test sub-mechanisms inside the 128-game setting** with single-factor changes from S128: fewer optimizer
   epochs per batch (E2), more optimizer epochs per batch (E8), and a faster evaluation cadence (EV, which needs a second
   small code option). One run of patience 500 (P) at the one seed whose control had forced promotions. A conditional
@@ -30,7 +34,7 @@ against samples; gradient variance and update geometry; and their interactions. 
   separately after screening.
 - **What screening can and cannot do.** At 8 seeds and the spread seen in 6F, a contrast has 80 percent power only for
   an effect of about 0.45 on the log scale (a ratio of 1.57) at an unadjusted 5 percent level. That is about the whole
-  gap (0.50). Screening can therefore identify a dominant mechanism. A null result for a partial mechanism is
+  gap (0.538, the observed S128g-against-S64 log ratio that U2g splits; the power figures below use the rounded 0.50). Screening can therefore identify a dominant mechanism. A null result for a partial mechanism is
   inconclusive, not evidence of no effect (section 7).
 
 ## 1. What the 6F data say that shapes this design
@@ -117,7 +121,7 @@ Files read: `hunger_games/training/reinforce.py` (RLConfig, `step_epoch`, `_reco
 
 | Mechanism | Existing knob | Needs code | Why |
 | --- | --- | --- | --- |
-| 1 Update frequency | `episodes_per_epoch` | **Yes** | Changing `episodes_per_epoch` moves the update, the judgement, the patience clock and the decay clock together. Isolating the update needs a second unit: updates per judged iteration. |
+| 1 Update frequency | `episodes_per_epoch` | **Yes** | Changing `episodes_per_epoch` moves the update, the judgement, the patience clock and the decay clock together. Separating the update from the judgement clock needs a second unit, updates per judged iteration; even then update frequency and policy freshness move together (section 3a). |
 | 2 Minibatch size, optimizer epochs | `PPOConfig.update_epochs`, `minibatch_size` | No | Both are PPOConfig fields; a manifest `cold_set` accepts them. |
 | 3 Evaluation and confirmation cadence | `validation_games`; `--confirmation-games`; `--alpha` | **Yes, for the lesson window** | `validation_games` alone changes the bar (a window of 5 x 10 = 50 games is a different test). Matching the bar while changing the cadence needs a window and a per-iteration game count that multiply to 30, which needs the lesson window. `--confirmation-games` and `--alpha` change stringency, not cadence. |
 | 4 Patience in iterations against samples | `--lesson-patience` | No, at fixed batch | At 128 games, patience 500 is 64,000 games, S64's. At a mixed batch size the games differ by arithmetic. A "patience counted in games" option is not needed for this design. Note the stall rule is `stall_windows x lesson_patience` iterations on the final lesson, so patience also moves the stop rule. |
@@ -132,7 +136,7 @@ what to expect if it is the cause. Predictions are hypotheses written before the
 
 | # | Mechanism | S128 against S64 | Isolating intervention (others held) | If it is the cause |
 | --- | --- | --- | --- | --- |
-| 1 | **Update frequency and policy lag.** Two snapshots per 128 games against one; the second batch is collected by an already updated policy. | One update per 128 games against two. Steps per game equal (about 4.05). | **U2g against S128g** (section 4): 64-game updates, two per judged iteration, decay matched per game, judged once per 128 games. Everything the curriculum counts is the same as S128g; only the update frequency, its batch size and its lag differ. | U2g needs about as many updates as S128g (1,200) but 64 games each: O3 about 0.6 of S128g, near S64. Updates to criterion about 1,250. Diagnostics: per-update KL and clip fraction lower at U2g than S128g, near S64's. |
+| 1 | **Update frequency and policy freshness (confounded in U2g).** Two snapshots per 128 games against one; the second batch is collected by an already updated policy. | One update per 128 games against two. Steps per game equal (about 4.05). | **U2g against S128g** (section 4): 64-game updates, two per judged iteration, decay matched per game, judged once per 128 games. Everything the curriculum counts is the same as S128g; update frequency, update batch size, steps per update and policy freshness all differ together, so the contrast estimates their combined effect. Only the optional U2g-stale arm (section 4) would hold freshness fixed. | U2g needs about as many updates as S128g (1,200) but 64 games each: O3 about 0.6 of S128g, near S64. Updates to criterion about 1,250. Diagnostics: per-update KL and clip fraction lower at U2g than S128g, near S64's. |
 | 2a | **Optimizer epochs per batch.** | 4 epochs both; steps per update 519 against 260. | **E2** (2 epochs) and **E8** (8 epochs) at 128 games, against S128. Rows per update held fixed. | If progress per update is step-limited at 128 games: E8 cuts iterations (O2 down 20 percent or more, O3 ratio near 0.8) and E2 raises them. If the extra steps are wasted (clipped or saturated, which the near-equal updates to the criterion, 0.92 to 0.97 of S64's, suggest): O2 about equal across E2, S128, E8; hours fall at E2 and rise at E8. Equal O2 means progress per update does not buy anything from steps and the gap must come from sample use or the clocks. |
 | 2b | **Minibatch size.** | 256 both. | Deferred. M512 (260 steps per update with 512-row steps) separates reuse from step noise only if E2 or E8 moves something. Not in the core set. | Run only if E2 or E8 shows a response in O2. |
 | 3 | **Evaluation and confirmation cadence.** | Validation games per training game 0.047 against 0.094; window 640 games against 320; looks per million interactions 29.9 against 60.1 (stage 1); validation share of time 6 against 12 percent. Per section 1.2 the gate is 31 percent of the excess. | **U2g against S64** (the whole cadence bundle at equal update frequency and equal decay per game) and, inside S128's setting, **EV** against S128: lesson window 3 and 10 validation games per iteration, final-criterion window 3 (the bar stays 30 games; window 384 games; 0.078 validation games per training game). | EV recovers some of the 900-game gate excess: O3 ratio against S128 about 0.84 if it recovers all of it (log 0.17). U2g against S64 at about 1.15 to 1.2 in the same situation. |
@@ -141,27 +145,96 @@ what to expect if it is the cause. Predictions are hypotheses written before the
 | 6 | **Interactions.** | All of the above move together. | Stage 3: the promoted single factors, then their stack, on fresh seeds. A single-chain U2g design cannot measure the update-frequency by cadence interaction. EV (at 128 games) against U2g against S64 (at 64 games) compares the cadence effect at the two update frequencies informally. | Additivity: the stack closes the sum of the singles. |
 | (7) | Decay clock | Equal per update, half per game. | Done: S128g against S128, ratio 1.04, 0.72 to 1.52, inconclusive (F-084a). U2g keeps decay per update **and** per game equal to S64's (d = 0.010 per judged iteration of two updates). | Not re-tested. |
 
-**What U2g does and does not hold.** U2g against S64: update frequency, batch per update (64), gradient steps per update
+**What U2g does and does not hold.** (Section 3a gives the full factor table.) U2g against S64: update frequency, batch per update (64), gradient steps per update
 (260) and the learning rate per update and per game are equal. The learning rate is held constant within a judged
 iteration, so it steps every two updates; the difference from S64's smooth per-update decay is at most 0.5 percent per
 update. What differs is the judgement unit: window 640 against 320 games, validation games per training game 0.047
 against 0.094, patience 128,000 against 64,000 games, attempt spacing, and promotion granularity. U2g against S128g:
 the learning rate per game, the judgement clock, the validation rate and the patience are equal; the update batch (64
-against 128), the update frequency, the steps per update (260 against 519) and the lag differ. Update frequency, batch
-per update and lag cannot be separated from one another by any contrast, because the batch is what defines the
-frequency at fixed games; this is what mechanism 1 means.
+against 128), the update frequency, the steps per update (260 against 519) and the lag differ. Update frequency and update batch
+size cannot be separated by any contrast, because the batch is what defines the frequency at fixed games. Policy
+freshness cannot be separated from update frequency by U2g either: in U2g the second round of games is collected under
+the policy updated after round one, so U2g against S128g changes frequency and freshness together. This is what
+mechanism 1 means, and the U2g-against-S128g contrast must be written up as the combined effect of update frequency and
+policy freshness.
 
 **What the chain cannot do.** S64, U2g and S128g are three corners of a 2 x 2 (update frequency by judgement clock).
 The fourth corner (128-game updates judged every 64 games) does not exist without a fractional rollout, so the
 interaction between the two is not identified in stage 1. EV at 128 games is the nearest stand-in.
+
+## 3a. What each arm can and cannot separate
+
+The owner's approval (RESEARCH_DECISIONS.md, 2026-12-26, later, item 1) names nine factors and asks the design to
+distinguish them as far as it permits. Nothing here distinguishes all nine; this section says which contrast moves which
+factors, so no result is described as isolating something it also moved. One game batch is 64 or 128 games; "per 128
+games" puts every arm on one scale.
+
+| Factor | S64 | S128 | S128g | U2g | E2 / E8 | EV | P | KL | U2g-stale (option) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 Optimizer-update frequency (updates per 128 games) | 2 | 1 | 1 | 2 | 1 (held, vs S128) | 1 (held) | 1 (held) | 1 (held) | 2 |
+| 2 Policy freshness (which policy collects each batch) | each 64-game batch under the latest policy | 128 games under one policy | as S128 | round 2 under the policy updated after round 1 (fresh, like S64) | held | held | held | held | both rounds under one policy (stale, like S128 in collection); round 2's update uses data one update old |
+| 3 Optimization intensity (gradient steps per training game) | 4.05 | 4.05 | 4.05 | 4.05 | E2 2.03, E8 8.1 (changed) | 4.05 (held) | 4.05 (held) | at most 4.05, set by the KL stop (changed) | 4.05 |
+| 4 Number of optimizer steps and epochs (per update; epochs) | 260; 4 | 519; 4 | 519; 4 | 260; 4 | E2 260; 2, E8 1,040; 8 (changed) | 519; 4 (held) | 519; 4 (held) | variable, at most 519; 4 | 260; 4 |
+| 5 Rollout batch size (games per update; per collection) | 64; 64 | 128; 128 | 128; 128 | 64; 64 | 128; 128 (held) | 128; 128 (held) | 128; 128 (held) | 128; 128 (held) | 64; 128 |
+| 6 Evaluation cadence (judged every N training games; validation games per iteration) | 64; 6 | 128; 6 | 128; 6 | 128; 6 | held | 128; 10, and the criterion window is 3 (changed) | held | held | 128; 6 |
+| 7 Curriculum patience (games before a forced promotion; the stall rule, stall_windows x patience iterations on the final lesson, moves with it) | 64,000 | 128,000 | 128,000 | 128,000 | held | held | 64,000 (changed); stall rule on the final lesson halves too (changed) | held | 128,000 |
+| 8 Promotion-window effects (window; games between attempts; confirmation) | 5 x 6 = 30; 320; 60 | 5 x 6 = 30; 640; 60 | as S128 | as S128 | held | 3 x 10 = 30; 384; 60 (changed) | held | held | as S128 |
+| 9 Learning-rate exposure (decay per judged iteration; per game; per step) | 0.005; 0.005/64 games; 0.005/260 steps | 0.005; half of S64's per game; 0.005/519 steps | 0.010; as S64's per game; 0.010/519 steps | 0.010; as S64's per game and per step | per iteration 0.005; per step changes with the steps (E2 and E8 differ from S128) | 0.005 (held) | 0.005 (held) | per iteration 0.005; per step changes with the KL stop | 0.010 |
+
+Notes on the table. "Held" means equal to the comparator S128 of the stage 2 family (S128 has decay 0.005 per
+iteration). Each cell is the design value, not a measurement. The realised steps per update, the clipping and the applied
+learning rate come from the diagnostics (section 5, exploratory analyses).
+
+**What each contrast changes together, stated per contrast.**
+
+- **U2g against S128g.** Changes factors 1 (frequency), 2 (freshness), 4 (260 against 519 steps per update) and 5 (update
+  batch 64 against 128). Holds 3, 6, 7, 8 and 9 (decay per game matched). The estimate is the **combined effect of update
+  frequency and policy freshness** (with the update batch size and the steps per update that come with them). It is not the
+  effect of update frequency alone, and no sentence of the write-up may say it is. Factors 1, 2, 4 and 5 are confounded
+  with one another in this contrast.
+- **U2g against S64.** Changes factors 6, 7, 8 (a bundle: judging cadence, patience in games and promotion-window spacing)
+  and, slightly, the way the learning rate steps (constant over two updates). Holds 1, 2, 3, 4, 5 and the learning rate
+  per game and per step. Factors 6, 7 and 8 are confounded with one another here: the contrast cannot say which part of
+  the cadence bundle matters.
+- **E2 and E8 against S128.** Change factors 3 and 4 together (they are one dose in steps per batch) and, through them,
+  factor 9 per step (the learning rate per iteration is the same, so the exposure per optimizer step is not). Hold 1, 2,
+  5, 6, 7, 8. Intensity, step count and learning-rate exposure per step are confounded; epochs are the only dial.
+- **EV against S128.** Changes factors 6 and 8 together (cadence of the lessons and of the criterion, validation games,
+  window) and, as riders, the champion key and the validation share of time. Holds 1 to 5, 7 and 9. A bundle by design.
+- **P against S128.** Changes factor 7 only, at one seed. One run against one run: a description, not a contrast.
+- **KL against S128.** Changes factors 3 and 4 (the number of steps becomes variable) and thereby factor 9 per step;
+  holds the rest. Confounded in the same way as E2.
+- **S128g against S128 (6F, already estimated).** Changes factor 9 per game only (decay per iteration 0.010 against 0.005),
+  and leaves the per-game and per-step exposure unequal in the other direction (the learning rate falls twice as fast
+  per step).
+- **S128 against S64 (6F).** Changes everything in the table; this is the gap the design decomposes.
+- **U2g-stale against U2g (option).** Changes factor 2 (freshness) with frequency (2 updates per 128 games), update
+  batch (64), steps per update (260), and the cadence factors all held. The one rider is the off-policy second update:
+  its data is one update old, which is what staleness means here, so the clipping ratio of the second update is part
+  of the effect, and the collection batch (128) differs from U2g's (64).
+- **U2g-stale against S128g (option).** Changes factors 1, 4 and 5 (frequency, steps per update, update batch size)
+  with freshness held in collection (both collect 128 games under one policy; the second update still sees data one
+  update old). An estimate of update frequency, update batch size and steps per update together, no longer mixed with
+  collection freshness.
+
+**What none of the arms can separate.** Update frequency from update batch size and from steps per update (at fixed
+games the batch defines the frequency). The parts of the cadence bundle (factors 6, 7, 8) from one another in U2g
+against S64 and in EV. Optimization intensity from step count and from learning-rate exposure per step in E2, E8 and KL.
+Everything in the fourth corner of the update-frequency by cadence table (128-game updates judged every 64 games). The
+combination of the factors (interactions) is untested before stage 3.
+
+**Telescoping if U2g-stale is run.** Per seed, log(S128g / S64) = [log(S128g / U2g-stale)] + [log(U2g-stale / U2g)] +
+[log(U2g / S64)] = (frequency, update batch size and steps per update, freshness held) + (freshness at equal frequency)
++ (cadence bundle). Without U2g-stale only the first two parts are merged, as g.
 
 ## 4. Recommended staged design
 
 All arms: cold PPO, lesson curriculum `lessons_combat`, voting opponents, version 0.12.3 plus the two default-off
 options of section 9, base settings exactly as `exp6f_stage2.yaml`: `iterations 150`, `extend_iterations 3000`, `games
 75`, `workers 6`, `lesson_patience 1000`, `cold_set {episodes_per_epoch 64, entropy_bonus 0.001, retention_games 5}`,
-`config {reward.discount 0.995}`, flags `--until-win 0.5 --window 5 --min-free-gb 5`, curriculum `lessons_combat`,
-`lr_schedule lesson`. Arms override only what is listed.
+`config {reward.discount 0.995, instrument "full"}` (every 6G run, references and treatments alike, records the
+diagnostics at `RLConfig.instrument = "full"`, lead decision 2026-12-26; section 5 explains the choice), flags `--until-win 0.5 --window 5
+--min-free-gb 5`, curriculum `lessons_combat`, `lr_schedule lesson`. Arms override only what is listed.
 
 ### Stage 0. Prerequisites (no experiment runs; owner approval needed)
 
@@ -173,7 +246,7 @@ real-cell behaviour check.
 
 | Arm | Settings (overrides of the base) | Contrasts it enters |
 | --- | --- | --- |
-| **U2g** (new, 8 runs) | `episodes_per_epoch 64`, `updates_per_iteration 2`, `lr_lesson_decay 0.010` | against S128g (update frequency) and against S64 (cadence bundle) |
+| **U2g** (new, 8 runs) | `episodes_per_epoch 64`, `updates_per_iteration 2`, `lr_lesson_decay 0.010` | against S128g (combined update frequency and policy freshness) and against S64 (cadence bundle) |
 | ref S64 (4 runs) | `episodes_per_epoch 64`, `lr_lesson_decay 0.005` | gate, O4 reference, diagnostics |
 | ref S128 (4 runs) | `episodes_per_epoch 128`, `lr_lesson_decay 0.005` | gate, O4 reference, diagnostics |
 | ref S128g (4 runs) | `episodes_per_epoch 128`, `lr_lesson_decay 0.010` | gate, O4 reference, diagnostics |
@@ -183,8 +256,12 @@ They are used for O1 to O3 because the stage 2 reference reruns matched stage 1 
 (and `analyses/EXP6F_CALIBRATION.md` found 27 of 27 learning columns identical for a 6D run on 0.12.3). This is the
 cheaper alternative to rerunning 24 comparison cells (about 29 h) and is justified only while the gate holds: **the
 twelve reference reruns must reproduce the stored O1, O2 and O3 exactly. The gate checks 4 of the 8 seeds of each control arm; any mismatch stops the experiment and invalidates the reuse of the other 4 seeds too** before
-treatment results are read. Three of them (one per control arm, at seeds drawn by `numpy.random.default_rng(20261227)`
-for the four reference seeds, never chosen by outcome) run first as a preflight, about 3.6 h, so a broken default
+treatment results are read. The reuse of the other 4 seeds rests on an inference, not a check: it assumes nondeterminism
+(if any) is not seed-specific, so four matching seeds per arm support matching on the rest. That assumption is stated, not
+tested, and is a limit of the reuse. Three of them run first as a preflight, about 3.6 h:
+the four reference seeds are drawn once, in a fixed order, from seeds 39 to 46 by `numpy.random.default_rng(20261227)`
+(never chosen by outcome) and are the same four for S64, S128 and S128g; the preflight is the first seed of that
+drawn order, run once for each of the three control arms, so the same seed serves all three arms, so a broken default
 behaviour is found before 8 U2g runs are spent. The drawn seeds are written into the manifest, as in stage 2.
 
 The twelve reference runs also carry the O4 reference (the 210 s cooldown and a new thermal state may move hours, so
@@ -217,11 +294,43 @@ from stage 1 fix the KL threshold. Each arm is a single-factor change from the S
   rate), the validation seeds drawn, the validation share of time and the stop declaration, and it moves the cadence of
   **both** the lessons and the criterion. O1 (the 75-game tournament at stop) is the guard against
   a learner stopped early by a faster declaration, and the analysis reports it with the arm.
-- KL: run only if stage 1's diagnostics show S128's median end-of-update KL (the k3 estimate) above S64's by at
-  least 25 percent. K is then S64's median end-of-update KL over the reference runs, frozen before KL starts. 8 more runs.
+- KL: run only if stage 1's diagnostics (reference runs only; no stage 2 outcome is read) show S128's end-of-update KL above
+  S64's by at least 25 percent. The end-of-update KL of an update is the approximate KL (the k3 estimate) after its last
+  completed pass. Per reference run, take the median of that value over all updates of all lessons of the run; per arm,
+  take the median of those per-run medians over its four reference runs. The trigger is S128's arm value at least 1.25
+  times S64's. K is S64's arm value, frozen with the trigger decision at the end of the stage 1 analysis, before KL
+  starts. 8 more runs.
 - Not run in the core set: M512 (minibatch 512), E8 at 64 games, a 32-game dose arm `episodes_per_epoch 32,
   lr_lesson_decay 0.0025` (a package dose-response probe, about 5 h for 8 runs; informative for the roadmap but not a
   mechanism).
+
+**Lead decision 2026-12-26: U2g-stale is adopted as a conditional stage 2 arm** (box below). It runs under one rule: **fire only if the unadjusted 95 percent t interval (7 df) on the per-seed g = log(S128g / U2g) has its lower bound above 0.** The rule is applied once, in the stage 1 analysis, and fixed there before any stage 2 outcome is seen; nothing else (the c reading, the diagnostics) can trigger or cancel it. Its code option is implemented, reviewed and gated like P1 and P2, and only if the trigger fires. It stays out of the 45-run budget.
+
+**Conditional arm U2g-stale (not in the 45-run budget).**
+
+> **U2g-stale (8 runs, conditional).** Same as U2g (`episodes_per_epoch 64`, `lr_lesson_decay 0.010`, two updates per judged
+> iteration, judged once per 128 games) except that both 64-game rounds are collected before either update, under the
+> policy that opened the iteration; the optimizer then updates twice, once on each batch. Freshness is held at S128's
+> (collection under one policy); frequency, update batch and steps per update stay at U2g's. It needs a third default-off
+> code option (for example `RLConfig.collect_before_update`, default false), a numbered plan under the planning gate,
+> its own test that the default is byte-identical, and a review of the second update's old log-probabilities (they must
+> come from the collecting policy, so the clipping ratio is meaningful).
+>
+> Cost at the design's unit: 8 runs x 1.2 h = 9.6 h plus cooldown 8 x 0.0583 = 0.47 h = 10.1 h expected (10.07 before
+> rounding); conservative 8 x 1.7 = 13.6 h, x 1.1 = 14.96 h, plus 0.47 h = 15.4 h. Screening would then be 53 runs:
+> 63.6 + 10.1 = 73.7 h expected and 95.2 + 15.4 = 110.6 h conservative in training hours plus cooldown, or about 79.0 h and
+> 115.9 h wall clock with 0.1 h setup per run (68.1 + 10.1 + 0.8 and 99.7 + 15.4 + 0.8). Stage elapsed ceilings would
+> change accordingly (1.2 times the conservative total).
+>
+> **Decision (lead decision 2026-12-26): stage 2, conditional, not stage 1; trigger as above.** Reasons: (1) stage 1's contrast A is only worth
+> splitting if it shows a combined effect (the lower bound of the unadjusted 95 percent t interval on g above 0, the single
+> trigger rule above); if g is near zero, there is nothing to split and the 10.1 h are saved. (2) It needs a third code option that
+> would delay the stage 1 gate and the preflight, and stage 1 is the priority (section 8). (3) Stage 1's diagnostics
+> (per-round KL and clip fraction in U2g, section 5) say whether the second round is measurably fresher in the sense that
+> matters (smaller drift), which tells the lead whether the split is plausible. If the lead wants the owner's
+> factor-separation request met inside stage 1, the price is the arithmetic above and a later stage 1 start. The
+> alternative of leaving it out entirely is allowed, in which case every U2g-against-S128g result is reported as the
+> combined effect of frequency and freshness and the write-up says freshness was not separated.
 
 ### Stage 3. Confirmation on fresh seeds (outline; frozen later, after stages 1 and 2 are analysed)
 
@@ -247,29 +356,87 @@ four S128 references are added to stage 2 if the stage 1 drift ratio is outside 
 
 ## 5. Outcomes
 
-Defined exactly as in 6F (EXP6F_STAGE2_FROZEN_PLAN.md), restated for arms with two updates per iteration.
+Defined exactly as in 6F (EXP6F_STAGE2_FROZEN_PLAN.md), restated for arms with two updates per iteration. This section
+has two parts that never mix: registered outcomes, which carry the verdicts (5.1), and exploratory mechanism analyses,
+which only describe (5.2).
+
+> **Registered and exploratory are separate, and the second can never change the first.** The registered outcomes
+> (O1 to O4, the contrasts and Holm families of section 6, the reading rule, the promotion rule and the decision rules of
+> section 11) are fixed before the first treatment run and produce the category labels and verdicts. The mechanism
+> diagnostics, the learning-rate exposure comparison and the cadence decomposition (5.2) are exploratory: they explain
+> and suggest, are reported in their own tables with no p values and no category labels, and **cannot change, overturn,
+> rescue or add to a registered verdict**, whatever they show. A pattern seen only in 5.2 becomes a hypothesis for stage
+> 3 or a later experiment, nothing more.
+
+### 5.1 Registered outcomes (primary and secondary)
 
 - **O1** solo wins of 75 tournament games at the stopped champion. Margin 5 wins.
 - **O2** updates (not judged iterations) to the criterion: for U2g, 2 times the judged iterations. The judged iteration
   count is reported beside it. Margin 250 updates.
 - **O3 (primary)** learner interactions (summed learner decisions of the training games) to the criterion, as a
   restricted geometric mean at the fixed horizon tau_3 = 4.75e7, paired by seed on the log scale. Margin: a ratio of 1.25
-  (log 0.223). Sensitivity horizon 4.7962e7 as in 6F.
+  (log 0.223). Sensitivity horizon 4.7962e7 as in 6F. A run stopped at the 6 h cap before tau_3 (or one that stops without
+  reaching the criterion) is right-censored: it takes tau_3 as its capped value with event 0, the stage 2 rule of 6F
+  (EXP6F_STAGE2_FROZEN_PLAN.md, section "Outcomes, horizons, censoring"), and the script asserts the rule as 6F's did.
 - **O4** training hours to the criterion at tau_4 = 1.72 h (sensitivity 1.8195 h), with the sleep tool and the drift
   adjustment from stage 2 (a ratio from the reference reruns). The 210 s cooldown sits between runs and is outside the
-  run's clock; thermal holds are recorded separately and are not stopping criteria. Margin 1.25.
-- **Mechanism diagnostics (secondary, descriptive, no tests):** per update, from `RLConfig.instrument` (merged in main, commit
-  d691004): clip fraction, approximate KL, entropy before and after (full level), explained variance of the value function,
-  gradient norm before clipping (global and per layer), step norm and step-to-weight ratio, Adam sqrt second moment, applied
-  learning rate. The share of steps clipped at `max_grad_norm 5.0` is derived from the pre-clip norm. Not available in main and
-  not requested as agreed work: gradient-noise scale, effective rank, update cosine, phase timers, curriculum clocks and a
-  promotion record; the lesson-phase label (before or after the first candidate window) must come from the run logs. Whether
-  U2g's two updates per iteration are recorded separately (one record per update, not per iteration) is to be checked against
-  the merged code before the freeze. Summaries by arm, by phase and by lesson, on the reference runs and on every treatment run.
+  run's clock; thermal holds are recorded separately and are not stopping criteria (section 8). Time-based, so
+  sensitive to other load on the machine: the concurrency rule and sensitivity analysis of section 8 apply. Margin 1.25.
 - **O1 guard, every arm:** O1 at stop is reported for every arm, not only EV, so a faster declaration on a weaker learner is visible.
-- **Other secondary, all descriptive:** validation share of time (especially EV), per-game gradient step counts beside O2, forced promotions a run, confirmation attempts a lesson, iterations and games
-  before the first candidate window and in the gate (the section 1.2 split, for every arm), looks per million
-  interactions, validation share of time, learning rate at promotion per game.
+- **Other secondary, all descriptive:** validation share of time (especially EV), per-game gradient step counts beside O2, forced promotions a run, confirmation attempts a lesson, looks per million interactions, learning rate at promotion per game.
+- Counts of wins, updates and interactions (O1 to O3) do not depend on what else runs on the machine; O4 does (section 8).
+
+### 5.2 Exploratory mechanism analyses (descriptive, no tests, no verdicts)
+
+**Diagnostics level: every 6G run sets `RLConfig.instrument = "full"` (lead decision 2026-12-26).** Overhead was measured
+on seven interleaved repetitions, median seconds per iteration: basic 1.019 times, full 0.994 times, with a spread of
+about 20 percent between repetitions. Both differences are far inside the spread, so overhead does not separate the
+levels and is no reason to choose the lesser one. Full is chosen because the owner asked for optimisation diagnostics and
+its extra fields bear directly on the epochs arms (E2, E8) and on policy freshness: entropy before and after the update,
+KL after each pass, and explained variance after the update. One level on every run (references and treatments) keeps
+runs comparable; a mixed level would make O4 comparisons and behaviour-neutrality checks depend on the level. The 10
+percent instrumentation allowance in section 8 stays as a margin.
+
+**Per-round diagnostics.** With `updates_per_iteration = 2` the diagnostics are recorded per round as implemented (the
+engineering lane decides the column scheme; the analysis reads the implemented scheme and does not assume one). The
+analyses that need rounds (the first against the second round of U2g, and U2g-stale if run) cannot be done if the
+implemented scheme blends the rounds; section 10, risk 10, makes that a pre-freeze check.
+
+| Diagnostic or record | Source | Mechanism analysis it feeds |
+| --- | --- | --- |
+| Clip fraction, approximate KL at the end of the update (`extra_diag_*` columns) | `RLConfig.instrument` (basic fields) | Update geometry and drift (mechanism 5); S128 against S64 drift; the KL threshold K; freshness (U2g round 2 against round 1; U2g-stale if run); E2 and E8 dose response |
+| Explained variance of the value function before the update | basic fields | Whether larger batches fit the value function better per update; freshness (value fit on the second round) |
+| Gradient norm before clipping, global and per layer; share of steps clipped at `max_grad_norm 5.0` | basic fields | Gradient noise and batch size (rows per update); whether extra steps (E8) are wasted |
+| Step norm, step-to-weight ratio, Adam sqrt second moment | basic fields | Update geometry; learning-rate exposure per step (below) |
+| Applied learning rate | basic fields | Learning-rate exposure (below) |
+| `promotions.csv` per lesson (iterations and games before the first candidate window, iterations and games in the gate, confirmation attempts, forced promotions) and the lesson-phase label from the run logs | curriculum records | Cadence decomposition (section 1.2 split, every arm); promotion-window effects; patience; where U2g, EV and P gain or lose games |
+| Entropy before and after the update (full level) | full | Epochs arms: does a longer update (E8) collapse entropy faster, a shorter one (E2) leave it; entropy drop per update at 128 against 64 games; freshness (entropy drop in round 2 against round 1 of U2g) |
+| KL after each pass (full level) | full | Epochs arms: where in the passes drift grows, so whether passes 5 to 8 of E8 add drift or are clipped away, and whether passes 3 to 4 of S128 do; the KL arm's stop point; freshness (round 2's KL path) |
+| Explained variance after the update (full level) | full | Epochs arms: value fit gained per extra epoch (E2, S128, E8); freshness (value fit after an update on fresher or staler data) |
+| Learning rows (iterations, games, learner decisions, validation win rate) | standard run folder | Steps and games per iteration for the intensity and step counts; looks per million interactions |
+
+With the full level, no extra field is promised beyond those above. Not available and not promised: gradient-noise scale, effective rank, update cosine, phase timers.
+
+**Learning-rate exposure, measured per arm.** Exposure is the amount of learning rate an arm has received, so arms with
+different clocks can be compared. For each run, at each of three horizons (the end of each lesson; the criterion; a
+common horizon of 4.75e7 learner interactions) compute from the learning rows and the applied-learning-rate diagnostic:
+(a) exposure per optimizer step, the sum over all optimizer steps of the learning rate applied at that step, which is
+the sum over iterations of (learning rate of the iteration) x (steps in the iteration, from the realised step count where
+the diagnostics give it, else `update_epochs x ceil(rows / minibatch_size)` per update, times updates per iteration);
+(b) exposure per training game, the sum over iterations of (learning rate of the iteration) x (games in the iteration),
+which for a constant-within-iteration schedule is the integral of the learning rate over games; (c) the same two sums
+divided by the number of steps and of games, the mean learning rate per step and per game. Reported as ratios to S64's
+value at the same lesson or horizon. By design U2g, S128g and S64 have equal exposure per game and per step (0.010 per 128
+games, 0.005 per 64 games); S128 has half the exposure per game; E2, E8 and KL change exposure per step through the step
+count while leaving the per-iteration schedule at 0.005. The comparison is descriptive: it can say that an arm that
+learned faster or slower also had more or less exposure, not that exposure is the cause.
+
+**Cadence decomposition.** The section 1.2 split (games and iterations before the first candidate window, in the gate,
+confirmation attempts) is computed for every arm from the promotion records. It describes where the extra games go for
+each treatment and is read next to the registered O3 contrasts; it is never a test and never adjusts them.
+
+**Summaries.** By arm, by phase and by lesson, on the reference runs and every treatment run. A diagnostic that differs
+between S64 and S128 but does not move with an intervention is reported as a correlate, not a cause (section 6).
 
 ## 6. Statistics
 
@@ -280,48 +447,77 @@ before the first treatment run, run once with the registered command.
 
 **Labels.** Stages 1 and 2 are **exploratory screening**. The question was selected after seeing stage 1 and 2 results at
 these seeds, so no contrast here is confirmatory; the controls were registered and are reused, but the new arms' contrasts
-are hypothesis-generating. Stage 3 on fresh seeds is the confirmatory step. Intervals are unadjusted unless labelled
+are hypothesis-generating. Stage 3 on fresh seeds is the confirmatory step. Stages 1 and 2 produce **screening labels** (the 6F category labels, the reading-rule label, the promotion decision), not verdicts; wherever this page says "verdict" for a screening result it means a registered screening label, and only stage 3 can confirm. Intervals are unadjusted unless labelled
 Bonferroni; they are reported together with Holm p values as in 6F.
 
 **Stage 1 family (two contrasts, O3 primary, Holm over two).**
-- A: U2g against S128g (update frequency). Reported as g = log(S128g / U2g), so a positive g means update frequency costs.
+- A: U2g against S128g (the combined effect of update frequency and policy freshness, with the update batch and steps per update that come with them; section 3a). Reported as g = log(S128g / U2g), so a positive g means that this combination costs.
 - B: U2g against S64 (cadence bundle). Reported as j = log(U2g / S64).
 - Per seed, g + j = log(S128g / S64), so the two contrasts are two parts of the stage 2 secondary contrast (observed
   0.538, interval 0.32 to 0.75). The estimates are negatively correlated; the interval for j is computed from the per-seed
   values of log(U2g/S64), not from g.
 - O1, O2 (updates), O4 for the same two contrasts: descriptive, in a table, with unadjusted intervals and the 6F
   category labels.
-- **Reading rule (one quantity, written now).** The share of the S64-to-S128g gap that U2g closes, computed per seed as
-  c = (log S128g - log U2g) / (log S128g - log S64), with a seed-bootstrap interval (resampling the eight seeds) and the
-  per-seed values shown. Pole 1 (update frequency) is c = 1 (U2g at S64's level); pole 2 (cadence bundle) is c = 0 (U2g at
-  S128g's level). Update frequency is called dominant only if the interval excludes 0; the cadence bundle only if it
-  excludes 1; both excluded is "mixed"; neither excluded is "indeterminate". Because g and j share U2g's noise with
-  opposite sign, g and j are reported but are not read separately. Seeds where the S128g-S64 difference is near zero make
-  c unstable, so the per-seed table is part of the result. An indeterminate reading is a result.
+- **Reading rule (one quantity, written now).** The share of the S64-to-S128g gap that U2g closes, defined as a ratio of
+  means: c = g_bar / (g_bar + j_bar), where g_bar and j_bar are the means over the eight seeds of g and j (so the
+  denominator is the mean of log(S128g / S64), the 0.538 gap). The interval is a seed bootstrap (resample the eight seeds,
+  recompute g_bar, j_bar and c each time, percentile interval), with the per-seed values of g and j shown. A bootstrap
+  draw whose g_bar + j_bar is at or below zero is counted and reported, and if more than 5 percent of draws are such,
+  c is not read. Pole 1 (update frequency and policy freshness together) is c = 1 (U2g at S64's level); pole 2 (cadence
+  bundle) is c = 0 (U2g at S128g's level). Labels, applied to the interval [lo, hi]: **"frequency-dominant"** (frequency
+  and freshness together) if lo is at least 0.5; **"cadence-dominant"** if hi is at most 0.5; **"mixed"** if the
+  interval contains 0.5 and excludes both 0 and 1; otherwise **"indeterminate"** (the interval contains 0 or 1 and 0.5).
+  Because g and j share U2g's noise with opposite sign, g and j are reported but are not read separately. If the
+  S128g-S64 gap is near zero in mean, c is unstable, and the per-seed table is part of the result. An indeterminate
+  reading is a result.
 
 **Stage 2 family (three contrasts, O3 primary, Holm over three).** E2, E8 and EV, each against the S128 control. P is one
-run against one control run and is a description. KL, if run, joins the family (Holm over four) and is declared
-before KL starts. Equivalence is not attainable at 8 seeds on O3 or O4 (the half-width exceeds the margin, section 7), so
+run against one control run and is a description. KL, if run, joins the family (Holm over four). The size of the family (three or four) is fixed at the start of stage 2,
+from stage 1 diagnostics alone (the KL trigger below reads no stage 2 outcome), and is written in the log before the
+first stage 2 run. U2g-stale, if it fires, is outside the family: its contrasts (against U2g and against S128g) are
+descriptive, are never adjusted by or added to Holm, and carry a winner's-curse warning because the arm exists only
+because stage 1's g was large (the trigger selects on g, so contrasts that involve g are biased toward larger effects). Equivalence is not attainable at 8 seeds on O3 or O4 (the half-width exceeds the margin, section 7), so
 the category labels 4a (inconclusive) and 3 (harm or benefit established) are the likely outcomes; category 5 is possible
 on O1 only.
 
-**Multiplicity across stages.** The stage 1 and stage 2 families are not jointly adjusted; they are screening and stage 3 confirms. A screening null at n = 8 excludes only effects above about 0.5 on the log scale.
+**Multiplicity across stages.** The stage 1 and stage 2 families are not jointly adjusted; they are screening and stage 3 confirms. A screening null at n = 8 is weak: around the observed estimate (not around zero), the unadjusted 95 percent half-width on O3 is about 0.33 to 0.38 on the log scale (central and conservative SD, section 7), and for a Holm family of four the half-width is about 0.46 to 0.53 (t = 3.335 against 2.365 unadjusted, 1.410 times wider; section 7). A null excludes only effects that are further than that from the observed estimate; it does not exclude effects around zero, and it does not exclude the 0.25 margin-sized effects that matter here.
 
 **Closure.** For an arm A in stage 2 the share of the S128-to-S64 gap it closes is (log S128 - log A) / (log S128 - log
 S64), computed per seed; a seed-resampling bootstrap interval is reported and is descriptive. At 8 seeds it is wide.
 
 **Promotion to stage 3 (exploratory rule, to be applied by the lead, recorded in the log).** An arm is promoted if its O3
 point estimate closes at least 40 percent of the gap (log 0.20 or more in the direction of S64) or its unadjusted
-interval excludes zero in that direction. This is a sensitivity-oriented rule for screening, not a test; its false-
+interval excludes zero in that direction. If more than two arms are promoted, the two with the largest O3 closure share (point estimate, as defined above) go
+forward; a tie within 0.05 in closure share is broken by the number of the eight seeds on which the arm is faster than
+its control, then by the lower expected hours per run. This is a sensitivity-oriented rule for screening, not a test; its false-
 positive rate is high by design, and stage 3 is where the false positives are removed.
 
-**Diagnostic reading.** Predictions in section 3 are checked qualitatively against the diagnostics. A diagnostic that
+**Diagnostic reading (exploratory, section 5.2).** Predictions in section 3 are checked qualitatively against the diagnostics, and this reading cannot change any verdict above. A diagnostic that
 differs between S64 and S128 but does not change with the intervention (for example KL differs but E2 and KL leave O3
 unchanged) is reported as such: a correlate, not a cause.
 
 **Determinism and drift.** The determinism gate is a stop rule. The O4 drift ratio is the median of the reference
-rerun hours over their stored hours (stage 2's was 0.987, four pairs, 0.92 to 1.06); it may move because of the cooldown,
+rerun hours over their stored hours (stage 2's was 0.987, four pairs, 0.92 to 1.06; a ratio from four pairs is imprecise, and is reported with its range and not as a point correction); it may move because of the cooldown,
 and a ratio outside 0.85 to 1.15 means O4 is secondary only.
+
+### Analysis script specification (frozen at freeze)
+
+- **Inputs.** The stage manifests as run (flags as run); every run folder's learning rows, `config.json`,
+  `promotions/promotions.csv` and the diagnostics columns; the stored 6F `runs.csv` files for S64, S128 and S128g at
+  seeds 39 to 46; the gate comparison files; the run log with cooldown, thermal-hold and heavy-work overlap records
+  (section 8); and the drawn-seed record.
+- **Per-round diagnostics column check.** Before any analysis, the script reads the implemented `extra_diag_*` column
+  scheme, checks that a `updates_per_iteration = 2` run has distinct per-round values (not blended), and refuses to run
+  the freshness analysis (first against second round) if it does not; it prints the column list it found. Everything
+  registered runs without the per-round columns.
+- **Outputs.** (1) Registered: the stage 1 family table (g, j, Holm p values, unadjusted intervals, 6F category labels),
+  the c reading with its label and the count of discarded bootstrap draws, the stage 2 family table with the family size
+  as fixed at stage 2 start, the closure shares and the promotion decision, O1 to O4 per arm, the gate comparison, the
+  O4 drift ratio with its range, and the O4 concurrency sensitivity table. (2) Exploratory, in separate files and tables
+  with no p values and no labels: diagnostics by arm, phase and lesson, learning-rate exposure (section 5.2), the
+  cadence decomposition, and U2g-stale's descriptive contrasts if it ran.
+- **Freeze.** The script's hash, the manifests' hashes and the registered command are recorded at freeze and not changed
+  afterwards; it is run once with the registered command, and a changed script is a new, labelled analysis.
 
 ## 7. Power and precision
 
@@ -336,8 +532,11 @@ the largest paired SD seen in 6F.
 - O2: (255^2 + 520^2 + 480^2) / 3 = (65.0k + 270k + 230k) / 3 = 188k, SD 434; central 614; conservative 840.
 
 Half-width of the unadjusted 95 percent interval is t(0.975, n - 1) x SD / sqrt(n). The factors are 2.365 / 2.828 = 0.836
-at n = 8; 2.201 / 3.464 = 0.635 at n = 12; 2.131 / 4 = 0.533 at n = 16. With the Holm-sized level (alpha 0.0125, for a
-family of four) the factor at n = 8 is 3.499 / 2.828 = 1.237.
+at n = 8; 2.201 / 3.464 = 0.635 at n = 12; 2.131 / 4 = 0.533 at n = 16. With the Holm-sized level (smallest Holm step for a
+family of four, two-sided alpha 0.0125) the 7 df quantile is t = 3.335 (not 3.499, which is the alpha 0.01 quantile), so
+the factor at n = 8 is 3.335 / 2.828 = 1.179, which is 3.335 / 2.365 = 1.410 times the unadjusted half-width. Half-widths
+on O3 (SD 0.39 central, 0.45 conservative): unadjusted 0.836 x 0.39 = 0.326 and 0.836 x 0.45 = 0.376; Holm-4 1.179 x 0.39 =
+0.460 and 1.179 x 0.45 = 0.531 (checked with scipy; the power figures below at alpha 0.0125 already used the correct quantile).
 
 | Outcome (margin) | Half-width n = 8, central / conservative | n = 12 | Smallest effect with 80 percent power, alpha 0.05, n = 8 / 12 (central SD) | Same at alpha 0.025 (family of two) |
 | --- | --- | --- | --- | --- |
@@ -349,7 +548,7 @@ family of four) the factor at n = 8 is 3.499 / 2.828 = 1.237.
 (The minimum detectable effects come from the non-central t distribution, computed for this page; an effect at that size
 has a 0.80 chance of an unadjusted interval that excludes zero.)
 
-**Power at O3, central SD 0.39, at n = 8 (conservative SD 0.45 in brackets):** an effect equal to the whole gap (0.50):
+**Power at O3, central SD 0.39, at n = 8 (conservative SD 0.45 in brackets):** an effect equal to the whole gap (0.538 observed, computed here at the rounded 0.50):
 0.87 (0.77) at alpha 0.05; 0.76 (0.63) at 0.025; 0.63 (0.48) at 0.0125. An effect of half the gap (0.25): 0.35 (0.27),
 0.23 (0.17), 0.14 (0.11). An effect of 0.15: 0.16 (0.13), 0.09, 0.05. At n = 12: whole gap 0.98 (0.94), 0.95 (0.88),
 0.90 (0.79); half the gap 0.53 (0.42), 0.39 (0.30), 0.28 (0.20).
@@ -359,10 +558,10 @@ has a 0.80 chance of an unadjusted interval that excludes zero.)
 needs 15 seeds at SD 0.39 and 19 at SD 0.45.
 
 **What this means.**
-- Stage 1 (n = 8) can find a dominant update-frequency or cadence effect (g or j of 0.4 to 0.5), with power 0.70 (g = 0.40) to 0.87
+- Stage 1 (n = 8) can find a dominant combined update-frequency-and-freshness or cadence effect (g or j of 0.4 to 0.5), with power 0.70 (g = 0.40) to 0.87
   (0.50) at alpha 0.05 and 0.55 to 0.76 at 0.025. If section 1.2 is right and the split is roughly 70 to 30, g is about 0.37 and j about
   0.17: g is detected with probability 0.64 at alpha 0.05 (0.49 at 0.025; 0.52 and 0.37 at SD 0.45) and j is not (power below 0.2).
-- No stage 1 or stage 2 contrast can show an effect smaller than the 25 percent margin to be absent. A null is inconclusive.
+- No stage 1 or stage 2 contrast can show an effect smaller than the 25 percent margin to be absent. A null is inconclusive: the unadjusted half-width on O3 is 0.33 to 0.38 (central and conservative), about 0.46 to 0.53 for a Holm family of four (t = 3.335, 1.410 times the unadjusted width), and the exclusion is around the observed estimate, not around zero.
 - Stage 3 at 12 seeds reaches the margin-scale precision only for a large effect. Its size is chosen after screening.
 - The planning SD is a proxy: the spread of a new arm is unknown (S128g, for example, had the largest single-arm SD,
   0.328). If the stage 1 U2g SD differs by a quarter or more, the stage 3 sizes above are recomputed before freezing.
@@ -389,7 +588,9 @@ totals (about 68.1 h expected, 99.7 h conservative).
 | 1: U2g 8 x 1.2 = 9.6; references 4 x (0.85 + 1.40 + 1.36) = 14.4; cooldown 20 x 0.0583 = 1.2 | 20 | 25.2 | 36.4 (13.6 + 18.4 = 32.0, x 1.1 = 35.2, + 1.2) |
 | 2: E2 9.6; E8 14.4; EV 11.2; P 1.7 (sum 36.9); cooldown 25 x 0.0583 = 1.5 | 25 | 38.4 | 58.8 (13.6 + 20.0 + 16.0 + 2.5 = 52.1, x 1.1 = 57.3, + 1.5) |
 | **Screening total (stages 1 and 2)** | **45** | **63.6** | **95.2** |
-| 2, conditional KL (8 x 1.4 + 8 x 0.0583) | +8 | +11.7 | +18.0 |
+| 2, conditional KL (expected 8 x 1.4 + 8 x 0.0583 = 11.7; conservative 2.0 h a run, so 8 x 2.0 = 16.0, x 1.1 = 17.6, + 0.47 = 18.1) | +8 | +11.7 | +18.1 |
+| 2, conditional U2g-stale (8 x 1.2 + 8 x 0.0583 = 10.1 expected; 8 x 1.7 = 13.6, x 1.1 = 14.96, + 0.47 = 15.4 conservative) | +8 | +10.1 | +15.4 |
+| Screening total if U2g-stale fires (53 runs; 63.6 + 10.1, 95.2 + 15.4; wall clock about 79.0 and 115.9 with 0.1 h setup per run) | 53 | 73.7 | 110.6 |
 | 2, if four extra S128 references are needed for O4 drift (4 x 1.4 + 4 x 0.058) | +4 | +5.8 | +7.8 |
 | 3, one promoted arm: that arm, S64, S128, 12 seeds each | 36 | 43.5 | 62.8 |
 | 3, two promoted arms plus their stack plus S64, S128 | 60 | 74.9 | about 109 |
@@ -409,8 +610,20 @@ measurements for new arms.
 - Stop rules: a determinism mismatch in any reference rerun; two failed or stalled cells in one stage after retry;
   free disk under 5 GB (the volume is at 91 percent used, 43 GB free; a run folder is 12 to 16 MB, so 45 runs is under 1
   GB); the orchestrator's thermal state persistently serious or critical (pause and notify, per mandate item 22).
-- Thermal: the mandatory 210 s cooldown between runs and the state checks of item 22 apply; hold and cooldown seconds
-  are recorded per run and are not scientific stopping criteria. Sleep correction by the stage 2 tool.
+- Thermal: every run is followed by the 210 s cooldown and then the thermal gate (main, commit 77898c4) before the next
+  run starts; the state checks of item 22 apply. Cooldown seconds and thermal-hold seconds are recorded per run in their
+  own fields, separate from the run's training clock, and are not scientific stopping criteria (a thermal hold never
+  counts toward the per-run cap, the progress timeout or the stage ceilings, and never ends a run). Sleep correction by
+  the stage 2 tool. If checkpoint-resume becomes available before launch, it may be used for 6G only after it is
+  validated byte-identical (a resumed run reproduces the learning rows, genome and promotions of an uninterrupted run
+  exactly, on a real cell); until then, an interrupted run is retried from the start as above.
+- Concurrency: the time-based outcome O4 (training hours) is sensitive to other CPU load; the count-based outcomes O1,
+  O2 and O3 are not. Any other heavy work on the machine during a 6G cell (a full test suite, a benchmark, a profile
+  run, another training job) is logged with its start and end times in the run log, against the cell it overlapped. O4
+  is reported twice: all cells, and a sensitivity analysis that excludes every cell which overlapped heavy work (with the
+  matching reference cells, so the drift ratio is computed on the same set). A verdict that differs between the two is
+  reported as dependent on machine load. The existing rule of no other heavy job during a run remains the plan; this
+  rule covers what slips through.
 - Fit to the schedule: stages 1 and 2 are about 2.7 to 4 days of machine time. The lead checks the June 14 critical path
   before freezing stage 2 and may run only stage 1 and the first two stage 2 arms (E8 and EV) if the machine is needed.
 - Priority order if hours must be saved: stage 1 (25 h expected, answers mechanism 1 and the decomposition); EV;
@@ -459,10 +672,12 @@ If the diagnostics were dropped, mechanism 5 would be untested.
    instrumentation could each break bitwise equality. The gate is a stop rule and costs 3.6 h for its preflight.
 3. **Post hoc question.** The question was chosen after seeing these seeds. Mitigations: contrasts and rules written before the
    runs, the analysis hashed, stage 3 on fresh seeds. The label stays exploratory.
-4. **U2g is not S64 with fewer looks.** It also changes the sampling stream, the policy lag between its two batches, the
-   per-update learning-rate step and the way advantages are normalised (per 64-game batch). Its merged round statistics
-   are a correctness risk (section 9, test d). Contrast A is "update
-   frequency" with those riders, and the write-up must say so.
+4. **U2g is not S64 with fewer looks, and it does not isolate update frequency.** It changes update frequency and policy
+   freshness together (the second round is collected under the policy updated after round one), and also the sampling
+   stream, the per-update learning-rate step and the way advantages are normalised (per 64-game batch). Its merged round
+   statistics are a correctness risk (section 9, test d). Contrast A estimates the combined effect of update frequency and
+   policy freshness with those riders, and the write-up must say so; U2g-stale (section 4 options) is the only arm that
+   would separate the two, and only partly.
 5. **EV moves the criterion's cadence too.** An arm can look faster because the criterion is declared sooner on a
    learner of the same strength. O1 at stop is the guard; a lower O1 with fewer interactions would be reported as a
    measurement effect, not a learning effect.
@@ -474,30 +689,44 @@ If the diagnostics were dropped, mechanism 5 would be untested.
    games, the lesson schedule, voting opponents, version 0.12.3 plus options, this hardware.
 9. **E8's cost is unmeasured.** If it is much higher than 1.8 h a run the stage 2 hours grow; the profile run before the
    freeze settles it.
-10. **Instrumentation coverage.** U2g needs per-update records inside an iteration; if the merged instrumentation records per
-    iteration only, U2g's two updates are blended. Check this against main d691004 before the freeze.
+10. **Instrumentation coverage.** U2g needs diagnostics per round inside an iteration (per-round diagnostics as
+    implemented); if the implemented scheme records per iteration only, U2g's two rounds are blended and the freshness
+    reading of section 5.2 is lost. Check the implemented columns before the freeze.
 11. **Seed overlap with the optimisation roadmap.** Avoided: stage 3 uses 55 to 66, not the 47 to 54 proposed there.
 
 ## 11. What result would change the roadmap
 
-- **U2g close to S64 (g at least 0.40, j at most 0.15).** Update frequency is the cost: the working batch should be
+**Roadmap guidance, no verdict force.** These rules say what the lead should consider doing next given a screening
+label. They are not verdicts, they do not change any registered outcome, and they are read in order; the first row that
+matches applies, and the last row catches everything else. "g" and "j" are the means over eight seeds with their
+unadjusted 95 percent t intervals (7 df); "c" is the reading-rule ratio with its bootstrap interval.
+
+- **U2g close to S64: the reading rule says "frequency-dominant"** (c interval lower bound at least 0.5; as a guide, g at
+  least 0.40 with its interval above 0, and j at most 0.15). The combined effect of update frequency and policy freshness
+  is the cost (U2g does not say which of the two; U2g-stale, if it fires, partly does): the working batch should be
   chosen as a number of updates, not of samples. The 32-game dose arm becomes a priority (cheap, about 5 h), later
   campaigns that compare batch sizes must count their clocks in updates, and the optimiser and update-geometry campaign (A)
   moves up. S64 stays the working configuration; smaller may be better.
-- **U2g close to S128g (j at least 0.40, g at most 0.15).** The curriculum's evaluation clock is the cost. Every later
+- **U2g close to S128g: "cadence-dominant"** (c interval upper bound at most 0.5; as a guide, j at least 0.40 with its
+  interval above 0, and g at most 0.15). The curriculum's evaluation clock is the cost. Every later
   comparison that varies batch size must count window, patience and decay in games, EV-like and patience-in-games options
   become prerequisites, and the evaluation-design work (sequential tests with alpha spending, 60-game batches) moves ahead of
   schedule screening.
-- **Mixed.** Both go forward to stage 3 as a pair with their stack; later schedule experiments adopt game-counted clocks as well
+- **"Mixed"** (the c interval contains 0.5 and excludes 0 and 1). Both go forward to stage 3 as a pair with their stack; later schedule experiments adopt game-counted clocks as well
   as update-matched ones.
-- **E8 reduces iterations, E2 raises them.** The 128-game update is step-limited and the "progress per update is flat" reading
-  is wrong; optimiser epochs belong in campaign A as a factor and the 6F ratio becomes partly an epochs ratio.
-- **E2, S128 and E8 equal in iterations.** Steps per batch are saturated; the diagnostics (clip fraction, KL) say why;
-  the next mechanism work is KL and clipping.
-- **Every arm inconclusive.** The mechanism stays unidentified at this precision. Stop mechanism work on batch size, keep S64, and
-  spend the hours on the campaigns. Do not read it as "no mechanism".
+- **E8 reduces iterations, E2 raises them.** Defined as in section 3, row 2a: E8's O2 at least 20 percent below S128's
+  with an O3 ratio near 0.8, and E2's O2 above S128's, each with its unadjusted interval reported. The 128-game update is
+  step-limited and the "progress per update is flat" reading is wrong; optimiser epochs belong in campaign A as a factor
+  and the 6F ratio becomes partly an epochs ratio.
+- **E2, S128 and E8 equal in iterations** (O2 within 20 percent of S128's for both, intervals including zero). Steps per
+  batch are saturated; the diagnostics (clip fraction, KL, entropy and KL per pass at the full level) say why; the next
+  mechanism work is KL and clipping. At 8 seeds this is a weak statement (the hedges of section 6 apply).
 - **Determinism gate fails.** Findings about the code come before findings about learning; the instrumentation or an option
   changed default behaviour.
+- **Everything else, including every arm inconclusive, a c reading of "indeterminate", E2 and E8 moving in opposite
+  or unexpected directions, or a mixed pattern across O1 to O4.** The mechanism stays unidentified at this precision. The
+  lead records the result, does not read it as "no mechanism", keeps S64 as the working configuration, and decides whether stage
+  3 or the campaigns get the hours.
 
 ## 12. Not done, and questions for the owner
 

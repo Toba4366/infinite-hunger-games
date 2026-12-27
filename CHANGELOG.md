@@ -9,6 +9,15 @@ that way: whenever code, docs or defaults change, add a line under
 ## Unreleased
 
 ### Added
+- The owner's approvals of 2026-12-26 recorded in `RESEARCH_DECISIONS.md` (6G, optional PyTorch backend, the
+  `dev-0.13.0` rebase, section 22.4 completed, flagship agent kept P0, roadmap accounting). With them, three reviewed
+  planning documents: `designs/PYTORCH_BACKEND_PLAN.md` (twelve stages, NumPy stays the reference; engineering 25
+  lane-days and about 11 machine-hours; a properly powered cross-backend equivalence study is about 263 h expected,
+  an owner choice), `designs/OWNER_DECISION_PACKAGE_2026-12.md` (26 research-question retirements, closures and
+  deferrals presented one by one, none recommended for retirement; 23 simulator v2 decisions within the owner's
+  constraints), and the revised `designs/EXP6G_MECHANISM_DESIGN.md` (the owner's nine factors per arm, U2g stated as
+  changing update frequency and policy freshness together, a conditional U2g-stale arm, full diagnostics,
+  confirmatory and exploratory analyses separated, thermal and concurrency rules; statistical review applied).
 - Research documents under `docs/research/program/`: analyses `HUNT1_PASSIVE.md` and `STAGNATION_METRIC.md` (with `analyses/scripts/hunt1_stagnation/`), the two templates (`TEMPLATE_RESULTS.md`, `TEMPLATE_DESIGN.md`), the `manuscripts/` folder, and the design documents; `PROGRAM_ROADMAP_2027.md` and `ENGINEERING_PLAN_2027.md` are marked superseded by `ROADMAP_JUNE_2027.md`. Independently reviewed, fixes applied, including the hunt 1 passive wording (all 25 forced lessons had a kill) and the stage 2 and budget updates in the manuscript and the 7D designs.
 - The June 14, 2027 roadmap (`docs/research/program/designs/ROADMAP_JUNE_2027.md`): 61 work packages over the 243
   completion-matrix concepts (9 already done, 212 covered, 22 post-June 14 extensions; none removed), a dependency graph
