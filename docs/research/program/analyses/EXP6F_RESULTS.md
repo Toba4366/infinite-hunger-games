@@ -1,9 +1,11 @@
 # Experiment 6F, stage 1 results: games per update (64, 128) crossed with the learning-rate schedule, on the fresh seeds S4
 
-Status: **draft for independent review, written 2026-12-25.** Stage grade: **confirmatory** for the eight registered
+Status: **independently reviewed 2026-12-25 (PASS WITH FIXES, fixes applied); reviewed by the owner 2026-12-25.** Stage grade: **confirmatory** for the eight registered
 comparisons in section 3 (eight fresh seeds, S4 = 39 to 46, one code version 0.12.3, a script frozen before any cell
 ran). Everything outside section 3 is exploratory or descriptive and says so. This page does not recommend stage 2 and
 does not plan its compute (section 8 is a placeholder).
+
+Note 2026-12-26: the earlier status text read "draft for independent review, written 2026-12-25." It was replaced after the independent review (fixes applied, commit 7e61dbc) and the owner's review of the same day (RESEARCH_DECISIONS.md 2026-12-25).
 
 It follows the owner's instruction of 2026-12-25 (RESEARCH_DECISIONS.md, items 1, 5 and 6): every registered verdict is
 kept exactly as the analysis produced it; each comparison is reported with its estimate in units, relative effect,

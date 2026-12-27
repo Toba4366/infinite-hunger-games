@@ -9,6 +9,7 @@ that way: whenever code, docs or defaults change, add a line under
 ## Unreleased
 
 ### Added
+- Research documents under `docs/research/program/`: analyses `HUNT1_PASSIVE.md` and `STAGNATION_METRIC.md` (with `analyses/scripts/hunt1_stagnation/`), the two templates (`TEMPLATE_RESULTS.md`, `TEMPLATE_DESIGN.md`), the `manuscripts/` folder, and the design documents; `PROGRAM_ROADMAP_2027.md` and `ENGINEERING_PLAN_2027.md` are marked superseded by `ROADMAP_JUNE_2027.md`. Independently reviewed, fixes applied, including the hunt 1 passive wording (all 25 forced lessons had a kill) and the stage 2 and budget updates in the manuscript and the 7D designs.
 - The June 14, 2027 roadmap (`docs/research/program/designs/ROADMAP_JUNE_2027.md`): 61 work packages over the 243
   completion-matrix concepts (9 already done, 212 covered, 22 post-June 14 extensions; none removed), a dependency graph
   and critical path, monthly milestones mapped to the owner's fourteen section 19 deliverables (now quoted in
