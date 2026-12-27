@@ -25,11 +25,17 @@ import os
 # Pickling the trainer's state.
 import pickle
 
+# Which program is running.
+import sys
+
 # The elapsed-time bookkeeping and the header's timestamp.
 import time
 
 # A resume on other numerical libraries is warned about.
 import warnings
+
+# The trainer hash is computed once.
+from functools import cache
 
 # Paths.
 from pathlib import Path
@@ -63,10 +69,45 @@ EXIT_FOLDER_LOCKED = 77
 
 # The environment variable through which the orchestrator tells a cell which manifest registered it.
 MANIFEST_ENV = "HG_MANIFEST_SHA256"
+# The environment variable through which the orchestrator tells a cell that it restarts from scratch (JSON).
+FRESH_RESTART_ENV = "HG_FRESH_RESTART"
+# The repository root, where the hashed source files live.
+REPO = Path(__file__).resolve().parents[2]
 # The suffix of the checkpoint kept from the write before the latest one.
 PREVIOUS = ".prev"
 # The header fields that describe the numerical environment.
 NUMERIC_KEYS = ("numpy", "scipy", "torch", "blas", "thread_env", "threads_effective")
+
+
+# Computed once per process.
+@cache
+def trainer_code_hash() -> str:
+    """Hash of the Python a run executes, which `code_hash` (the environment's identity) covers only in part.
+
+    `hunger_games/**/*.py`, plus `experiments/run_comparison.py` when it is the program running and
+    `experiments/orchestrate.py` for a manifest-launched cell. Documentation and tests are never read.
+    """
+    # Every Python file of the package, the UI included (more than a run needs, which errs towards refusing).
+    paths = sorted((REPO / "hunger_games").rglob("*.py"))
+    # The runner script, when it is the program that is running.
+    if Path(sys.argv[0]).name == "run_comparison.py":
+        paths.append(REPO / "experiments" / "run_comparison.py")
+    # The orchestrator, when it launched this cell (it sets the manifest variable).
+    if os.environ.get(MANIFEST_ENV) is not None:
+        paths.append(REPO / "experiments" / "orchestrate.py")
+    # One hash over all of them, in a fixed order.
+    hasher = hashlib.sha256()
+    for path in paths:
+        # The relative name goes in too, so renaming a file changes the hash.
+        hasher.update(path.relative_to(REPO).as_posix().encode())
+        # Then the file's bytes.
+        hasher.update(path.read_bytes())
+    # As a hex string, to store in JSON.
+    return hasher.hexdigest()
+
+
+# Captured at import, like `code_hash`: an edit made while a run is going must not relabel it.
+trainer_code_hash()
 
 
 def _version(package: str) -> str | None:
@@ -173,6 +214,7 @@ def write_checkpoint(path: str | Path, trainer, settings_hash: str, meta: dict |
         "config_hash": settings_hash,
         "commit": current_commit(),
         "code_hash": code_hash(),
+        "trainer_code_hash": trainer_code_hash(),
         **numerics(),
         "manifest_sha256": os.environ.get(MANIFEST_ENV),
         "written": time.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -219,20 +261,20 @@ def read_checkpoint(path: str | Path, settings_hash: str, allow_code_change: boo
     # Resuming with other settings would continue a different experiment.
     if header.get("config_hash") != settings_hash:
         raise CheckpointError(f"{path}: written under different settings (config hash mismatch); pass the same flags")
-    # Byte-identical resume is promised only for the same code.
-    if header.get("commit") != current_commit() and not allow_code_change:
-        raise CheckpointError(
-            f"{path}: written by commit {header.get('commit')}, this is {current_commit()}; "
-            "pass --checkpoint-allow-code-change to continue on changed code (the result is then a new experiment)"
-        )
     # A manifest-registered run is tied to the manifest that registered it.
     manifest = os.environ.get(MANIFEST_ENV)
-    # The commit misses uncommitted edits to the simulator; the code hash does not.
-    if header.get("code_hash") != code_hash() and not allow_code_change:
-        message = f"{path}: the simulation code changed since it was written (code_hash differs)"
-        if manifest is not None:
-            raise CheckpointError(message)
-        warnings.warn(message, stacklevel=2)
+    # Byte-identical resume is promised only for the same code. The two hashes (the environment's, then everything a
+    # run executes) decide what "the same" is, so a commit that only edits documentation or tests refuses nothing.
+    hashes = {"code_hash": code_hash(), "trainer_code_hash": trainer_code_hash()}
+    # The names of the hashes that differ from the ones in the header.
+    edited = [key for key, value in hashes.items() if header.get(key) != value]
+    # Changed code refuses every run, registered or direct, unless the caller accepts a new experiment.
+    if edited and not allow_code_change:
+        raise CheckpointError(
+            f"{path}: the code changed since it was written ({', '.join(edited)} differs; written by commit "
+            f"{header.get('commit')}, this is {current_commit()}); pass --checkpoint-allow-code-change to continue "
+            "(the result is then a new experiment)"
+        )
     if header.get("manifest_sha256") != manifest:
         raise CheckpointError(f"{path}: written under manifest {header.get('manifest_sha256')}, this is {manifest}")
     # Other numerical settings can change the results. A registered run refuses (no manifest compatibility rule

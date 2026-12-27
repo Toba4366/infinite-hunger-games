@@ -56,6 +56,15 @@ Source: `tests/test_checkpoint_resume.py`. Covers `hunger_games/training/checkpo
 - Checkpoint deletions are recorded; a registered resume is checked against `config.json` with no checkpoint; a live
   orphan is seen by its pid and arguments before it has locked.
 - `instrument="mechanism"`: the Adam step count and previous direction are restored and the columns continue.
+- Follow-up: `--resume-from previous` with nothing to recover from raises and changes no file; a started variant with
+  no checkpoint is refused; results, summary, champion and saved runs match after a resume (PPO and REINFORCE, two
+  updates and mechanism diagnostics included); docs and test edits leave the hashes alone, a trainer edit does not; a
+  restart from scratch needs the retry field or the flag and is recorded in the ledger and the new folder.
+- Review follow-up: a lost saved checkpoint is not retried by policy; the flag does not override a thermal resume; a
+  completed cell whose folder was removed needs the flag; a replaced folder is never resumed; a direct resume on
+  edited trainer code is refused, and the flag's use is recorded.
+- A disk refusal after a thermal stop does not restart a folder with progress; a thermal resume never picks a
+  replaced folder.
 
 ## Gotchas
 

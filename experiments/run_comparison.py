@@ -460,7 +460,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--checkpoint-allow-code-change",
         action="store_true",
-        help="resume a checkpoint written by a different commit (the result is then a new experiment)",
+        help="resume a checkpoint written by different code (the result is then a new experiment)",
     )
     parser.add_argument(
         "--resume-from",

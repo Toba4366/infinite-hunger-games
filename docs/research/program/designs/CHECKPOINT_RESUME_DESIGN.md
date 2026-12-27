@@ -136,11 +136,15 @@ orchestrator adds `--resume <that folder>`; a thermally stopped cell without a c
 finished variants. If the runner refuses (changed flags, schema, settings, commit, damaged file) it prints
 `resume refused: <reason>`; the cell is recorded `refused` with that reason, the other cells continue, and every rerun
 tries the same folder again. A fresh folder is never started in its place; to start over, move the old folder away by
-hand. For each variant: a complete `runs/` folder is loaded; else its checkpoint is validated, the trainer is rebuilt,
+hand and pass `--allow-fresh-restart`. For each variant: a complete `runs/` folder is loaded; else its checkpoint is validated, the trainer is rebuilt,
 its `__dict__` and the comparison fields are restored and `_train_steps` continues (an extension checkpoint goes
 straight to the extension). With no checkpoint and no evidence of progress the variant starts
-from scratch. With evidence (saved `learning.json`, a `.damaged` file, a recovery record) and no usable checkpoint, a
-REINFORCE or PPO variant is refused. With checkpointing on, a variant waiting for its extension is checkpointed so it
+from scratch. With evidence (the `.started` marker written before iteration 1, saved `learning.json`, a `.damaged`
+file, a recovery record) and no usable checkpoint, a REINFORCE or PPO variant is refused, before anything in the
+folder is written. A from-scratch relaunch by the orchestrator needs `retry.<class>` (once per cell) or
+`--allow-fresh-restart`, and writes a `fresh_restart` record to the ledger and the new folder. A lost checkpoint
+(a `.saved` marker without its file) and a completed cell whose folder is gone need the flag; the flag never
+overrides a thermal resume. With checkpointing on, a variant waiting for its extension is checkpointed so it
 resumes. A registered resume is also checked against `config.json` (`manifest_sha256`, numerics), checkpoint or not.
 
 The orchestrator does not add `--checkpoint-every`. Unless the cell's own flags ask for periodic checkpoints, one
@@ -179,6 +183,16 @@ equal, plus the value genome and Adam state. The rows' timing fields (`seconds`,
 `memory_mb`) are wall-clock measurements that differ between any two runs of identical code, so they are removed
 from both sides before comparing; every other column is compared.
 
+**Final outputs (follow-up).** PPO and REINFORCE, with one update per iteration and with two plus
+`instrument = "mechanism"`, run to the end uninterrupted and suspended-then-resumed. Compared: `results.csv`,
+`summary.json` (table, tournament, population tournament, learning rows), every saved run folder under `runs/` and
+`runs_first_budget/` (champion, learning rows, verdict). Champion and other clock-free files are compared byte for
+byte; JSON and CSV files after dropping `seconds`, `cumulative_seconds`, `memory_mb`, `train_seconds`, `finished_at`
+and the elapsed-time stamp that opens each line of `events.txt`.
+Plots, `results_table.tex` and `report.md` print those clocks and are not compared; `config.json` records the folder.
+Weights, Adam state, generator, curriculum, learning-rate state and counters are the component tests above.
+Scope limit: small arena, one suspension point in the final-output test.
+
 ## 9. What cannot be restored exactly, and the recovery protocol
 
 1. Wall-clock fields (above): resumed, they continue from the saved elapsed time; they are not reproducible
@@ -186,11 +200,12 @@ from both sides before comparing; every other column is compared.
 2. A **kill with no checkpoint** (power loss, SIGKILL, a grace expiry before the first checkpoint): the state since
    the last checkpoint is gone. Protocol: resume from the last checkpoint if any (periodic checkpoints,
    `--checkpoint-every N`, bound the loss to N iterations; the default 0 writes only on suspend), else restart
-   the variant from the start, which is the pre-existing behaviour and is deterministic from the seed.
+   from the start in a new run folder, by explicit decision (section 7). It is deterministic from the seed.
 3. A **different worker count or machine**: results do not depend on workers (jobs are self-contained,
    `run_jobs`), but BLAS or numpy version differences can change floating-point results. The header records the numpy version and BLAS build, and a resume
    and the five thread variables, and a resume under different ones loads with a warning in the cell's log; such a run may not be byte-identical.
-4. A run **resumed on changed code** is refused by default; with the override it is a different experiment
+4. A run **resumed on changed code** (`code_hash` or `trainer_code_hash`; a new commit alone is not a change) is
+   refused, registered or direct, unless the override flag is passed (its use is recorded); with the override it is a different experiment
    after the resume point and must be reported as such.
 5. Checkpoint size is the in-memory history (each row keeps a genome copy): about 80 KB per iteration for the
    shipped networks, so a 5,000 iteration run writes roughly 400 MB per checkpoint. Hence suspend-only is the

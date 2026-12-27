@@ -518,7 +518,8 @@ def test_hooks_run_once_the_lock_is_held_and_an_edited_pilot_records_its_new_con
     # The pilot is edited (two iterations) and its folder removed, so the cell runs again with the new command.
     path.write_text(text.replace("iterations: 1", "iterations: 2"))
     shutil.rmtree(orchestrate.find_folder(results, "ok_s0"))
-    assert orchestrate.main(argv) == 0
+    # Rerunning a completed cell is a fresh restart, which the person has to ask for.
+    assert orchestrate.main([*argv, "--allow-fresh-restart"]) == 0
     entry = json.loads((results / "one.ledger.json").read_text())["cells"]["ok_s0"]
     assert entry["attempts"] == 2 and entry["config"]["iterations"] == 2
     assert entry["command"][entry["command"].index("--iterations") + 1] == "2"

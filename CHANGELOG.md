@@ -8,6 +8,15 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+### Changed
+- Checkpoint follow-up (owner requirements after TD-080): a refused resume writes nothing; a REINFORCE or PPO variant
+  that started and has no checkpoint is refused; changed code refuses direct runs too unless
+  `--checkpoint-allow-code-change` (recorded); a lost saved checkpoint or a completed cell with a removed folder needs
+  `--allow-fresh-restart`, which never overrides a thermal resume; a from-scratch relaunch by the orchestrator needs `retry.<class>`
+  (now once per cell) or `--allow-fresh-restart` and is recorded as `fresh_restart`; a new `trainer_code_hash` over the
+  executed Python decides code changes, so a documentation or test commit no longer blocks a resume; final evaluation
+  outputs are tested equal after a resume. Recovery is not to be relied on in scientific experiments before review.
+
 ### Added
 - The owner's end-of-day decisions of 2026-12-26 applied (`RESEARCH_DECISIONS.md`). Belief study: B4 versus B0 kept as secondary, unadjusted evidence (a confirmatory family offered as an option); tau 48 and 96 both in the scripted screen, related to encounter intervals measured over 200 games (median 5 ticks, 90th percentile 50, n=6,631; `analyses/scripts/belief_tau/`); six-dimension promotion criteria. W49: an outcome-independent trigger, the dependence of reused W26 runs acknowledged, never called a replication. Simulator: core option Q committed, the broader Q items kept as modular extensions, B-27 decided (death-drop flag preserved). Roadmap section 14: the 391.0 h conservative overrun, critical-path dates, cheap retrospective or scripted alternatives, conditional expansions and ranked deferrals, with two gap-closing options (not decisions). Fact cross-check: pass with fixes, applied.
 - Registry and handoff after the 2026-12-26 merges: TD-080 (checkpoint-and-resume, c337a6c) and TD-086 (optimiser-step counters, 1fe274d; opt-in at instrument = "mechanism", not always-on as proposed) resolved; TD-059 partly resolved (REINFORCE and PPO resume mid-run from a checkpoint, off by default, periodic or on suspend; GA, NEAT and imitation do not). The 6G design records an open freeze item: a run killed at the 6 h wall-clock cap keeps no learning rows, so the proposed resolution is to censor on an iteration cap, as 6F did, with the wall clock only as a safety stop.

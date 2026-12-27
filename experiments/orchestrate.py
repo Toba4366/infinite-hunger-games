@@ -76,6 +76,7 @@ from hunger_games.research.thermal import UNAVAILABLE, read_state, severity
 from hunger_games.training.checkpoint import (
     EXIT_FOLDER_LOCKED,
     EXIT_SUSPENDED,
+    FRESH_RESTART_ENV,
     MANIFEST_ENV,
     RESUME_REFUSED,
     numerics,
@@ -114,22 +115,56 @@ def now() -> str:
     return datetime.datetime.now().isoformat(timespec="seconds")
 
 
-def find_folder(results: Path, name: str) -> Path | None:
+def find_folder(results: Path, name: str, abandoned: frozenset[str] = frozenset()) -> Path | None:
     """The newest `results/<name>_<stamp>` folder, or None (the stamp sorts, so the last name is the newest)."""
     # Every folder starting with the name whose whole remainder is a timestamp (fullmatch, so `a` never claims `a_b_*`).
     folders = [p for p in results.glob(f"{name}_*") if p.is_dir() and STAMP.fullmatch(p.name[len(name) :])]
+    # Without the folders a fresh restart replaced, when the caller names them.
+    folders = [p for p in folders if str(p) not in abandoned]
     # The newest, or nothing.
     return max(folders, key=lambda p: p.name) if folders else None
 
 
-def checkpointed_folder(results: Path, name: str) -> Path | None:
+def checkpointed_folder(results: Path, name: str, abandoned: frozenset[str] = frozenset()) -> Path | None:
     """The newest unfinished `results/<name>_<stamp>` folder that holds a checkpoint, or None."""
     folders = [
         p
         for p in results.glob(f"{name}_*")
-        if STAMP.fullmatch(p.name[len(name) :]) and any(p.glob("checkpoints/*.ckpt*")) and not is_complete(p)
+        if STAMP.fullmatch(p.name[len(name) :])
+        and any(p.glob("checkpoints/*.ckpt*"))
+        and not is_complete(p)
+        # A folder a fresh restart replaced is history: it is never picked up again.
+        and str(p) not in abandoned
     ]
     return max(folders, key=lambda p: p.name) if folders else None
+
+
+def holds_progress(folder: Path) -> bool:
+    """Whether a run folder shows training: a started or saved marker, or anything under a `runs*` folder."""
+    # The markers a variant leaves, then whatever finished or first-budget variants saved.
+    patterns = ("checkpoints/*.started", "checkpoints/*.saved", "runs*/*")
+    # Any one of them is enough.
+    return any(any(folder.glob(pattern)) for pattern in patterns)
+
+
+def lost_checkpoint(folder: Path | None) -> Path | None:
+    """The first checkpoint the folder should hold and does not, or None.
+
+    A `<variant>.saved` marker is written after each checkpoint and removed when the finished variant deletes its
+    files, so a marker with neither the latest nor the previous file means the checkpoint was lost.
+    """
+    # No folder, nothing to lose.
+    if folder is None:
+        return None
+    # Every variant that has saved a checkpoint and not finished.
+    for marker in sorted(folder.glob("checkpoints/*.saved")):
+        # The file that marker stands for.
+        path = marker.with_suffix(".ckpt")
+        # Neither it nor the one before it is left.
+        if not path.exists() and not Path(f"{path}.prev").exists():
+            return path
+    # Every saved checkpoint is still there.
+    return None
 
 
 def orphan_alive(entry: dict) -> bool:
@@ -282,6 +317,8 @@ class Orchestrator:
         """Load the ledger (or start one) and remember the settings of this invocation."""
         # Set by `--resume-from previous`: resumed cells may recover from the checkpoint before an unusable latest one.
         self.resume_previous = False
+        # Set by `--allow-fresh-restart`: a person's decision to start a cell from scratch again.
+        self.allow_fresh_restart = False
         # The manifest and where results go.
         self.manifest = manifest
         self.results = results
@@ -646,21 +683,80 @@ class Orchestrator:
         self.totals["hold_seconds"] += seconds
         self.hold_started = None
 
+    def resume_folder(self, cell: Cell) -> Path | None:
+        """The unfinished run folder the cell's next attempt continues, or None for a start in a new folder."""
+        # What the ledger knows about earlier attempts.
+        entry = self.ledger["cells"].get(cell.name, {})
+        # The folders earlier fresh restarts replaced.
+        abandoned = frozenset(record["old_folder"] for record in entry.get("fresh_restarts", []))
+        # A cell with a checkpoint continues that run folder, however it stopped (the runner validates the file and
+        # refuses rather than starting over).
+        folder = checkpointed_folder(self.results, cell.name, abandoned)
+        # A thermally stopped cell without one continues too, keeping the variants it finished. No flag changes this.
+        if folder is None and entry.get("classification") in THERMAL_CLASSES:
+            folder = find_folder(self.results, cell.name, abandoned)
+        # A finished folder is not resumed.
+        return None if folder is None or is_complete(folder) else folder
+
+    def fresh_restart(self, cell: Cell) -> dict | None:
+        """The record of a restart from scratch, or None when the next attempt is not one.
+
+        It is one when an earlier attempt left a run folder and nothing is resumed. `authorised_by` is the manifest
+        field (`retry.failed` or `retry.stalled`, one restart per cell), the command-line flag, or None. A lost
+        checkpoint and a completed cell whose folder is gone are authorised by the flag alone.
+        """
+        # What the ledger knows about earlier attempts.
+        entry = self.ledger["cells"].get(cell.name, {})
+        # A first attempt, or one that resumes, is not a restart.
+        if not entry.get("attempts") or self.resume_folder(cell) is not None:
+            return None
+        # The folder left behind: on disk, else the one the ledger recorded.
+        found = find_folder(self.results, cell.name)
+        old = str(found) if found else entry.get("folder")
+        # No attempt ever made a folder, so there is nothing to start over.
+        if old is None:
+            return None
+        # How the last attempt ended.
+        ended, error = entry.get("classification"), entry.get("error")
+        # A refused restart keeps the reason the attempt before it ended.
+        if ended == "refused" and entry.get("history"):
+            ended, error = entry["history"][-1]["classification"], entry["history"][-1]["error"]
+        # A disk refusal loses nothing only when the folder is there to show that nothing was trained in it.
+        if DISK_REFUSAL in (error or "") and found is not None and not holds_progress(found):
+            return None
+        # A checkpoint that was written and is gone.
+        lost = lost_checkpoint(found)
+        # The reason names it, so both the refusal and the record say what was lost.
+        reason = f"{ended}: {error}" + (f"; checkpoint lost: {lost}" if lost else "")
+        # Who decided: the person first, then the manifest (which never covers a lost checkpoint).
+        by = None
+        if self.allow_fresh_restart:
+            by = "--allow-fresh-restart"
+        elif lost is None and self.manifest.retry.get(ended) and not entry.get("fresh_restarts"):
+            by = f"retry.{ended}"
+        # The record for the ledger and the new folder.
+        return {
+            "time": now(),
+            "cell": cell.name,
+            "attempt": entry["attempts"] + 1,
+            "old_folder": old,
+            "reason": reason,
+            "authorised_by": by,
+        }
+
     def launch(self, cell: Cell) -> None:
         """Start one cell in its own process group, its output appended to `results/<cell>.log`."""
+        # Judged before the attempt is counted.
+        restart = self.fresh_restart(cell)
         # The ledger entry and this attempt's number.
         entry = self.record(cell)
         entry["attempts"] += 1
         self.attempts_here[cell.name] = self.attempts_here.get(cell.name, 0) + 1
         # The full command: the runner, the cell's words, and where to save.
         command = [*self.runner, *cell.args, "--results", str(self.results)]
-        # A cell with a checkpoint continues that run folder, however it stopped (the runner validates the file and
-        # refuses rather than starting over). A thermally stopped cell without one continues too, keeping the
-        # variants it finished.
-        folder = checkpointed_folder(self.results, cell.name)
-        if folder is None and entry.get("classification") in THERMAL_CLASSES:
-            folder = find_folder(self.results, cell.name)
-        if folder is not None and not is_complete(folder):
+        # A folder to continue, or None for a new one.
+        folder = self.resume_folder(cell)
+        if folder is not None:
             command += ["--resume", str(folder)]
             if self.resume_previous:
                 command += ["--resume-from", "previous"]
@@ -673,6 +769,11 @@ class Orchestrator:
         env = {**os.environ, **{name: str(value) for name, value in threads.items()}}
         # A registered run: its checkpoints carry this and refuse to resume under another manifest or environment.
         env[MANIFEST_ENV] = self.manifest.sha256
+        # A restart from scratch is written to the ledger here and by the runner into its new folder.
+        env.pop(FRESH_RESTART_ENV, None)
+        if restart is not None:
+            entry.setdefault("fresh_restarts", []).append(restart)
+            env[FRESH_RESTART_ENV] = json.dumps(restart)
         # The log, appended so every attempt is kept, with a header line.
         log_path = self.results / f"{cell.name}.log"
         with log_path.open("a") as log:
@@ -761,6 +862,11 @@ class Orchestrator:
                 entry["threads_effective"] = numbers.get("threads_effective")
             if recovery.exists():
                 entry["recovery"] = [json.loads(line) for line in recovery.read_text().splitlines()]
+        # The folder a restart from scratch ran in, beside the one it replaced.
+        for restart in entry.get("fresh_restarts", []):
+            if restart["attempt"] == entry["attempts"] and folder is not None and str(folder) != restart["old_folder"]:
+                # Only a folder other than the replaced one is the new one.
+                restart["new_folder"] = str(folder)
         # Record the attempt.
         seconds = time.monotonic() - run["started"]
         entry.update(
@@ -1044,6 +1150,19 @@ class Orchestrator:
                 print(f"{now()} busy {cell.name}: {held} is in use by another process", flush=True)
                 self.save()
                 continue
+            # A start from scratch after an earlier attempt needs a decision: the manifest's or the person's.
+            restart = self.fresh_restart(cell)
+            if restart is not None and restart["authorised_by"] is None:
+                self.pending.remove(cell)
+                # The old folder and why the last attempt ended (a lost checkpoint is named there).
+                error = (
+                    f"fresh restart not authorised ({restart['old_folder']}; {restart['reason']}); "
+                    "pass --allow-fresh-restart"
+                )
+                self.record(cell).update({"classification": "refused", "error": error, "end": now()})
+                print(f"{now()} refused {cell.name}: {error}", flush=True)
+                self.save()
+                continue
             # The orchestrator's own disk check, before the runner's.
             minimum = self.manifest.budget["min_free_gb"]
             if minimum is not None and shutil.disk_usage(self.results).free / 1e9 < minimum:
@@ -1135,6 +1254,13 @@ def main(argv: list[str] | None = None) -> int:
         "--runner", default=DEFAULT_RUNNER, help=f"the command before each cell's flags (default: {DEFAULT_RUNNER!r})"
     )
     parser.add_argument(
+        # The person's decision, for this invocation.
+        "--allow-fresh-restart",
+        action="store_true",
+        help="start a cell from scratch again (new run folder) when it has nothing to resume and the manifest's "
+        "retry policy does not authorise it",
+    )
+    parser.add_argument(
         "--resume-from",
         choices=("latest", "previous"),
         default="latest",
@@ -1153,6 +1279,7 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("--max-concurrent must be at least 1")
     orchestrator = Orchestrator(manifest, results, args.runner, concurrent, args.seconds_per_iteration)
     orchestrator.resume_previous = args.resume_from == "previous"
+    orchestrator.allow_fresh_restart = args.allow_fresh_restart
     # The report alone.
     if args.status:
         orchestrator.results.mkdir(parents=True, exist_ok=True)

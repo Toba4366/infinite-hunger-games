@@ -74,6 +74,7 @@ from hunger_games.research.experiments import make_run_dir
 
 # Trainers and the shared pieces.
 from hunger_games.training.checkpoint import (
+    FRESH_RESTART_ENV,
     MANIFEST_ENV,
     NUMERIC_KEYS,
     PREVIOUS,
@@ -84,6 +85,7 @@ from hunger_games.training.checkpoint import (
     numerics,
     read_checkpoint,
     restore_trainer,
+    trainer_code_hash,
     write_checkpoint,
 )
 from hunger_games.training.common import (
@@ -693,26 +695,58 @@ class MethodComparison:
             "stalled": self.stalled.get(variant.name),
         }
         write_checkpoint(path, trainer, self._settings_hash, meta)
+        # From now on this folder owes a checkpoint: the orchestrator refuses to retry over a lost one.
+        path.with_suffix(".saved").touch()
         # A suspend ends the run here; the runner turns this into its exit code.
         if suspending:
             raise SuspendRequestedError(f"{variant.name}: checkpoint written at iteration {done}: {path}")
 
-    def _load_checkpoint(self, variant: Variant) -> tuple[Any, dict] | None:
-        """A freshly built trainer restored from the variant's checkpoint and the saved metadata, or None if none exists."""
+    def _usable_checkpoint(self, variant: Variant) -> Path | None:
+        """The file a resume of this variant would load (None: it never started), writing nothing.
+
+        Raises `CheckpointError` when the variant made progress and the file asked for is not there.
+        """
         # Nothing to load without a folder or a file.
         path = self._checkpoint_path(variant)
         if path is None:
             return None
+        # The checkpoint written before the latest one.
         previous = Path(f"{path}{PREVIOUS}")
+        # Neither file: fine for a variant that never started, refused for one that did.
         if not path.exists() and not previous.exists():
             self._refuse_lost_progress(variant, path)
             return None
-        # Only with something good to recover from: otherwise nothing is renamed and the read below refuses.
+        # Only with something good to recover from: otherwise the read of the latest refuses.
         if self.resume_previous and not intact(path) and intact(previous):
-            path = self._recover(variant, path, previous)
-        elif not path.exists():
+            return previous
+        # The latest is gone and no usable recovery was asked for.
+        if not path.exists():
             # Starting fresh would silently discard the work the previous checkpoint holds.
-            raise CheckpointError(f"{path}: missing, but {previous.name} exists; pass --resume-from previous to use it")
+            # Say what to do, depending on whether recovery was already asked for.
+            advice = "is damaged" if self.resume_previous else "exists; pass --resume-from previous to use it"
+            raise CheckpointError(f"{path}: missing, and {previous.name} {advice}")
+        # The latest; `read_checkpoint` judges whether it is sound.
+        return path
+
+    def _preflight_resume(self) -> None:
+        """Validate every checkpoint a resume will load, before the run folder is written to."""
+        for variant in self.variants:
+            # A finished variant is loaded from its folder, so only the others need a checkpoint.
+            if variant.name not in self._restored and (path := self._usable_checkpoint(variant)) is not None:
+                # Reading it runs every check (damage, settings, code, manifest) and raises on the first that fails.
+                read_checkpoint(path, self._settings_hash, self.allow_code_change)
+
+    def _load_checkpoint(self, variant: Variant) -> tuple[Any, dict] | None:
+        """A freshly built trainer restored from the variant's checkpoint and the saved metadata, or None if none exists."""
+        # The same choice and refusals as the preflight.
+        path = self._usable_checkpoint(variant)
+        # None: this variant starts from the beginning.
+        if path is None:
+            return None
+        # A choice other than the latest is a recovery: record it and set the damaged file aside.
+        latest = self._checkpoint_path(variant)
+        if path != latest:
+            path = self._recover(variant, latest, path)
         # Validated (schema, body hash, settings, code); a bad file raises CheckpointError and the run stops,
         # because silently restarting from scratch would hide a damaged checkpoint.
         state, meta = read_checkpoint(path, self._settings_hash, self.allow_code_change)
@@ -814,6 +848,10 @@ class MethodComparison:
             for rows in (self.run_dir / subdir).glob("*/learning.json")
             if pattern.fullmatch(rows.parent.name)
         ]
+        # The marker written before this variant's first iteration: it trained, even if it saved nothing.
+        started = path.with_suffix(".started")
+        if started.exists():
+            evidence.append(started.name)
         if Path(f"{path}.damaged").exists():
             evidence.append(f"{path.name}.damaged")
         record = self.run_dir / "recovery.jsonl"
@@ -881,6 +919,8 @@ class MethodComparison:
                 gone = [file for file in (Path(f"{path}{PREVIOUS}"), path) if file.exists()]
                 for file in gone:
                     file.unlink()
+                # A finished variant owes no checkpoint any more.
+                path.with_suffix(".saved").unlink(missing_ok=True)
                 if gone:
                     record = {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "variant": variant.name}
                     record |= {"reason": "variant completed", "deleted": [file.name for file in gone]}
@@ -935,17 +975,20 @@ class MethodComparison:
         # Done.
         return restored
 
-    def train_all(self, on_progress: Callable[[str, int, Any], None] | None = None) -> None:
-        """Train every variant in order (so warm starts can use earlier champions), then extend the slow ones."""
-        # Extension only makes sense with a criterion to reach.
-        extending = self.comparison.extended_iterations > 0 and self.comparison.until_win_rate is not None
-        # The hash a checkpoint must carry to be accepted: the run's base config, comparison settings and variants,
-        # the same three blocks `resume_differences` compares.
-        self._settings_hash = config_hash(
+    def _hash_settings(self) -> str:
+        """The hash a checkpoint must carry: the three blocks `resume_differences` compares."""
+        # The base config, the comparison's settings and every variant with its settings.
+        return config_hash(
             self.base_config.to_dict(),
             asdict(self.comparison),
             [{**asdict(v), "settings": asdict(v.settings) if v.settings is not None else None} for v in self.variants],
         )
+
+    def train_all(self, on_progress: Callable[[str, int, Any], None] | None = None) -> None:
+        """Train every variant in order (so warm starts can use earlier champions), then extend the slow ones."""
+        # Extension only makes sense with a criterion to reach.
+        extending = self.comparison.extended_iterations > 0 and self.comparison.until_win_rate is not None
+        self._settings_hash = self._hash_settings()
         # Phase one: every variant gets the first budget.
         for variant in self.variants:
             if self._stop:
@@ -962,6 +1005,14 @@ class MethodComparison:
                 continue
             if resumed is None:
                 trainer, left, started = self._build(variant), self.comparison.iterations, time.time()
+                # From here on a resume without a checkpoint is refused: it would restart this variant from scratch.
+                path = self._checkpoint_path(variant)
+                # Only the trainers that have checkpoints, and only with a run folder to write in.
+                if path is not None and isinstance(trainer, ReinforceTrainer):
+                    # The checkpoints folder may not exist yet.
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    # An empty file: only its existence matters.
+                    path.with_suffix(".started").touch()
             else:
                 # The clock continues from the seconds trained before the interruption, the budget from what is left.
                 trainer, started = resumed[0], time.time() - resumed[1]["elapsed"]
@@ -1062,6 +1113,15 @@ class MethodComparison:
             self.run_dir = Path(resume_from)
         else:
             self.run_dir = make_run_dir(self.comparison.results_dir, self.comparison.name)
+            # A restart the orchestrator authorised gets a folder of its own (the stamp has one-second resolution)
+            # and a record in it of what it replaces and why.
+            if restart := os.environ.get(FRESH_RESTART_ENV):
+                # Wait for the next second while the new name equals the old one.
+                while self.run_dir.name == Path(json.loads(restart)["old_folder"]).name:
+                    time.sleep(0.1)
+                    self.run_dir = make_run_dir(self.comparison.results_dir, self.comparison.name)
+                # One JSON line, the same record the orchestrator put in its ledger.
+                atomic_write_text(self.run_dir / "fresh_restart.jsonl", restart + "\n")
         # One writer per folder: a second process is refused before it writes anything.
         with lock_run_folder(self.run_dir):
             # The previous holder may have finished between the check above and the lock.
@@ -1089,40 +1149,39 @@ class MethodComparison:
             raise CheckpointError(f"{config}: numerical environment changed ({'; '.join(changed)})")
 
     def _check_code_change(self) -> None:
-        """Compare the simulation code and commit with what config.json recorded for this run.
+        """Compare the code with what config.json recorded for this run.
 
-        Changed simulation code refuses a registered run and warns a direct one. With `allow_code_change` the run goes
-        on and `<run>/code_changes.jsonl` says that the code changed.
+        Changed code refuses the resume, registered or direct. With `allow_code_change` the run goes on and
+        `<run>/code_changes.jsonl` records that the flag was used.
         """
+        # What the run recorded when it last started (nothing for a folder killed before it wrote its settings).
         config = self.run_dir / "config.json"
-        if not config.exists():
-            return
-        old = json.loads(config.read_text())
+        old = json.loads(config.read_text()) if config.exists() else {}
+        # The commit and the two code hashes, then and now.
         was = {"commit": old.get("code", {}).get("commit"), "code_hash": old.get("code_hash")}
-        now = {"commit": code_version()["commit"], "code_hash": code_hash()}
-        # A folder from before this record has nothing to compare.
-        changed = [key for key in was if was[key] is not None and was[key] != now[key]]
-        if not changed:
-            return
+        was["trainer_code_hash"] = old.get("trainer_code_hash")
+        now = {"commit": code_version()["commit"], "code_hash": code_hash(), "trainer_code_hash": trainer_code_hash()}
+        # A new commit with the same code (a documentation edit) changes nothing, and a folder from before a hash
+        # was recorded has nothing to compare.
+        hashes = [key for key in ("code_hash", "trainer_code_hash") if was[key] is not None and was[key] != now[key]]
+        # The override is recorded every time it is passed, because a checkpoint may differ where config.json does not.
         if self.allow_code_change:
-            record = {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "before": was, "after": now}
-            record["note"] = "the code changed: from this resume on the run is a new experiment"
+            record = {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "before": was, "after": now, "changed": hashes}
+            record["note"] = "--checkpoint-allow-code-change: on changed code the run is a new experiment from here"
             with (self.run_dir / "code_changes.jsonl").open("a") as handle:
                 handle.write(json.dumps(record) + "\n")
-        elif "code_hash" in changed:
-            message = f"{config}: the simulation code changed since the run started (code_hash differs)"
-            if os.environ.get(MANIFEST_ENV) is not None:
-                raise CheckpointError(message)
-            warnings.warn(message, stacklevel=2)
+        # Without it, changed code stops the resume before anything is trained or overwritten.
+        elif hashes:
+            raise CheckpointError(
+                f"{config}: the code changed since the run started ({', '.join(hashes)} differs); pass "
+                "--checkpoint-allow-code-change to continue (the result is then a new experiment)"
+            )
 
     def _run_locked(self, on_progress: Callable[[str, str], None] | None, resume_from: str | Path | None) -> Path:
         """The rest of `run`, with the run folder's lock held."""
         # Before anything is loaded or overwritten.
         if resume_from is not None:
             self._check_registered_resume()
-            self._check_code_change()
-        # A resumed folder may have been killed before its plots folder existed.
-        (self.run_dir / "plots").mkdir(parents=True, exist_ok=True)
         # Every variant's criterion in numbers (its null rate with the margin, the counts and the bar).
         criteria = {
             v.name: self._criterion_for(
@@ -1132,6 +1191,14 @@ class MethodComparison:
         }
         # On resume, load every variant that finished, and say which.
         restored = self._restore_variants(criteria) if resume_from is not None else []
+        # Only a resume has files to check.
+        if resume_from is not None:
+            # A refused resume leaves the folder as it was, so nothing is written before these two checks.
+            self._settings_hash = self._hash_settings()
+            self._preflight_resume()
+            self._check_code_change()
+        # A resumed folder may have been killed before its plots folder existed.
+        (self.run_dir / "plots").mkdir(parents=True, exist_ok=True)
         if on_progress is not None:
             for name in restored:
                 on_progress(name, "restored from its complete run folder: not trained again")
@@ -1163,6 +1230,7 @@ class MethodComparison:
             # The manifest that registered the run (None for a direct run).
             "manifest_sha256": os.environ.get(MANIFEST_ENV),
             "code_hash": code_hash(),
+            "trainer_code_hash": trainer_code_hash(),
             "earlier_numerics": earlier,
             # The win rate each variant's criterion asks for, so a rebuild judges the rows the same way.
             "win_bars": {name: float(numbers["rate"]) for name, numbers in criteria.items()},

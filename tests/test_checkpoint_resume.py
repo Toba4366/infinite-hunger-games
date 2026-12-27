@@ -9,6 +9,9 @@ import json
 # Replacing os.replace to simulate a crash during a write.
 import os
 
+# Timestamps in folder names.
+import re
+
 # The real runner and the lock holder run in their own processes.
 import signal
 import subprocess
@@ -25,6 +28,9 @@ from pathlib import Path
 # numpy for byte comparisons.
 import numpy as np
 
+# Reading results.csv.
+import pandas as pd
+
 # Parametrising and expecting errors.
 import pytest
 
@@ -35,7 +41,10 @@ from hunger_games.config import NeuralConfig, SimulationConfig
 from hunger_games.research.artifacts import RunFolderLockedError, folder_is_locked, lock_run_folder
 
 # The comparison that wraps trainers, and the curriculum settings.
-from hunger_games.research.comparison import ComparisonConfig, MethodComparison, Variant
+from hunger_games.research.comparison import METHODS, ComparisonConfig, MethodComparison, Variant
+
+# Naming run folders.
+from hunger_games.research.experiments import make_run_dir
 
 # The manifest loader's own checks.
 from hunger_games.research.manifest import ManifestError, load_manifest
@@ -333,6 +342,8 @@ def test_schema_settings_and_code_mismatches_are_refused(tmp_path, monkeypatch):
         read_checkpoint(path, "other-settings")
     # Other code: refused, unless the caller says the result is a new experiment.
     monkeypatch.setattr(checkpoint, "current_commit", lambda: "deadbee")
+    read_checkpoint(path, HASH)
+    monkeypatch.setattr(checkpoint, "trainer_code_hash", lambda: "edited")
     with pytest.raises(CheckpointError, match="commit"):
         read_checkpoint(path, HASH)
     read_checkpoint(path, HASH, allow_code_change=True)
@@ -1013,8 +1024,399 @@ def test_changed_simulation_code_refuses_a_registered_resume(tmp_path, monkeypat
     with pytest.raises(CheckpointError, match="code_hash"):
         read_checkpoint(path, HASH)
     monkeypatch.delenv(checkpoint.MANIFEST_ENV)
-    with pytest.warns(UserWarning, match="code_hash"):
+    # A direct run is refused in the same way, by the checkpoint and by config.json.
+    with pytest.raises(CheckpointError, match="code_hash"):
         run._check_code_change()
     run.allow_code_change = True
     run._check_code_change()
-    assert "the code changed" in (run.run_dir / "code_changes.jsonl").read_text()
+    assert "--checkpoint-allow-code-change" in (run.run_dir / "code_changes.jsonl").read_text()
+
+
+def tree(folder: Path) -> dict:
+    """`snapshot` without the lock note, which every runner writes before it can judge anything."""
+    return {name: data for name, data in snapshot(folder).items() if name.name != ".run.lock"}
+
+
+@pytest.mark.parametrize(
+    ("latest_harm", "previous_harm"), [("damaged", "missing"), ("damaged", "damaged"), ("missing", "damaged"),
+                                       ("missing", "missing"), ("intact", "none")],
+)  # fmt: skip
+def test_a_requested_recovery_with_nothing_to_recover_from_fails_and_writes_nothing(
+    tmp_path, latest_harm, previous_harm
+):
+    """`--resume-from previous` with the previous gone or damaged raises; not one byte of the folder changes."""
+    again, latest = suspended(tmp_path)
+    if latest_harm == "intact":
+        # Nothing to recover: the previous one is not needed, so the sound latest is used.
+        Path(f"{latest}.prev").unlink()
+        again.resume_previous = True
+        assert again._usable_checkpoint(again.variants[0]) == latest
+        return
+    for path, harm in ((latest, latest_harm), (Path(f"{latest}.prev"), previous_harm)):
+        path.write_bytes(b"damaged") if harm == "damaged" else path.unlink()
+    # A config.json as the suspended run left it, which a refused resume must not rewrite.
+    (again.run_dir / "config.json").write_text("{}")
+    before = tree(again.run_dir)
+    again.resume_previous = True
+    with pytest.raises(CheckpointError):
+        again.run(resume_from=again.run_dir)
+    assert tree(again.run_dir) == before
+
+
+def test_a_variant_that_started_and_has_no_checkpoint_is_never_restarted_in_its_folder(tmp_path):
+    """Killed before its first checkpoint: a direct resume is refused; a fresh start is a new folder."""
+    first = comparison(tmp_path, "cut")
+
+    def kill(_name, _done, _stats):
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        first.train_all(kill)
+    again = comparison(tmp_path, "scratch")
+    before = tree(first.run_dir)
+    with pytest.raises(CheckpointError, match="earlier progress.*ppo.started"):
+        again.run(resume_from=first.run_dir)
+    assert tree(first.run_dir) == before
+
+
+# Columns and keys that are wall-clock or memory measurements, different between any two runs of the same code.
+MEASURED = {*TIMING, "train_seconds", "finished_at"}
+
+
+def unmeasured(value):
+    """A JSON value without the measured keys, at any depth."""
+    # A dictionary loses the measured keys and is cleaned inside.
+    if isinstance(value, dict):
+        return {key: unmeasured(item) for key, item in value.items() if key not in MEASURED}
+    # A list is cleaned element by element; anything else is kept.
+    return [unmeasured(item) for item in value] if isinstance(value, list) else value
+
+
+def outputs(folder: Path) -> dict:
+    """Every final output of a run as comparable bytes, keyed by its path with the timestamps removed.
+
+    Champion files and everything without a clock in it are compared raw. JSON and CSV files lose the measured
+    fields first. The plots, the LaTeX table and report.md draw or print those measurements and are left out, as
+    are config.json (its own folder and clock) and the bookkeeping only a resumed run has.
+    """
+    # The result: path without timestamps -> content.
+    found = {}
+    # Every file of the run folder, in a fixed order.
+    for path in sorted(folder.rglob("*")):
+        # Variant folders carry the time they were saved; drop it so two runs' names match.
+        name = re.sub(r"_\d{8}_\d{6}", "", path.relative_to(folder).as_posix())
+        # Plots, checkpoints and the copies an interrupted attempt left are not results.
+        skip = name.split("/")[0] in ("plots", "checkpoints", "superseded") or "/plots/" in name
+        # Nor are directories, pictures, printed reports, event records of the resume or the lock.
+        if skip or not path.is_file() or path.suffix in (".png", ".tex", ".md", ".jsonl", ".lock"):
+            continue
+        # These two hold the run's folder name and finish time.
+        if path.name in ("config.json", "complete.json"):
+            continue
+        # JSON: drop the measured keys, then write it one way.
+        if path.suffix == ".json":
+            found[name] = json.dumps(unmeasured(json.loads(path.read_text())), sort_keys=True)
+        # CSV: drop the measured columns.
+        elif path.suffix == ".csv":
+            table = pd.read_csv(path)
+            found[name] = table.drop(columns=[c for c in table if c in MEASURED]).to_csv(index=False)
+        else:
+            # events.txt opens each line with the seconds trained so far, another clock.
+            found[name] = re.sub(rb"(?m)^\[ *[\d.]+s\] ", b"", path.read_bytes())
+    # Ready to compare.
+    return found
+
+
+@pytest.mark.parametrize(
+    ("method", "updates", "instrument"),
+    [("ppo", 1, "basic"), ("ppo", 2, "mechanism"), ("reinforce", 1, "basic"), ("reinforce", 2, "mechanism")],
+)
+def test_the_final_evaluation_outputs_are_identical_after_a_suspend_and_resume(tmp_path, method, updates, instrument):
+    """Tournament, results.csv, summary.json, champion and saved runs of a resumed run equal the uninterrupted ones."""
+
+    def make(results: Path) -> MethodComparison:
+        trainer_class, config_class = METHODS[method]
+        settings = config_class(
+            episodes_per_epoch=2, validation_games=2, updates_per_iteration=updates, instrument=instrument
+        )
+        config = ComparisonConfig(
+            name="final",
+            iterations=2,
+            extended_iterations=2,
+            tournament_games=3,
+            win_window=50,
+            until_win_rate=0.5,
+            results_dir=str(results),
+        )
+        return MethodComparison(TINY, config, [Variant(method, method, settings=settings)])
+
+    reference = make(tmp_path / "ref").run()
+    flag = tmp_path / "flag"
+    first = make(tmp_path / "cut")
+    first.suspend_file = flag
+    with pytest.raises(SuspendRequestedError):
+        first.run(lambda _name, what: flag.write_text("1"))
+    flag.unlink()
+    make(tmp_path / "cut").run(resume_from=first.run_dir)
+    expected, got = outputs(reference), outputs(first.run_dir)
+    assert {"results.csv", "summary.json"} <= set(expected)
+    assert any(name.endswith("champion.json") for name in expected)
+    assert got.keys() == expected.keys()
+    assert [name for name in expected if got[name] != expected[name]] == []
+
+
+def test_only_executed_python_is_in_the_trainer_hash(tmp_path, monkeypatch):
+    """A docs or test edit refuses nothing, even with a new commit; a trainer edit refuses a registered resume."""
+    files = {
+        name: tmp_path / "repo" / name
+        for name in ("hunger_games/training/ppo.py", "docs/a.md", "CHANGELOG.md", "tests/test_a.py")
+    }
+    for path in files.values():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("one")
+    monkeypatch.setattr(checkpoint, "REPO", tmp_path / "repo")
+    monkeypatch.setenv(checkpoint.MANIFEST_ENV, "aaa")
+    # The manifest-launched cell also executes the orchestrator.
+    (tmp_path / "repo" / "experiments").mkdir()
+    (tmp_path / "repo" / "experiments" / "orchestrate.py").write_text("one")
+    checkpoint.trainer_code_hash.cache_clear()
+    try:
+        path = tmp_path / "v.ckpt"
+        write_checkpoint(path, make_trainer(), HASH)
+        for name in ("docs/a.md", "CHANGELOG.md", "tests/test_a.py"):
+            files[name].write_text("two")
+        monkeypatch.setattr(checkpoint, "current_commit", lambda: "docsonly")
+        checkpoint.trainer_code_hash.cache_clear()
+        read_checkpoint(path, HASH)
+        files["hunger_games/training/ppo.py"].write_text("two")
+        checkpoint.trainer_code_hash.cache_clear()
+        with pytest.raises(CheckpointError, match="trainer_code_hash"):
+            read_checkpoint(path, HASH)
+        # A direct run whose edit is not committed is refused as well, unless the flag says so.
+        monkeypatch.undo()
+        monkeypatch.setattr(checkpoint, "REPO", tmp_path / "repo")
+        monkeypatch.delenv(checkpoint.MANIFEST_ENV, raising=False)
+        direct = tmp_path / "d.ckpt"
+        write_checkpoint(direct, make_trainer(), HASH)
+        files["hunger_games/training/ppo.py"].write_text("three")
+        checkpoint.trainer_code_hash.cache_clear()
+        with pytest.raises(CheckpointError, match="trainer_code_hash"):
+            read_checkpoint(direct, HASH)
+        # The flag lets it load.
+        read_checkpoint(direct, HASH, allow_code_change=True)
+    finally:
+        monkeypatch.undo()
+        checkpoint.trainer_code_hash.cache_clear()
+
+
+# A cell that leaves an unfinished folder and crashes until FAKE_MODE is "pass"; it records a restart it was told of.
+CRASHING_RUNNER = """
+import datetime, os, pathlib, sys
+args = sys.argv[1:]
+name = args[args.index("--name") + 1]
+results = pathlib.Path(args[args.index("--results") + 1])
+folder = results / f"{name}_{datetime.datetime.now():%Y%m%d_%H%M%S_}"[:-1]
+while folder.exists():
+    folder = results / f"{name}_{datetime.datetime.now():%Y%m%d_%H%M%S}"
+folder.mkdir(parents=True)
+# The markers a started (and a saved) variant leaves, without any checkpoint file.
+for marker in os.environ.get("FAKE_MARKERS", "").split():
+    (folder / "checkpoints").mkdir(exist_ok=True)
+    (folder / "checkpoints" / f"ppo.{marker}").touch()
+record = os.environ.get("HG_FRESH_RESTART")
+if record:
+    (folder / "fresh_restart.jsonl").write_text(record + "\\n")
+if os.environ.get("FAKE_MODE") != "pass":
+    sys.exit("boom")
+(folder / "results.csv").write_text("variant\\n")
+(folder / "summary.json").write_text("{}")
+"""
+
+
+@pytest.mark.parametrize("retry", ["", "\nretry: {{failed: true}}"])
+def test_a_restart_from_scratch_needs_the_manifest_or_the_flag(tmp_path, monkeypatch, retry):
+    """Absent retry field: a rerun refuses. `retry.failed` authorises one restart. The flag authorises any."""
+    fake = tmp_path / "fake.py"
+    fake.write_text(CRASHING_RUNNER)
+    path = _write(tmp_path, HEAT.format(budget=FAST) + retry.format())
+    results = tmp_path / "results"
+    argv = [str(path), "--results", str(results), "--runner", f"{sys.executable} {fake}"]
+    monkeypatch.setattr(orchestrate, "read_state", lambda: "nominal")
+
+    def cell() -> dict:
+        return json.loads((results / "heat.ledger.json").read_text())["cells"]["ok_s0"]
+
+    allowed = 2 if retry else 1
+    for _ in range(2):
+        assert orchestrate.main(argv) == 1
+    assert cell()["attempts"] == allowed and cell()["classification"] == "refused"
+    assert "--allow-fresh-restart" in cell()["error"]
+    monkeypatch.setenv("FAKE_MODE", "pass")
+    assert orchestrate.main([*argv, "--allow-fresh-restart"]) == 0
+    records = cell()["fresh_restarts"]
+    assert [r["authorised_by"] for r in records] == ["retry.failed", "--allow-fresh-restart"][2 - allowed :]
+    last = records[-1]
+    assert last["attempt"] == allowed + 1 == cell()["attempts"] and last["reason"].startswith("failed: boom")
+    assert last["new_folder"] != last["old_folder"] and Path(last["old_folder"]).is_dir()
+    written = json.loads((Path(last["new_folder"]) / "fresh_restart.jsonl").read_text())
+    assert written == {key: value for key, value in last.items() if key != "new_folder"}
+
+
+def test_the_runner_writes_the_restart_record_into_a_folder_of_its_own(tmp_path, monkeypatch):
+    """The real comparison: the record lands in the new folder, whose name differs even within the same second."""
+    old = make_run_dir(tmp_path, "ckpt")
+    record = json.dumps({"old_folder": str(old), "reason": "failed: boom", "authorised_by": "retry.failed"})
+    monkeypatch.setenv(checkpoint.FRESH_RESTART_ENV, record)
+    run = comparison(tmp_path, "unused")
+    run.run_dir = None
+    monkeypatch.setattr(MethodComparison, "_run_locked", lambda self, *_: self.run_dir)
+    new = run.run()
+    assert new != old and (new / "fresh_restart.jsonl").read_text() == record + "\n"
+
+
+def test_the_code_change_flag_is_recorded_in_the_run_folder(tmp_path, monkeypatch):
+    """Without the flag an edited trainer refuses a direct resume; with it the run goes on and says so in its folder."""
+    # A run suspended under the current code, with periodic checkpoints.
+    again, _latest = suspended(tmp_path)
+    # The trainer code "changes": both the module that writes checkpoints and the one that writes config.json see it.
+    monkeypatch.setattr(checkpoint, "trainer_code_hash", lambda: "edited")
+    monkeypatch.setattr("hunger_games.research.comparison.trainer_code_hash", lambda: "edited")
+    # Refused, and nothing is recorded.
+    with pytest.raises(CheckpointError, match="trainer_code_hash"):
+        again.run(resume_from=again.run_dir)
+    assert not (again.run_dir / "code_changes.jsonl").exists()
+    # With the flag the resume runs to the end.
+    again.allow_code_change = True
+    again.run(resume_from=again.run_dir)
+    # One record, naming that the flag was used.
+    record = json.loads((again.run_dir / "code_changes.jsonl").read_text())
+    assert "--checkpoint-allow-code-change" in record["note"]
+
+
+def heat(tmp_path: Path, monkeypatch, extra: str = "") -> tuple[list[str], Path]:
+    """The one-cell queue with the crashing runner: its command-line words and its results folder."""
+    # The fake cell and the manifest.
+    fake = tmp_path / "fake.py"
+    fake.write_text(CRASHING_RUNNER)
+    path = _write(tmp_path, HEAT.format(budget=FAST) + extra)
+    # A machine that is always cool.
+    monkeypatch.setattr(orchestrate, "read_state", lambda: "nominal")
+    results = tmp_path / "results"
+    return [str(path), "--results", str(results), "--runner", f"{sys.executable} {fake}"], results
+
+
+def heat_cell(results: Path) -> dict:
+    """The ledger entry of the one cell."""
+    return json.loads((results / "heat.ledger.json").read_text())["cells"]["ok_s0"]
+
+
+@pytest.mark.parametrize("lost", [True, False])
+def test_a_lost_checkpoint_is_not_retried_by_policy(tmp_path, monkeypatch, lost):
+    """`retry.failed` restarts a cell that never checkpointed, and refuses one whose saved checkpoint is gone."""
+    argv, results = heat(tmp_path, monkeypatch, "\nretry: {failed: true}")
+    # The crashing cell leaves the markers a real variant would.
+    monkeypatch.setenv("FAKE_MARKERS", "started saved" if lost else "started")
+    assert orchestrate.main(argv) == 1
+    if lost:
+        # One attempt only, and the refusal names the checkpoint that is gone.
+        assert heat_cell(results)["attempts"] == 1 and heat_cell(results)["classification"] == "refused"
+        assert "checkpoint lost" in heat_cell(results)["error"] and "ppo.ckpt" in heat_cell(results)["error"]
+        # The person's decision starts it again, and the record says what was lost.
+        monkeypatch.setenv("FAKE_MODE", "pass")
+        assert orchestrate.main([*argv, "--allow-fresh-restart"]) == 0
+        record = heat_cell(results)["fresh_restarts"][-1]
+        assert record["authorised_by"] == "--allow-fresh-restart" and "checkpoint lost" in record["reason"]
+    else:
+        # The policy's one restart happened, and was recorded.
+        assert heat_cell(results)["attempts"] == 2
+        assert heat_cell(results)["fresh_restarts"][0]["authorised_by"] == "retry.failed"
+
+
+def test_the_flag_never_overrides_a_thermal_resume(tmp_path, monkeypatch):
+    """A thermally stopped cell without a checkpoint keeps its folder, finished variants and all, despite the flag."""
+    argv, results = heat(tmp_path, monkeypatch)
+    # A folder and a ledger as a terminated multi-variant cell leaves them.
+    folder = results / "ok_s0_20200101_000000"
+    folder.mkdir(parents=True)
+    entry = {"attempts": 1, "history": [], "classification": "thermal_terminated", "folder": str(folder)}
+    (results / "heat.ledger.json").write_text(json.dumps({"cells": {"ok_s0": entry}}))
+    monkeypatch.setenv("FAKE_MODE", "pass")
+    orchestrate.main([*argv, "--allow-fresh-restart"])
+    command = heat_cell(results)["command"]
+    assert command[command.index("--resume") + 1] == str(folder)
+    assert "fresh_restarts" not in heat_cell(results)
+
+
+def test_a_completed_cell_whose_folder_was_removed_needs_a_decision(tmp_path, monkeypatch):
+    """No rerun on the retry policy alone; with the flag it reruns and is recorded as a fresh restart."""
+    argv, results = heat(tmp_path, monkeypatch, "\nretry: {failed: true, stalled: true}")
+    monkeypatch.setenv("FAKE_MODE", "pass")
+    assert orchestrate.main(argv) == 0
+    # The finished folder is moved out of the results.
+    done = orchestrate.find_folder(results, "ok_s0")
+    done.rename(tmp_path / done.name)
+    assert orchestrate.main(argv) == 1
+    assert heat_cell(results)["attempts"] == 1 and "not authorised" in heat_cell(results)["error"]
+    assert orchestrate.main([*argv, "--allow-fresh-restart"]) == 0
+    record = heat_cell(results)["fresh_restarts"][-1]
+    assert record["old_folder"] == str(done) and record["reason"].startswith("completed")
+
+
+def test_an_abandoned_folder_is_never_resumed(tmp_path, monkeypatch):
+    """A folder a fresh restart replaced keeps its checkpoint on disk and is not picked up again."""
+    argv, results = heat(tmp_path, monkeypatch)
+    old = leave_a_checkpoint(tmp_path)
+    entry = {"attempts": 2, "history": [], "classification": "failed", "fresh_restarts": [{"old_folder": str(old)}]}
+    (results / "heat.ledger.json").write_text(json.dumps({"cells": {"ok_s0": entry}}))
+    monkeypatch.setenv("FAKE_MODE", "pass")
+    orchestrate.main(argv)
+    assert "--resume" not in (heat_cell(results).get("command") or [])
+
+
+# The real runner's disk check: it says why and exits before making any folder.
+FULL_DISK_RUNNER = """
+import sys
+sys.exit("only 1.0 GB free on the disk holding 'results'; this run needs 5 GB")
+"""
+
+
+def thermally_stopped(results: Path, folder: Path, **extra) -> None:
+    """Write the ledger a thermal termination leaves, naming `folder` as the cell's run folder."""
+    # One attempt, ended by the thermal action.
+    history = [{"classification": "thermal_terminated", "error": "no checkpoint exit"}]
+    entry = {"attempts": 1, "history": history, "classification": "thermal_terminated", "folder": str(folder)}
+    # The ledger file the orchestrator reads on its next invocation.
+    (results / "heat.ledger.json").write_text(json.dumps({"cells": {"ok_s0": entry | extra}}))
+
+
+@pytest.mark.parametrize("progress", ["runs/ppo_20200101_000000/learning.json", "checkpoints/ppo.saved"])
+def test_a_disk_refusal_after_a_thermal_stop_never_starts_afresh_unasked(tmp_path, monkeypatch, progress):
+    """Thermal stop, refused resume for lack of disk, rerun: the folder holds progress, so nothing restarts."""
+    argv, results = heat(tmp_path, monkeypatch, "\nretry: {failed: true, stalled: true}")
+    # A folder with progress and no checkpoint file.
+    folder = results / "ok_s0_20200101_000000"
+    (folder / progress).parent.mkdir(parents=True)
+    (folder / progress).write_text("[]")
+    thermally_stopped(results, folder)
+    # The resume meets a full disk.
+    (tmp_path / "fake.py").write_text(FULL_DISK_RUNNER)
+    orchestrate.main(argv)
+    assert heat_cell(results)["classification"] == "refused" and "--resume" in heat_cell(results)["command"]
+    # Space is freed; the rerun must not quietly begin again in a new folder.
+    (tmp_path / "fake.py").write_text(CRASHING_RUNNER)
+    monkeypatch.setenv("FAKE_MODE", "pass")
+    assert orchestrate.main(argv) == 1
+    assert heat_cell(results)["attempts"] == 2 and "not authorised" in heat_cell(results)["error"]
+    assert [p for p in results.glob("ok_s0_*") if p.is_dir()] == [folder]
+
+
+def test_a_thermal_resume_never_picks_an_abandoned_folder(tmp_path, monkeypatch):
+    """The replacement was stopped before it made a folder: the folder it replaced is not resumed."""
+    argv, results = heat(tmp_path, monkeypatch)
+    old = results / "ok_s0_20200101_000000"
+    old.mkdir(parents=True)
+    # The ledger says `old` was already replaced by a fresh restart.
+    thermally_stopped(results, old, fresh_restarts=[{"old_folder": str(old)}])
+    monkeypatch.setenv("FAKE_MODE", "pass")
+    orchestrate.main(argv)
+    assert "--resume" not in (heat_cell(results).get("command") or [])
