@@ -402,7 +402,7 @@ chart. All five accept a warm start and the opponent curriculum.
 
 NEAT (`NeatTrainerConfig`): population 48, 30 generations, 1 learner per game, target 8 species, add-node 0.03, add-connection 0.08, stagnation 15. PPO (`PPOConfig`): REINFORCE's settings plus clip 0.2, 4 passes per batch, minibatch 256, GAE lambda 0.95. Curriculum (`CurriculumConfig`): opponents 1, 3, 7, 11, 23, promoted only when the learner has won at least half of its last 5 iterations' validation games; there is no timeout unless you set one.
 
-Since 0.12.0 the REINFORCE family has five more settings, all off by default, so a run with the defaults does the same arithmetic as 0.11.1 (three genome fingerprints in `tests/test_ppo_options.py` check it):
+Since 0.12.0 the REINFORCE family has more settings, all off by default, so a run with the defaults does the same arithmetic as 0.11.1 (three genome fingerprints in `tests/test_ppo_options.py` check it):
 
 | Setting | Default | What it changes |
 | --- | --- | --- |
@@ -410,6 +410,7 @@ Since 0.12.0 the REINFORCE family has five more settings, all off by default, so
 | `RLConfig.lr_min` | `0.0` | Floor of the linear and cosine schedules. |
 | `RLConfig.lr_horizon` | `None` | Horizon of linear and cosine in epochs; `None` means `epochs`. |
 | `RLConfig.lr_lesson_decay` | `0.0` | Decay per epoch since the last promotion under the lesson schedule. |
+| `RLConfig.instrument` | `off` | Training diagnostics: `off`, `basic` or `full`. Adds `extra_diag_*` columns (gradient lengths, update-to-weight ratios, Adam scale, rates, PPO clip fraction, KL, entropy, critic explained variance) to `learning.json`; reading only, so training is bit-identical at every level. |
 | `PPOConfig.target_kl` | `None` | Stop the update passes once the k3 KL estimate over the batch exceeds this; logs `extra_kl`, `extra_update_epochs`, `extra_early_stopped`. |
 
 ### Criterion and validation defaults (0.11.0)

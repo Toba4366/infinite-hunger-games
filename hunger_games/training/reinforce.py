@@ -84,6 +84,9 @@ from hunger_games.training.common import (
 
 # The learning-rate schedules `RLConfig.lr_schedule` accepts.
 LR_SCHEDULES = ("constant", "linear", "cosine", "lesson")
+# The diagnostic levels `RLConfig.instrument` accepts: nothing, the cheap per-update measurements, or those plus
+# the extra forward passes (per-pass KL, entropy before and after, critic fit after the update).
+INSTRUMENT_LEVELS = ("off", "basic", "full")
 
 
 @dataclass
@@ -144,12 +147,20 @@ class RLConfig:
     lr_horizon: int | None = None
     # The lesson schedule's decay per epoch since the last promotion (0 keeps the rate flat).
     lr_lesson_decay: float = 0.0
+    # Training diagnostics (off by default): "off" writes exactly the records older versions wrote; "basic" adds
+    # `diag_*` columns (gradient norms, update-to-weight ratios, Adam scale, rates, and for PPO the clip fraction,
+    # approximate KL and critic explained variance); "full" adds the measurements that need extra forward passes.
+    # Reading only: no random draws and no change to any value the update uses (tests/test_instrumentation.py).
+    instrument: str = "off"
 
     def __post_init__(self) -> None:
         """Reject a schedule name the trainer does not know, at construction rather than at the first epoch."""
         # The four names `scheduled_learning_rate` understands.
         if self.lr_schedule not in LR_SCHEDULES:
             raise ValueError(f"lr_schedule must be one of {LR_SCHEDULES}, not {self.lr_schedule!r}")
+        # The three diagnostic levels.
+        if self.instrument not in INSTRUMENT_LEVELS:
+            raise ValueError(f"instrument must be one of {INSTRUMENT_LEVELS}, not {self.instrument!r}")
 
 
 def scheduled_learning_rate(rl: RLConfig, epoch: int, promotion_epoch: int = 0) -> float:
@@ -494,6 +505,22 @@ def _run_episode_job(args: tuple) -> dict:
     return play_rl_episode(*args)
 
 
+def network_copy(network: MLP) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Copies of a network's (weights, bias) pairs, layer by layer, for measuring how far an update moved them."""
+    # Copies, so nothing the optimiser does later can reach them.
+    return [(w.copy(), b.copy()) for w, b in zip(network.weights, network.biases, strict=True)]
+
+
+def explained_variance(predicted: np.ndarray, target: np.ndarray) -> float:
+    """1 - Var(target - predicted) / Var(target): 1 is a perfect critic, 0 no better than the mean, below 0 worse."""
+    # The spread of the targets; a constant target has nothing to explain.
+    spread = float(np.var(target))
+    if spread < 1e-12:
+        return float("nan")
+    # The share of that spread the critic's errors leave over.
+    return float(1.0 - np.var(target - predicted) / spread)
+
+
 class ReinforceTrainer:
     """Trains a NeuralBrain policy by REINFORCE with a learned value baseline."""
 
@@ -562,6 +589,10 @@ class ReinforceTrainer:
         self._promotion_epoch = 0
         # What the last `_update` wants in the epoch's record (PPO's KL and early-stop fields; empty for REINFORCE).
         self.update_extras: dict = {}
+        # Diagnostics (only filled when `rl.instrument` is not "off"): the gradients seen by `_clip` this epoch,
+        # per network, and the finished `diag_*` columns for the epoch's record.
+        self._grad_log: dict[str, list[tuple[float, list[float]]]] = {"policy": [], "value": []}
+        self.diag_extras: dict = {}
 
     # ------------------------------------------------------------ episodes
 
@@ -876,7 +907,7 @@ class ReinforceTrainer:
         # Backprop.
         policy_grads = self.policy.backward(policy_cache, grad_logits)
         # Clip.
-        policy_grads = self._clip(policy_grads)
+        policy_grads = self._clip(policy_grads, "policy")
         # Step.
         self.policy_optimizer.step(policy_grads)
         # Value loss: mean squared error.
@@ -884,7 +915,10 @@ class ReinforceTrainer:
         # Its gradient at the output.
         grad_value = (2.0 * (values - returns) / count)[:, None]
         # Backprop.
-        value_grads = self._clip(self.value.backward(value_cache, grad_value))
+        value_grads = self._clip(self.value.backward(value_cache, grad_value), "value")
+        # Diagnostics: how well the critic explained the returns before this step (read only).
+        if self.rl.instrument != "off":
+            self.diag_extras["diag_explained_variance"] = explained_variance(values, returns)
         # Step.
         self.value_optimizer.step(value_grads)
         # Policy loss for the record (before the update).
@@ -894,8 +928,23 @@ class ReinforceTrainer:
         # Done.
         return policy_loss, value_loss, float(entropy.mean())
 
-    def _clip(self, grads: list[tuple[np.ndarray, np.ndarray]]) -> list[tuple[np.ndarray, np.ndarray]]:
-        """Scale all gradients down if their combined length exceeds max_grad_norm."""
+    def _note_gradient(self, name: str, grads: list[tuple[np.ndarray, np.ndarray]]) -> None:
+        """Diagnostics: remember one gradient's global and per-layer lengths before clipping. Reads, never writes."""
+        # Each layer's length: the weight and bias gradients together.
+        layers = [float(np.sqrt((gw * gw).sum() + (gb * gb).sum())) for gw, gb in grads]
+        # The global length, from the layer lengths.
+        self._grad_log[name].append((float(np.sqrt(sum(length * length for length in layers))), layers))
+
+    def _clip(
+        self, grads: list[tuple[np.ndarray, np.ndarray]], name: str | None = None
+    ) -> list[tuple[np.ndarray, np.ndarray]]:
+        """Scale all gradients down if their combined length exceeds max_grad_norm.
+
+        `name` ("policy" or "value") only matters to the diagnostics, which log the length before any scaling.
+        """
+        # Diagnostics first: they read the gradients and leave them untouched.
+        if name is not None and self.rl.instrument != "off":
+            self._note_gradient(name, grads)
         # Combined length.
         norm = np.sqrt(sum(float((grad_w * grad_w).sum() + (grad_b * grad_b).sum()) for grad_w, grad_b in grads))
         # Fine.
@@ -905,6 +954,45 @@ class ReinforceTrainer:
         scale = self.rl.max_grad_norm / (norm + 1e-12)
         # Apply.
         return [(grad_w * scale, grad_b * scale) for grad_w, grad_b in grads]
+
+    def _finish_diagnostics(self, before: tuple[list, list]) -> None:
+        """Fill `diag_extras` once the update is done: gradient lengths, realised steps, Adam's scale, the rates."""
+        # The two networks with their optimisers, in the order `before` holds them.
+        parts = (("policy", self.policy, self.policy_optimizer), ("value", self.value, self.value_optimizer))
+        for (name, network, optimizer), old in zip(parts, before, strict=True):
+            # Gradient lengths over this epoch's minibatches (one entry for REINFORCE, many for PPO).
+            log = self._grad_log[name]
+            if log:
+                globals_ = [entry[0] for entry in log]
+                self.diag_extras[f"diag_grad_norm_{name}_mean"] = float(np.mean(globals_))
+                self.diag_extras[f"diag_grad_norm_{name}_max"] = float(np.max(globals_))
+                # The share of minibatches whose gradient was long enough to be scaled down.
+                self.diag_extras[f"diag_grad_clipped_share_{name}"] = float(
+                    np.mean([length > self.rl.max_grad_norm for length in globals_])
+                )
+                # The mean length of each layer's gradient.
+                for layer, value in enumerate(np.mean([entry[1] for entry in log], axis=0)):
+                    self.diag_extras[f"diag_grad_norm_{name}_layer{layer}"] = float(value)
+            # The step the whole update took, relative to the weights it started from, layer by layer.
+            total_step, total_weight = 0.0, 0.0
+            for layer, ((old_w, old_b), new_w, new_b) in enumerate(
+                zip(old, network.weights, network.biases, strict=True)
+            ):
+                step = float(((new_w - old_w) ** 2).sum() + ((new_b - old_b) ** 2).sum())
+                weight = float((old_w * old_w).sum() + (old_b * old_b).sum())
+                total_step += step
+                total_weight += weight
+                self.diag_extras[f"diag_step_ratio_{name}_layer{layer}"] = float(np.sqrt(step / max(weight, 1e-30)))
+            self.diag_extras[f"diag_step_norm_{name}"] = float(np.sqrt(total_step))
+            self.diag_extras[f"diag_step_ratio_{name}"] = float(np.sqrt(total_step / max(total_weight, 1e-30)))
+            # Adam's second-moment estimate (bias corrected): the root of it is the scale each step divides by.
+            if optimizer.t > 0:
+                correction = 1.0 - optimizer.beta2**optimizer.t
+                roots = np.concatenate([np.sqrt(arr / correction).ravel() for pair in optimizer.v for arr in pair])
+                self.diag_extras[f"diag_adam_sqrt_v_mean_{name}"] = float(roots.mean())
+                self.diag_extras[f"diag_adam_sqrt_v_max_{name}"] = float(roots.max())
+            # The learning rate the optimiser actually applied this epoch.
+            self.diag_extras[f"diag_lr_{name}"] = float(optimizer.learning_rate)
 
     # --------------------------------------------------------------- epoch
 
@@ -974,8 +1062,17 @@ class ReinforceTrainer:
         seeds = [int(self.rng.integers(2**31 - 1)) for _ in range(self.rl.episodes_per_epoch)]
         # Collect, recording the first game for the training feed.
         episodes = self._collect(seeds, greedy=False, on_progress=on_progress, record_first=self.rl.record_showcase)
+        # Diagnostics: forget last epoch's, and keep a copy of both networks to measure the step this update takes.
+        diagnosing = self.rl.instrument != "off"
+        if diagnosing:
+            self._grad_log = {"policy": [], "value": []}
+            self.diag_extras = {}
+            before = (network_copy(self.policy), network_copy(self.value))
         # Update.
         policy_loss, value_loss, entropy = self._update(episodes)
+        # Diagnostics: the step, the optimiser's scale and the rates, from what the update left behind.
+        if diagnosing:
+            self._finish_diagnostics(before)
         # Training outcomes.
         train_return, train_survival, win_rate, kill_rate, hunt_rate, loot_rate, opponent_kill_rate = (
             self._outcome_means(episodes)
@@ -1057,6 +1154,8 @@ class ReinforceTrainer:
                 "validation_game_ticks": int(sum(episode["game_ticks"] for episode in validation)),
                 # Whatever the update wants recorded (PPO: the KL estimate, passes completed, early stop).
                 **self.update_extras,
+                # Diagnostics (empty unless `rl.instrument` is on).
+                **self.diag_extras,
             },
             telemetry,
             stats.showcase,

@@ -70,10 +70,11 @@ class RLConfig:
 | `lr_min` | `0.0` | The floor the `linear` and `cosine` schedules fall to |
 | `lr_horizon` | `None` | The horizon of `linear` and `cosine` in epochs; `None` means `epochs`. Progress along it is `min(1, epoch / horizon)`, so past the horizon the rate sits on the floor |
 | `lr_lesson_decay` | `0.0` | The `lesson` schedule's decay per epoch since the last curriculum promotion |
+| `instrument` | `"off"` | Training diagnostics: `"off"`, `"basic"` or `"full"` (see "Diagnostics" below). Reading only: they never change the update |
 
 The reward weights and the discount live in `SimulationConfig.reward` (a `RewardConfig`, see [../config.md](../config.md)) because the reward is a property of the game, not of the learner. `PPOConfig` in [ppo.md](ppo.md) extends this dataclass, `__post_init__` included.
 
-`LR_SCHEDULES`, the module constant `("constant", "linear", "cosine", "lesson")`, is the list `__post_init__` checks against.
+`INSTRUMENT_LEVELS` is `("off", "basic", "full")`, which `__post_init__` also checks. `LR_SCHEDULES`, the module constant `("constant", "linear", "cosine", "lesson")`, is the list `__post_init__` checks against.
 
 ### `scheduled_learning_rate(rl, epoch, promotion_epoch=0)`
 
@@ -372,13 +373,25 @@ One gradient step on both networks. Returns `(policy_loss, value_loss, entropy)`
 
 PPO overrides this method and adds `_advantages`; see [ppo.md](ppo.md).
 
-#### `_clip(grads)`
+#### `_clip(grads, name=None)`
 
 ```python
-def _clip(self, grads: list[tuple[np.ndarray, np.ndarray]]) -> list[tuple[np.ndarray, np.ndarray]]:
+def _clip(self, grads, name: str | None = None) -> list[tuple[np.ndarray, np.ndarray]]:
 ```
 
-Global-norm clipping: if the combined length of every layer's gradients exceeds `max_grad_norm`, scale them all by `max_grad_norm / norm`.
+Global-norm clipping: if the combined length of every layer's gradients exceeds `max_grad_norm`, scale them all by `max_grad_norm / norm`. `name` is `"policy"` or `"value"` and only matters to the diagnostics: when `instrument` is not `"off"` and a name is given, `_note_gradient` first logs the length before any scaling. The clipping arithmetic itself is untouched.
+
+#### `_note_gradient(name, grads)`
+
+Diagnostics only. Appends `(global length, [length of each layer])` to `self._grad_log[name]`. It reads the gradient arrays and writes nothing but that log.
+
+#### `_finish_diagnostics(before)`
+
+Called by `step_epoch` right after `_update` when diagnostics are on. `before` holds copies of both networks taken before the update (`network_copy`). It fills `self.diag_extras`: gradient lengths (mean, max, clipped share, per layer), the realised step and its ratio to the weights (whole network and per layer), Adam's root second moment (mean and max) and the learning rate each optimiser held. Nothing here draws a random number or writes a parameter.
+
+#### Module helpers `network_copy(network)` and `explained_variance(predicted, target)`
+
+`network_copy` returns copies of a network's weight and bias arrays. `explained_variance` is `1 - Var(target - predicted) / Var(target)`: 1 for a perfect critic, 0 for one no better than the mean, NaN when the target has no spread.
 
 #### `_outcome_means(episodes)` (static)
 
@@ -416,6 +429,7 @@ def step_epoch(self, on_progress: Callable[[int, int], None] | None = None) -> E
 
 1. Start the clocks.
 2. `_apply_curriculum()`.
+   When `instrument` is on, the epoch's diagnostics are cleared and both networks are copied just before the update (step 4), and `_finish_diagnostics` runs just after it.
    Then the step size: `learning_rate = scheduled_learning_rate(self.rl, self.epoch, self._promotion_epoch)`. When `lr_schedule` is not `"constant"`, `policy_optimizer.learning_rate` is set to it and `value_optimizer.learning_rate` to `value_learning_rate * (learning_rate / rl.learning_rate)`, the same factor. With `"constant"` neither optimiser is touched at all, which is what keeps a default run bit-identical to 0.11.
 3. Draw `episodes_per_epoch` seeds and `_collect` them with `greedy=False`, recording the first when `record_showcase` is on.
 4. `_update(episodes)`.
@@ -424,7 +438,7 @@ def step_epoch(self, on_progress: Callable[[int, int], None] | None = None) -> E
 7. `key = champion_key(stage, val_win_rate, val_return)` with the curriculum's current stage (0 without one). If there is no best yet or `key` beats `best_key`, store the key, `val_return`, a copy of the policy as `best_genome`, and `self.config.neural` as `best_neural`. So the champion is the strongest policy at the hardest stage reached, not a high scorer from an easy rung, and it always carries the architecture it was actually recorded at.
 8. **Growth on plateau.** `_since_best` counts iterations since the last validation improvement (reset to 0 in step 7 whenever a new best is found). If `grow_patience` is set and `_since_best` has reached it, and `grow_on_promotion > 0`, call `_grow_for_next_lesson(reason="plateau")` and reset `_since_best`.
 9. Merge the training telemetry, build `EpochStats` (with `showcase = episodes[0].get("recording")`), append, increment `epoch`.
-10. `_record_iteration(scores, entropy, train_survival, win_rate, val_return, seconds, extra, telemetry, showcase, val_win_rate, kill_rate, hunt_rate, loot_rate)` with `scores` = every learner's return in every training episode, and `extra` holding `policy_loss`, `value_loss`, `hidden_layers` (the policy's current hidden widths, as a string, so a grown network shows its growth in `learning.json`), `morph_kl` (from `_take_morph_kl()`), `normalised_entropy` (`entropy / _max_entropy()`), `learning_rate` (the step size this epoch used), since 0.12.3 `game_ticks` (the training games' environment steps, summed), `learner_decisions` (the training games' learner decisions, summed) and `validation_game_ticks` (the validation games' environment steps, summed, kept apart because those games do not train), and every key of `self.update_extras` (PPO's `kl`, `update_epochs`, `early_stopped`; nothing for REINFORCE). The three counts are recording only: they draw no random numbers, so every other column of a run is what it was before 0.12.3.
+10. `_record_iteration(scores, entropy, train_survival, win_rate, val_return, seconds, extra, telemetry, showcase, val_win_rate, kill_rate, hunt_rate, loot_rate)` with `scores` = every learner's return in every training episode, and `extra` holding `policy_loss`, `value_loss`, `hidden_layers` (the policy's current hidden widths, as a string, so a grown network shows its growth in `learning.json`), `morph_kl` (from `_take_morph_kl()`), `normalised_entropy` (`entropy / _max_entropy()`), `learning_rate` (the step size this epoch used), since 0.12.3 `game_ticks` (the training games' environment steps, summed), `learner_decisions` (the training games' learner decisions, summed) and `validation_game_ticks` (the validation games' environment steps, summed, kept apart because those games do not train), and every key of `self.update_extras` (PPO's `kl`, `update_epochs`, `early_stopped`; nothing for REINFORCE) followed by every key of `self.diag_extras` (empty when `instrument` is `"off"`, so the record is exactly the earlier record). The three counts are recording only: they draw no random numbers, so every other column of a run is what it was before 0.12.3.
 
 The showcase is the game played by the policy *before* this epoch's update; `genome` is the policy *after* it.
 
@@ -568,8 +582,33 @@ print([round(s.extra["learning_rate"], 6) for s in trainer.learning_history[:5]]
 
 **Continue training.** `run()` resumes; change `trainer.rl.epochs` first if the budget is used up.
 
+## Diagnostics (`instrument`)
+
+The question these answer: why does a bigger batch or a different step size make learning faster or slower? Gradient lengths, the realised step per layer and Adam's scale say how large each update really was; clip fraction and KL say how far PPO let the policy move; explained variance says whether the critic is keeping up. They are the measurements the instrumentation plan (`docs/research/program/designs/INSTRUMENTATION_PLAN.md`, tier 1 gradient and update items and tier 3 KL and entropy) asked for, in the plan's `off`, `basic`, `full` levels.
+
+**Diagnostic columns (`instrument` not `"off"`).** Every column is flat, scalar and prefixed `extra_diag_` in `learning.json`. A run with `"off"` has none of them.
+
+| Column (after `extra_diag_`) | Level | Meaning |
+| --- | --- | --- |
+| `grad_norm_{policy,value}_mean` / `_max` | basic | Length of the gradient before clipping, over the epoch's minibatches (REINFORCE has one) |
+| `grad_clipped_share_{policy,value}` | basic | Share of those gradients longer than `max_grad_norm`, so the ones `_clip` scaled down |
+| `grad_norm_{policy,value}_layer<i>` | basic | The mean pre-clip gradient length of layer `i` (weight and bias together) |
+| `step_norm_{policy,value}` | basic | Length of the parameter change over the whole update (same as the genome difference for the policy) |
+| `step_ratio_{policy,value}` and `_layer<i>` | basic | That change divided by the length of the parameters before the update, whole network and per layer |
+| `adam_sqrt_v_mean_{policy,value}` / `_max_` | basic | Mean and maximum of the root of Adam's bias-corrected second moment: the scale each step divides by |
+| `lr_{policy,value}` | basic | The learning rate each optimiser held for the update (the schedule's output, value rate included) |
+| `explained_variance` | basic | `1 - Var(target - critic) / Var(target)` for the critic before the update (PPO: against the GAE targets; REINFORCE: against the returns). NaN if the target is constant |
+| `clip_fraction` (PPO) | basic | Share of rows, over every minibatch of every pass, whose ratio was outside `1 +/- clip_ratio` |
+| `approx_kl` (PPO) | basic | Mean k3 estimate `ratio - 1 - log ratio` over those same rows, measured while the policy moves, so it averages the drift over the passes |
+| `entropy_before`, `entropy_after` (PPO) | full | Mean entropy of the whole batch under the policy that collected it and under the policy after the last pass |
+| `kl_by_pass` (PPO) | full | A list: whole-batch k3 KL after each completed pass |
+| `explained_variance_after` (PPO) | full | The critic's explained variance on the same batch after the update |
+
+The recorded values are read from arrays the update already holds, or from extra forward passes in `"full"`. Nothing draws from `self.rng` and nothing the update reads is written, so training is bit for bit the same at every level; `tests/test_instrumentation.py` checks it ([../tests/test_instrumentation.md](../tests/test_instrumentation.md)). Not implemented from the plan: phase timers, curriculum clocks, the structured promotion record, the `instrumentation` schema key and the loader; gradient-noise scale estimates (the plan does not specify them).
+
 ## Gotchas
 
+- **Diagnostics add columns, not behaviour.** `config.json` now lists `instrument` among the settings, so a hash of that file differs from earlier versions even at `"off"`; the learning rows at `"off"` are identical.
 - **`validation_games=0` freezes the champion.** `val_return` is then always `0.0`, so `champion` stays the epoch-0 policy. Use `history[-1].genome` for the latest policy in that case. The curriculum then falls back to the training win rate.
 - **Validation win rates are coarse.** Two games per epoch give 0, 0.5 or 1. Raise `validation_games` if the curriculum promotes on a lucky pair.
 - **Showcases stay in memory.** Set `record_showcase=False` for long runs on big maps.

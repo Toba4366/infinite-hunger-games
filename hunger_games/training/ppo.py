@@ -21,7 +21,7 @@ import numpy as np
 from hunger_games.brain.neural import MENU_SIZE, softmax
 
 # The parent trainer and its settings.
-from hunger_games.training.reinforce import ReinforceTrainer, RLConfig
+from hunger_games.training.reinforce import ReinforceTrainer, RLConfig, explained_variance
 
 
 @dataclass
@@ -71,6 +71,10 @@ class PPOTrainer(ReinforceTrainer):
         self.update_extras = {"kl": float("nan"), "update_epochs": 0, "early_stopped": False}
         # Gather trajectories.
         xs, acts, advs, targets, masks = [], [], [], [], []
+        # Diagnostics: the critic's predictions before the update, kept only when they are wanted.
+        diagnosing = self.rl.instrument != "off"
+        full = self.rl.instrument == "full"
+        predictions = []
         for episode in episodes:
             for pid, vectors in episode["vectors"].items():
                 if len(vectors) == 0:
@@ -81,6 +85,8 @@ class PPOTrainer(ReinforceTrainer):
                 acts.append(episode["indices"][pid])
                 advs.append(advantage)
                 targets.append(target)
+                if diagnosing:
+                    predictions.append(values)
                 # One allowed-vector per state, so masked logits stay masked in the update: the per-step masks when
                 # the game recorded them (the legality mask varies by step), else the lesson's mask for every step.
                 rows = episode.get("allowed", {}).get(pid)
@@ -110,6 +116,12 @@ class PPOTrainer(ReinforceTrainer):
         old_log_probs = np.log(softmax(old_logits)[np.arange(count), actions] + 1e-12)
         # Bookkeeping for the record.
         policy_losses, value_losses, entropies = [], [], []
+        # Diagnostics: rows outside the clip range, the running k3 sum and the rows seen, over every minibatch.
+        outside, kl_total, rows_seen = 0, 0.0, 0
+        # Diagnostics (full): the whole-batch KL after each pass, and the policy's entropy before the first.
+        kl_by_pass = []
+        if full:
+            self.diag_extras["diag_entropy_before"] = self._batch_entropy(old_logits)
         # Several passes.
         for _ in range(self.rl.update_epochs):
             # Shuffle.
@@ -139,6 +151,11 @@ class PPOTrainer(ReinforceTrainer):
                 active = (ratio * adv <= clipped * adv).astype(float)
                 # Entropy.
                 entropy = -(probs * log_probs).sum(axis=1)
+                # Diagnostics: how many rows the clip cut off, and how far the policy had drifted (k3 estimator).
+                if diagnosing:
+                    outside += int((np.abs(ratio - 1.0) > self.rl.clip_ratio).sum())
+                    kl_total += float((ratio - 1.0 - (chosen - old_lp)).sum())
+                    rows_seen += n
                 # Gradient with respect to the logits of -surrogate: -adv * ratio * (onehot - p), only where active.
                 one_hot = np.zeros_like(probs)
                 one_hot[np.arange(n), a] = 1.0
@@ -147,12 +164,12 @@ class PPOTrainer(ReinforceTrainer):
                 grad_logits += self.rl.entropy_bonus * probs * (log_probs + entropy[:, None])
                 grad_logits /= n
                 # Step.
-                self.policy_optimizer.step(self._clip(self.policy.backward(cache, grad_logits)))
+                self.policy_optimizer.step(self._clip(self.policy.backward(cache, grad_logits), "policy"))
                 # Value pass.
                 v, value_cache = self.value.forward_cached(x)
                 v = v[:, 0]
                 self.value_optimizer.step(
-                    self._clip(self.value.backward(value_cache, (2.0 * (v - target) / n)[:, None]))
+                    self._clip(self.value.backward(value_cache, (2.0 * (v - target) / n)[:, None]), "value")
                 )
                 # Record.
                 policy_losses.append(float(-surrogate.mean() - self.rl.entropy_bonus * entropy.mean()))
@@ -162,13 +179,40 @@ class PPOTrainer(ReinforceTrainer):
             self.update_extras["update_epochs"] += 1
             # Target KL (off by default): how far the policy has drifted from the one that collected the batch,
             # over the whole batch; past the target, the remaining passes would only overfit it, so stop.
+            pass_kl = (
+                self._batch_kl(states, actions, allowed_rows, old_log_probs)
+                if self.rl.target_kl is not None or full
+                else None
+            )
+            if full:
+                kl_by_pass.append(pass_kl)
             if self.rl.target_kl is not None:
-                self.update_extras["kl"] = self._batch_kl(states, actions, allowed_rows, old_log_probs)
+                self.update_extras["kl"] = pass_kl
                 if self.update_extras["kl"] > self.rl.target_kl:
                     self.update_extras["early_stopped"] = True
                     break
+        # Diagnostics: the update's summary numbers, written once the passes are done.
+        if diagnosing and rows_seen:
+            self.diag_extras["diag_clip_fraction"] = outside / rows_seen
+            self.diag_extras["diag_approx_kl"] = kl_total / rows_seen
+            self.diag_extras["diag_explained_variance"] = explained_variance(np.concatenate(predictions), value_targets)
+        if full:
+            self.diag_extras["diag_kl_by_pass"] = kl_by_pass
+            self.diag_extras["diag_entropy_after"] = self._batch_entropy(
+                np.where(allowed_rows, self.policy.forward(states), -1e9)
+            )
+            self.diag_extras["diag_explained_variance_after"] = explained_variance(
+                self.value.forward(states)[:, 0], value_targets
+            )
         # Means over the passes.
         return float(np.mean(policy_losses)), float(np.mean(value_losses)), float(np.mean(entropies))
+
+    @staticmethod
+    def _batch_entropy(logits: np.ndarray) -> float:
+        """Mean entropy of the softmax of already masked logits, one row per state."""
+        # The probabilities and their logs, as the passes compute them.
+        probs = softmax(logits)
+        return float(np.mean(-(probs * np.log(probs + 1e-12)).sum(axis=1)))
 
     def _batch_kl(
         self, states: np.ndarray, actions: np.ndarray, allowed_rows: np.ndarray, old_log_probs: np.ndarray

@@ -9,6 +9,17 @@ that way: whenever code, docs or defaults change, add a line under
 ## Unreleased
 
 ### Added
+- Training diagnostics, off by default (`RLConfig.instrument`: `"off"`, `"basic"`, `"full"`), the first release of
+  `docs/research/program/designs/INSTRUMENTATION_PLAN.md`, asked for so the batch-size mechanism can be measured.
+  They add `extra_diag_*` columns to `learning.json`: gradient length before clipping (global and per layer, share
+  clipped), realised step and its ratio to the weights per layer, Adam's second-moment scale, the learning rates
+  applied, and for PPO the clip fraction, approximate KL and critic explained variance; `"full"` adds entropy before
+  and after and the KL after each pass. Reading only: `tests/test_instrumentation.py` shows the networks, optimiser
+  memory, random stream and learning rows are byte-identical at every level, `"off"` reproduces the pre-change
+  genome hashes, and saved policy files are byte-identical. Overhead over
+  7 interleaved repetitions: off 0.675 s median (0.652 to 0.788), basic 0.688 s (ratio 1.019), full 0.672 s (0.994),
+  on a small one-day arena PPO iteration, within run-to-run spread (about 20 percent). `diag_approx_kl` is a running average over minibatches (the first minibatch of pass 1 scores 0), so it is smaller than the end-of-update KL and must not be compared with `extra_kl`. Not done: phase timers, curriculum clocks, promotion record, schema key, loader,
+  gradient-noise scale. `config.json` gains an `instrument` key.
 - Experiment 6F stage 2's results (`docs/research/program/analyses/EXP6F_STAGE2_RESULTS.md`), from the frozen analysis
   run once with the registered command. Twelve runs, 16.97 elapsed machine-hours of a 33-hour ceiling, none failed;
   all four S128 reference reruns reproduced stage 1 exactly. Primary: 128 games with decay 0.010 against 128 with

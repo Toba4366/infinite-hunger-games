@@ -157,6 +157,14 @@ Then the entropy bonus is added, `entropy_bonus * probs * (log_probs + entropy[:
 
 Once the action is 20 percent more likely than under the old policy, this sample stops pushing. Other samples in the minibatch may still be active, so the weights can still move, but not because of this one. With `A = -1.5` the table mirrors: the sample is active while the ratio is at least 0.8.
 
+#### Diagnostics inside `_update`
+
+When `instrument` is not `"off"`, `_update` also records into `self.diag_extras` (columns listed in [reinforce.md](reinforce.md), "Diagnostics"): the critic's predictions before the update are kept for `explained_variance`; for every minibatch it counts rows with `abs(ratio - 1) > clip_ratio` (`diag_clip_fraction`) and sums the k3 term `ratio - 1 - log ratio` (`diag_approx_kl`); the two `_clip` calls pass the names `"policy"` and `"value"` so gradient lengths are logged. At `"full"` it also records the entropy of the old policy on the batch (from the `old_logits` already computed), the whole-batch KL after every pass (`diag_kl_by_pass`, via `_batch_kl`, reused when `target_kl` is set so it is computed once), the entropy after the last pass and the critic's explained variance after the update. Everything is read-only: no draw from `self.rng`, no change to the order of the optimiser steps.
+
+#### `_batch_entropy(logits)` (static)
+
+Mean entropy of the softmax of already masked logits.
+
 #### `_batch_kl(states, actions, allowed_rows, old_log_probs)`
 
 ```python
@@ -226,6 +234,7 @@ print(sum(r["early_stopped"] for r in rows), "of", len(rows), "updates stopped e
 
 ## Gotchas
 
+- `diag_approx_kl` is measured on the fly, on each minibatch as the policy moves, so it averages the drift over the passes and is smaller than the end-of-update KL; `diag_kl_by_pass` (level `full`) is the whole-batch value after each pass.
 - `PPOTrainer.method` is `"ppo"`, and the inherited `save_policy` writes that label into `champion.json` (`"method": "ppo"`).
 - `save_run(trainer, "ppo", ...)` draws the REINFORCE chart set, because `training_run_plots` treats every method other than `"imitation"`, `"genetic"` and `"neat"` as REINFORCE. The rows have the same keys, so the charts are correct.
 - `update_epochs` is the number of passes over one batch. `epochs` (inherited) is the number of collect-then-update rounds. Four passes on four episodes is still a small amount of data; PPO gets its stability from the clip, not from more data.
