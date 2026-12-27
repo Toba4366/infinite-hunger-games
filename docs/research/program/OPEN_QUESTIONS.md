@@ -7,6 +7,8 @@ here, including "needs infrastructure". Forty questions from the audit, plus the
 registered on 2026-12-11 (RQ-068 to RQ-076), listed in their own section at the end. Priorities (1 highest to 4) and
 statuses are the registry's.
 
+(2026-12-27: the tables stop at RQ-076; the section at the end of this page lists RQ-061 to RQ-067 and RQ-077 to RQ-089 and corrects the preliminary count to 20.)
+
 ## Preliminary answer needing confirmation (18)
 
 | Id | Question | Priority | What it would take |
@@ -333,3 +335,49 @@ rerun with the new stagnation definitions, per-run floor shares, a mastery check
 patience matched by samples) overlaps the batch half of stage 8 and is counted once. Hypotheses H-104 to H-115 are
 registered with them. 6F stage 1 (F-083) bears on RQ-078 and RQ-082: the batch-size penalty on interactions is
 established under the current curriculum rules, and the isolated batch effect is still open.
+
+## Reconciled 2026-12-27 with RESEARCH_QUESTIONS.yaml (RQ-001 to RQ-089)
+
+The tables above stop at RQ-076 and were written before the later questions were registered. This section brings the
+list in line with the registry, which holds 89 questions. Statuses and priorities are the registry's; nothing here
+decides one. The letter after "domain" in the registry (A to K) names a subject area; it is not the campaign letter
+of the owner's mandate of 2026-12-26.
+
+**Count correction.** The registry has 20 questions in the audit category "preliminary", not 18. The two missing
+from the first table are RQ-029 (the corrected hunting lesson, status inconclusive) and RQ-048 (batch size per hour,
+status supported). Their grades and the registry's wording are in RESEARCH_QUESTIONS.yaml.
+
+### Experiment-7 questions (designed, not run beyond 7D)
+
+| Id | Question | Priority | Registry status | Audit category |
+| --- | --- | --- | --- | --- |
+| RQ-061 | At an equal budget of learner episodes, does the number of current-policy copies per game (1, 3, 6) change the standardised solo win rate, the ladder ... | 1 | designed | proposed_untested |
+| RQ-062 | At equal wall clock, which copy count buys the most competence for cold PPO? | 2 | designed | proposed_untested |
+| RQ-063 | If six copies in one arena learn worse than one copy in six arenas at equal episodes, is the mechanism fratricide, resource competition, or ... | 2 | designed | proposed_untested |
+| RQ-064 | Does one learner per arena trained against a field that includes frozen recent checkpoints, a historical league, or block-program archetypes reach a ... | 1 | designed | proposed_untested |
+| RQ-065 | Do champions trained against an opponent pool generalise better than voter-trained champions to co-player fields they never met (cowards, brawlers, ... | 2 | designed | proposed_untested |
+| RQ-066 | Is the empirical game among the saved champions transitive (one strength axis) or does it carry cycles, and where do the 64-game champions and the ... | 1 | designed | proposed_untested |
+| RQ-067 | How much of a champion's solo win rate does a fresh learner trained against it remove (exploitability), and does pool training reduce the loss? | 3 | proposed | proposed_untested |
+
+### Batch-size, schedule and curriculum questions (registered 2026-12-12 to 2026-12-25)
+
+| Id | Question | Priority | Registry status | Audit category |
+| --- | --- | --- | --- | --- |
+| RQ-077 | Do learning-rate schedules make cold PPO learn the lesson ladder more efficiently (sooner to the win criterion, with fewer environment interactions ... | 2 | proposed | new_opportunity |
+| RQ-078 | Does the effect of the batch size (games per update) on cold PPO's competence and learning efficiency depend on the learning-rate configuration ... | 2 | proposed | proposed_untested |
+| RQ-079 | What do forced promotions do to curriculum mastery: does a run forced through a lesson by the patience rule carry an unmastered skill into later ... | 3 | proposed | proposed_untested |
+| RQ-080 | Does a floor on the lesson learning-rate schedule (for example 1e-4) keep its efficiency gain while removing the long-lesson tail where the rate ... | 3 | proposed | proposed_untested |
+| RQ-081 | Should the learning-rate decay differ by lesson (lesson-specific decay rates, or decay tied to the lesson's difficulty or length) rather than one ... | 3 | proposed | proposed_untested |
+| RQ-082 | Does the effect of the games per update change when the curriculum's evaluation cadence and lesson patience are matched by training games or by ... | 3 | proposed | proposed_untested |
+| RQ-083 | Why does the validation window that triggers a lesson confirmation read higher than the fresh confirmation batch: selection of favourable windows, ... | 2 | proposed | proposed_untested |
+| RQ-084 | Can a lesson's stagnation be detected online, from the validation score alone, early enough and reliably enough to act on? | 3 | proposed | proposed_untested |
+| RQ-085 | Does extending patience while the learner makes meaningful progress, and shortening it on stagnation, within an absolute per-lesson cap, beat a fixed ... | 3 | proposed | proposed_untested |
+| RQ-086 | After stagnation, do rate recovery schedules (damped cyclical, warm restarts, event-triggered restarts with decreasing, constant or increasing ... | 3 | proposed | proposed_untested |
+| RQ-087 | Does returning to an earlier lesson after a forced promotion with low mastery (a remediation step) improve final competence enough to repay its ... | 3 | proposed | proposed_untested |
+| RQ-088 | After each lever is isolated, do rate, batch, target-KL and patience adapt jointly better than the best single-lever recipe, and is the interaction ... | 3 | proposed | proposed_untested |
+| RQ-089 | Does zeroing Adam's moment estimates at promotion change early-lesson progress, separately from the rate reset? | 3 | proposed | proposed_untested |
+
+Since 2026-12-26, 6F stage 2 (F-084a, F-084b) bears on RQ-078 and RQ-082; the next proposed step is
+designs/EXP6G_MECHANISM_DESIGN.md, awaiting the owner. Statuses the audit judged stale (RQ-050, RQ-054, RQ-077,
+RQ-024 and the supported questions that rest on preliminary findings) carry a dated note in the registry with the
+audit's proposal marked "owner to confirm"; none was changed.

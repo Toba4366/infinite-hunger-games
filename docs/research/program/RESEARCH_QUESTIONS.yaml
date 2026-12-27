@@ -4,6 +4,7 @@
 # audit_category (ten): answered | preliminary | inconclusive | proposed_untested | claim_without_evidence | implicit | new_opportunity | inadequately_analysed | needs_infrastructure | out_of_scope
 # literature: pointers to LITERATURE_REVIEW.md by topic; that file was written by the literature reviewer in parallel with this registry, so the pointers name topics, not section numbers. No citation is invented here.
 # Paths are relative to the repository root. "one seed" means one training run per cell at seed 0 unless stated.
+# Registry notes (2026-12-27 reconciliation): the `domain` letters A to K are this registry's own subject domains (B 24, C 17, G 10, D 10, F 9, E 5, A 4, J 4, K 3, H 3, I none); they are not the campaign letters A to I of the owner's mandate of 2026-12-26 (designs/matrix/), which mean different things. The ids EXP-1.1 to EXP-5b.3 are block rows within the experiment entries of EXPERIMENT_REGISTRY.yaml, and EXP-7A to EXP-7F are design labels for experiment 7 stages (only EXP-7D has a registry entry). Fields named update_<date> are dated notes; text in them marked 'proposed (audit 2026-12-26), owner to confirm' is a proposal, not a decision.
 questions:
 - id: RQ-001
   question: Which training method reaches a winning policy, and how fast; do the gradient methods beat the evolutionary ones?
@@ -33,6 +34,7 @@ questions:
   follow_ups: [RQ-054, RQ-057]
   domain: A
   audit_category: answered
+  update_2026_12_27: "Registry reconciliation. Status supported cites F-003 and F-071 (preliminary). Proposed (audit 2026-12-26), owner to confirm: status stays, with the grades named, or moves to preliminary. Not changed here."
 
 - id: RQ-002
   question: Is a warm start from the imitation champion better than a cold start, in speed and in final strength, per method?
@@ -99,7 +101,7 @@ questions:
   theoretical_background: A wider network has more capacity to represent the teacher's decision boundary; a smaller one has fewer parameters for a noisy gradient to move, so the hypothesis was that width helps the copy and hurts the fine-tune.
   literature: LITERATURE_REVIEW.md, architecture and capacity (pending)
   related_experiments: [EXP-1.2, EXP-2.4]
-  hypotheses: [H-007, H-008]
+  hypotheses: [H-007, H-008, H-088]
   alternative_hypotheses: [The 80-epoch budget, not the width, decided the first result (16 nodes met the criterion at epoch 842 later)]
   existing_evidence: [docs/results/sizes/results.csv, docs/results/sizes/analysis/stats.md, docs/results/lessons_sizes/results.csv (16 nodes 0.24, 64x32 0.293, 128x64 0.147 for warm REINFORCE), docs/results/lessons_sizes/analysis/stats.md]
   evidence_gaps: [the two experiments differ in method, curriculum and imitation budget; one seed; p 0.048 among three uncorrected tests]
@@ -149,6 +151,7 @@ questions:
   follow_ups: [RQ-014 (imitation accuracy gate)]
   domain: E
   audit_category: preliminary
+  update_2026_12_27: "Registry reconciliation. The finding F-056 listed here was split into F-056a (all-zero weights never learn, supported as a design fact) and F-056b (Xavier against He, requires replication); the status supported rests on F-056b, whose grade does not support it. Proposed (audit 2026-12-26), owner to confirm: status preliminary or mixed."
 
 - id: RQ-006
   question: Which trainer settings does a cold start need (learning rate, entropy bonus, episodes per epoch), and should the combination be tested together before being adopted?
@@ -201,7 +204,7 @@ questions:
   priority: 1
   status: inconclusive
   artefacts: [results/lessons_methods_20260903_201917, results/lessons_ppo_20260906_100937, results/baseline_s16_20261002_211230]
-  findings: [F-020, F-034, F-068, F-076, F-078]
+  findings: [F-020, F-034, F-068, F-076, F-078, F-077]
   limitations: [graduate is a criterion-dependent claim; the README rows for experiments 1 to 4 carry the 'earlier rules' caveat only in the preamble]
   uncertainties: [whether any cold learner graduates under honest bars at the default reward and 16 games per update]
   follow_ups: [RQ-046, RQ-051, RQ-055]
@@ -700,6 +703,7 @@ questions:
   follow_ups: [RQ-009]
   domain: E
   audit_category: inadequately_analysed
+  update_2026_12_27: "Registry reconciliation. The status blocked names a rerun that the replication portfolio (designs/REPLICATION_PORTFOLIO.md) now schedules. Proposed (audit 2026-12-26), owner to confirm: status designed or proposed. Not changed here."
 
 - id: RQ-025
   question: Does a longer discount horizon with a larger win bonus (0.995, win 10) turn the hiding cold learner into a fighter?
@@ -752,7 +756,7 @@ questions:
   priority: 3
   status: inconclusive
   artefacts: [results/rewards_shaped_20260907_213943, results/rewards2_shaped_*]
-  findings: [F-036, F-053]
+  findings: [F-036, F-053, F-077]
   limitations: []
   uncertainties: []
   follow_ups: []
@@ -926,12 +930,13 @@ questions:
   priority: 2
   status: supported
   artefacts: [sixteen results/horizon_g*_s* folders, eight results/horizon_g*_lam*_s* folders, docs/results/horizon/cells.csv]
-  findings: [F-038, F-039, F-050]
+  findings: [F-038, F-039, F-050, F-077]
   limitations: [pooled.csv rounds 0.9975 and 0.9979 to the same key (TD-018)]
   uncertainties: [peak location between 0.995 and 0.9975 for the default reward]
   follow_ups: []
   domain: D
   audit_category: answered
+  update_2026_12_27: "Registry reconciliation. The finding F-039 listed here was split into F-039a (preliminary) and F-039b (unsupported). Status supported cites F-038, F-039a and F-050 (preliminary) and F-039b (unsupported). Proposed (audit 2026-12-26), owner to confirm: status preliminary or mixed."
 
 - id: RQ-033
   question: Can cold REINFORCE use a longer discount horizon?
@@ -1056,7 +1061,7 @@ questions:
   theoretical_background: If winning requires killing, a kill reward is redundant; if hiding wins, kills must be paid for.
   literature: LITERATURE_REVIEW.md, emergent behaviour (pending)
   related_experiments: [EXP-4.4, EXP-5.3]
-  hypotheses: [H-054, H-055]
+  hypotheses: [H-054, H-055, H-087]
   alternative_hypotheses: []
   existing_evidence: [docs/results/rewards_kill/README.md (kill 0: 0.04 kills, never attacked in 30 replays; kill 2 and 3: 0.18, 0.26 kills, survival 252, 245 against 311, 29 against 28 wins of 150), docs/results/frontier/README.md (kill 2 at four seeds 4, 7, 1, 10)]
   evidence_gaps: [one seed; copy-on-copy kills included; warm collapses at 0.25 and 3 single cells]
@@ -1346,7 +1351,7 @@ questions:
   theoretical_background: A pass certifies beating luck by alpha on 90 games; a tournament edge needs a rate well above chance on 75 games.
   literature: none
   related_experiments: [EXP-5.1, EXP-5.2, EXP-5.3, EXP-5.5, EXP-5b.1]
-  hypotheses: [H-067]
+  hypotheses: [H-067, H-084]
   alternative_hypotheses: []
   existing_evidence: [docs/results/frontier/paper.md 3.4 (four of 118 passed, won 6, 8, 10, 12 of 75), docs/results/batch64/README.md (0.11 passes won 5 and 12), docs/results/rewards_farsighted/paper.md 3.4 and 3.5 (cold PPO that never left hunt 1 passive won 10 of 75 against the graduated cold PPO of paper 2 at 12; p 0.82; one seed, six copies, 0.8 rules)]
   evidence_gaps: [four passes]
@@ -1390,7 +1395,7 @@ questions:
   priority: 1
   status: supported
   artefacts: [five results/batch_e*_* folders, four results/batch64_s* folders]
-  findings: [F-017, F-018, F-010, F-012, F-078]
+  findings: [F-017, F-018, F-010, F-012, F-078, F-077]
   limitations: []
   uncertainties: []
   follow_ups: [RQ-050, RQ-057]
@@ -1433,7 +1438,7 @@ questions:
   theoretical_background: A round-robin of saved champions on common seeds measures relative strength directly; behavioural descriptors (attack share, combat decisions) classify kinds before replays interpret them.
   literature: LITERATURE_REVIEW.md, cross-play evaluation (pending)
   related_experiments: [EXP-5b.1, EXP-5.3, EXP-7D]
-  hypotheses: [H-071]
+  hypotheses: [H-071, H-085, H-086]
   alternative_hypotheses: []
   existing_evidence: [docs/results/batch64/README.md 'How they play' (attack 36 and 19 percent of hurt decisions; 1,844 and 2,983 healthy combat decisions against 147 to 683), "EXP-7D (2026-12-12): C2, the registered team-rank test of L1 against L0, inconclusive (+0.072, Welch 95 percent interval -0.029 to +0.173, p 0.13; F-081a); C1 secondary +0.029 (-0.014 to +0.072), no verdict; fresh solo and team ranks of all 173 distinct tier-1 champions in results/exp7d_20261212_185235/ranking.csv; the kinds re-emerge on fresh descriptors (E3, exploratory, adjusted Rand 0.55 team and 0.67 solo over 54 champions); the archetype-field anchor (E6, exploratory): the imitation controls win about 0.07 in either block field, the coward champion 24 of 150 in its own field, the brawler champion 1 of 150 in its own; head-to-head ranking waits for P1 (analyses/EXP7D_RESULTS.md)"]
   evidence_gaps: [no head-to-head games (every 7D game is one champion's copies against a uniform field; P1's heterogeneous-slots slice); the L0 and L1 labels are legacy-bank behaviour clusters, not treatments]
@@ -1454,6 +1459,7 @@ questions:
   follow_ups: []
   domain: F
   audit_category: proposed_untested
+  update_2026_12_27: "Registry reconciliation. EXP-7D ran its first pass (F-081); the status proposed predates it. Proposed (audit 2026-12-26), owner to confirm: status analyzed or partially answered, with head-to-head games, non-transitivity and exploitability still waiting for the later experiment-7 stages. Not changed here."
 
 - id: RQ-051
   question: Does the height of the beat-1 gate change what the champion becomes, and is a shorter patience the right lever instead?
@@ -1520,7 +1526,7 @@ questions:
   theoretical_background: Fixed validation seeds let a policy pass windows by fitting six games; fresh seeds every iteration remove that, at the cost of noisier curves.
   literature: none
   related_experiments: [EXP-5.0, EXP-5b.2]
-  hypotheses: [H-076]
+  hypotheses: [H-076, H-083]
   alternative_hypotheses: [The window-at-the-bar, batch-failing pattern persists under rotation (legal_mask ledgers show 124 to 160 windows and 3 to 4 batches)]
   existing_evidence: [CHANGELOG.md lines 322-323, docs/results/baseline_lessons/README.md (95, 84, 15, 14 windows; the 53 untraceable), docs/results/legal_mask/README.md, "analyses/RETRO_LEARNING_DYNAMICS.md section 6 (exploratory): the window over-reads the batch by a median 0.32 on survive (fixed panel, duplicates pooled; 0.42 with the shared trajectory counted once), 0.21 rotating, 0.23 to 0.28 on the other lessons; rotating the panel narrows the survive gap (0.21 against 0.32 per batch, 0.26 against 0.37 per learner) but not the gap on hunt 1 passive, beat 1 or beat 3"]
   evidence_gaps: [no rotate-on against rotate-off pair]
@@ -1570,6 +1576,7 @@ questions:
   follow_ups: []
   domain: G
   audit_category: implicit
+  update_2026_12_27: "Registry reconciliation. Seed as the unit has been the standard since 6A and F-069 records it as a methods fact, while this question is still proposed at priority 1. Proposed (audit 2026-12-26), owner to confirm: status analyzed or answered by adoption. Not changed here."
 
 - id: RQ-055
   question: Why does the cold learner fail hunt 1 passive (forced 32 of 44) and beat 1 (forced 22 of 44)?
@@ -1636,7 +1643,7 @@ questions:
   theoretical_background: A target-KL stop bounds the policy change per update; schedules lower the step as the policy sharpens or reset it at promotions.
   literature: LITERATURE_REVIEW.md, PPO and trust regions (pending)
   related_experiments: [EXP-6A, EXP-6B, EXP-6C]
-  hypotheses: [H-080, H-100]
+  hypotheses: [H-080, H-100, H-104, H-105, H-113]
   alternative_hypotheses: []
   existing_evidence: [CHANGELOG.md 0.12.0 Added; RESEARCH_ROADMAP.md; RESEARCH_DECISIONS.md 2026-12-07 (one lever per stage, five seeds as a starting design), analyses/EXP6A_RESULTS.md (the target-KL half screened at five seeds: k_strong fails at -2.8 wins, Holm p 0.58; k_mild inconclusive at +1.8, Holm p 0.58; F-078). The whole-budget learning-rate-schedule half was screened in 6B at five seeds (analyses/EXP6B_RESULTS.md, F-079): linear +2.6 wins (95 percent interval -1.75 to +6.95, Holm p 0.37) and cosine +1.0 (-4.2 to +6.2, Holm p 0.67), both inconclusive on the primary; every schedule run met the win criterion (10 of 10 against 2 of 5 controls), about 840 iterations sooner on the restricted mean, an exploratory lead; not answered. The lesson-reset half was screened in 6C at five seeds (analyses/EXP6C_RESULTS.md, F-080): decay 0.005 +3.2 wins (95 percent interval -2.16 to +8.56, Holm p 0.41) and decay 0.001 +1.4 (-3.86 to +6.66, Holm p 0.56), both inconclusive on the primary; every run met the win criterion (10 of 10 against 2 of 5 controls), decay 0.005 about 1,070 iterations sooner on the restricted mean (bootstrap -1,444 to -540, log-rank p 0.013; ladder climb Holm p 0.028) and decay 0.001 about 300 sooner (interval covering zero), exploratory leads on the five controls shared with 6A and 6B; not answered. By the registered rule decay 0.005 is S* for 6D (RESEARCH_DECISIONS.md 2026-12-12)]
   evidence_gaps: [the target-KL, whole-budget-schedule and lesson-reset screenings each detect about 7 wins of 75 at five seeds, so a small gain is neither shown nor excluded; the schedule floor of 1e-4 was never reached by any 6B run; the lesson schedule has no floor and reached 6.7e-6 in long lessons; every efficiency contrast of 6A to 6C leans on the same five controls, three of them censored, and only 6D's fresh control at seeds 23 to 30 separates the readings]
@@ -1657,6 +1664,7 @@ questions:
   follow_ups: []
   domain: B
   audit_category: preliminary
+  update_2026_12_27: "Registry reconciliation. Hypotheses H-104, H-105 and H-113 (keyed to this question in HYPOTHESES.yaml) added to the hypotheses list. The findings of EXP-6D and EXP-6F (F-082, F-083, F-084a, F-084b) are linked from RQ-078 and RQ-082 and are described in FINDINGS.md."
 
 - id: RQ-058
   question: Does the project need a stronger control than the imitation champion, which sits at chance?
@@ -1773,6 +1781,7 @@ questions:
   follow_ups: []
   domain: F
   audit_category: proposed_untested
+  update_2026_12_27: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
 
 - id: RQ-062
   question: At equal wall clock, which copy count buys the most competence for cold PPO?
@@ -1802,6 +1811,7 @@ questions:
   follow_ups: []
   domain: F
   audit_category: proposed_untested
+  update_2026_12_27: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
 
 - id: RQ-063
   question: If six copies in one arena learn worse than one copy in six arenas at equal episodes, is the mechanism fratricide, resource competition, or correlated experience (a low effective sample count)?
@@ -1831,6 +1841,7 @@ questions:
   follow_ups: []
   domain: F
   audit_category: proposed_untested
+  update_2026_12_27: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
 
 - id: RQ-064
   question: Does one learner per arena trained against a field that includes frozen recent checkpoints, a historical league, or block-program archetypes reach a higher standardised solo win rate than one trained against 23 voting brains?
@@ -1860,6 +1871,7 @@ questions:
   follow_ups: []
   domain: F
   audit_category: proposed_untested
+  update_2026_12_27: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
 
 - id: RQ-065
   question: Do champions trained against an opponent pool generalise better than voter-trained champions to co-player fields they never met (cowards, brawlers, tuned voters, league members outside their pool)?
@@ -1889,6 +1901,7 @@ questions:
   follow_ups: []
   domain: G
   audit_category: proposed_untested
+  update_2026_12_27: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
 
 - id: RQ-066
   question: Is the empirical game among the saved champions transitive (one strength axis) or does it carry cycles, and where do the 64-game champions and the archetype champion sit? (the same question as PREREQUISITE_GRAPH.md's RQ-066)
@@ -1918,6 +1931,7 @@ questions:
   follow_ups: []
   domain: F
   audit_category: proposed_untested
+  update_2026_12_27: "Registry reconciliation. Status designed refers to experiment 7 stages that have no experiment-registry entry yet (EXPERIMENT_REGISTRY.yaml holds EXP-7D only); the sub-experiment ids in related_experiments (EXP-7A to EXP-7F) are design labels, not registry ids. No change."
 
 - id: RQ-067
   question: How much of a champion's solo win rate does a fresh learner trained against it remove (exploitability), and does pool training reduce the loss?
@@ -2251,12 +2265,13 @@ questions:
   domain: B
   audit_category: new_opportunity
   note: "registered 2026-12-12 at the owner's instruction (RESEARCH_DECISIONS.md 2026-12-12 evening); exploratory motivation only; no frozen manifest changes; 6D's design is not altered"
+  update_2026_12_27: "Registry reconciliation. EXP-6D (F-082a, F-082b) ran the confirmatory form of this question on fresh seeds; the status proposed predates it. Proposed (audit 2026-12-26), owner to confirm: status analyzed. Not changed here."
 - id: RQ-078
   question: "Does the effect of the batch size (games per update) on cold PPO's competence and learning efficiency depend on the learning-rate configuration (constant rate against the lesson schedule)?"
   motivation: "The owner's instruction of 2026-12-21: 6E evaluates the batch size on the lesson-schedule configuration only (designs/EXP6E_AMENDMENT.md section 0), and batch size and learning rate can interact, so a future experiment investigating the batch size under both learning-rate configurations is preserved as a question."
   significance: "6E's answer applies to the schedule configuration only; whether a larger batch helps, hurts or costs more for the plain learner, and whether the best batch differs between configurations, is open until both are crossed."
   theoretical_background: "The noise in a policy-gradient estimate falls with the batch, so a larger batch tolerates or needs a different step size; the lesson schedule's decay is counted in iterations, so at 128 games it decays at half the pace per training game (designs/EXP6E_AMENDMENT.md 1.2)."
-  related_experiments: [EXP-6D, "6E (amended to the schedule configuration, 2026-12-21)"]
+  related_experiments: [EXP-6D, "6E (amended to the schedule configuration, 2026-12-21)", EXP-6F, EXP-6F-S2]
   hypotheses: []
   independent_variables: ["games per update (64, 128)", "learning-rate configuration (constant 1e-3, lesson schedule decay 0.005)"]
   dependent_variables: ["final competence (solo wins of 75)", "iterations, training interactions and machine-hours to the win criterion"]
@@ -2273,7 +2288,7 @@ questions:
   engineering_prerequisites: ["optional: a per-game decay option for the schedule, to separate the batch from the decay clock"]
   status: proposed
   artefacts: []
-  findings: [F-082, F-083]
+  findings: [F-082, F-083, F-084a, F-084b, F-082a, F-082b, F-082c]
   domain: B
   audit_category: proposed_untested
   limitations: ["two levels of each factor"]
@@ -2281,6 +2296,7 @@ questions:
   follow_ups: []
   update_2026_12_25: "Stage 1 of EXP-6F answered the crossing at 64 and 128 games (F-083): the batch main effect on interactions to the criterion is a harm (ratio 1.327, Holm p 0.0027, not shown beyond 25 percent); the batch-by-schedule interaction on interactions is non-zero (Holm p 0.031) and partly mechanical; competence, update and time effects are inconclusive. The question stays open for the isolated batch effect (RQ-082) and for stage 2 (S128g), which is designed and not authorised."
   note: "registered on the owner's instruction of 2026-12-21; a proposal, not authorised"
+  update_2026_12_27: "Registry reconciliation. Stage 1 (F-083) and stage 2 (F-084a, F-084b) of EXP-6F have run, so the 2 x 2 this question describes was run at 64 and 128 games under the constant and lesson-schedule configurations, plus S128g. Findings F-084a and F-084b linked; the F-082 parent is now also listed by its halves. The status stays proposed as registered. Proposed (audit 2026-12-26), owner to confirm: status analyzed, with the isolated batch effect (RQ-082 and the 6G mechanism design) still open."
 - id: RQ-079
   question: "What do forced promotions do to curriculum mastery: does a run forced through a lesson by the patience rule carry an unmastered skill into later lessons, and does the schedule's near-absence of forced promotions explain part of its efficiency gain?"
   motivation: "6D: forced promotions were 10 in 6 control runs, 12 in 7 d_kl runs, 1 in 1 d_sched run and 6 in 4 d_both runs (analyses/EXP6D_RESULTS.md 2.2); the schedule arms were almost never forced through a beat lesson."
@@ -2348,7 +2364,7 @@ questions:
   question: "Does the effect of the games per update change when the curriculum's evaluation cadence and lesson patience are matched by training games or by environment interactions instead of by iterations?"
   motivation: "In EXP-6F the patience, the stall rule, the five-iteration window, the validation games per iteration and the confirmation trigger are counted in iterations, so at 128 games each spans twice the games; EXP-6F estimates the total effect of the games per update under the existing curriculum rules, not the isolated effect of the rollout batch size (designs/EXP6F_DESIGN.md section 3)."
   significance: "Separates what the larger batch does to learning from what it does to the curriculum's clocks."
-  related_experiments: [EXP-6F]
+  related_experiments: [EXP-6F, EXP-6F-S2]
   hypotheses: []
   independent_variables: ["games per update", "the unit the curriculum counts in (iterations, games, interactions)"]
   dependent_variables: ["iterations, interactions and hours to the criterion", "forced promotions", "final competence"]
@@ -2357,7 +2373,7 @@ questions:
   priority: 3
   status: proposed
   artefacts: [designs/EXP6F_STAGE2_DESIGN.md section 5, analyses/EXP6F_RESULTS.md]
-  findings: [F-083]
+  findings: [F-083, F-084a, F-084b]
   domain: B
   audit_category: proposed_untested
   limitations: []
@@ -2365,6 +2381,7 @@ questions:
   follow_ups: []
   update_2026_12_25: "Owner item 4 (RESEARCH_DECISIONS.md 2026-12-25): propose a later experiment on sample-matched evaluation cadence and patience, independent of decay, one factor at a time. Follow-up cadence experiment arms V, W and A are described in designs/EXP6F_STAGE2_DESIGN.md; it is the batch half of roadmap stage 8 and counted once. Stage 2 (S128g) isolates the decay clock at 128 games and leaves cadence, patience and evaluation opportunities confounded with the batch."
   note: "registered on the owner's instruction of 2026-12-21 (RESEARCH_DECISIONS.md)"
+  update_2026_12_27: "Registry reconciliation. EXP-6F stage 2 (S128g) has run and isolates the decay clock at 128 games (F-084a: no detectable effect against S128; F-084b: the gap to S64 persists); cadence, patience and evaluation opportunities remain confounded with the batch, so this question is still open. Findings F-084a and F-084b linked. The 6G design (designs/EXP6G_MECHANISM_DESIGN.md) is the proposed next step, awaiting the owner. Status unchanged."
 - id: RQ-083
   question: "Why does the validation window that triggers a lesson confirmation read higher than the fresh confirmation batch: selection of favourable windows, repeated evaluation and optional stopping, evaluation noise, a difference in evaluation protocol, policy non-stationarity, overfitting to recurring validation conditions, or the forced-promotion mechanism?"
   motivation: "In 6D the window exceeded the batch in all 32 runs and 136 of 144 beat run-lessons (analyses/EXP6D_RESULTS.md 2.4); this is consistent with H-083's selection mechanism and does not establish its cause or measure how much of the gap selection explains."

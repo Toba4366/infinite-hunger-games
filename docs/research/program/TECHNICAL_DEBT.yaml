@@ -1380,3 +1380,89 @@ debt:
   target: "with the instrumentation plan, if the owner approves it"
   age: 0
   reason_deferred: "touches three or more files and needs the owner's approval first (designs/INSTRUMENTATION_PLAN.md section 7); no code is changed while stage 2 is undecided"
+- id: TD-080
+  description: "A critical thermal state cannot safely stop a run. experiments/orchestrate.py (sample_thermal, lines 459 to 466) logs a critical reading during a cell, raises the status-file alert and holds new launches, but leaves the running cell alone, because no validated mid-run checkpoint and resume exists (TD-059: a restart loses optimizer, RNG and curriculum state). The thermal gate therefore protects only the launch of the next cell; a cell already running through a critical state is not protected and cannot be paused and resumed without changing its trajectory."
+  introduced: 2026-12-26
+  files: [experiments/orchestrate.py, hunger_games/research/thermal.py, hunger_games/training/reinforce.py]
+  category: reliability
+  severity: medium
+  likelihood: low
+  consequences: {scientific: "a hardware shutdown or a forced kill during a critical state would lose the cell, and a resumed cell would not reproduce the uninterrupted trajectory unless the checkpoint carries the weights, both Adam states, the RNG state, the curriculum state and the promotion epoch", computational: "a lost cell repeats from the start (up to several hours)", maintainability: "the orchestrator comment and the status banner are the only record of the limit"}
+  effort: high
+  dependencies: [TD-059]
+  proposed_resolution: "Add a mid-run checkpoint (weights, optimizer moments, RNG states, curriculum and promotion epoch) with a test that a resumed run reproduces the uninterrupted learning rows exactly, then let the orchestrator pause or stop a cell on a critical state and resume it. Behaviour-neutral for a run that is never interrupted, so the golden baseline must still pass. A planning-gate item: three or more files and a new run-folder artefact."
+  alternatives: ["accept the limit and rely on the 210 s cooldown and the launch gate (the current policy)", "stop the whole queue on a critical state and restart the cell from the beginning (loses hours, keeps determinism)"]
+  owner: lead
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "needs a validated checkpoint and resume first (TD-059); the owner has not approved the design; recorded 2026-12-27 from the thermal-gate work of commit 77898c4"
+- id: TD-081
+  description: "The lesson learning-rate schedule has no floor. scheduled_learning_rate (hunger_games/training/reinforce.py, lines 166 to 177) returns learning_rate * exp(-lr_lesson_decay * (epoch - promotion_epoch)) for lr_schedule 'lesson' and never reads lr_min; lr_min (line 145) is applied only by the linear and cosine schedules (lines 182 to 185). A long lesson therefore decays without bound (6C and 6D recorded rates down to 6.7e-6 in long lessons). The owner kept a 1e-4 floor as an open arm (RQ-080, and folded into RQ-086); it is not implemented for the lesson schedule."
+  introduced: 2026-12-11
+  files: [hunger_games/training/reinforce.py, docs/research/program/RESEARCH_QUESTIONS.yaml]
+  category: scientific validity
+  severity: low
+  likelihood: high
+  consequences: {scientific: "the schedule's efficiency gain (F-082a) cannot be separated from the possibility that a near-zero rate in long lessons stalls learning; RQ-080 cannot be tested", computational: none, maintainability: "a reader of lr_min may assume it floors every schedule"}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Add a floor to the lesson branch, max(lr_min, ...), default off (lr_min 0.0 keeps today's value exactly), with a test that the default reproduces the golden rows and that a floor of 1e-4 clamps a long lesson. A new default is the owner's decision; the code option is not."
+  alternatives: ["document the absence and leave RQ-080 untested", "test the floor only as a manifest arm once the option exists"]
+  owner: lead
+  status: open
+  target: "with the RQ-080 floor arm, if the owner approves it"
+  age: 0
+  reason_deferred: "the owner decides whether the floor is tested; no code is changed during a frozen experiment"
+- id: TD-082
+  description: "Adam's moment estimates are not reset at a curriculum promotion. When the learner is promoted, ReinforceTrainer (hunger_games/training/reinforce.py, lines 715 to 720) restarts the lesson clock for the learning-rate schedule and, when networks grow, widens Adam's moments (widen_adam, line 770), but Adam.m, Adam.v and Adam.t (hunger_games/brain/mlp.py, lines 197 to 201) carry over unchanged, so the first updates of a new lesson are scaled by the previous lesson's gradient statistics. No code path zeroes them. The question of whether to reset them is RQ-089."
+  introduced: 2026-12-07
+  files: [hunger_games/training/reinforce.py, hunger_games/brain/mlp.py]
+  category: scientific validity
+  severity: low
+  likelihood: high
+  consequences: {scientific: "the lesson schedule's rate restart (6C, 6D, 6F) is confounded with stale optimizer state; RQ-089 cannot be tested without a switch", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Add a default-off option that zeroes both policy and value Adam states (m, v, t) at promotion, tested so that off reproduces the golden rows byte for byte; the owner decides whether to test it."
+  alternatives: ["a partial reset (second moment only)", "leave it, report the confound with each schedule result"]
+  owner: lead
+  status: open
+  target: "with RQ-089, if the owner approves it"
+  age: 0
+  reason_deferred: "an optional behaviour change, owner approval needed; the recorded runs all ran without a reset, so nothing already measured is wrong"
+- id: TD-083
+  description: "The imitation trainer's softmax is not masked to legal actions. ImitationTrainer.step_epoch and _loss_and_accuracy (hunger_games/training/imitation.py, lines 356, 381 and 417) take softmax over all MENU_SIZE logits, so the student spends probability on actions the world cannot carry out (neural.py legal_mask, lines 54 to 73), and the cross-entropy loss and the validation accuracy are computed over the full menu. Whether this changes the imitation champion's play depends on whether the brain applies the legality mask at play time; the mask is a configuration switch (set_masks legal), off unless the config turns it on. Not measured."
+  introduced: 2026-09-02
+  files: [hunger_games/training/imitation.py, hunger_games/brain/neural.py]
+  category: scientific validity
+  severity: low
+  likelihood: medium
+  consequences: {scientific: "imitation loss and accuracy are not comparable to a masked learner's; the effect on any recorded imitation result is unmeasured", computational: none, maintainability: none}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "First measure how often the student puts its argmax on an illegal action on the saved validation set (no training needed). If it is not negligible, add a default-off option that masks the logits before the softmax in training and validation, and say in the docs which runs predate it."
+  alternatives: ["document the difference and leave it"]
+  owner: lead
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "no recorded result is known to be wrong; the measurement comes before any code change"
+- id: TD-084
+  description: "The orthogonal initialiser zero-padded wide layers. For fan_in < fan_out (50 inputs into 64 hidden units) the QR factorisation of the 50 by 64 Gaussian gave 50 orthonormal columns and the code filled the other 14 with zeros, so 14 hidden units started with all-zero input weights. Found by the completion-matrix audit (row C09) and confirmed by the lead."
+  introduced: 2026-09-02
+  files: [hunger_games/brain/initializers.py, tests/]
+  category: correctness
+  severity: low
+  likelihood: low
+  consequences: {scientific: "none recorded: no recorded run or manifest used 'orthogonal' (the default is xavier_uniform)", computational: none, maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "Factor the transpose of a wide matrix and transpose back, so the rows are orthonormal and no column is zero; square and tall layers draw the same numbers as before."
+  alternatives: []
+  owner: lead
+  status: resolved
+  resolution: "commit 07ac5d8 (2026-12-26, in main): the initialiser factors the transpose for wide layers (hunger_games/brain/initializers.py, lines 108 to 131) with a new test; no recorded run was affected"
+  target: unassigned
+  age: 0
+  reason_deferred: "not applicable; fixed on the day it was found"

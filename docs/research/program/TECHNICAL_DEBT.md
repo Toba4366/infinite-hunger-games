@@ -123,13 +123,27 @@ See [ENGINEERING_HEALTH.md](ENGINEERING_HEALTH.md) for the checkpoint's full ass
 ## Added 2026-12-25 (after 6F stage 1)
 
 Three items from the 6F results and the instrumentation plan, all open, owner lead, none urgent. The YAML now holds 79
-entries (TD-001 to TD-079).
+entries (TD-001 to TD-079). Five more entries, TD-080 to TD-084, were added on 2026-12-27 (next section).
 
 | Id | Debt | Category | Severity |
 | --- | --- | --- | --- |
 | TD-077 | The trainers' timers use `time.time()`, which counts system sleep; O4 needed an external correction; a monotonic-clock column is proposed in designs/INSTRUMENTATION_PLAN.md | reproducibility | medium |
 | TD-078 | `ReinforceTrainer._clip` computes the gradient norm and discards it, so no run records gradient norms or the clipped share | scientific validity | low |
 | TD-079 | The 6F analysis label "stall" for two runs stopped by the registered final-lesson patience rule clashes with the orchestrator's operational "stalled" | documentation | low |
+
+## Added 2026-12-27 (registry reconciliation)
+
+Registered after the thermal-gate, initialiser and planning-document work of 2026-12-26. TD-081 to TD-083 were
+checked against the code before they were written (file and line in the YAML). The YAML now holds 84 entries
+(TD-001 to TD-084).
+
+| Id | Debt | Category | Severity |
+| --- | --- | --- | --- |
+| TD-080 | A critical thermal state cannot safely stop a run: the orchestrator only flags it, because no validated mid-run checkpoint and resume exists (depends on TD-059) | reliability | medium |
+| TD-081 | The lesson learning-rate schedule has no floor (`lr_min` is read only by the linear and cosine schedules); the 1e-4 floor of RQ-080 cannot be tested | scientific validity | low |
+| TD-082 | Adam's moments are not reset at a lesson promotion (RQ-089), so the schedule's rate restart is confounded with stale optimizer state | scientific validity | low |
+| TD-083 | The imitation trainer's softmax and loss run over the whole menu, not the legal actions; the effect on recorded imitation results is not measured | scientific validity | low |
+| TD-084 | Resolved: the orthogonal initialiser zero-padded wide layers; fixed in commit 07ac5d8, no recorded run used it | correctness | low |
 
 ## Low severity
 

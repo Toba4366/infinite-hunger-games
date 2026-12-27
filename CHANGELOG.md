@@ -125,6 +125,16 @@ that way: whenever code, docs or defaults change, add a line under
   hypotheses H-102 and H-103 and questions RQ-078 to RQ-081.
 
 ### Changed
+- Research registries reconciled with the evidence audit of 2026-12-26 (`docs/research/program/`), no code or default
+  touched: EXPERIMENT_REGISTRY.yaml (the parent EXP-6F now shows stage 2 complete with F-084a and F-084b; new entries
+  EXP-6F-S2-REP, a deferred fresh-seed replication of S128g against S128 at about 21 h for 8 fresh seeds of both arms (not designed), and EXP-6G, designed and
+  awaiting approval of its code options), RESEARCH_QUESTIONS.yaml (F-084a and F-084b linked to RQ-078 and RQ-082, F-077
+  to the questions its page names, missing hypothesis links, dated notes marking the audit's stale-status proposals as
+  "owner to confirm" without changing any status), OPEN_QUESTIONS.md (now covers RQ-001 to RQ-089; preliminary count
+  corrected from 18 to 20), FINDINGS.md (a note that the audit tally covers 78 of 84 findings), TECHNICAL_DEBT.yaml and
+  .md (TD-080 to TD-084: thermal checkpoint and resume, lesson-schedule floor, Adam moments at promotion, imitation
+  softmax mask, and the orthogonal initialiser fix of commit 07ac5d8 as resolved) and RESEARCH_STATUS.md (a
+  2026-12-27 section). Asked for so the registries agree before the 2027 plan is built on them.
 - `EXP6D_RESULTS.md`: the H-083 window-to-batch analysis and an independent resampling review added (no verdict
   changed); the population wording corrected (only target-KL alone is statistically below the 0.25 line after
   adjusting over four arms); the provenance of the dirty-flagged launches explained and checked by a 40-iteration

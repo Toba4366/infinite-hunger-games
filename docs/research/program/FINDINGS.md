@@ -33,6 +33,7 @@ to preliminary are F-021, F-050, F-051, F-071 and F-072 (F-071 and F-072 at the 
 losing a grade. The owner's open choices (F-016 with F-038, F-039's lambda-0.98 half, F-056, F-071 with F-072) are
 named in the Audit lines as "Owner's alternative" and listed in OPEN_QUESTIONS.md. F-018, F-047, F-060 and F-063 were
 regraded earlier the same day by the chance-line erratum and the run-level package and were not re-audited.
+(Note 2026-12-27: the tally above was taken over the 78 findings audited on 2026-12-11; FINDINGS.md now holds 84 finding ids, F-079 to F-084 having been added since, and the tally has not been recomputed.)
 
 
 ## Evidence-grading rules (revised 2026-12-12, prospective)
@@ -2067,6 +2068,7 @@ explanation:
 - Scope for both: lesson schedule, voting opponents, version 0.12.3, one machine; the four S128 reference reruns
   reproduced stage 1 exactly (determinism 4 of 4, drift ratio 0.987). A fresh-seed confirmation of S128g against S128
   is deferred and registered as a possible replication (owner, 2026-12-26).
+- Bears on: RQ-078, RQ-082 (linked in RESEARCH_QUESTIONS.yaml 2026-12-27), H-100.
 
 ### F-082 The lesson learning-rate schedule reached the win criterion about 1,450 iterations sooner on eight fresh seeds; target-KL alone did not help
 - Type: intervention effect (experiment 6D, confirmatory for the two main effects; the interaction exploratory by
