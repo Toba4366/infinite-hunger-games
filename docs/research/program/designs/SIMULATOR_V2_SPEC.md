@@ -1424,6 +1424,14 @@ is its own, separate from the sponsor budget.
 Every audience, entertainment, fairness and credibility value here is a **simulated proxy**, carries the prefix
 `proxy_` in configuration and logs, and is labelled so in every result. None is a validated human preference (B-13, B-14).
 
+**Decided (B-31, approved by the owner 2026-12-27; supersedes "proposal" above for these values).** `r` = 1 is the baseline,
+with 0.5, 2 and 4 as experimental arms. The credibility cost multiplier (gamma 1) and the quick-reversal credibility penalty
+(48 ticks, lambda 0.3) are retained.
+
+**Coupling.** Varying `r` changes **both** the intervention budget cost (`c_revoke = r * c_enable`) and the audience
+approval penalty (`a_revoke = r * a_enable`). An effect of `r` therefore cannot be attributed to either one alone. The two
+may be investigated separately in future experiments (RQ-130).
+
 ### 19.4 The six configurations (`gamemaker_rules.victory.mode`)
 
 | # | Mode | What decides the rule | Needs | Matched control |
@@ -1468,6 +1476,19 @@ the **lead's proposal, awaiting the owner's confirmation**.
    would end every pair before it could ever become eligible.
 3. After a revocation of joint victory, the automatic rule applies again from the next tick, labelled Forced only if the
    simulator, not a member, ends the alliance (unchanged).
+
+**Superseded 2026-12-27, later** (the proposal and the "awaiting the owner's confirmation" status above).
+
+**Rules (B-30, approved by the owner 2026-12-27).**
+
+1. Joint victory disabled: the existing automatic dissolution rules apply.
+2. Joint victory enabled: the automatic rule is suspended for an alliance with at least 2 and at most `k_joint` living
+   members. This includes an alliance younger than `T_elig` = 24 ticks: it persists, but cannot yet win jointly.
+3. The pair reaches `T_elig`: joint victory becomes available.
+4. A member voluntarily leaving, or the members ending the alliance, is always permitted, under any rule.
+5. An alliance with only one living member dissolves.
+6. The Gamemaker revokes joint victory: the original automatic dissolution rule resumes on the next tick, labelled Forced
+   only if the simulator, not a member, ends the alliance.
 
 ## 20. Fire and smoke
 
@@ -1583,3 +1604,5 @@ Part II): B-25 approved (timeout off by default, 48 ticks an experimental arm); 
 (flag off: the carried chest is retired, with no alternative death-drop mechanism); B-29 approved as a provisional baseline,
 with chest abundance and density future variables (RQ-129); B-30 approved in principle, clarification in 19.7 awaiting
 confirmation; B-31 awaits the owner (SIMULATOR_V2_DECISIONS.md).
+
+**Update 2026-12-27, later:** B-30 (rules in 19.7) and B-31 (19.3) are approved; nothing in B-25 to B-32 awaits the owner.

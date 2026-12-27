@@ -17,9 +17,22 @@ the statuses in the tables below, which are kept as the record of what was propo
 | B-27 | **Confirmed** | When the death-drop flag is off, the carried chest is retired, with no alternative death-drop mechanism |
 | B-28 | **Approved** | Unauthorised deposits into restricted chests are distinguished from deposits into public or unclaimed chests (spec 15.2) |
 | B-29 | **Approved as a provisional baseline** | 6 natural, 3 central, plus sponsor containers. Chest abundance and chest density are future experimental variables (RQ-129) |
+| B-30 | **Approved** (later, 2026-12-27) | All three rules, and an alliance with only one surviving member still dissolves (spec 19.7) |
+| B-31 | **Approved** (later, 2026-12-27) | `r` = 1 is the baseline, with 0.5, 2 and 4 as experimental arms; the credibility cost multiplier and quick-reversal penalty are retained. `r` changes both the budget cost and the audience approval penalty (RQ-130) |
+| B-32 | **Approved as an extension** | Retain the solo-victory baseline, and compare full individual rewards against split rewards |
+
+**Standing rule: scope (owner, 2026-12-27).** These decisions are sufficient for now, and the simulator's scope is not to be
+expanded further until implementation catches up with the design. The lead applies it this way (lead's implementation,
+not the owner's words): no new simulator mechanics or decision items until then; proposals go to a parking list without being designed.
+
+**Parking list** (proposals held, not designed): none.
+
+**Superseded 2026-12-27, later** (the B-30 and B-31 rows as first recorded that day):
+
+| ID | Status | What the owner decided |
+| --- | --- | --- |
 | B-30 | **Approved in principle as an extension; clarification awaiting the owner's confirmation** | The owner asked to clarify when dissolution becomes suspended, so that joint-victory eligibility does not prematurely prevent voluntary dissolution. The lead's proposal is in spec 19.7 |
 | B-31 | **Awaiting the owner after explanation** (not finalised) | The owner asked what `r` = 1 represents, its units and which actions incur the cost (below) |
-| B-32 | **Approved as an extension** | Retain the solo-victory baseline, and compare full individual rewards against split rewards |
 
 **B-31: what `r` = 1 means (explanation for the owner; spec section 19.3).**
 
@@ -113,7 +126,7 @@ choice needing the owner).
 
 ### Items that remain the owner's
 
-**Superseded 2026-12-27** by the status block above. Only B-31 and confirmation of the B-30 clarification remain.
+**Superseded 2026-12-27** by the status block above. Only B-31 and confirmation of the B-30 clarification remain. (Later the same day both were approved.)
 
 B-27 and the contents of Q are decided (2026-12-26, end of day).
 
@@ -189,6 +202,8 @@ B-27 is decided; B-25, B-26 and B-28 to B-32 await the owner.
 
 **Revised 2026-12-27:** B-25, B-26, B-28, B-29 and B-32 are approved, B-27 is confirmed, B-30 is approved in principle with
 its clarification awaiting confirmation, and B-31 awaits the owner. The decision table's status block at the top governs.
+
+**Revised 2026-12-27, later:** B-30 and B-31 are approved. No item of B-25 to B-32 awaits the owner.
 
 The following **were** proposals when this page was first written (those approved since are marked in their sections): the minimum viable chest (section "Minimum viable
 chest"), the minimum persistent health-belief system (section "Minimum persistent health-belief system"), the risk-attitude
@@ -567,7 +582,7 @@ policy input and in the scripted brain, with a scripted exerciser showing the be
 Decisions B-01 to B-23 are the owner's of 2026-12-26 (night, five revised late night); B-24 is approved; B-27 is decided; B-25, B-26 and B-28 to B-32 await the owner.
 
 **Superseded 2026-12-27** (the last clause above): see the decision status of 2026-12-27 at the top of this page. Only B-31 and
-confirmation of the B-30 clarification still await the owner.
+confirmation of the B-30 clarification still await the owner. (Superseded later the same day: both are approved.)
 
 | ID | Topic | Owner decision or status | Dimensions most affected |
 | --- | --- | --- | --- |

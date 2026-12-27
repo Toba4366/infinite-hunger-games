@@ -3,6 +3,25 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-27, later (B-30 and B-31 approved; simulator scope held)
+
+Recorded in the owner's terms. This supersedes the B-30 and B-31 lines of the earlier entry of the same day, kept below.
+
+1. **B-31 approved.** `r` = 1 is the baseline, with 0.5, 2 and 4 as experimental arms. The credibility cost multiplier
+   (1 + gamma x (1 - `proxy_credibility`), gamma 1) and the quick-reversal credibility penalty (a revoke within 48 ticks
+   multiplies `proxy_credibility` by 1 - lambda, lambda 0.3) are retained. Varying `r` changes **both** the intervention
+   budget cost (`c_revoke` = `r` x `c_enable`) and the audience approval penalty (`a_revoke` = `r` x `a_enable`). These are
+   coupled mechanisms that may be investigated separately in future experiments (RQ-130).
+2. **B-30 approved**, all three rules, with the clarification that an alliance with only one surviving member still
+   dissolves (rule set in designs/SIMULATOR_V2_SPEC.md section 19.7). The suspension protects alliances with at least two
+   and at most `k_joint` living members, including before they reach the joint-victory eligibility threshold. Voluntary
+   departure is always possible. When joint victory is revoked, the original automatic rule resumes on the next tick.
+3. **Standing rule: scope (owner, 2026-12-27).** These decisions are sufficient for now, and the simulator's scope is not to be
+   expanded further until implementation catches up with the design. The lead applies it this way (lead's implementation,
+   not the owner's words): no new simulator mechanics or decision items until then; proposals go to a parking list without being designed.
+4. The existing approved workstreams continue. 6G proceeds once all pre-launch gates have passed. Nothing is pushed without
+   separate authorisation.
+
 ## 2026-12-27 (checkpoint validation accepted; B-25 to B-32; 6G safety stop; capacity; belief study; no push)
 
 Recorded in the owner's terms. The owner found the briefing satisfactory.

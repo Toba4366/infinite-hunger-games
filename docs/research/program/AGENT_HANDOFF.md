@@ -54,7 +54,7 @@ Earlier local commits since the last push: f045663, 12dd168, d691004, 77898c4, 0
 | Parallel simulator engineering (F1 to F5) | to be created per designs/PARALLEL_ENGINEERING_PLAN.md | approved strategy; three concurrent simulator lanes recommended | shared contracts (flag schema, state representation, observation layout, event log, RNG streams, config keys, checkpoint compatibility) written and independently reviewed before any family starts; M0 merged first |
 | Belief study design B | exp6f-log (designs/BELIEF_STUDY_DESIGN_B.md) | owner decisions applied: B4 versus B0 secondary and unadjusted (a confirmatory family offered as an option: 14 seeds per arm for a ratio of 1.5); tau 48 and 96 both in the scripted screen, related to measured encounter intervals (200 games: median 5 ticks, 90th percentile 50); six-dimension promotion criteria (proposed thresholds) | scripted screen not run; leakage test 7 negative control and the benchmark extension to write; 2026-12-27: 8 seeds and secondary B4 versus B0 retained; separate fresh-seed confirmatory study kept as an option; no retrospective promotion |
 | W49 conditional screen | exp6f-log (designs/W49_SCREEN_SPEC.md) | outcome-independent eligibility trigger defined; dependence from reusing W26 runs acknowledged; never called a replication | runs after W26 when the trigger conditions hold |
-| B-25 to B-32 (simulator v2) | designs/SIMULATOR_V2_DECISIONS.md | 2026-12-27: B-25, B-26, B-28, B-29 (provisional), B-32 approved; B-27 confirmed; B-30 approved in principle; B-31 not finalised; chest abundance and density registered (RQ-129) | the owner: B-31 after the explanation; confirmation of the B-30 clarification |
+| B-25 to B-32 (simulator v2) | designs/SIMULATOR_V2_DECISIONS.md | 2026-12-27: all decided (B-25, B-26, B-28, B-30, B-31, B-32 approved, B-29 provisional, B-27 confirmed); chest abundance and density registered (RQ-129), cost drivers (RQ-130) | none; scope held until implementation catches up with the design |
 | Capacity | designs/ROADMAP_JUNE_2027.md section 14 | 2026-12-27: options A and B not chosen, both kept as contingency plans; priority: flagship agent, confirmation, replication, manuscript evidence; substitutes never treated as equivalent to full experiments | monthly reassessment; decision checkpoint April 30, or earlier if the critical path is threatened |
 | dev-0.13.0 | dev-0.13.0 (hg-dev13); backup ref `backup/dev-0.13.0-pre-rebase-2026-12-26` = 557eae6 | reviewed; not merged, not pushed | rebase onto main's head |
 | Coursework phase 2 | coursework/ | authorised read-only on the dedicated folder in the owner's home directory | blocked: the folder does not exist yet, and the project's local deny rule on PDF reads must be narrowed by the owner (the lead never edits permission settings) |
@@ -76,8 +76,20 @@ regression.
 experiments/manifests/exp6f_stage1.yaml and exp6f_stage2.yaml, analyses/scripts/exp6f/ and analyses/scripts/exp6f_stage2/;
 the 7D manifests under experiments/cross_manifests/.
 
-**Awaiting the owner (2026-12-27):** B-31, after the explanation in designs/SIMULATOR_V2_DECISIONS.md; confirmation of the
-B-30 clarification (spec 19.7); the coursework permission (the owner handles it). Nothing is authorised to be pushed.
+**Awaiting the owner (2026-12-27, later):** the coursework permission (the owner handles it). Nothing is authorised to be pushed.
+
+**Standing rule: scope (owner, 2026-12-27).** These decisions are sufficient for now, and the simulator's scope is not to be
+expanded further until implementation catches up with the design. The lead applies it this way (lead's implementation,
+not the owner's words): no new simulator mechanics or decision items until then; proposals go to a parking list without being designed.
+
+**Superseded 2026-12-27, later** (B-30 and B-31 are approved; the B-25 to B-32 row first read as follows):
+
+> **Awaiting the owner (2026-12-27):** B-31, after the explanation in designs/SIMULATOR_V2_DECISIONS.md; confirmation of the
+> B-30 clarification (spec 19.7); the coursework permission (the owner handles it). Nothing is authorised to be pushed.
+
+| Workstream | Branch / worktree | State | Outstanding gate |
+| --- | --- | --- | --- |
+| B-25 to B-32 (simulator v2) | designs/SIMULATOR_V2_DECISIONS.md | 2026-12-27: B-25, B-26, B-28, B-29 (provisional), B-32 approved; B-27 confirmed; B-30 approved in principle; B-31 not finalised; chest abundance and density registered (RQ-129) | the owner: B-31 after the explanation; confirmation of the B-30 clarification |
 
 **Next actions in order (2026-12-27):** (`max_interactions`, the once-from-scratch retry and section
 8a are merged, 12df17a) 6G gates 3 to 6 with the 8 h stop checked against the revised

@@ -4401,3 +4401,25 @@ questions:
   domain: S
   audit_category: new_opportunity
   note: 'registered 2026-12-27; future, not scheduled, not authorised'
+- id: RQ-130
+  question: 'Which drives Gamemaker behaviour most: the budget cost of revoking, audience disapproval, or credibility loss?'
+  motivation: 'The owner approved B-31 on 2026-12-27 and asked to document that varying r changes both the intervention budget cost and the audience approval penalty, which may be investigated separately in future experiments.'
+  significance: 'With one ratio r for both, an effect of r cannot be attributed to either mechanism.'
+  related_experiments: []
+  hypotheses: []
+  independent_variables: [budget cost of revoke_joint, audience approval penalty, credibility loss]
+  dependent_variables: [not yet chosen]
+  prerequisites: [changeable victory rules (M9b)]
+  candidate_designs: []
+  evaluation_measures: []
+  evaluation_protocols: 'Not designed.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md.
+  compute: 'Not priced.'
+  depends_on: []
+  priority: 3
+  status: future
+  artefacts: [designs/SIMULATOR_V2_SPEC.md]
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  note: 'registered 2026-12-27; future, not scheduled, not authorised'

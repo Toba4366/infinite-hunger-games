@@ -446,7 +446,10 @@ open for the owner: B-31 (after the explanation in designs/SIMULATOR_V2_DECISION
 clarification (spec 19.7). Chest abundance and density are registered as future variables (RQ-129). Belief study: 8 seeds
 and the secondary B4-versus-B0 comparison retained; a separately designed fresh-seed confirmatory study stays an option.
 
-Open for the owner (B-27 is decided, below):
+**Update 2026-12-27, later:** B-30 and B-31 are approved; none of B-25 to B-32 is open. Cost drivers of Gamemaker behaviour are
+registered as a future question (RQ-130).
+
+Open for the owner (B-27 is decided, below). *Superseded 2026-12-27: all of B-25 to B-32 are now decided; the table is kept as history.*
 
 | Open decision | Affects |
 | --- | --- |
