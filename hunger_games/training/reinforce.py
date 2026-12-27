@@ -195,7 +195,8 @@ def scheduled_learning_rate(rl: RLConfig, epoch: int, promotion_epoch: int = 0) 
     """The policy step size for `epoch` under `rl.lr_schedule`.
 
     A pure function of (epoch, the epoch of the last promotion, the config), so there is no scheduler state to save:
-    the project has no mid-run resume, and a future one would only need to store `promotion_epoch`.
+    a checkpoint (`training/checkpoint.py`) only has to store `promotion_epoch`, which it does with the rest of the
+    trainer's attributes.
     """
     # Constant: the configured rate, untouched.
     if rl.lr_schedule == "constant":

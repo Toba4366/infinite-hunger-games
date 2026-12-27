@@ -12,6 +12,12 @@ gives every writer two tools:
   no marker (killed) or a mismatched file (edited, or a later write cut short) is never taken for a finished one.
 """
 
+# The run folder lock is closed by a `with` block.
+import contextlib
+
+# The kernel's advisory file lock.
+import fcntl
+
 # Content hashes.
 import hashlib
 
@@ -33,6 +39,45 @@ from pathlib import Path
 
 # The marker's file name, shared by every reader.
 MARKER = "complete.json"
+# The lock file a runner holds while it writes a run folder.
+RUN_LOCK = ".run.lock"
+
+
+class RunFolderLockedError(Exception):
+    """Another live process holds the run folder's lock."""
+
+
+@contextlib.contextmanager
+def lock_run_folder(folder: str | Path):
+    """Hold an exclusive lock on `folder` for the block, or raise `RunFolderLockedError` at once, writing nothing.
+
+    The kernel drops the lock when its process dies, however it dies, so a leftover lock file never blocks a resume.
+    """
+    # One lock file per real folder, so a symlink or a relative path cannot lead to a second one. It is never deleted
+    # or renamed: a newcomer would lock a new file while the holder kept the old one. Append mode, so opening does not
+    # erase the holder's note.
+    with open(Path(os.path.realpath(folder)) / RUN_LOCK, "a") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RunFolderLockedError(f"run folder in use by another process: {folder}") from None
+        # For a person diagnosing only; nothing reads it.
+        handle.truncate(0)
+        handle.write(f"pid {os.getpid()} since {time.strftime('%Y-%m-%dT%H:%M:%S')}\n")
+        handle.flush()
+        yield
+
+
+def folder_is_locked(folder: str | Path) -> bool:
+    """Whether a live process holds the folder's run lock. Reads only: nothing is created or written."""
+    try:
+        with open(Path(os.path.realpath(folder)) / RUN_LOCK) as handle:
+            fcntl.flock(handle, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except FileNotFoundError:
+        return False
+    except BlockingIOError:
+        return True
+    return False
 
 
 def atomic_write_bytes(path: str | Path, data: bytes) -> None:
@@ -52,6 +97,12 @@ def atomic_write_bytes(path: str | Path, data: bytes) -> None:
             os.fsync(stream.fileno())
         # One operation: the target is now the new file.
         os.replace(temporary, target)
+        # The rename itself lives in the folder: flush that too, so a power cut cannot undo it.
+        folder = os.open(target.parent, os.O_RDONLY)
+        try:
+            os.fsync(folder)
+        finally:
+            os.close(folder)
     finally:
         # A failure before the rename leaves the temporary file; remove it so the folder stays clean.
         if os.path.exists(temporary):

@@ -24,6 +24,9 @@ import copy
 # JSON.
 import json
 
+# The manifest variable.
+import os
+
 # Matching a variant's own folder name (`<name>_<timestamp>`) exactly, so `ppo` never claims `ppo_cold`'s folder.
 import re
 
@@ -52,15 +55,37 @@ import pandas as pd
 # Settings.
 from hunger_games.config import NeuralConfig, SimulationConfig
 
+# The hash of the simulation sources, captured when the run started.
+from hunger_games.environment import code_hash
+
 # Strict true/false reading for the v2 flags.
 from hunger_games.extensions import parse_flag
 
 # Plots and run folders.
 from hunger_games.research import plots
-from hunger_games.research.artifacts import atomic_to_csv, atomic_write_text, is_complete, write_complete_marker
+from hunger_games.research.artifacts import (
+    atomic_to_csv,
+    atomic_write_text,
+    is_complete,
+    lock_run_folder,
+    write_complete_marker,
+)
 from hunger_games.research.experiments import make_run_dir
 
 # Trainers and the shared pieces.
+from hunger_games.training.checkpoint import (
+    MANIFEST_ENV,
+    NUMERIC_KEYS,
+    PREVIOUS,
+    CheckpointError,
+    SuspendRequestedError,
+    config_hash,
+    intact,
+    numerics,
+    read_checkpoint,
+    restore_trainer,
+    write_checkpoint,
+)
 from hunger_games.training.common import (
     Curriculum,
     CurriculumConfig,
@@ -412,6 +437,20 @@ class MethodComparison:
         self._setup: dict = {}
         self.run_dir: Path | None = None
         self._stop = False
+        # Checkpoint and suspend (TD-080), all off by default so a run behaves exactly as before. They are plain
+        # attributes, not ComparisonConfig fields, so they never enter config.json or the resume comparison of flags.
+        # Write a checkpoint every this many iterations (0: only when a suspend is requested).
+        self.checkpoint_every = 0
+        # A file whose existence asks the run to checkpoint at the next iteration boundary and stop (None: never).
+        self.suspend_file: Path | None = None
+        # Resume a checkpoint written by other code (the result is then a new experiment, not a continuation).
+        self.allow_code_change = False
+        # Recover a variant whose latest checkpoint is unusable from the one before it (never done unasked).
+        self.resume_previous = False
+        # Checkpoint metadata of variants resumed in their extension phase, read back by `train_all`.
+        self._resumed_meta: dict[str, dict] = {}
+        # The hash of the run's settings, computed once at the start of `train_all`.
+        self._settings_hash = ""
 
     # ------------------------------------------------------------ training
 
@@ -547,8 +586,14 @@ class MethodComparison:
         started: float,
         deadline: float | None,
         on_progress: Callable[[str, int, Any], None] | None,
+        phase: str = "first",
+        before: int = 0,
     ) -> tuple[int | None, float | None]:
-        """Run up to `iterations` steps; return (iterations, seconds) when the win criterion is met, else (None, None)."""
+        """Run up to `iterations` steps; return (iterations, seconds) when the win criterion is met, else (None, None).
+
+        `phase` ("first" or "extension") and `before` (the iterations done when the extension began) are only what a
+        checkpoint records, so a resume knows which phase to continue.
+        """
         for _ in range(iterations):
             # Stop requests are honoured between steps.
             if self._stop:
@@ -603,8 +648,84 @@ class MethodComparison:
             # The wall-clock cap for this phase.
             if deadline is not None and time.time() >= deadline:
                 break
+            # An iteration boundary that did not end the phase: the only consistent place for a checkpoint.
+            self._checkpoint_boundary(variant, trainer, started, phase, before, done)
         # Not met within this phase.
         return (None, None)
+
+    # ----------------------------------------------------- checkpoint (TD-080)
+
+    def _checkpoint_path(self, variant: Variant) -> Path | None:
+        """Where a variant's checkpoint lives: `<run folder>/checkpoints/<name>.ckpt`, None before the run folder exists."""
+        # The name made a single path component, as `make_run_dir` does.
+        if self.run_dir is None:
+            return None
+        return self.run_dir / "checkpoints" / f"{Path(str(variant.name)).name or 'variant'}.ckpt"
+
+    def _checkpoint_boundary(
+        self,
+        variant: Variant,
+        trainer: Any,
+        started: float,
+        phase: str,
+        before: int,
+        done: int,
+        due: bool = False,
+    ) -> None:
+        """At an iteration boundary: write a checkpoint when one is due or a suspend was asked for, then stop on a suspend."""
+        # Only the PPO and REINFORCE trainers have a validated checkpoint (the whole-state snapshot is tested for them).
+        path = self._checkpoint_path(variant)
+        if path is None or not isinstance(trainer, ReinforceTrainer):
+            return
+        # The flag file the orchestrator creates under a critical thermal state.
+        suspending = self.suspend_file is not None and Path(self.suspend_file).exists()
+        periodic = due or (self.checkpoint_every > 0 and done % self.checkpoint_every == 0)
+        if not (suspending or periodic):
+            return
+        # The comparison's own per-variant state, which lives outside the trainer.
+        meta = {
+            "variant": variant.name,
+            "phase": phase,
+            "before": before,
+            "elapsed": time.time() - started,
+            "confirmations": list(self.confirmations.get(variant.name, [])),
+            "last_attempt": self.last_attempt.get(variant.name),
+            "stalled": self.stalled.get(variant.name),
+        }
+        write_checkpoint(path, trainer, self._settings_hash, meta)
+        # A suspend ends the run here; the runner turns this into its exit code.
+        if suspending:
+            raise SuspendRequestedError(f"{variant.name}: checkpoint written at iteration {done}: {path}")
+
+    def _load_checkpoint(self, variant: Variant) -> tuple[Any, dict] | None:
+        """A freshly built trainer restored from the variant's checkpoint and the saved metadata, or None if none exists."""
+        # Nothing to load without a folder or a file.
+        path = self._checkpoint_path(variant)
+        if path is None:
+            return None
+        previous = Path(f"{path}{PREVIOUS}")
+        if not path.exists() and not previous.exists():
+            self._refuse_lost_progress(variant, path)
+            return None
+        # Only with something good to recover from: otherwise nothing is renamed and the read below refuses.
+        if self.resume_previous and not intact(path) and intact(previous):
+            path = self._recover(variant, path, previous)
+        elif not path.exists():
+            # Starting fresh would silently discard the work the previous checkpoint holds.
+            raise CheckpointError(f"{path}: missing, but {previous.name} exists; pass --resume-from previous to use it")
+        # Validated (schema, body hash, settings, code); a bad file raises CheckpointError and the run stops,
+        # because silently restarting from scratch would hide a damaged checkpoint.
+        state, meta = read_checkpoint(path, self._settings_hash, self.allow_code_change)
+        # The same constructor as a fresh start (it also fills the criterion bookkeeping), then the saved state.
+        trainer = self._build(variant)
+        restore_trainer(trainer, state)
+        # The comparison's per-variant state.
+        self.confirmations[variant.name] = list(meta["confirmations"])
+        if meta["last_attempt"] is not None:
+            self.last_attempt[variant.name] = meta["last_attempt"]
+        if meta["stalled"] is not None:
+            self.stalled[variant.name] = meta["stalled"]
+        return trainer, meta
 
     def _window_passes(self, name: str, recent: list) -> bool:
         """Whether the window's validation wins meet the criterion: a significant count, or the point bar."""
@@ -678,6 +799,55 @@ class MethodComparison:
         # Stalled when that is at least the allowed number of windows.
         return on_final >= self.comparison.stall_windows * self.comparison.lesson_patience
 
+    def _refuse_lost_progress(self, variant: Variant, path: Path) -> None:
+        """With no checkpoint at all, raise if the folder shows this variant already made progress.
+
+        A restart from iteration 1 must never be silent. GA, NEAT and imitation have no checkpoint to lose, so only
+        REINFORCE and PPO are judged.
+        """
+        if not issubclass(METHODS[variant.method][0], ReinforceTrainer):
+            return
+        pattern = re.compile(re.escape(Path(str(variant.name)).name or "run") + r"_\d{8}_\d{6}")
+        evidence = [
+            str(rows.relative_to(self.run_dir))
+            for subdir in ("runs", "runs_first_budget")
+            for rows in (self.run_dir / subdir).glob("*/learning.json")
+            if pattern.fullmatch(rows.parent.name)
+        ]
+        if Path(f"{path}.damaged").exists():
+            evidence.append(f"{path.name}.damaged")
+        record = self.run_dir / "recovery.jsonl"
+        if record.exists() and any(json.loads(x)["variant"] == variant.name for x in record.read_text().splitlines()):
+            evidence.append(record.name)
+        if evidence:
+            raise CheckpointError(
+                f"{path}: no usable checkpoint, but {variant.name} has earlier progress ({', '.join(evidence)}); "
+                "not starting it again from iteration 1 (to start over, use a new run folder)"
+            )
+
+    def _recover(self, variant: Variant, latest: Path, previous: Path) -> Path:
+        """The explicit recovery: record it in the run folder, set the damaged latest aside, return the previous file."""
+        record = {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "variant": variant.name, "used": previous.name}
+        record["latest"] = "damaged" if latest.exists() else "missing"
+        with (self.run_dir / "recovery.jsonl").open("a") as handle:
+            handle.write(json.dumps(record) + "\n")
+        if latest.exists():
+            latest.replace(f"{latest}.damaged")
+        return previous
+
+    def _set_aside(self, name: str, subdir: str) -> None:
+        """Move a variant's earlier folders under `subdir` (left by an interrupted attempt) out of the analysed tree.
+
+        The attempt about to be saved holds the same iterations, so leaving both would repeat every row. Nothing is
+        deleted: the folders go to `<run>/superseded/`.
+        """
+        pattern = re.compile(re.escape(Path(str(name)).name or "run") + r"_\d{8}_\d{6}")
+        for folder in sorted((self.run_dir / subdir).glob("*")):
+            if pattern.fullmatch(folder.name):
+                target = self.run_dir / "superseded" / subdir / f"{folder.name}_{time.time_ns()}"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                folder.rename(target)
+
     def _finish_variant(
         self, variant: Variant, trainer: Any, reached: tuple[int | None, float | None], started: float, subdir: str
     ) -> None:
@@ -702,13 +872,26 @@ class MethodComparison:
             }
             # A numpy number becomes a plain one; anything else odd becomes its string.
             text = json.dumps(verdict, indent=2, default=lambda v: v.item() if hasattr(v, "item") else str(v))
+            self._set_aside(variant.name, subdir)
             save_run(trainer, variant.method, variant.name, self.run_dir / subdir, extra={"verdict.json": text})
+            # A variant that is completely finished no longer needs its checkpoint (a first-budget one is kept: the
+            # extension may still be interrupted before its own first checkpoint).
+            if subdir == "runs" and (path := self._checkpoint_path(variant)) is not None:
+                # The previous one first: a latest left alone by a crash here is harmless, a lone previous is not.
+                gone = [file for file in (Path(f"{path}{PREVIOUS}"), path) if file.exists()]
+                for file in gone:
+                    file.unlink()
+                if gone:
+                    record = {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "variant": variant.name}
+                    record |= {"reason": "variant completed", "deleted": [file.name for file in gone]}
+                    with (self.run_dir / "checkpoint_deletions.jsonl").open("a") as handle:
+                        handle.write(json.dumps(record) + "\n")
 
     def _restore_variants(self, criteria: dict) -> list[str]:
         """Load every variant whose final folder under `runs/` is complete, so it is not trained again.
 
-        Returns the names restored, in variant order. A variant with only a `runs_first_budget/` folder (killed during
-        its extension) is trained again from the start: the trainer's state is not checkpointed.
+        Returns the names restored, in variant order. Variants not restored here are resumed from their checkpoint by
+        `_load_checkpoint`, which also refuses to restart one that made progress and has no usable checkpoint.
         """
         # The names restored.
         restored = []
@@ -756,6 +939,13 @@ class MethodComparison:
         """Train every variant in order (so warm starts can use earlier champions), then extend the slow ones."""
         # Extension only makes sense with a criterion to reach.
         extending = self.comparison.extended_iterations > 0 and self.comparison.until_win_rate is not None
+        # The hash a checkpoint must carry to be accepted: the run's base config, comparison settings and variants,
+        # the same three blocks `resume_differences` compares.
+        self._settings_hash = config_hash(
+            self.base_config.to_dict(),
+            asdict(self.comparison),
+            [{**asdict(v), "settings": asdict(v.settings) if v.settings is not None else None} for v in self.variants],
+        )
         # Phase one: every variant gets the first budget.
         for variant in self.variants:
             if self._stop:
@@ -763,10 +953,21 @@ class MethodComparison:
             # A variant restored from disk on resume is already finished.
             if variant.name in self._restored:
                 continue
-            trainer = self._build(variant)
-            started = time.time()
+            # A checkpoint from an interrupted attempt continues the variant where it stopped (None: a fresh start).
+            resumed = self._load_checkpoint(variant)
+            if resumed is not None and resumed[1]["phase"] == "extension":
+                # Its first budget was over: go straight to the extension, below.
+                self._pending[variant.name] = resumed[0]
+                self._resumed_meta[variant.name] = resumed[1]
+                continue
+            if resumed is None:
+                trainer, left, started = self._build(variant), self.comparison.iterations, time.time()
+            else:
+                # The clock continues from the seconds trained before the interruption, the budget from what is left.
+                trainer, started = resumed[0], time.time() - resumed[1]["elapsed"]
+                left = max(self.comparison.iterations - len(trainer.learning_history), 0)
             deadline = None if self.comparison.time_budget is None else started + self.comparison.time_budget
-            reached = self._train_steps(variant, trainer, self.comparison.iterations, started, deadline, on_progress)
+            reached = self._train_steps(variant, trainer, left, started, deadline, on_progress)
             # A variant that will be extended keeps its first-budget snapshot in a separate folder. One the stall
             # rule stopped is not extended: the rule has already judged it stuck on its final lesson, and an
             # extension would only run until the rule fired again.
@@ -775,29 +976,42 @@ class MethodComparison:
             self._finish_variant(variant, trainer, reached, started, "runs_first_budget" if will_extend else "runs")
             if will_extend:
                 self._pending[variant.name] = trainer
+                # Waiting for its extension: without a checkpoint a later resume would have to refuse or retrain it.
+                if self.checkpoint_every > 0 or self.suspend_file is not None:
+                    self._checkpoint_boundary(
+                        variant, trainer, started, "first", 0, len(trainer.learning_history), True
+                    )
         # Phase two: variants that missed the criterion keep training, in the same order, with the same populations
         # or weights, so the record shows how long a slow starter really needs (and whether it is worth the wait).
         for variant in self.variants:
             trainer = self._pending.pop(variant.name, None)
             if trainer is None or self._stop:
                 continue
-            before = len(trainer.learning_history)
+            resumed_meta = self._resumed_meta.get(variant.name)
+            before = len(trainer.learning_history) if resumed_meta is None else resumed_meta["before"]
             if on_progress is not None:
                 on_progress(variant.name, before, "extending: the win criterion was not met within the first budget")
-            # The clock keeps counting from the variant's first iteration, so seconds to criterion stay comparable.
-            started = time.time() - self.train_seconds[variant.name]
-            # The trainer's own clock (`cumulative_seconds` in its records) ran while it waited for the other
-            # variants; move its start forward by the wait so the time charts show training time only.
-            idle = time.time() - self._finished_at[variant.name]
-            if getattr(trainer, "_started", None) is not None:
-                trainer._started += idle
+            if resumed_meta is None:
+                # The clock keeps counting from the variant's first iteration, so seconds to criterion stay comparable.
+                started = time.time() - self.train_seconds[variant.name]
+                # The trainer's own clock (`cumulative_seconds` in its records) ran while it waited for the other
+                # variants; move its start forward by the wait so the time charts show training time only.
+                idle = time.time() - self._finished_at[variant.name]
+                if getattr(trainer, "_started", None) is not None:
+                    trainer._started += idle
+            else:
+                # Resumed mid-extension: the saved elapsed time already includes the first budget.
+                started = time.time() - resumed_meta["elapsed"]
+                self.train_seconds[variant.name] = resumed_meta["elapsed"]
             deadline = (
                 None
                 if self.comparison.extended_time_budget is None
                 else time.time() + self.comparison.extended_time_budget
             )
+            # An extension resumed part-way owes only the iterations it has not done.
+            owed = self.comparison.extended_iterations - (len(trainer.learning_history) - before)
             reached = self._train_steps(
-                variant, trainer, self.comparison.extended_iterations, started, deadline, on_progress
+                variant, trainer, max(owed, 0), started, deadline, on_progress, "extension", before
             )
             self.extended[variant.name] = len(trainer.learning_history) - before
             self._finish_variant(variant, trainer, reached, started, "runs")
@@ -848,6 +1062,65 @@ class MethodComparison:
             self.run_dir = Path(resume_from)
         else:
             self.run_dir = make_run_dir(self.comparison.results_dir, self.comparison.name)
+        # One writer per folder: a second process is refused before it writes anything.
+        with lock_run_folder(self.run_dir):
+            # The previous holder may have finished between the check above and the lock.
+            if resume_from is not None and is_complete(self.run_dir):
+                return self.run_dir
+            return self._run_locked(on_progress, resume_from)
+
+    def _check_registered_resume(self) -> None:
+        """Refuse to resume a manifest-registered run under another manifest or numerical environment.
+
+        Compared with config.json, so it holds when no checkpoint is read (none yet, or every variant restored).
+        """
+        config = self.run_dir / "config.json"
+        if not config.exists():
+            return
+        old = json.loads(config.read_text())
+        manifest = os.environ.get(MANIFEST_ENV)
+        if manifest is None and old.get("manifest_sha256") is None:
+            return
+        if old.get("manifest_sha256") != manifest:
+            raise CheckpointError(f"{config}: run under manifest {old.get('manifest_sha256')}, this is {manifest}")
+        before, now = old.get("numerics", {}), numerics()
+        changed = [f"{key} {before.get(key)} -> {now[key]}" for key in NUMERIC_KEYS if before.get(key) != now[key]]
+        if changed:
+            raise CheckpointError(f"{config}: numerical environment changed ({'; '.join(changed)})")
+
+    def _check_code_change(self) -> None:
+        """Compare the simulation code and commit with what config.json recorded for this run.
+
+        Changed simulation code refuses a registered run and warns a direct one. With `allow_code_change` the run goes
+        on and `<run>/code_changes.jsonl` says that the code changed.
+        """
+        config = self.run_dir / "config.json"
+        if not config.exists():
+            return
+        old = json.loads(config.read_text())
+        was = {"commit": old.get("code", {}).get("commit"), "code_hash": old.get("code_hash")}
+        now = {"commit": code_version()["commit"], "code_hash": code_hash()}
+        # A folder from before this record has nothing to compare.
+        changed = [key for key in was if was[key] is not None and was[key] != now[key]]
+        if not changed:
+            return
+        if self.allow_code_change:
+            record = {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "before": was, "after": now}
+            record["note"] = "the code changed: from this resume on the run is a new experiment"
+            with (self.run_dir / "code_changes.jsonl").open("a") as handle:
+                handle.write(json.dumps(record) + "\n")
+        elif "code_hash" in changed:
+            message = f"{config}: the simulation code changed since the run started (code_hash differs)"
+            if os.environ.get(MANIFEST_ENV) is not None:
+                raise CheckpointError(message)
+            warnings.warn(message, stacklevel=2)
+
+    def _run_locked(self, on_progress: Callable[[str, str], None] | None, resume_from: str | Path | None) -> Path:
+        """The rest of `run`, with the run folder's lock held."""
+        # Before anything is loaded or overwritten.
+        if resume_from is not None:
+            self._check_registered_resume()
+            self._check_code_change()
         # A resumed folder may have been killed before its plots folder existed.
         (self.run_dir / "plots").mkdir(parents=True, exist_ok=True)
         # Every variant's criterion in numbers (its null rate with the margin, the counts and the bar).
@@ -875,11 +1148,22 @@ class MethodComparison:
                         f"pass with power 0.8 at alpha {self.comparison.alpha:g} and margin {numbers['margin']:g}; "
                         f"this run plays {self.comparison.confirmation_games}",
                     )
+        # A resume keeps what earlier attempts recorded about their numerical environment.
+        earlier = []
+        if resume_from is not None and (self.run_dir / "config.json").exists():
+            old = json.loads((self.run_dir / "config.json").read_text())
+            earlier = old.get("earlier_numerics", []) + ([old["numerics"]] if "numerics" in old else [])
         # The run's record of itself, stamped with the finish time by `write`.
         self._setup = {
             "base_config": self.base_config.to_dict(),
             "comparison": asdict(self.comparison),
             "code": code_version(),
+            # numpy, BLAS and thread variables: the same code and seed give other numbers under other settings.
+            "numerics": numerics(),
+            # The manifest that registered the run (None for a direct run).
+            "manifest_sha256": os.environ.get(MANIFEST_ENV),
+            "code_hash": code_hash(),
+            "earlier_numerics": earlier,
             # The win rate each variant's criterion asks for, so a rebuild judges the rows the same way.
             "win_bars": {name: float(numbers["rate"]) for name, numbers in criteria.items()},
             # And the arithmetic behind it: the null rate, the margin and the counts (since 0.11.0).

@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Settings, the comparison.
 from hunger_games.config import SimulationConfig  # noqa: E402
-from hunger_games.research.artifacts import is_complete  # noqa: E402
+from hunger_games.research.artifacts import RunFolderLockedError, is_complete  # noqa: E402
 from hunger_games.research.comparison import METHODS, ComparisonConfig, MethodComparison, Variant  # noqa: E402
 
 
@@ -441,6 +441,34 @@ def build_parser() -> argparse.ArgumentParser:
         "loaded, not retrained; the rest train; then the tournament and the report cover every variant. Refused when "
         "any other flag differs from the run's config.json; a complete folder is left alone",
     )
+    # Checkpoint and suspend (TD-080), all off by default; none of them is recorded in config.json.
+    parser.add_argument(
+        "--checkpoint-every",
+        type=int,
+        default=0,
+        metavar="N",
+        help="write a resumable checkpoint of each PPO or REINFORCE variant every N iterations (0: only when a "
+        "suspend is requested); a later --resume continues from it with byte-identical results",
+    )
+    parser.add_argument(
+        "--suspend-file",
+        default=None,
+        metavar="PATH",
+        help="when this file exists at an iteration boundary, write a checkpoint and exit with code 75; the "
+        "orchestrator creates it under a critical thermal state (budget.thermal_critical_action: suspend)",
+    )
+    parser.add_argument(
+        "--checkpoint-allow-code-change",
+        action="store_true",
+        help="resume a checkpoint written by a different commit (the result is then a new experiment)",
+    )
+    parser.add_argument(
+        "--resume-from",
+        choices=("latest", "previous"),
+        default="latest",
+        help="previous: with --resume, recover a variant whose latest checkpoint is damaged or missing from the one "
+        "before it, and record that in recovery.jsonl (never done unasked)",
+    )
     # Done.
     return parser
 
@@ -569,7 +597,7 @@ def main() -> None:
         differing = resume_differences(args.resume, config, comparison_config(args), variants)
         if differing:
             raise SystemExit(
-                f"--resume {args.resume}: the current flags differ from the run's config.json at "
+                f"resume refused: --resume {args.resume}: the current flags differ from the run's config.json at "
                 f"{', '.join(differing)}; pass the same flags the run was launched with"
             )
         # A finished run has nothing left to do.
@@ -581,10 +609,35 @@ def main() -> None:
     # Every progress line opens with the local wall-clock time, so a cell log says when a slowdown or a stall began;
     # flush=True pushes each line to the log at once, because the orchestrator's progress watchdog reads the log's
     # modification time as the heartbeat and a block-buffered runner (one started without python -u) would look silent.
-    folder = comparison.run(
-        on_progress=lambda name, what: print(f"{time.strftime('%H:%M:%S')} {name}: {what}", flush=True),
-        resume_from=args.resume,
+    # Imported here, with its use, because the module-level imports above wait on the sys.path line.
+    from hunger_games.training.checkpoint import (
+        EXIT_FOLDER_LOCKED,
+        EXIT_SUSPENDED,
+        RESUME_REFUSED,
+        CheckpointError,
+        SuspendRequestedError,
     )
+
+    comparison.checkpoint_every = args.checkpoint_every
+    comparison.suspend_file = Path(args.suspend_file) if args.suspend_file else None
+    comparison.allow_code_change = args.checkpoint_allow_code_change
+    comparison.resume_previous = args.resume_from == "previous"
+    try:
+        folder = comparison.run(
+            on_progress=lambda name, what: print(f"{time.strftime('%H:%M:%S')} {name}: {what}", flush=True),
+            resume_from=args.resume,
+        )
+    except SuspendRequestedError as suspended:
+        # A checkpoint was written because a suspend was requested: say so and exit with the "try again later" code,
+        # which the orchestrator records as a thermal suspension (not a failure).
+        print(f"suspended: {suspended}; continue with --resume {comparison.run_dir}", flush=True)
+        raise SystemExit(EXIT_SUSPENDED) from None
+    except RunFolderLockedError as error:
+        print(error, flush=True)
+        raise SystemExit(EXIT_FOLDER_LOCKED) from None
+    except CheckpointError as error:
+        # A checkpoint that cannot be used stops the run; it is never replaced by a fresh start.
+        raise SystemExit(f"{RESUME_REFUSED}: {error}") from None
     print(comparison.table().to_string(index=False))
     print(f"saved to {folder}")
 

@@ -29,6 +29,9 @@ import yaml
 # The methods' settings classes: a cold_set must name a field one of the chosen methods has.
 from hunger_games.research.comparison import METHODS
 
+# The thread variables a budget may pin.
+from hunger_games.training.checkpoint import THREAD_VARS
+
 # The fields of `base` that become one flag each, in the order the flag list is written.
 SCALAR_FIELDS = ("methods", "curriculum", "iterations", "extend_iterations", "games", "workers", "lesson_patience")
 # The fields that hold a NAME: VALUE mapping and become one repeated flag per entry.
@@ -64,6 +67,14 @@ BUDGET_DEFAULTS = {
     "thermal_sample_seconds": 60,
     # Seconds of continuous hold after which the queue pauses and exits with a banner for the lead.
     "thermal_hold_limit_seconds": 1800,
+    # What to do with a cell that is running when the thermal state turns critical (TD-080): "flag" logs it and
+    # holds new launches (the default, the behaviour before checkpoints existed); "suspend" asks the cell to write a
+    # checkpoint at its next iteration and exit, to be resumed once the machine is nominal again.
+    "thermal_critical_action": "flag",
+    # Seconds a suspended cell has to write its checkpoint and exit before the orchestrator terminates its group.
+    "thermal_suspend_grace_seconds": 300,
+    # Thread variables set in every cell's environment, e.g. {OMP_NUM_THREADS: 1} (null: inherit, the default).
+    "thread_env": None,
 }
 # The retry policy: whether a failed or a stalled cell is run a second time.
 RETRY_DEFAULTS = {"failed": False, "stalled": False}
@@ -432,7 +443,13 @@ def load_manifest(path: str | Path) -> Manifest:
     if timeout is not None and (isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0):
         raise ManifestError("budget.progress_timeout must be a positive number of seconds, or null")
     # The thermal settings: numbers (never YAML booleans, which pass as integers), the gate switch a real boolean.
-    for key in ("cooldown_seconds", "thermal_recheck_seconds", "thermal_sample_seconds", "thermal_hold_limit_seconds"):
+    for key in (
+        "cooldown_seconds",
+        "thermal_recheck_seconds",
+        "thermal_sample_seconds",
+        "thermal_hold_limit_seconds",
+        "thermal_suspend_grace_seconds",
+    ):
         value = budget[key]
         # Only the sampling interval may be null (no sampling); the cooldown may be 0 (off), the rest must be positive.
         if value is None and key == "thermal_sample_seconds":
@@ -444,6 +461,21 @@ def load_manifest(path: str | Path) -> Manifest:
             raise ManifestError(f"budget.{key} must be a valid number of seconds (cooldown 0 or more, others positive)")
     if not isinstance(budget["thermal_gate"], bool):
         raise ManifestError("budget.thermal_gate must be true or false")
+    if budget["thermal_critical_action"] not in ("flag", "suspend"):
+        raise ManifestError('budget.thermal_critical_action must be "flag" or "suspend"')
+    # Suspend acts on the samples taken while a cell runs; without them it would silently never happen.
+    if budget["thermal_critical_action"] == "suspend" and (
+        not budget["thermal_gate"] or budget["thermal_sample_seconds"] is None
+    ):
+        raise ManifestError("budget.thermal_critical_action suspend needs thermal_gate true and thermal_sample_seconds")
+    # Thread settings: only the known variables (a typo would silently pin nothing), each a positive whole number.
+    threads = budget["thread_env"]
+    if threads is not None and not (
+        isinstance(threads, dict)
+        and set(threads) <= set(THREAD_VARS)
+        and all(str(value).isdigit() and int(value) > 0 for value in threads.values())
+    ):
+        raise ManifestError(f"budget.thread_env must map some of {', '.join(THREAD_VARS)} to positive whole numbers")
     # The retry policy, with defaults; every value must be a real true or false, since a string like "no" is truthy.
     retry = {**RETRY_DEFAULTS, **(data.get("retry") or {})}
     check_keys(retry, frozenset(RETRY_DEFAULTS), "retry")

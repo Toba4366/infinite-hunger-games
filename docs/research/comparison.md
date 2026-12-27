@@ -242,7 +242,7 @@ Records one variant's results: `criterion[name] = reached`, `train_seconds[name]
 
 The resume's loader (since 0.12.1), called by `run` when `resume_from` is given. For every variant, in order: find its final folders under `runs/`, matching the name exactly as `make_run_dir` wrote it (`<name>_<8 digits>_<6 digits>`, through a regular expression, so `ppo` never claims `ppo_cold`'s folder), keep the ones that are complete by `is_complete` and hold a `verdict.json`, and take the latest. Then load `learning[name]` from `learning.json`, `champions[name]` through `load_champion_spec` (when the folder has a `champion.json`; a GA with no generations has none), and from the verdict `criterion`, `train_seconds`, `extended`, `failed_lessons`, `stalled`, `confirmations` and `learners`; `criteria[name]` and `win_bars[name]` come from the `criteria` dictionary `run` computed, as `_build` would have set them. The name goes into `_restored` and into the returned list.
 
-A variant with only a `runs_first_budget/` folder (killed during its extension) is not restored: the trainer's state at the kill is not on disk, so it trains again from the start. A variant whose folder has no marker (killed mid-save, or written before 0.12.1) trains again too.
+A variant with only a `runs_first_budget/` folder (killed during its extension) is not restored from that folder. Since TD-080 a REINFORCE or PPO variant in that position, or with a folder that has saved rows but no marker, continues from its checkpoint and is refused without a usable one; GA, NEAT and imitation train again from the start.
 
 #### `train_all(self, on_progress: Callable[[str, int, Any], None] | None = None) -> None`
 
@@ -409,7 +409,13 @@ The report then has a "Warm start against cold start" table with both tournament
 
 **Reading the result.** Open `report.md` first for the ranking, the criterion table and the pair table. `results.csv` has every number; `summary.json` adds the full learning curves. `runs/<variant>_<timestamp>/` holds each variant's own charts (`score.png`, `entropy_shared.png`, `game_length.png`, `curriculum.png` and the method's own plots); with extension on, `runs_first_budget/` holds the extended variants as they stood after the first budget.
 
+## Checkpoints inside a variant (TD-080)
+
+`MethodComparison` has three plain attributes, off by default and not part of `ComparisonConfig` (so `config.json` and `--resume`'s flag comparison are unchanged): `checkpoint_every` (iterations between checkpoints, 0: none), `suspend_file` (a path whose existence asks for a checkpoint and a stop) and `allow_code_change`. `_train_steps` ends every iteration that did not end its phase with `_checkpoint_boundary`, the one consistent place: it writes `<run>/checkpoints/<variant>.ckpt` through `training/checkpoint.py` (the trainer's whole state plus this class's per-variant state: the phase, the iterations before the extension, the elapsed time, `confirmations`, `last_attempt`, `stalled`) when one is due, and raises `SuspendRequestedError` after writing one if the suspend file exists. Only `ReinforceTrainer` subclasses (REINFORCE, PPO) are checkpointed. `train_all` computes the settings hash, and for each variant `_load_checkpoint` validates the file (schema, SHA-256, settings, commit), rebuilds the trainer with `_build` and restores it; a first-budget checkpoint continues the remaining iterations, an extension checkpoint goes straight to the extension, and a finished variant's checkpoint is deleted. A damaged or mismatched checkpoint stops the run with `CheckpointError` rather than silently restarting. The wall-clock caps restart from the elapsed seconds (first budget) or in full (extension), so a time-budgeted run is not byte-identical, as it never was.
+
 ## What a kill loses, and what `--resume` recovers
+
+Since TD-080 a REINFORCE or PPO variant that left saved rows but no usable checkpoint is refused rather than retrained (see [../training/checkpoint.md](../training/checkpoint.md)); this replaces the retraining described below.
 
 A comparison is one process for hours or days, and the kernel, a full disk or a user can end it at any point. Since 0.12.1 the folder says where that happened, and `experiments/run_comparison.py --resume <folder>` (which calls `run(resume_from=folder)` with the same settings) continues it. Stage by stage:
 
@@ -446,7 +452,7 @@ The tournament is the one stage whose work is repeated on resume although it was
 - **`win_bars` in `config.json` stays a plain rate** so `tournament_from_champions.py` and older readers keep working; the margin is in the `criteria` block beside it.
 - **`lesson_bars` is checked per variant at `_build`**, so a run with an imitation variant first (no curriculum) creates its folder before a mistyped name is refused on the first curriculum variant.
 - **`target_rate` only warns.** A batch too small for the target still runs; the warning is one progress line at start-up and a sentence in the report, not a refusal.
-- **A resume restores `runs/` folders only, never `runs_first_budget/`.** An extended variant killed in its extension trains the whole first budget again, and the new run gets its own `runs_first_budget/` snapshot beside the old one.
+- **A resume restores `runs/` folders only, never `runs_first_budget/`.** A REINFORCE or PPO variant killed in its extension continues from its checkpoint, or is refused without one.
 - **A resume overwrites the run's `config.json`** with the current launch's settings plus `resumed_from`, `resumed_variants` and `finished_at`; the runner refuses the resume beforehand if any setting differs, so the content is the same apart from those three keys and `code`.
 - **The tournament runs again on resume** even for restored variants, because its numbers live only in memory until `write`. The seeds are fixed, so the numbers are the same; the time is spent again.
 - **`stop()` leaves a folder without a marker.** `write` still runs, so `results.csv` and `report.md` exist, but `is_complete` is false and `check_runs.py` says incomplete; by the marker's standard that is right, a stopped run did not finish.

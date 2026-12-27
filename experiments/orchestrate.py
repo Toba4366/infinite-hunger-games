@@ -63,11 +63,23 @@ REPO = Path(__file__).resolve().parents[1]
 # Importable from any working directory.
 sys.path.insert(0, str(REPO))
 
+# Whether another process is writing a run folder.
+from hunger_games.research.artifacts import folder_is_locked
+
 # The manifest loader and its cost estimate.
 from hunger_games.research.manifest import Cell, Manifest, estimate_hours, load_manifest
 
 # The thermal reader and the order of the states.
 from hunger_games.research.thermal import UNAVAILABLE, read_state, severity
+
+# The runner's exit code after a suspend request (checkpoint written; try again later).
+from hunger_games.training.checkpoint import (
+    EXIT_FOLDER_LOCKED,
+    EXIT_SUSPENDED,
+    MANIFEST_ENV,
+    RESUME_REFUSED,
+    numerics,
+)
 
 # The command every cell runs, before its own arguments (the launchers use the same words).
 DEFAULT_RUNNER = "python3 -u experiments/run_comparison.py"
@@ -81,6 +93,12 @@ PROGRESS_POLL_SECONDS = 60.0
 STABLE_READINGS = 2
 # The exit code when the queue paused because the machine stayed too hot (3 is the disk refusal).
 EXIT_THERMAL = 4
+# The ledger's class and reason for a cell another process is still writing: not a failure, never retried.
+BUSY = "busy"
+FOLDER_LOCKED = "folder locked"
+# The classifications of a cell a critical thermal state interrupted (TD-080): it checkpointed and exited, or it was
+# terminated after the grace period. Kept apart from completed, failed, stalled, refused, blocked and interrupted.
+THERMAL_CLASSES = ("thermal_suspended", "thermal_terminated")
 # A results folder is `<name>_YYYYmmdd_HHMMSS` (research/experiments.py's make_run_dir).
 STAMP = re.compile(r"_\d{8}_\d{6}")
 # The files whose presence means a run is complete: the runner's marker, or the two files it has always written.
@@ -102,6 +120,37 @@ def find_folder(results: Path, name: str) -> Path | None:
     folders = [p for p in results.glob(f"{name}_*") if p.is_dir() and STAMP.fullmatch(p.name[len(name) :])]
     # The newest, or nothing.
     return max(folders, key=lambda p: p.name) if folders else None
+
+
+def checkpointed_folder(results: Path, name: str) -> Path | None:
+    """The newest unfinished `results/<name>_<stamp>` folder that holds a checkpoint, or None."""
+    folders = [
+        p
+        for p in results.glob(f"{name}_*")
+        if STAMP.fullmatch(p.name[len(name) :]) and any(p.glob("checkpoints/*.ckpt*")) and not is_complete(p)
+    ]
+    return max(folders, key=lambda p: p.name) if folders else None
+
+
+def orphan_alive(entry: dict) -> bool:
+    """Whether the runner of the cell's last attempt still exists, even before it has taken its folder lock.
+
+    The recorded pid must be running the recorded arguments, so a reused pid is not mistaken for it.
+    """
+    if not entry.get("pid") or not entry.get("command"):
+        return False
+    try:
+        return psutil.Process(entry["pid"]).cmdline()[1:] == entry["command"][1:]
+    except (psutil.Error, OSError):
+        return False
+
+
+def locked_folder(results: Path, name: str) -> Path | None:
+    """An unfinished run folder of the cell that a live process (an orphaned runner) still holds, or None."""
+    for folder in results.glob(f"{name}_*"):
+        if STAMP.fullmatch(folder.name[len(name) :]) and not is_complete(folder) and folder_is_locked(folder):
+            return folder
+    return None
 
 
 def is_complete(folder: Path | None) -> bool:
@@ -231,6 +280,8 @@ class Orchestrator:
         self, manifest: Manifest, results: Path, runner: str, max_concurrent: int, seconds_per_iteration, reader=None
     ):
         """Load the ledger (or start one) and remember the settings of this invocation."""
+        # Set by `--resume-from previous`: resumed cells may recover from the checkpoint before an unusable latest one.
+        self.resume_previous = False
         # The manifest and where results go.
         self.manifest = manifest
         self.results = results
@@ -400,6 +451,14 @@ class Orchestrator:
         # Over the budget (the estimate check runs before a start; this is what actually happened): say so.
         # Cooldown and thermal time, and a banner when the queue paused for heat or a critical state was seen.
         summary += "\n\n" + self.thermal_line()
+        # Cells another process was writing: also listed apart, with what to do.
+        busy = [c.name for c in self.manifest.cells if self.state(c) == BUSY]
+        if busy:
+            summary += f"\n\n**Busy** (another process holds the run folder; rerun when it ends): {', '.join(busy)}."
+        # Cells a critical thermal state interrupted: counted on their own line, not among the failures.
+        interrupted = [c.name for c in self.manifest.cells if self.state(c) in THERMAL_CLASSES]
+        if interrupted:
+            summary += f"\n\n**Thermal interruptions** (resume by rerunning when nominal): {', '.join(interrupted)}."
         if self.totals.get("paused"):
             summary += f"\n\n**QUEUE PAUSED FOR HEAT**: {self.totals['paused']}"
         elif self.totals.get("alert"):
@@ -456,13 +515,41 @@ class Orchestrator:
         state = self.reader()
         name = run["cell"].name
         self.count_sample(state, self.ledger["cells"][name]["thermal"])
-        # A critical reading never kills a scientific run (no validated mid-variant checkpoint exists): it is
-        # logged, new launches stay held, and the status file carries a banner for the lead.
+        # Under "suspend" a critical reading asks the cell to checkpoint and exit (TD-080). Not for a cell that is
+        # already being stopped; the cell then is no longer sampled (the watchdog returns early for it).
+        if state == "critical" and self.manifest.budget["thermal_critical_action"] == "suspend":
+            self.request_suspend(run)
+            return
+        # Under "flag" (the default) a critical reading never kills a scientific run: it is logged, new launches
+        # stay held, and the status file carries a banner for the lead.
         if state == "critical":
             message = f"{now()} thermal state critical while {name} runs; the run was left alone, launches are held"
             self.alert(message)
             print(message, flush=True)
             self.save()
+
+    def suspend_path(self, name: str) -> Path:
+        """The flag file that asks cell `name` to checkpoint and exit; the cell polls it at every iteration."""
+        return self.results / f"{name}.suspend"
+
+    def request_suspend(self, run: dict) -> None:
+        """Ask a running cell to checkpoint and exit: create its flag file, start the grace clock, hold the queue."""
+        name = run["cell"].name
+        # The flag file; the runner reads its existence, never its content.
+        self.suspend_path(name).write_text(now())
+        # Marked as ours: `finish` reads this to classify the exit as a thermal suspension, not a failure.
+        run["killed"] = "thermal_suspended"
+        run["reason"] = "thermal state critical: checkpoint requested, cell asked to exit"
+        run["suspend_deadline"] = time.monotonic() + self.manifest.budget["thermal_suspend_grace_seconds"]
+        # The attempt's thermal record says when and why, apart from every scientific or infrastructure stop reason.
+        self.ledger["cells"][name]["thermal"]["interruption"] = {"requested": now(), "state": "critical"}
+        # No new launches this invocation; the exit code is the thermal one and a rerun resumes the cell.
+        self.stop = "thermal"
+        self.totals["paused"] = f"thermal state critical while {name} ran; it was asked to checkpoint and exit"
+        message = f"{now()} thermal state critical while {name} runs; checkpoint requested ({self.suspend_path(name)})"
+        self.alert(message)
+        print(message, flush=True)
+        self.save()
 
     def gate_open(self) -> bool:
         """Whether the next cell may start: the cooldown is over and the thermal state has been acceptable."""
@@ -567,6 +654,25 @@ class Orchestrator:
         self.attempts_here[cell.name] = self.attempts_here.get(cell.name, 0) + 1
         # The full command: the runner, the cell's words, and where to save.
         command = [*self.runner, *cell.args, "--results", str(self.results)]
+        # A cell with a checkpoint continues that run folder, however it stopped (the runner validates the file and
+        # refuses rather than starting over). A thermally stopped cell without one continues too, keeping the
+        # variants it finished.
+        folder = checkpointed_folder(self.results, cell.name)
+        if folder is None and entry.get("classification") in THERMAL_CLASSES:
+            folder = find_folder(self.results, cell.name)
+        if folder is not None and not is_complete(folder):
+            command += ["--resume", str(folder)]
+            if self.resume_previous:
+                command += ["--resume-from", "previous"]
+        # Under "suspend" the cell is told where its flag file is.
+        if self.manifest.budget["thermal_critical_action"] == "suspend":
+            self.suspend_path(cell.name).unlink(missing_ok=True)
+            command += ["--suspend-file", str(self.suspend_path(cell.name))]
+        # The cell's environment: this one, with the manifest's thread settings on top (none: unchanged).
+        threads = self.manifest.budget["thread_env"] or {}
+        env = {**os.environ, **{name: str(value) for name, value in threads.items()}}
+        # A registered run: its checkpoints carry this and refuse to resume under another manifest or environment.
+        env[MANIFEST_ENV] = self.manifest.sha256
         # The log, appended so every attempt is kept, with a header line.
         log_path = self.results / f"{cell.name}.log"
         with log_path.open("a") as log:
@@ -576,7 +682,9 @@ class Orchestrator:
             log.write(f"=== {now()} attempt {entry['attempts']}: {shlex.join(command)}\n")
             log.flush()
             # Its own session, so the watchdog can terminate the runner and its worker processes together.
-            proc = subprocess.Popen(command, cwd=REPO, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+            proc = subprocess.Popen(
+                command, cwd=REPO, env=env, stdout=log, stderr=subprocess.STDOUT, start_new_session=True
+            )
         # What the ledger records at start.
         entry.update(
             {
@@ -591,6 +699,9 @@ class Orchestrator:
                 # What the thermal policy did before this attempt, then the samples taken while it runs.
                 "thermal": {**self.waited, "samples": {}, "max_state": None},
                 **provenance(),
+                # Versions, BLAS and the thread variables the cell was started with (the effective counts are the
+                # cell's own, copied from its config.json when it ends).
+                **{key: value for key, value in numerics(env).items() if key != "threads_effective"},
             }
         )
         # The waiting is charged to this attempt now; the next launch starts counting afresh.
@@ -630,12 +741,26 @@ class Orchestrator:
         # us (the kill recorded its reason), refused by the disk check, or failed.
         if is_complete(folder):
             classification, error = "completed", None
+        elif proc.returncode == EXIT_FOLDER_LOCKED:
+            classification, error = BUSY, f"{FOLDER_LOCKED}: {last_error_line(tail)}"
+        elif run["killed"] == "thermal_suspended" and proc.returncode != EXIT_SUSPENDED:
+            # Asked to suspend but it exited some other way: an ordinary failure, not a thermal suspension.
+            classification = "failed"
+            error = last_error_line(tail) or f"exit code {proc.returncode} while a thermal suspend was pending"
         elif run["killed"]:
             classification, error = run["killed"], run["reason"]
-        elif DISK_REFUSAL in tail:
+        elif DISK_REFUSAL in tail or RESUME_REFUSED in tail:
             classification, error = "refused", last_error_line(tail)
         else:
             classification, error = "failed", last_error_line(tail) or f"exit code {proc.returncode}, no results"
+        # What the cell itself recorded: its effective thread counts, and any recovery from a previous checkpoint.
+        if folder is not None and classification != BUSY:
+            config, recovery = folder / "config.json", folder / "recovery.jsonl"
+            if config.exists():
+                numbers = json.loads(config.read_text()).get("numerics", {})
+                entry["threads_effective"] = numbers.get("threads_effective")
+            if recovery.exists():
+                entry["recovery"] = [json.loads(line) for line in recovery.read_text().splitlines()]
         # Record the attempt.
         seconds = time.monotonic() - run["started"]
         entry.update(
@@ -711,7 +836,9 @@ class Orchestrator:
             # Finished: classify.
             classification = self.finish(name)
             # A disk refusal stops the queue: every later cell would be refused too.
-            if classification == "refused":
+            # A refused resume or a locked folder concerns that cell only.
+            error = self.ledger["cells"][name]["error"] or ""
+            if classification == "refused" and RESUME_REFUSED not in error:
                 self.stop = "refused"
             # One retry when the policy allows it.
             if (
@@ -724,6 +851,11 @@ class Orchestrator:
 
     def watchdog(self, run: dict) -> None:
         """Terminate a running cell past the wall-clock limit, or one whose log has been silent past the progress timeout."""
+        # Asked to suspend: past the grace period the group is terminated; the last checkpoint is kept.
+        if run["killed"] == "thermal_suspended" and time.monotonic() > run["suspend_deadline"]:
+            run["killed"], run["reason"] = "thermal_terminated", "no checkpoint exit within the suspend grace period"
+            terminate_group(run["proc"])
+            return
         # Already being stopped.
         if run["killed"] is not None:
             return
@@ -900,6 +1032,18 @@ class Orchestrator:
             # Waiting on a running dependency.
             if readiness == "wait":
                 continue
+            # An orphaned runner (its orchestrator died) still writing: record it and start nothing beside it.
+            held = locked_folder(self.results, cell.name)
+            previous = self.ledger["cells"].get(cell.name, {})
+            if held is None and orphan_alive(previous):
+                held = f"pid {previous['pid']}"
+            if held is not None:
+                self.pending.remove(cell)
+                entry = self.record(cell)
+                entry.update({"classification": BUSY, "error": f"{FOLDER_LOCKED}: {held}", "end": now()})
+                print(f"{now()} busy {cell.name}: {held} is in use by another process", flush=True)
+                self.save()
+                continue
             # The orchestrator's own disk check, before the runner's.
             minimum = self.manifest.budget["min_free_gb"]
             if minimum is not None and shutil.disk_usage(self.results).free / 1e9 < minimum:
@@ -990,6 +1134,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--runner", default=DEFAULT_RUNNER, help=f"the command before each cell's flags (default: {DEFAULT_RUNNER!r})"
     )
+    parser.add_argument(
+        "--resume-from",
+        choices=("latest", "previous"),
+        default="latest",
+        help="previous: let resumed cells recover from the checkpoint before a damaged or missing latest one "
+        "(recorded in the run folder and the ledger; select cells with --only)",
+    )
     args = parser.parse_args(argv)
     # The manifest, validated and expanded.
     manifest = load_manifest(args.manifest)
@@ -1001,6 +1152,7 @@ def main(argv: list[str] | None = None) -> int:
     if concurrent < 1:
         raise SystemExit("--max-concurrent must be at least 1")
     orchestrator = Orchestrator(manifest, results, args.runner, concurrent, args.seconds_per_iteration)
+    orchestrator.resume_previous = args.resume_from == "previous"
     # The report alone.
     if args.status:
         orchestrator.results.mkdir(parents=True, exist_ok=True)

@@ -153,6 +153,10 @@ if __name__ == "__main__":
 
 "Needed for multiprocessing on macOS", as the source comment says.
 
+## Checkpoint and suspend flags (TD-080)
+
+Three flags, all off by default and none recorded in `config.json`: `--checkpoint-every N` writes a resumable checkpoint of each PPO or REINFORCE variant every N iterations (0: only on a suspend); `--suspend-file PATH` makes the run write a checkpoint and exit with code 75 when that file exists at an iteration boundary (the orchestrator creates it under a critical thermal state); `--checkpoint-allow-code-change` lets `--resume` load a checkpoint made by another commit (the result is then a new experiment). `main()` catches `SuspendRequestedError`, prints how to continue and exits 75. The run folder holds `.run.lock` while a runner writes it; a second runner on the same folder exits 77 without writing. `--resume-from previous` (default `latest`) recovers a damaged or missing latest checkpoint from the one before it and records it in `recovery.jsonl`; without it such a resume is refused. `config.json` also carries `numerics`: the numpy version, the BLAS build and the five thread variables (null when unset); a resume under different ones warns. Details and limits: [../training/checkpoint.md](../training/checkpoint.md).
+
 ## How to use it / experiment
 
 **The headline experiment: five methods to the win criterion, then the tournament.**

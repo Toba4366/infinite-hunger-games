@@ -97,6 +97,10 @@ marker = read_complete_marker(folder)
 changed = [name for name, entry in marker["files"].items() if sha256_of(folder / name) != entry["sha256"]]
 ```
 
+## The run folder lock
+
+`lock_run_folder(folder)` holds an exclusive `fcntl.flock` on `<folder>/.run.lock` for the length of a `with` block, or raises `RunFolderLockedError` at once. `MethodComparison.run` holds it while it writes, so two processes can never write one run folder. The kernel releases it when the process dies, so a leftover `.run.lock` file is harmless and never needs deleting. The pid and start time inside are for diagnosis only. The path is resolved with `realpath`, and the file is never deleted or replaced. `folder_is_locked(folder)` asks without writing; the orchestrator uses it before launching a cell. The runner answers a held lock with exit code 77 and "run folder in use by another process", writing nothing. It is Unix-only and advisory: it stops other runners, not an editor or a script that does not ask.
+
 ## Gotchas
 
 - **The marker is a claim about the listed files only.** `save_run` lists its record files (`config.json`, `history.json`, `learning.json`, `events.txt`, `champion.json`, the comparison's `verdict.json`); the PNG and GIF charts under `plots/` are not listed, so a chart cut short by a kill after the records were written is not detected. The run's own marker lists `config.json`, `results.csv`, `summary.json`, `results_table.tex` and `report.md`.

@@ -241,6 +241,9 @@ def test_loader_expands_groups_by_seeds_and_inherits_with_overrides(tmp_path):
         "thermal_recheck_seconds": 30,
         "thermal_sample_seconds": 60,
         "thermal_hold_limit_seconds": 1800,
+        "thermal_critical_action": "flag",
+        "thermal_suspend_grace_seconds": 300,
+        "thread_env": None,
     }
     assert loaded.status == "pilot" and loaded.retry == {"failed": False, "stalled": False}
     # The cost model: 10 iterations at 4.41 s.

@@ -636,6 +636,10 @@ Every `mechanism` column (ratio, `ratio_end`, ESS, cosine and counter columns) i
 
 The recorded values are read from arrays the update already holds, or from extra forward passes in `"full"`. Nothing draws from `self.rng` and nothing the update reads is written, so training is bit for bit the same at every level; `tests/test_instrumentation.py` checks it ([../tests/test_instrumentation.md](../tests/test_instrumentation.md)), and `tests/test_mechanism_diagnostics.py` checks `mechanism` against `full` and each new number against a hand computation ([../tests/test_mechanism_diagnostics.md](../tests/test_mechanism_diagnostics.md)). Not implemented from the plan: phase timers, curriculum clocks, the structured promotion record, the `instrumentation` schema key and the loader; gradient-noise scale estimates (the plan does not specify them).
 
+## Checkpointing (TD-080)
+
+The trainer's whole attribute dictionary, apart from `rl` and `scenario`, is its checkpoint (`training/checkpoint.py`): networks, both Adam states, `rng`, `epoch`, `_promotion_epoch`, the curriculum, champion tracking, histories and the confirmation counter. `scheduled_learning_rate` is a pure function, so the learning-rate schedule needs no stored state beyond those counters. A new attribute is saved automatically; keep every piece of run state on `self` (not in a module global) so it stays that way. See [checkpoint.md](checkpoint.md).
+
 ## Gotchas
 
 - **Diagnostics add columns, not behaviour.** `config.json` now lists `instrument` among the settings, so a hash of that file differs from earlier versions even at `"off"`; the learning rows at `"off"` are identical.

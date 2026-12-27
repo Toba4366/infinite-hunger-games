@@ -47,6 +47,7 @@ you want to click before you read.
 | [analysis.md](analysis.md) | `analysis.py` | The chapter 3 charts |
 | [training/init.md](training/init.md) | `training/__init__.py` | The training package |
 | [training/common.md](training/common.md) | `training/common.py` | Shared iteration stats, events, curriculum, system monitor |
+| [training/checkpoint.md](training/checkpoint.md) | `training/checkpoint.py` | Save a PPO or REINFORCE trainer at an iteration boundary and load it back for a byte-identical resume (suspend under a critical thermal state) |
 | [training/retention.md](training/retention.md) | `training/retention.py` | The retention panel: how a champion still does on every lesson it passed, after each promotion |
 | [training/ppo.md](training/ppo.md) | `training/ppo.py` | Proximal Policy Optimisation |
 | [training/neat.md](training/neat.md) | `training/neat.py` | The NEAT trainer with species |
@@ -160,6 +161,7 @@ you want to click before you read.
 | [tests/test_step_counts.md](tests/test_step_counts.md) | `test_step_counts.py` | The environment-step and learner-interaction counts recorded per iteration (0.12.3) |
 | [tests/test_profile_training.md](tests/test_profile_training.md) | `test_profile_training.py` | The benchmark instrument's `--quick` run: its files, columns and time |
 | [tests/test_artifacts.md](tests/test_artifacts.md) | `test_artifacts.py` | Atomic writes, the completion marker, `check_runs.py`, and a killed comparison resumed from its finished variant |
+| [tests/test_checkpoint_resume.md](tests/test_checkpoint_resume.md) | `test_checkpoint_resume.py` | Byte-identical checkpoint resume across promotions, safe writes, version refusal, and the orchestrator's thermal suspend and nominal-only resume |
 | [tests/test_thermal.md](tests/test_thermal.md) | `test_thermal.py` | The thermal reader's parsing and fallback; the orchestrator's cooldown, hold, unavailable fallback, pause, ledger fields and frozen-manifest defaults, with an injected fake reader |
 | [tests/test_orchestrator.md](tests/test_orchestrator.md) | `test_orchestrator.py` | Manifests expanded, inherited and refused; experiment 5b's nineteen commands reproduced; the queue with a fake runner: completed, retried, stalled, blocked, resumed, and a frozen confirmatory manifest refused when edited |
 
