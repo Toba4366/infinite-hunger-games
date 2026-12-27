@@ -10,22 +10,31 @@ A **cell** is one architecture in one environment. **O3** is the training learne
 criterion (fewer is better), censored as in 6F. An **interaction** here means that the effect of the architecture
 differs between the two environments. **SD** is the standard deviation of log O3 across training runs.
 
-## 1. Trigger
+## 1. Eligibility trigger (outcome-independent)
 
-The screen runs only if all of the following hold. None of them uses a W26 outcome estimate.
+The owner removed the earlier prerequisite that W26 show an architecture advantage (RESEARCH_DECISIONS.md, 2026-12-26,
+end of day, item 5). The screen is eligible when all of the following hold. None of them reads O3, a win rate, a count of
+censored runs, or any comparison between architectures.
 
-1. W26 is complete and reviewed, including its default-environment MLP and recurrent arms.
-2. The recurrent architecture of section 2 passed its correctness and determinism gates.
-3. The perception-noise flag (section 3) is implemented, reviewed and merged by the May 15 design cutoff.
-4. The reuse conditions of section 4 hold, or the fresh-seed layout of section 5 is used instead.
+1. **W26 has completed its registered runs** for A0 and A1 on seeds 47 to 50. Each run ended under its registered
+   stopping rule. Manifests and integrity checks are reviewed. The review of completeness does not depend on the direction
+   or size of any result.
+2. **The recurrent architecture passed its implementation gates** (correctness and determinism) **and its
+   behaviour-neutrality gate** (with the new code switched off, stored outputs of the existing architecture are unchanged).
+3. **Perception noise** (section 3) is implemented, reviewed, merged and validated (its leak, determinism and flag-off
+   tests pass) by the May 15 design cutoff.
+4. **Same backend and observation layout** as the reused cells. The noise-on runs use the autodiff backend, number
+   precision, observation layout and legal actions of the W26 runs, and the other reuse conditions of section 4 hold.
+   If condition 4 fails, the fresh-seed layout of section 5 is used instead, with all four cells on one backend and layout.
+5. **A launch slot exists** by May 31 in the registered P1 order. This is a calendar condition, not a result.
 
-If any condition fails, the screen does not run. The record then says "not run", names the failed condition and sets a
-review date. That is not evidence about the interaction.
+The lead records each condition as met or not met before any noise-on result exists. If condition 1, 2, 3 or 5 fails, the
+screen does not run. The record then says "not run", names the failed condition and sets a review date. That is not
+evidence about the interaction.
 
-This changes one point of the briefing, which proposed running only if W26 shows an architecture advantage. Selecting
-on a large observed default-environment advantage inflates that advantage (the winner's curse), and reusing those runs
-would then bias the interaction towards "the advantage shrinks under noise". The condition would also skip the case in
-which recurrence helps only once observations are noisy.
+Why no advantage condition: selecting on a large observed default-environment advantage inflates that advantage (the
+winner's curse), and reusing those runs would then bias the interaction towards "the advantage shrinks under noise". It
+would also skip the case in which recurrence helps only once observations are noisy.
 
 ## 2. Architecture selection, fixed now
 
@@ -37,7 +46,7 @@ which recurrence helps only once observations are noisy.
 - A0 and A1 receive the same observation vector and legal actions.
 - W26's best-scoring architecture is not selected, and an entity-attention block is not substituted.
 
-If someone later selects the architecture from W26 results, or restores the advantage condition, then:
+If someone later selects the architecture from W26 results, or conditions the screen on any W26 result, then:
 
 - the runs used to select are not used in any estimate;
 - both environments are run on fresh seeds (a holdout), which is 16 new runs and needs new owner approval;
@@ -131,6 +140,30 @@ The **MDE** (minimum detectable effect) is the smallest true effect detected wit
 SD 0.278 is the 6F single-run value (difference SD 0.394). SD 0.318 is 0.45 divided by sqrt(2). Both were measured on
 the MLP in the default environment. The SD for a GRU or under noise is unmeasured. For scale, the 6F O3 interaction
 was 0.42 on the log scale, half of the planned MDE.
+
+### 6.1 Dependence on W26
+
+The screen is **not an independent replication** of W26, of its architecture comparison, or of anything else, and is never
+described as one.
+
+- **Shared data.** In the planned layout the noise-off cells are W26's own runs: the same seeds (47 to 50), the same cells
+  and the same observations. They add no new information about the default environment.
+- **Shared errors.** The noise-off difference `log O3(G,D,s) - log O3(M,D,s)` is both W26's main-effect estimate on these
+  seeds and the term subtracted in `d_s`. A chance error in it enters the two estimates with opposite signs. If the
+  noise-on and noise-off differences are independent with equal variance V, then Var(d) = 2V, the covariance of d with the
+  noise-off difference is -V, and their correlation is -V / sqrt(2V x V) = -0.71. A GRU that looks unusually good in W26 by
+  chance makes the screen look, by the same chance, as if its advantage shrinks under noise. If W26 uses more seeds than
+  these four in its own estimate, the correlation is smaller.
+- **Time confounding.** The noise-off runs are older than the noise-on runs, so any change in code or machine is mixed with
+  the noise factor. The commit rule of section 4 limits this and does not remove it.
+- **How the analysis accounts for it.** The contrast is paired by seed, as `d_s` above. The noise-off difference, the
+  noise-on difference and `d_s` are reported together for every seed. The write-up states that the noise-off values are
+  W26's. W26's main effect and this interaction are never counted as two independent pieces of evidence: they are not
+  pooled, not combined in a meta-analysis, and neither is said to corroborate the other. A confirmatory study (section 8)
+  uses fresh seeds in all four cells.
+
+The fresh-seed fallback does not share observations with W26. It is still the same question on the same code, and it is
+not described as a replication either.
 
 ## 7. Outcomes (all exploratory)
 

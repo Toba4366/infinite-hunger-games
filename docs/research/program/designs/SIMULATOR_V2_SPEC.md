@@ -1089,7 +1089,7 @@ Transition 7 needs `chests.abandon_timeout` or `chests.abandon_action`; 9 and 10
 | 5 | **recover**(a, c) | c `DEPLOYED`, `owner = a`, **empty** (re-checked at commit); same capacity and progress rules. | As 4, and `grants` cleared. |
 | 6 | **deploy**(a, c) | c `CARRIED`, `holder = a`; a stands on walkable land with no object on the cell; `T_deploy` ticks of progress. | `place = DEPLOYED`, cell set, `holder` cleared, `owner = a`, `seal_left = T_seal`, `hp_max` reduced by the wear parameter, `moves += 1` if c has been deployed before, `last_owner_touch = now`. `mech` unchanged. |
 | 7 | **abandon**(c) | Either the explicit action by the owner (optional flag) or the timeout rule (open decision B-25); c `DEPLOYED`, owned. | `owner = NONE`, `former_owner` set, `abandoned = true`, `grants` cleared. Contents, location and `mech` unchanged. |
-| 8 | **owner death**(t) | Tribute t dies. | For each deployed chest owned by t, as 7 with cause `death` (so the chest is unclaimed, contents kept). For a chest t is carrying, see 14.5 note and open decision B-27. |
+| 8 | **owner death**(t) | Tribute t dies. | For each deployed chest owned by t, as 7 with cause `death` (so the chest is unclaimed, contents kept). For a chest t is carrying, see 14.5 note and B-27 (decided 2026-12-26; see section 14.5). |
 | 9 | **damage**(a, c, d) | c `DEPLOYED`; a adjacent; a uses `attack_chest`; `hp > 0`. | `hp -= d`. If `hp = 0`, transition 10. The owner learns of it only if they perceive the attacker (L1). |
 | 10 | **destroy**(c) | `hp = 0`, or a hazard destroys it. | As IC-7; the contents join the ground pile of that cell (below). |
 | 11 | **retire**(c) | A carried chest whose holder dies while the death-drop flag (B-07) is off, under B-27 option (a); or any carried chest of a dead holder under option (c). | `place = RETIRED`, `owner = NONE`, `holder` cleared (IC-3); recorded in the ledger. Never occurs under option (b), or under (a) with death drops on. |
@@ -1108,7 +1108,7 @@ protection a relocation offers (section 15) comes from the cost and exposure of 
 relocate action would hide them.
 
 **The carried chest of a tribute who dies.** The owner's text says only what happens to deployed chests. This
-specification gives no default and lists the options in decision B-27. A dropped chest goes to the first walkable cell with
+specification gives no default and lists the options in decision B-27 (decided by the owner 2026-12-26: the death-drop flag is preserved and no mechanic bypasses it; the lead reads this as option (a), with the flag-off branch (the carried chest is retired) to be confirmed by the owner; see SIMULATOR_V2_DECISIONS.md). A dropped chest goes to the first walkable cell with
 no object, searched by increasing distance from the death cell (same-distance ties by row, then column), so two chests never
 share a cell (IC-4) and no random number is drawn. The options: (a) retire the chest when death drops are off
 and drop it, as a deployed empty unclaimed chest at the death cell, when they are on; (b) always drop it; (c) always

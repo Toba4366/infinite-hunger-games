@@ -572,7 +572,7 @@ hypotheses:
     kind: prospective, recorded before any launch
     owner_approval: '2026-12-26: design B approved with amendments, including this amendment to H-145'
     rationale: 'Design B retrains B1 and B4, not B2 or B3, to reach 8 seeds per arm (33.9 h expected, 49.9 h conservative).'
-    tests: 'B1 against B0 and B4 against B1 are in the registered three-contrast family. B4 against B0 is reported as a secondary, unadjusted estimate (proposed reading; the owner may change it before launch).'
+    tests: 'B1 against B0 and B4 against B1 are in the registered three-contrast family. B4 against B0 is reported as a secondary, unadjusted estimate (owner-confirmed 2026-12-26: secondary, unadjusted, not confirmatory).'
     power: 'About ratio 1.77 (1.92 conservative) on log O3. No power statement for days survived, which has no measured spread.'
     deferred_part: 'The B2 and B3 form of the statement is deferred to scripted screening, retained (RQ-121).'
   registered_version_2026_12_26:

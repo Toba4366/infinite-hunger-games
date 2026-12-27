@@ -45,14 +45,14 @@ Earlier local commits since the last push: f045663, 12dd168, d691004, 77898c4, 0
 | Workstream | Branch / worktree | State | Outstanding gate |
 | --- | --- | --- | --- |
 | 6G diagnostics extension | merged (1fe274d) | done | none (per-arm overhead is a 6G freeze gate) |
-| Checkpoint-and-resume (TD-080) | merged (c337a6c) | done | none; known limits in docs/training/checkpoint.md (code_hash scope, orchestrator retries a failed cell without a checkpoint from the start, GA/NEAT/imitation have no checkpoint) |
+| Checkpoint-and-resume (TD-080) | merged (c337a6c); follow-up on checkpoint-followup (hg-ckpt) | the owner's three later requirements being verified (identifiable explicit fresh restart, trainer code hash ignoring docs and tests, final evaluation results compared across a resume) | review and merge of the follow-up; recovery is not relied on in scientific experiments until then |
 | Correctness audit | merged (71339ca) | done | none |
 | Simulator v2 M0 infrastructure | merged (129a736) | done | none; the environment id includes learner settings (open design point in SIMV2_M0_PLAN.md) |
-| 6G freeze and launch | exp6g-analysis (hg-6g-analysis) for the analysis script; exp6f-log for the design | gate 1 done (both merges); gate 2: analysis script written with the lead's decisions on its eight specification questions, uncommitted, needs an independent statistical review | settle the censoring-cap open item (design section 8: censor on an iteration cap, 6 h wall clock as a safety stop recorded as failure, stall retry off); then gates 3 to 6 (reference configurations, reproducibility and per-arm overhead on a quiet machine, freeze with hashes including STORED_RUNS_SHA256, final pre-launch review); then stage 1 under standing authority |
+| 6G freeze and launch | exp6g-analysis (hg-6g-analysis): stage 1 analysis script and design section 8a (scientific cap and stopping events) | gate 1 done; gate 2 script reviewed; section 8a (cap of 95,000,000 learner interactions in every arm; five stopping categories; missing-outcome rules with slow and plausible-fast bounds; more than 1 of 8 pairs missing makes a contrast inconclusive) reviewed: approve with required changes, being applied | runner option `max_interactions` and orchestrator retry-from-scratch to implement and review; the owner to decide the safety stop (6 h now, 8 h proposed); then gates 3 to 6 and stage 1 under standing authority |
 | Parallel simulator engineering (F1 to F5) | to be created per designs/PARALLEL_ENGINEERING_PLAN.md | approved strategy; three concurrent simulator lanes recommended | shared contracts (flag schema, state representation, observation layout, event log, RNG streams, config keys, checkpoint compatibility) written and independently reviewed before any family starts; M0 merged first |
-| Belief study design B | exp6f-log (designs/BELIEF_STUDY_DESIGN_B.md) | approved with amendments; RQ-120 and H-145 amended prospectively, originals preserved | owner to confirm: H-145's B4-versus-B0 contrast as secondary and unadjusted; tau_b 96 (Part I said 48); the promotion thresholds |
-| W49 conditional screen | exp6f-log (designs/W49_SCREEN_SPEC.md) | approved in principle; specified | owner to confirm: the trigger no longer depends on W26 showing an advantage (selection bias with reused runs); W26 seeds 47 to 50 and backend to be written into W26 |
-| B-25 to B-32 | designs/SIMULATOR_V2_DECISIONS.md | table and reconciliation written | owner decisions; B-27 (always-drop versus the death-drop flag) is a conflict the owner settles; option Q's contents (core M5b+M5c recommended, or the broad reading) |
+| Belief study design B | exp6f-log (designs/BELIEF_STUDY_DESIGN_B.md) | owner decisions applied: B4 versus B0 secondary and unadjusted (a confirmatory family offered as an option: 14 seeds per arm for a ratio of 1.5); tau 48 and 96 both in the scripted screen, related to measured encounter intervals (200 games: median 5 ticks, 90th percentile 50); six-dimension promotion criteria (proposed thresholds) | scripted screen not run; leakage test 7 negative control and the benchmark extension to write |
+| W49 conditional screen | exp6f-log (designs/W49_SCREEN_SPEC.md) | outcome-independent eligibility trigger defined; dependence from reusing W26 runs acknowledged; never called a replication | runs after W26 when the trigger conditions hold |
+| B-25 to B-32 | designs/SIMULATOR_V2_DECISIONS.md | B-27 decided (death-drop flag preserved, no silent bypass); core option Q approved and committed, broader Q items kept as modular extensions | the owner: B-25, B-26, B-28 to B-32, and whether flag-off retires a carried chest |
 | dev-0.13.0 | dev-0.13.0 (hg-dev13); backup ref `backup/dev-0.13.0-pre-rebase-2026-12-26` = 557eae6 | reviewed; not merged, not pushed | rebase onto main's head |
 | Coursework phase 2 | coursework/ | authorised read-only on the dedicated folder in the owner's home directory | blocked: the folder does not exist yet, and the project's local deny rule on PDF reads must be narrowed by the owner (the lead never edits permission settings) |
 | PyTorch backend | exp6f-log | staged approach approved in principle | stage 1 engineering plan; the comparability study needs separate approval |
@@ -65,14 +65,15 @@ regression.
 experiments/manifests/exp6f_stage1.yaml and exp6f_stage2.yaml, analyses/scripts/exp6f/ and analyses/scripts/exp6f_stage2/;
 the 7D manifests under experiments/cross_manifests/.
 
-**Awaiting the owner:** B-25 to B-32 and B-27; option Q's contents; the three belief-study confirmations; the W49
-trigger; narrowing the PDF deny rule and copying the materials for coursework phase 2; the cross-backend comparability
-study once proposed. Nothing else waits; unrelated work continues.
+**Awaiting the owner:** B-25, B-26 and B-28 to B-32 (table in designs/SIMULATOR_V2_DECISIONS.md); B-27's flag-off
+branch (carried chest retired); the 6G safety stop (8 h proposed); the coursework permission (the owner handles it). Nothing
+else waits; unrelated work continues.
 
-**Next actions in order:** an independent statistical review of the 6G analysis script; settle the censoring-cap item;
-6G gates 3 to 6 and the stage 1 launch (the per-arm overhead measurement needs a quiet machine, so heavy checks pause);
-write and review the shared contracts for the parallel simulator lanes; rebase dev-0.13.0; PyTorch stage 1 plan;
-monthly capacity review with projected versus actual occupancy (roadmap section 13).
+**Next actions in order:** finish section 8a's review changes; implement and review `max_interactions` and the
+orchestrator's retry from scratch; finish and merge the checkpoint follow-up; 6G gates 3 to 6 (reference configurations,
+reproducibility and per-arm overhead on a quiet machine, freeze with hashes, final pre-launch review), then stage 1; shared
+contracts for the parallel simulator lanes; the belief scripted screen; rebase dev-0.13.0; PyTorch stage 1 plan; monthly
+capacity review (roadmap section 14).
 
 **Resuming a stopped experiment:** rerun `python experiments/orchestrate.py <manifest>`; it reads the ledger in
 `results/<name>.ledger.json` and honours the remaining cooldown; the status file is `results/<name>.status.md`.

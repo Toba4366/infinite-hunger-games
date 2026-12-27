@@ -3,6 +3,44 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-26, end of day (6G scientific cap; checkpoint requirements; option Q core; B-27; belief-study details; W49 trigger; capacity)
+
+Recorded in the owner's terms.
+
+1. **Experiment 6G.** Wall-clock censoring is replaced by a prospectively defined scientific cap, subject to independent
+   statistical review. U2g, S128g and S64 relate judged iterations, PPO updates, games and learner interactions differently,
+   so the cap is justified against the research objectives rather than inherited from 6F's iteration cap. The six-hour wall
+   clock stays as an operational safety stop. Operational interruptions, implementation failures, thermal interruptions,
+   algorithmic stopping events and scientific censoring are distinguished. How interrupted runs and missing outcomes affect
+   the analysis and the conclusions is defined in advance; interrupted runs are never silently excluded or treated as
+   ordinary right-censored observations without justification. The reproducibility, review and freeze gates are completed
+   before launch.
+2. **Checkpoint-and-resume.** No merge until the silent-restart and validation-bypass issues are resolved and independently
+   reviewed. Missing or corrupted checkpoints during a requested recovery fail explicitly. A fresh restart requires an explicit
+   decision and a separately identifiable run. Uninterrupted and resumed training are validated against each other: weights,
+   optimizer state, RNG state, curriculum state, learning-rate state, counters and final evaluation results. (Lead note: the
+   change merged as c337a6c shortly before this message arrived, after both issues were fixed and an independent re-review
+   reproduced the original failure and found it refused at every step. The three requirements first stated here, a separately
+   identifiable fresh restart, explicit detection of uncommitted trainer edits, and final evaluation results compared across a
+   resume, are being verified now; any gap is fixed through review, and the owner is told plainly.)
+3. **Simulator v2.** Core option Q is approved (M5b and M5c on top of option P). The broader option Q objectives (alliances,
+   locks, changeable victory rules, fire and smoke) stay in the research roadmap as modular future extensions. B-27: the
+   death-drop flag is preserved and no other mechanic may bypass it silently. The full B-25 to B-32 table comes to the owner
+   before the remaining decisions are finalised.
+4. **Belief study.** The B4-versus-B0 comparison is kept as secondary, unadjusted evidence, clearly distinguished from
+   confirmatory evidence; if a confirmatory superiority claim is wanted, the lead proposes a prospective testing family. Both
+   48- and 96-tick time constants are investigated in the scripted screen, related to empirical encounter intervals, health
+   changes, healing and information persistence. Prospective promotion criteria from scripted to trained comparisons cover
+   correctness, information leakage, calibration, behavioural relevance, computational cost and practical effect sizes.
+5. **W49.** The W26-advantage prerequisite is removed. An outcome-independent eligibility trigger is defined, and the
+   dependence introduced by reusing W26 observations is acknowledged. W49 is never described as an independent replication.
+6. **Capacity and roadmap.** The forecast reflects the 391-hour conservative overrun and identifies critical-path
+   requirements, inexpensive retrospective or scripted alternatives, conditional expansion opportunities and potential
+   deferrals. Priority stays with experimental integrity, independent replication, the flagship agent and the manuscripts;
+   statistical rigour is not silently reduced to meet the deadline.
+7. **Coursework.** The owner handles the local permission separately. Personal exams and graded answers stay excluded.
+8. **Follow-up the same evening.** c337a6c is not reverted, since the original checkpoint requirements were independently verified. The three additional checkpoint validation requirements are completed before recovery is relied on during scientific experiments. Code-integrity checks distinguish experiment-relevant changes from unrelated documentation edits. The revised 6G analysis is tested on synthetic cases representing every stopping category, including incomplete runs and differential interruption rates between arms. The four lanes continue in parallel; once their deliverables are reviewed, the owner receives the remaining decisions, the updated capacity forecast and the 6G pre-launch readiness assessment. 6G proceeds under the standing launch authority once every required gate has passed. Nothing is pushed without separate authorisation.
+
 ## 2026-12-26, decisions on the three briefings (design B amended; option P minimum, Q preferred; W49 replaced by a screen; checkpoint, numerical environment, 6G gates; parallel engineering)
 
 Recorded in the owner's terms. The owner reviewed the checkpoint-and-resume update, the 6G diagnostics review, the three

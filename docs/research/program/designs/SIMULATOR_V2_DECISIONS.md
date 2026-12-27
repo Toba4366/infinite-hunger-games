@@ -7,28 +7,48 @@ are in [SIMULATOR_V2_SPEC.md](SIMULATOR_V2_SPEC.md); the schedule is in [ROADMAP
 
 ## Decision table B-25 to B-32 (for the owner, 2026-12-26)
 
-All eight are proposals. A **flag** is a configuration switch that is off by default. With every flag off the simulator is
+**Status, 2026-12-26, end of day.** B-27 is **decided** by the owner. B-25, B-26 and B-28 to B-32 are **awaiting the
+owner**; their entries are proposals. Core option Q is approved and committed. A **flag** is a configuration switch that is off by default. With every flag off the simulator is
 `hg-env-1.0`, the frozen benchmark, and the fixed-rule baselines stay the defaults. A **lane-day** is one working day of one
 implementation lane; all costs are unmeasured estimates, and "inside Mx" means no separate estimate exists. **Tiers:** P is
-the committed minimum (M0, M1, M2, M8, M12, the minimum viable chest, B-24, M9, M11); Q adds M5b and M5c and is the
-preferred expanded target; R is the stretch target (M10, M6, M7). M5d and M9b are beyond R (stretch). Every audience,
+the committed minimum (M0, M1, M2, M8, M12, the minimum viable chest, B-24, M9, M11); Q adds M5b and M5c and is
+approved and committed (owner, 2026-12-26). **Ext** names a modular future extension (section "Modular future extensions"). Every audience,
 entertainment, fairness and credibility value is a **simulated proxy**, not a measured human preference.
 
 | ID | Question | Proposed default (field = value) | Alternatives | Cost | Scientific consequence of the default | Recommendation | Tier |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | B-25 | When is a chest abandoned? | `chests.abandon_timeout` = off (only death releases); when on, 48 ticks (range 24 to 192). `chests.abandon_action` = off | Timeout on by default; timeout plus distance; explicit action only | Inside M5b (3 to 4) | A living owner keeps the right to recover. Distant caches stay locked in ownership | Off; study 48 ticks as an arm (revised) | Q |
 | B-26 | Do permissions survive an ownership change? | Cleared on release or claim; no field, a rule inside `chests.permissions` = off | Pass to the new owner; keep only public access | Inside M5c (3 to 4) | A new owner starts private. Former grantees still know how to open | Clear | Q |
-| B-27 | What happens to a carried chest when its holder dies? | Always dropped: deployed, empty, unclaimed. No field yet (proposed `chests.carried_on_death` = `drop`) | Follow the death-drop flag (B-07), else retire; always retire | Inside M5a (5 to 7) | No chest leaves the game. Adds a small reason to kill even with death drops off, which must be reported | Always drop | P |
+| B-27 | What happens to a carried chest when its holder dies? | **Decided:** follow the death-drop flag, `inventory.death_drops` (B-07; off by default). On: dropped at the death cell, deployed, empty, unclaimed. Off: retired and recorded in the ledger. No second field | Always drop (would bypass the flag; not adopted); always retire | Inside M5a (5 to 7); the drop branch for chests moves into M5a, unmeasured | With drops off, carried chests give no kill incentive, and the chest supply falls as carriers die, so retired chests are reported per game | **Decided by the owner: the flag is preserved** | P |
 | B-28 | May a tribute without permission deposit, knowing how to open? | No: withdraw only, once `chests.permissions` is on. No separate field | Allow deposit | Inside M5c | A rival cannot restock a chest to block its owner moving it. With permissions off (option P) anyone adjacent can | No; allow it as a later arm | Q |
 | B-29 | Is the number of chests controlled? | A registered, reported setting of every arm: 6 natural, 3 central, plus sponsor containers. No field yet | Uncontrolled; identical total in all arms | Inside M5a | Storage capacity is visible as a variable. Arms C1 to C3 of the chest study change it on purpose | Control and report; equal totals only where institutions are compared (revised wording) | P |
-| B-30 | Do alliances still end below three alive under joint victory? | Suspended for eligible groups while the rule is joint; no field. `gamemaker_rules.victory.mode` = `single` | Always applies; joint groups of three or more only | Inside M10 (7 to 13) and M9b (5 to 8) | Pairs can win jointly. An ineligible pair is still dissolved, labelled forced | Suspend for eligible groups | Beyond R (stretch) |
-| B-31 | Do introducing and revoking a rule cost the same, and is credibility visible? | `r` (revoke cost over introduce cost) = 1; `show_credibility` = off | `r` of 0.5, 2 or 4; show credibility | Inside M9b | A symmetric control. Tributes cannot read a hint about future changes | `r` = 1, sweep the rest, hidden | Beyond R (stretch) |
-| B-32 | Who may win jointly, and what is the reward? | `k_joint` = 2, `T_elig` = 24 ticks, full win reward each | Groups of 3; other ages; split reward | Inside M9b | No last-minute pairs. Total reward paid rises in joint games, so returns are not comparable with single-survivor | As proposed, with a split-reward arm | Beyond R (stretch) |
+| B-30 | Do alliances still end below three alive under joint victory? | Suspended for eligible groups while the rule is joint; no field. `gamemaker_rules.victory.mode` = `single` | Always applies; joint groups of three or more only | Inside M10 (7 to 13) and M9b (5 to 8) | Pairs can win jointly. An ineligible pair is still dissolved, labelled forced | Suspend for eligible groups | Ext: victory rules |
+| B-31 | Do introducing and revoking a rule cost the same, and is credibility visible? | `r` (revoke cost over introduce cost) = 1; `show_credibility` = off | `r` of 0.5, 2 or 4; show credibility | Inside M9b | A symmetric control. Tributes cannot read a hint about future changes | `r` = 1, sweep the rest, hidden | Ext: victory rules |
+| B-32 | Who may win jointly, and what is the reward? | `k_joint` = 2, `T_elig` = 24 ticks, full win reward each | Groups of 3; other ages; split reward | Inside M9b | No last-minute pairs. Total reward paid rises in joint games, so returns are not comparable with single-survivor | As proposed, with a split-reward arm | Ext: victory rules |
 
 **Flag-off check.** No default above changes historical behaviour with its feature off: each applies only when `chests`,
-`alliances` or a non-`single` victory mode is on. Two differ from a simpler setting once chests are on: B-27 drops a chest
-even when the death-drop flag is off, and the earlier B-25 recommendation (timeout on) would have changed the approved
-minimum viable chest, so it is revised to off.
+`alliances` or a non-`single` victory mode is on. The earlier B-25 recommendation (timeout on) would have changed the
+approved minimum viable chest, so it is revised to off.
+
+### B-27 rule: no silent bypass of the death-drop flag
+
+Owner decision 2026-12-26: the death-drop flag is preserved, and no other mechanic may bypass it silently. The lead reads
+"preserved" as option (a) of the B-27 entry: with the flag off, a dead holder's carried chest is retired. The owner is asked
+to confirm that off branch when reviewing this table.
+
+1. A **dead tribute's items** are its carried inventory and any chest it was carrying. Deployed chests it owned are not
+   carried; they follow the owner rule (unclaimed, contents kept, unmoved).
+2. Any mechanic that would move, transfer, destroy or newly expose those items (death drops, looting, alliance sharing or
+   dissolution, theft, a sponsor or Gamemaker action, a hazard, clean-up at game end) must read
+   `inventory.death_drops` first.
+3. With the flag off, no mechanic puts them into the world or into another tribute's hands. They are retired.
+4. Each such action appends one event: tick, dead tribute, mechanic, flag value, items, destination or `retired`.
+5. **Conservation test (required before the mechanic merges).** For each such mechanic, with the flag on and off: items
+   before the death equal items on the ground plus items held plus items retired; with the flag off nothing of the dead
+   tribute's becomes obtainable; every change has its event. A mutant that ignores the flag must fail the test.
+6. A mechanic that is meant to override the flag needs an owner decision, its own named flag and the same event.
+
+SIMULATOR_V2_SPEC.md and BRIEFING_OPTION_P.md record the decision; this page holds the rule.
 
 ### Reconciliation by instruction area
 
@@ -39,7 +59,7 @@ choice needing the owner).
 | --- | --- | --- |
 | Recoverable empty owned chests | B-09, B-21, B-25, B-29 | B-09 (a) valid, now an owner rule on every move path. B-21 (a) "no recovery" superseded by late night item 1. B-25 timeout revised to off, since a release ends the owner's right to recover. B-29 see above |
 | Relocation after alliance dissolution | B-09, B-21, B-23, B-30; spec 18 | B-23 (a) revised: baseline under single survivor only, four dissolution types. Relocation is `recover`, walk, `deploy`, so it needs an empty chest. Dissolution itself needs M10 |
-| Unclaimed storage after an owner's death | B-07, B-22, B-27 | Deployed chests: valid, unclaimed with contents kept (owner rule). Carried chest: **owner** (B-27) |
+| Unclaimed storage after an owner's death | B-07, B-22, B-27 | Deployed chests: valid, unclaimed with contents kept (owner rule). Carried chest: follows the death-drop flag (B-27, decided) |
 | Persistent knowledge of accessible chests | B-10, B-26, B-28; spec 15 | Valid: dissolution erases no knowledge and revokes no physical access; only forgetting, moving or a lock change remove access. B-26 is consistent with this |
 | Intelligence-dependent locks and access control | B-03, B-28; spec 16 | B-03 (a) "perception and memory only" revised: locks gated or scaled by intelligence are optional, flagged configurations with random-assignment controls. An endowment gain is not credited as learned skill |
 | Resource economics and property rights | B-07, B-08, B-20, B-21, B-22, B-25, B-28, B-29 | B-08 valid (supply controlled). B-20 (a) valid; its "constraint 3" (consumable chests) superseded. B-21 superseded. B-22 valid, revised: central chests may be claimed and moved once empty |
@@ -58,20 +78,33 @@ choice needing the owner).
 | B-01, B-03, B-13, B-23 | Revised (see the dated notes in each section) |
 | B-09, B-12, B-21 | Earlier recommendation superseded (dated notes) |
 | B-20 | Recommendation valid; the consumable-chest premise superseded |
-| Scope plan, usability audit | One-lane statements superseded: P is the committed minimum, Q the preferred target, lanes run in parallel |
+| Scope plan, usability audit | One-lane statements superseded: P is the committed minimum, core Q approved and committed (2026-12-26), broader items modular extensions, lanes run in parallel |
 
 ### Items that remain the owner's
 
-1. **B-27.** Always drop a dead holder's chest (recommended), although it bypasses the death-drop flag for that one item.
-2. **B-29.** Accept "controlled and reported per arm" rather than one fixed total (recommended), because the chest study
-   varies the count.
-3. **B-32.** Full reward each (recommended) or split as the default; it sets the incentive to ally.
-4. **Contents of Q.** This page and the option P briefing define Q as P plus M5b and M5c. The owner's words name Q as the
-   preferred target "rather than automatically excluding alliances, locks, changeable victory rules, fire and smoke", which
-   can be read as putting them in Q. Recommendation: keep M5b and M5c as Q's core, and add M10, M5d, M9b, M6 and M7 to Q one
-   at a time, in that order, only when the capacity assessment shows a lane and its review time.
+B-27 and the contents of Q are decided (2026-12-26, end of day).
 
-B-25, B-26, B-28, B-30 and B-31 have recommendations above that can be accepted as they stand.
+1. **B-25, B-26, B-28, B-30, B-31.** Recommendations above can be accepted as they stand.
+2. **B-29.** Accept "controlled and reported per arm" rather than one fixed total (recommended), because the chest study
+   varies the count. With B-27 decided, retired chests are part of that report.
+3. **B-32.** Full reward each (recommended) or split as the default; it sets the incentive to ally.
+4. **B-27 off branch.** Confirm that "flag off" means the carried chest is retired (see the B-27 rule).
+
+## Modular future extensions (kept from the broader option Q objectives)
+
+Owner decision 2026-12-26: core Q (M5b, M5c on P) is approved; the broader objectives stay in the roadmap as modules. A
+module is not in any committed total. The contract layer is the set of reviewed interfaces in
+[PARALLEL_ENGINEERING_PLAN.md](PARALLEL_ENGINEERING_PLAN.md) section 2.1. Every module uses its flag schema, config keys,
+random-stream allocation and checkpoint compatibility rules; the column lists what else it touches. A review checks the
+condition on the date and reports the result, including "condition not met". Dates are proposals.
+
+| Module | Content | Research questions | Further contract dependencies | Milestone dependencies | Review trigger |
+| --- | --- | --- | --- | --- | --- |
+| Ext: alliances | M10: alliances, dissolution, sharing | RQ-104, RQ-106, RQ-115, RQ-116 | Entity state (records, items), observation and action layout, event log | M2, M4a, M5c | Q merged; April 15 |
+| Ext: locks | M5d: changeable locks, pry | RQ-105 (and RQ-116) | Entity state (knowledge), action layout, event log | M5c, M1 | M5c merged and a study that separates endowed from learned ability; April 15 |
+| Ext: victory rules | M9b: changeable victory rules, modes 2 to 4 | RQ-107, RQ-108, RQ-109 | Observation layout (announcements), event log | M9, M10, M11 | M10 and M11 merged; May 15 |
+| Ext: fire | M6 climate, then M7a fire and cooking | RQ-110, RQ-117, RQ-118 | Entity state (grid fields), observation layout, event log | M0, M1 (M6); M6 (M7a) | M6: P merged and lane A free, March 31; M7a: M6 passes family review, May 15 |
+| Ext: smoke | M7b: smoke and cover | RQ-111 | Observation layout (visibility), event log | M7a | M7a passes its review; May 15 |
 
 ## How to read this page
 
@@ -115,8 +148,11 @@ recommendation. Balancing values stay experimental parameters until reviewed and
 chest, B-24 (risk attitude) and the usability audit. **Still awaiting the owner's review:** the B0 to B4 definitions (a
 briefing was requested), scope option P (a briefing was requested), and the new decisions B-25 to B-32.
 
-**Revised 2026-12-26 by the owner's decisions on the three briefings:** option P is the committed minimum, option Q the preferred expanded target, and parallel
-engineering lanes are approved. The belief study design B is approved with amendments. B-25 to B-32 still await review.
+**Revised 2026-12-26 by the owner's decisions on the three briefings:** option P is the committed minimum, option Q the preferred expanded target (superseded later on 2026-12-26: core Q, M5b and M5c, is approved and committed; the broader Q items are modular future extensions), and parallel
+engineering lanes are approved. The belief study design B is approved with amendments.
+
+**Revised 2026-12-26, end of day:** core Q is approved and committed; the broader Q objectives are modular extensions;
+B-27 is decided; B-25, B-26 and B-28 to B-32 await the owner.
 
 The following **were** proposals when this page was first written (those approved since are marked in their sections): the minimum viable chest (section "Minimum viable
 chest"), the minimum persistent health-belief system (section "Minimum persistent health-belief system"), the risk-attitude
@@ -220,8 +256,9 @@ extension adds 10 runs (10.6 and 15.6 h): 71.0 and 104.5 h in all. The risk fact
 (at least 50 to 77; not before June 14 with one lane). The order after P is in spec section 21.
 
 **Superseded 2026-12-26 by the owner's approval of parallel engineering lanes:** "needs a second lane" and "not before June 14
-with one lane" above, and the March 31 gate below, are no longer limits. Corrected wording: Q (P plus M5b and M5c) is the
-preferred expanded target, built in parallel lanes; R is a stretch target.
+with one lane" above, and the March 31 gate below, are no longer limits. Corrected wording: core Q (P plus M5b and M5c) is
+approved and committed (2026-12-26), built in parallel lanes, with the broader items as modular extensions; R is a stretch
+target.
 
 **Recommendation (proposal).** Commit to P. Decide on M5b and M5c at the March 31 release-candidate tag if the benchmark is
 within the 2 percent target and the chest core is on schedule. P is the smallest plan under which the chest rules, the
@@ -491,7 +528,7 @@ policy input and in the scripted brain, with a scripted exerciser showing the be
 
 ## Summary table
 
-Decisions B-01 to B-23 are the owner's of 2026-12-26 (night, five revised late night); B-24 is approved; B-25 to B-32 await the owner.
+Decisions B-01 to B-23 are the owner's of 2026-12-26 (night, five revised late night); B-24 is approved; B-27 is decided; B-25, B-26 and B-28 to B-32 await the owner.
 
 | ID | Topic | Owner decision or status | Dimensions most affected |
 | --- | --- | --- | --- |
@@ -521,7 +558,7 @@ Decisions B-01 to B-23 are the owner's of 2026-12-26 (night, five revised late n
 | B-24 | Risk attitude | Approved: distinct dimension with a risk-neutral baseline; implementation by scripted `k_averse` and probe proposed | partial obs, learning, strategy |
 | B-25 | Abandonment criterion | Proposal (new) | strategy, resources |
 | B-26 | Permissions across ownership change | Proposal (new) | strategy, evolution/MARL |
-| B-27 | A dead tribute's carried chest | Proposal (new) | resources, strategy |
+| B-27 | A dead tribute's carried chest | Decided: the death-drop flag is preserved; no silent bypass | resources, strategy |
 | B-28 | Deposit by knowledge alone | Proposal (new) | strategy |
 | B-29 | Chest count as a controlled quantity | Proposal (new) | resources, historical |
 | B-30 | Dissolution rule under joint victory | Proposal (new) | strategy |
@@ -1160,7 +1197,7 @@ B-29 wording).
 | --- | --- | --- | --- |
 | B-25 | When is a chest abandoned? ("abandoned chests may become unclaimed") | (a) only an explicit `abandon` action; (b) no owner interaction for a timeout; (c) timeout and owner far away; (d) never, only death releases | (b), 48 ticks (range 24 to 192), with the explicit action as a later flag. No extra action, computable from logs. The cost: a distant hidden cache is released too, so include a no-timeout control |
 | B-26 | Do permissions survive an ownership change? | (a) all cleared on release or claim; (b) pass to the new owner; (c) survive only public access | (a). The new owner never gave them. Former grantees keep their knowledge of the method either way |
-| B-27 | What happens to a chest a tribute carries when it dies? | (a) follows the death-drop flag B-07: dropped at the death cell (deployed, empty, unclaimed) when on, retired when off; (b) always dropped; (c) always retired | (b). Chests are finite transferable resources and this never removes one. It does create a small kill incentive with death drops off, which (a) avoids; (b) needs that effect reported |
+| B-27 | **Decided by the owner 2026-12-26: the death-drop flag is preserved and no mechanic bypasses it; the lead reads this as option (a), with the flag-off branch (the carried chest is retired) to be confirmed by the owner; the recommendation in the last column was not adopted.** What happens to a chest a tribute carries when it dies? | (a) follows the death-drop flag B-07: dropped at the death cell (deployed, empty, unclaimed) when on, retired when off; (b) always dropped; (c) always retired | (b). Chests are finite transferable resources and this never removes one. It does create a small kill incentive with death drops off, which (a) avoids; (b) needs that effect reported |
 | B-28 | May a tribute who knows the method, without permission, deposit? | (a) no, withdraw only; (b) yes | (a) once permissions exist. Otherwise a rival can restock a chest to stop its owner moving it. (b) is an interesting later arm |
 | B-29 | Is the number of chests controlled, as item supply is? | (a) fixed and reported per arm; sponsor containers count; (b) free | (a). A movable chest is storage capacity, so more chests is more of a resource |
 | B-30 | Does "alliances end below three alive" apply under joint victory? | (a) suspended for eligible groups while the rule is joint; (b) always applies; (c) joint groups of three or more only | (a). Under (b) no pair could ever win jointly |

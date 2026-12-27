@@ -178,7 +178,7 @@ For P itself:
 
 1. Commit to P (26 to 37 lane-days), P plus Q (needs a second lane), or the minimum only.
 2. The belief items in the belief briefing, including design A (30 runs) or design B (32 runs, recommended).
-3. **B-27, a dead tribute's carried chest.** Affects M5a. Recommended: (b) always dropped. It creates a small reason to
+3. **B-27, a dead tribute's carried chest.** (Superseded 2026-12-26: the owner decided that the death-drop flag is preserved and no mechanic bypasses it, so option (b) is not adopted; see SIMULATOR_V2_DECISIONS.md.) Affects M5a. Recommended at the time: (b) always dropped. It creates a small reason to
    kill even with death drops off, which must be reported.
 4. **B-29, is the number of chests controlled.** Affects the chest study. Recommended: (a) fixed and reported per arm,
    sponsor containers counted.

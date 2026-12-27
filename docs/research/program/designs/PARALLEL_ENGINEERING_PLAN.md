@@ -9,7 +9,7 @@ Status: PROPOSAL, written 2026-12-26. Nothing here is implemented and no run is 
 
 - Run **three concurrent simulator lanes**. A fourth does not shorten P or Q, because the dependency chain sets the date.
 - **P** (the committed minimum) fits, with moderately high confidence.
-- **Q** (the preferred target) fits, with moderate confidence.
+- **Core Q** (M5b, M5c on P) is approved and committed by the owner (2026-12-26, end of day). It fits, with moderate confidence.
 - **R** (stretch) does not fit as research. Parts of its code may be built. Its studies are not priced and the machine
   plan is already over at the conservative capacity.
 - The old "one lane" limit was a budget of about 36 lane-days. It was not a calendar limit.
@@ -265,15 +265,16 @@ not evaluated". The roadmap's P0 plus P1 is already
 391 h over (roadmap section 13) the conservative machine capacity, so parallel
 engineering adds no experiment hours.
 
-### 5.5 R stays listed
+### 5.5 Modular extensions
 
-| R item | Research objectives kept | Depends on | Review trigger |
-| --- | --- | --- | --- |
-| M10 alliances, dissolution, sharing | RQ-104, RQ-106, RQ-115, RQ-116 | M2, M4a, M5c | Q merged by April 15 |
-| M6 climate, regions | RQ-117, RQ-118 | M0, M1 | P merged by March 31 and lane A free |
-| M7a, M7b fire, cooking, smoke, cover | RQ-110, RQ-111 | M6 | M6 passes its family review |
+The owner's decision of 2026-12-26 (end of day) keeps the broader option Q objectives as modular future extensions:
+alliances (M10), locks (M5d), victory rules (M9b), fire (M6, M7a) and smoke (M7b). Their research questions, contract
+dependencies and review triggers are in SIMULATOR_V2_DECISIONS.md, section "Modular future extensions". The earlier
+"R" scope is alliances, fire and smoke from that list. None is in a committed total. M3, M4b, M13 and M14 stay later work.
 
-Beyond R: M5d (RQ-105), M9b (RQ-107 to RQ-109), M3, M4b, M13, M14.
+Committed simulator engineering is P (34 to 59) plus contracts (3 to 5) plus core Q (8 to 13) = **45 to 77 lane-days**.
+With the other P0 engineering this is 250 to 368 committed lane-days (roadmap section 14.1). Projected against actual
+lane-days: actual is zero for the window, which opens December 27.
 
 ## 6. Gates
 
@@ -298,7 +299,7 @@ If a gate fails, the branch leaves the train. The others continue.
 | Weaker scientific standards to fit the dates | Not permitted. Gates, seeds, controls and reviews are not reduced to meet a date. A late feature moves to "built, not evaluated" or after June 14 |
 | Checks disturb experiment timing or heat | Section 4 rules and log |
 | Throughput cost of new mechanics raises run hours | Benchmark per flag at each G2; recompute the machine plan if the cost exceeds the spec's estimate |
-| Owner decisions arrive late | B-27 and B-29 before M5a (about February 1); B-25, B-26, B-28 for Q; B-30 to B-32 only if M9b or M10 is built |
+| Owner decisions arrive late | B-27 is decided (death-drop flag preserved; rule in SIMULATOR_V2_DECISIONS.md, with its conservation test in M5a); B-29 before M5a (about February 1); B-25, B-26, B-28 for Q; B-30 to B-32 only if M9b or M10 is built |
 | Wrong overhead or duty figures | Record actual lane-days and waiting days per milestone; recompute section 5 at the end of January and February |
 
 ## 8. Recommended roadmap changes
@@ -307,7 +308,7 @@ If a gate fails, the branch leaves the train. The others continue.
    independent reviewers. State the lead's review time as a tracked limit.
 2. **P is committed.** Move M9 and M11 from P1 to P0. E12 committed becomes 26 to 37 lane-days of base work, 34 to 59
    with three-lane overhead, plus 3 to 5 for contracts. It replaces the 29 to 39 carried now.
-3. **Q is preferred.** List M5b and M5c as the first P1 simulator item, 6 to 8 lane-days of base work, 8 to 13 with
+3. **Core Q is committed** (approved 2026-12-26). M5b and M5c are the first P1-tier simulator item, 6 to 8 lane-days of base work, 8 to 13 with
    overhead. Decision points: B-25, B-26, B-28 by February 15; start after M5a merges.
 4. **R is stretch.** List section 5.5 with its triggers, outside every total, at least 18 to 32 lane-days of base work
    beyond Q (23 to 51 with three-lane overhead).

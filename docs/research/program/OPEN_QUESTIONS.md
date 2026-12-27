@@ -441,13 +441,12 @@ Now defined in SIMULATOR_V2_SPEC.md Part II (a proposal awaiting review): chest-
 the four lock configurations with cost and complexity (16), dissolution, ownership and death rules per access class
 (15.3, 18), victory rules (19), fire and smoke (20), milestones (21).
 
-Open for the owner:
+Open for the owner (B-27 is decided, below):
 
 | Open decision | Affects |
 | --- | --- |
 | B-25 abandonment criterion (2026-12-26, revised recommendation: timeout off by default, only death releases; 48 ticks studied as an arm) | RQ-101, RQ-104 |
 | B-26 permissions across ownership change | RQ-101, RQ-105 |
-| B-27 a dead tribute's carried chest | RQ-101, RQ-102, RQ-114 |
 | B-28 deposit by knowledge alone | RQ-101, RQ-104, RQ-105 |
 | B-29 chest count (2026-12-26, reworded: a registered, reported setting of every arm, with equal totals only where institutions are compared) | RQ-101, RQ-102, RQ-114 |
 | B-30 dissolution under joint victory | RQ-107, RQ-109 |
@@ -459,13 +458,21 @@ Open for the owner:
 measured spread. H-145 covers B1 and B4 only; B2 and B3 are screened with scripted games, with registered criteria for a
 trained comparison. Design A (30 runs) will not run. The omitted update rules stay research objectives.
 
-**Decided 2026-12-26 (simulator scope):** P is committed, Q is the preferred expanded target, R is a stretch with its
-objectives kept; engineering runs in parallel lanes and experiments still run one at a time. **Still open:** whether Q is
-M5b and M5c only (recommended core), or also takes in alliances, locks, victory rules, fire and smoke
-(designs/ROADMAP_JUNE_2027.md section 13.3).
+**Decided 2026-12-26 (simulator scope):** P is committed, Q is the preferred expanded target (later the same day: core Q approved and committed; the broader Q items kept as modular future extensions), R is a stretch with its
+objectives kept; engineering runs in parallel lanes and experiments still run one at a time. **Decided 2026-12-26 (end of
+day):** core Q (M5b and M5c on P) is approved and committed. Alliances, locks, changeable victory rules, fire and smoke are
+modular future extensions with their own review triggers (designs/SIMULATOR_V2_DECISIONS.md); their questions stay open.
+
+**Decided 2026-12-26 (B-27):** the death-drop flag is preserved and no other mechanic may bypass it silently. To confirm:
+with the flag off, a dead holder's carried chest is retired.
+
+**Decided 2026-12-26 (RQ-120 details):** B4 against B0 is secondary, unadjusted evidence and supports no confirmatory
+superiority claim unless a prospective testing family is registered. The scripted screen investigates both the 48- and the
+96-tick time constants. Promotion criteria from scripted to trained comparisons are defined prospectively.
 
 **Decided 2026-12-26 (W49):** the 24-run architecture-environment grid is replaced by a conditional exploratory 8-run screen
-after W26 (designs/W49_SCREEN_SPEC.md). Still open as research: whether architecture and environment interact. An
+after W26 (designs/W49_SCREEN_SPEC.md). Its trigger does not depend on any W26 outcome (no architecture-advantage
+prerequisite). It reuses W26's runs as the noise-off arm, so it is not independent of W26 and is not a replication. Still open as research: whether architecture and environment interact. An
 inconclusive screen does not show that they do not; a 64 to 80 run confirmatory study is proposed only if the screen's
 escalation rule is met.
 

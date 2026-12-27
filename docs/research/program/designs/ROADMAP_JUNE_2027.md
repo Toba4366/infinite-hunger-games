@@ -1049,9 +1049,9 @@ exploratory; (b) drop flagship tier T3c from June 14 (it needs M6); (c) M11 agai
 | Rest of option P | option P is 26 to 37 lane-days in all, including the approved parts above | Is no more than the 29 to 39 lane-days now carried for E12 (23 to 32 in P0, 6 to 7 in P1), so it does not exceed that budget; the pending part is the order of work, not extra budget beyond that **Decided 2026-12-26 late:** committed. E12 is now 34 to 59 lane-days plus 3 to 5 for contracts (was 29 to 39). |
 | Belief study, design A | 30 runs, 31.8 / 46.8 h | RQ-120 **Not chosen (2026-12-26 late).** |
 | Belief study, design B (recommended) | 32 runs, 33.9 / 49.9 h | Exceeds W47's whole 27.0 / 43.0 h allowance by 6.9 / 6.9 h; the decisions page would move it to P0 **Approved with amendments (2026-12-26 late); P0 as W73.** |
-| Option Q (P plus M5b, M5c) | 32 to 45 lane-days | **Preferred target (2026-12-26 late).** Was: needs a second lane, decision point March 31. Now 8 to 13 lane-days over P at three lanes, in P1; section 13.3 |
+| Option Q (P plus M5b, M5c) | 32 to 45 lane-days | **Committed: core Q approved 2026-12-26 (end of day); was the preferred target earlier that day.** Was: needs a second lane, decision point March 31. Now 8 to 13 lane-days over P at three lanes, in P1; section 13.3 |
 | Option R (Q plus M10, M6, M7) | at least 50 to 77 lane-days | **Stretch (2026-12-26 late), outside the totals.** Was: not before June 14 with one lane |
-| B-25 to B-32 | abandonment, permissions on ownership change, carried chest at death, deposit without permission, chest count, joint-victory dissolution, rule costs and credibility, joint-victory eligibility | Open; recommendations on the decisions page *(2026-12-26 late: the decision table at the top of SIMULATOR_V2_DECISIONS.md now recommends B-25 timeout off and a reworded B-29.)* |
+| B-25 to B-32 | abandonment, permissions on ownership change, carried chest at death, deposit without permission, chest count, joint-victory dissolution, rule costs and credibility, joint-victory eligibility | B-27 decided 2026-12-26; the others open; recommendations on the decisions page *(2026-12-26 late: the decision table at the top of SIMULATOR_V2_DECISIONS.md now recommends B-25 timeout off and a reworded B-29.)* |
 
 If design B is adopted: P0 becomes 755.3 / 1,114.8 h; P0 + P1 conservative 2,036.2 h (404.2 h over) with W47 unchanged, or
 1,993.2 h (361.2 h over) if all of W47 is removed (too generous: its institutional part stays). April's conservative P0 load would
@@ -1280,8 +1280,12 @@ the screen needs the commit check (about 3.1 / 4.6 h); W70, W72 and the chest sc
 ### 13.2 W49: the screen and what stays open
 
 The screen crosses a memoryless network with a GRU (a recurrent network) and observation noise off with on. It has 8 new
-runs and reuses 8 from W26. It runs only if W26 is complete and reviewed, the GRU passed its gates, the noise flag is
-merged by May 15, and reuse is valid (otherwise its weaker fresh-seed layout). **W26's design must state before launch that
+runs and reuses 8 from W26. Its eligibility trigger reads no W26 outcome: W26 has completed its registered runs, the GRU
+passed its implementation and behaviour-neutrality gates, the noise flag is merged and validated by May 15, the backend and
+observation layout match the reused cells (otherwise the weaker fresh-seed layout), and a launch slot exists by May 31.
+The reused runs make the interaction estimate share data and error with W26's architecture comparison (correlation about
+-0.71 under equal, independent variances), so the two are never combined as independent evidence, and the screen is never
+called a replication. **W26's design must state before launch that
 it runs both architectures on seeds 47 to 50 with one backend.** A result that does not meet the criteria is inconclusive,
 not evidence of no interaction.
 
@@ -1305,7 +1309,7 @@ effect, a fresh-seed 2 x 2 confirmatory study of 64 to 80 runs is proposed to th
 | Scope | Standing | Content | Lane-days at three lanes | In totals |
 |---|---|---|---|---|
 | P | Committed, P0 | M0, M1, M2, M8, M12, minimum chest (M4a, M5a, sponsor container), B-24 risk, M9, M11 | 34 to 59, plus 3 to 5 contract days | Yes |
-| Q | Preferred expanded target, P1 | P plus M5b (damage, abandonment, move cost) and M5c (permissions, knowledge) | 8 to 13 more | Yes |
+| Q | Committed (core Q, approved 2026-12-26) | P plus M5b (damage, abandonment, move cost) and M5c (permissions, knowledge) | 8 to 13 more | Yes |
 | R | Stretch | M10 alliances; M6 climate; M7a fire and cooking; M7b smoke and cover | 23 to 51 more | No |
 
 The committed figure replaces 29 to 39. Base work is 26 to 37; three-lane overhead (15 to 30 percent per extra lane) gives
@@ -1324,7 +1328,7 @@ leaves the totals and follows R.
 decision table of SIMULATOR_V2_DECISIONS.md. They are listed here so neither is lost. With them, R's increment is about 33 to
 70 lane-days instead of 23 to 51 (base 58 to 89 for everything, times 1.3 and 1.6, less Q's 42 to 72).
 
-**Contents of Q: for the owner to decide.**
+**Contents of Q: decided (reading A), 2026-12-26, end of day; see section 14.** The comparison is kept for the record.
 
 | Reading | Q contains | Base lane-days | Three-lane lane-days (increment over P) | P0 + P1 lane-days |
 |---|---|---|---|---|
@@ -1334,7 +1338,7 @@ decision table of SIMULATOR_V2_DECISIONS.md. They are listed here so neither is 
 **Recommendation: reading A as Q's core, then add M10, M5d, M9b, M6 and M7 one at a time, in that order, only when a lane
 and its review time are free.** Reason: the plan rates Q feasible with moderate confidence and R not feasible as research
 (high case ends June 11, after the May 15 design cutoff; no R study is priced). Reading B (610.5 lane-days at the high end) exceeds the nominal 605
-lane-days of five lanes. **[Owner decision]**
+lane-days of five lanes. **[Decided: reading A; the other items are modular extensions]**
 
 Order with three lanes (plan, section 2.2): contracts and M0; then M1, M2, M4a, M8, M9; then B-24, M5a, sponsor container,
 M11, M12 (P complete); then M5b and M5c (Q complete); then R pieces, and only if Q is merged by April 15. P's critical path
@@ -1458,9 +1462,9 @@ The lead checks each on its date and reports the result, including "condition no
 
 | Deferred item | Condition | Review by |
 |---|---|---|
-| W49 screen, if not run | Which of its four conditions failed; not evidence about the interaction | May 15 |
+| W49 screen, if not run | Which of its trigger conditions failed; not evidence about the interaction | May 15 |
 | W49 confirmatory 2 x 2 (64 to 80 runs), and any 3 x 2 (96 to 180) | Screen meets the escalation rule of 13.2, a cell has 2 or more censored runs, or observed SD above 0.45 | June 8; goes to the owner review pack |
-| Trained B2 or B3 arms | Scripted screen meets all four promotion criteria | May 15 |
+| Trained B2 or B3 arms | Scripted screen meets all six promotion criteria | May 15 |
 | B5 to B7 (M3) | W73 shows an effect of an update rule | June 14 |
 | N-time prior (RQ-122) | A rule exists that reads it | June 14 |
 | Learned beliefs B8, B9 (M13) | M2 merged and W73 analysed | June 14 |
@@ -1484,3 +1488,144 @@ The lead checks each on its date and reports the result, including "condition no
 
 No run, test or benchmark. No new estimate of per-run hours or lane-days: all are from the sources above. RQ-121 to
 RQ-128, H-145 and H-146 were added or amended on 2026-12-26. Cross-checked 2026-12-26 (pass with fixes, fixes applied).
+
+## 14. Capacity after the owner's decisions of 2026-12-26 (end of day)
+
+Status: PROPOSAL. The decisions are the owner's; the options below are not decided. Where this differs from section 13,
+this section is current. No run was made. Priority stays with experimental integrity, independent replication, the flagship
+agent and the manuscripts. No statistical standard (seeds, controls, confidence intervals, frozen analyses, reviews) is
+lowered to meet June 14.
+
+### 14.1 Forecast
+
+| Quantity | Expected | Conservative |
+|---|---|---|
+| P0 | 755.3 h | 1,114.8 h |
+| P1 | 607.6 h | 908.2 h |
+| P0 + P1 against plannable (2,176 / 1,632 h) | 1,362.9 h, 813.1 spare | 2,023.0 h, **391.0 over** |
+| P1 against usable room after the calendar | 607.6 of 1,241.5 h, fits | 908.2 of 382.8 h, **525.4 does not fit** |
+
+The two conservative figures differ by 134.4 h (525.4 - 391.0). That is June's plannable capacity, which the plain sum
+counts and the calendar cannot use for new launches. An option closes the gap for real only if P1 falls to 382.8 h, not
+merely P0 + P1 to 1,632 h.
+
+The W13 and W14 hours assume the wall-clock design. The scientific cap that replaces it (owner decision, item 1) is not yet
+fixed, so recompute 68.1 / 99.7 h and 43.5 / 62.8 h when the 6G design is frozen.
+
+**Engineering.** Core Q is committed, so committed lane-days are P0's 242 to 355 plus Q's 8 to 13 = **250 to 368**. That is
+69 to 101 percent of three lanes (363) and 41 to 61 percent of five (605). Q was already inside P1, so P0 + P1 stays 366.5
+to 540.5. Q's studies are not priced in machine hours. The modular extensions are outside every total.
+
+**Occupancy, projected against actual.** Projections are in 13.6. Actual inside the window: none, because the window opens
+December 27. Before it: 64.74 h (6F stage 1) and 16.97 h (6F stage 2). Fill the actual column from run ledgers at each
+month-end.
+
+### 14.2 Critical path
+
+| By | Must happen | For |
+|---|---|---|
+| January 10 | OD-1, OD-2, OD-3 answered | E07, two-policy results, 6G |
+| Before W13 launches (January) | 6G scientific cap independently reviewed and design frozen; reproducibility gates passed; W08 done | W13, W14, recipe |
+| January 31 | W13 running or analysed; W01 gate reported | W14, W11, W12 |
+| February 15 | B-25, B-26, B-28 answered (Q); E03, E05, E06 merged | Q, W06 |
+| End of February | W09 analysed; 6G promotion decision | recipe |
+| March 1 | M1 merged | W27, P's chain |
+| March 10 | E07, E08 merged | W26 |
+| March 31 | First v2 release candidate (M0, M1, M2, M8, M12) | W73, flagship tiers |
+| April 15 | W26 finished; M12 merged | W49, W28 |
+| April 20 | Recipe frozen on W09, W11, W12, W14 | W28, W31 |
+| April 21 to May 20 | W28 flagship (67.6 / 99.6 h); W31 under way | flagship, manuscripts |
+| May 1 | Chest milestone merged | W71 |
+| May 15 | Last study design | all |
+| May 31 | Last launch; W31, W35, W36, W38 launched earlier in the 13.8 order | replication |
+| June 5 / June 8 | Data freeze / analysis freeze | manuscripts |
+| June 9 to 14 | Results pages, cross-checks, synthesis (E16), candidate manuscripts | S19-12, S19-14 |
+
+Manuscripts rest on W09 to W14 and W31. The flagship rests on the recipe freeze, so a slip in W13, W14, W09, W11 or W12
+moves W28 day for day.
+
+### 14.3 Inexpensive retrospective, scripted or evaluation-only alternatives
+
+Each is capped at 10 percent of the trained package's conservative hours. P0 fits (517.2 h spare), so none is offered for a
+P0 package. Where a screen is already inside W06 or W05 (P0) its marginal cost is zero; the arithmetic still charges the cap.
+An alternative never replaces the trained question; that question stays registered.
+
+| WP (cons h) | Alternative, cap | Can establish | Cannot establish |
+|---|---|---|---|
+| W40 (100.4) | W06 imitation screen of the optimisers, 10.04 | Which optimisers fit the teacher data faster or better | Any effect on PPO learning |
+| W41 (109.2) | W06 screen; noise applied to saved champions in games, 10.92 | Supervised overfitting effects; robustness of existing policies | What regularising during RL does |
+| W42 (50.0) | W06 screen of activations and normalisers, 5.0 | Trainability on the imitation task | RL returns or stability |
+| W43 (98.4) | Reanalysis of W16, W17, W25 and existing logs, 9.84 | Differences among methods already run | Anything about variants never run (DQN, auxiliary loss). Weakest substitute |
+| W44 (71.0) | W05 feature ablation and W06 screen of engineered features, 7.1 | Whether champions use the information; supervised benefit | Whether memory or a CNN changes what RL learns |
+| W46 (32.0) | Quantisation and early exit on saved champions, 3.2 | Play-strength loss against speed | LoRA, PEFT or distributed training |
+| W51 (25.0) | W05 games-only pruning; existing docs/results/growth_* runs, 2.5 | Pruning tolerance; a description of earlier growth runs | Growth under the current recipe at matched seeds |
+| W45 (50.0) | None: already analysis work | n/a | n/a |
+| W37 (10.0) | Reanalysis of docs/results/batch_size and batch64, 1.0 | Direction of the batch effect in earlier runs | A matched-seed ladder under the current recipe |
+| W32 (37.4) | Main effects from W11 and W12, 3.74 | Each factor alone | The patience by recovery interaction |
+| W33 (25.8) | Post-hoc KL from W13 logs, 2.58 | An association | That a KL target changes outcomes |
+| W47 (43.0) | Scripted screen of institutions, beside the belief screen, 4.3 | Effects on scripted play | Effects on learned policies |
+| W49 (24.2) | W26 champions evaluated under noise, 2.42 | Robustness of policies trained without noise | The interaction in training. It shares W26's policies and is not independent of W26 |
+| W34 (20.0), W66 (16.2), W69 (12.5) | None found: each needs new training | n/a | n/a |
+| W31, W35, W36, W38, W39, W50 | **Not offered**: confirmation and replication | n/a | A retrospective or fixed-policy check is not a replication |
+
+W39 and W38 are already gated by cheap analyses (W01's H-083 replay, W03's replay interval). If W49's alternative is run, it
+runs after the trigger of the W49 spec is recorded.
+
+### 14.4 Conditional expansion (runs only if the trigger fires)
+
+| Package | Trigger | Hours, conservative |
+|---|---|---|
+| Deferred packages of 14.5, restored from the bottom of the ranking upwards | At the April 30 check, actual hours leave room, after the reserve, for the whole package before May 31 | per package |
+| W14 freed hours to the next P1 package | No 6G arm promoted | frees 62.8 |
+| W38 / W39 | Replay interval excludes 0.25 / H-083 replay ambiguous | 12.6 / 12.5 |
+| W66 / W69 | Registered 6G trigger (a) to (e) / after the W29 report | 16.2 / 12.5 |
+| W49 screen | Outcome-independent trigger of its spec | 24.2 |
+| W49 confirmatory (64 to 80 runs) | Screen's escalation rule | about 147 to 184; owner approval |
+| Trained B2 or B3 arms | Scripted screen meets its promotion criteria | 25.0 |
+| Chest scarcity arm | W71 shows low chest use, or the owner asks | 15.6 |
+| P2 (W52 to W61, W65) | April 30: P0 on track and actual hours confirm the expected basis | 594.1 |
+| Modular extensions | Triggers in SIMULATOR_V2_DECISIONS.md | studies not priced |
+
+Conditional packages already inside P1 (W49, W66, W69) return their hours if they do not fire: up to 24.2 + 16.2 + 12.5 =
+52.9 h. The options below do not count on that.
+
+### 14.5 Potential deferrals past June 14, smallest scientific cost first
+
+The ranking is the lead's judgement.
+
+| Rank | WP | Cons h | Cumulative | Scientific cost of deferring |
+|---|---|---|---|---|
+| 1 | W46 | 32.0 | 32.0 | No adaptation or efficiency results; nothing in the flagship or first manuscripts depends on them |
+| 2 | W51 | 25.0 | 57.0 | Growth stays on earlier evidence; W05 keeps games-only pruning |
+| 3 | W44 | 71.0 | 128.0 | Engineered memory and CNN untested in RL; W26 keeps the architecture core |
+| 4 | W43 | 98.4 | 226.4 | Algorithm variants untested; W16, W17 keep the method comparisons |
+| 5 | W42 | 50.0 | 276.4 | Activation and normalisation in RL untested beyond W21; W06 screen only |
+| 6 | W41 | 109.2 | 385.6 | L1, noise and KL-penalty regularisers untested in RL; W24 keeps the core arms |
+| 7 | W40 | 100.4 | 486.0 | Optimiser breadth lost; W23 keeps SGD with momentum and AdamW |
+| 8 | W45 | 50.0 | 536.0 | Fewer mechanistic analyses for manuscripts; W05 and the 6G diagnostics remain |
+| 9 | W47 | 43.0 | 579.0 | Attribute follow-ups and institutional baselines untrained |
+| 10 | W32 | 37.4 | 616.4 | The owner's patience by recovery interaction is unanswered |
+| 11 | W34, W33 | 45.8 | 662.2 | The 6G mechanism claim is narrower; this weakens a manuscript |
+
+Not offered: W31, W35, W36, W38, W39, W50 (replication and confirmation), W28 (flagship) and any P0 package.
+
+### 14.6 Two ways to close the gap (options, not decisions)
+
+**Option A, deferral only.** Defer ranks 1 to 8 (536.0 h). P0 + P1 = 2,023.0 - 536.0 = 1,487.0 h, 145.0 spare against 1,632.
+P1 = 908.2 - 536.0 = 372.2 h against 382.8 of room: fits, 10.6 spare. (Ranks 1 to 7, 486.0 h, close the 391.0 but leave
+P1 at 422.2 h, 39.4 over the calendar room.) These are the packages section 13.8 already puts at risk, plus part of W40.
+
+**Option B, cheap alternatives for the seven breadth packages.** Ranks 1 to 7 become the alternatives of 14.3: 486.0 h of
+training becomes at most 48.6 h (10.04 + 10.92 + 5.0 + 9.84 + 7.1 + 3.2 + 2.5), saving 437.4 h. P0 + P1 = 1,585.6 h, 46.4
+spare: the 391.0 is closed. P1 = 470.8 h, still 88.0 over the calendar room. Adding the deferral of W45 and W47 (93.0 h)
+gives 377.8 h, 5.0 spare. Option B gives partial answers for seven packages and loses W47's trained arms; option A keeps W47
+and reports less on those seven. Alternatives that are evaluation-only can run in June if their designs are frozen by May 15
+and the owner accepts evaluation after the launch cutoff; this page does not assume that.
+
+In both options the trained questions move to section 9 with the reason "calendar", a review date and their 14.3 result if
+any. Confirmation, replication, W28 and the manuscript evidence are untouched. If actual occupancy runs at the expected
+basis (16 h a day), nothing needs deferring and 14.4 restores packages. Margins of 5 to 11 h are thin: W26 and W28 rest on
+unmeasured cost factors.
+
+Possible double count, not used above: W47 still includes belief models that W73 carries (13.1).
+

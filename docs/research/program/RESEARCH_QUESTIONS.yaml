@@ -3146,7 +3146,7 @@ questions:
   - M5c permissions, grant and revoke, mechanism knowledge (section 15) for every access-class arm; the minimum viable chest has no permissions
   - M10 alliances for the alliance-granted arm
   - M12
-  - rules on dissolution, ownership change and death are specified (15.3); B-26, B-27 and B-28 still open
+  - rules on dissolution, ownership change and death are specified (15.3); B-26 and B-28 still open; B-27 decided 2026-12-26 (death-drop flag preserved, no silent bypass)
   candidate_designs:
   - 'Controlled comparison over ownership institution: (a) private only, (b) private plus alliance-granted access, (c) private plus explicit per-chest permissions, (d) public access (no ownership). Everything else held fixed, including total resource supply (B-08).'
   - 'Owner-death rule arms: deployed chests unclaimed with contents (the owner''s rule) against contents dropped, to measure how much the rule itself drives outcomes.'
@@ -3184,7 +3184,7 @@ questions:
   open_owner_decisions:
   - B-25 (when a chest is abandoned), open owner decision, SIMULATOR_V2_DECISIONS.md
   - B-26 (permissions across ownership change), open owner decision, SIMULATOR_V2_DECISIONS.md
-  - B-27 (a dead tribute's carried chest), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-27 (a dead tribute's carried chest), decided 2026-12-26 (death-drop flag preserved, no silent bypass), SIMULATOR_V2_DECISIONS.md
   - B-28 (deposit by knowledge without permission), open owner decision, SIMULATOR_V2_DECISIONS.md
   - B-29 (chest count as a controlled quantity), open owner decision, SIMULATOR_V2_DECISIONS.md
   owner_approvals:
@@ -3241,7 +3241,7 @@ questions:
   - RQ-105
   note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 1); proposal, not authorised; no compute is requested by this registration
   open_owner_decisions:
-  - B-27 (a dead tribute's carried chest), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-27 (a dead tribute's carried chest), decided 2026-12-26 (death-drop flag preserved, no silent bypass), SIMULATOR_V2_DECISIONS.md
   - B-29 (chest count as a controlled quantity), open owner decision, SIMULATOR_V2_DECISIONS.md
   owner_approvals:
   - minimum viable chest (M4a, M5a, sponsor container) approved 2026-12-26 subject to the owner's earlier constraints; no run is launched by the approval
@@ -3844,7 +3844,7 @@ questions:
   follow_ups: []
   note: registered 2026-12-26 on the owner's decisions of that date (RESEARCH_DECISIONS.md, "2026-12-26, late night", item 7); proposal, not authorised; no compute is requested by this registration
   open_owner_decisions:
-  - B-27 (a dead tribute's carried chest), open owner decision, SIMULATOR_V2_DECISIONS.md
+  - B-27 (a dead tribute's carried chest), decided 2026-12-26 (death-drop flag preserved, no silent bypass), SIMULATOR_V2_DECISIONS.md
   - B-29 (chest count as a controlled quantity), open owner decision, SIMULATOR_V2_DECISIONS.md
 - id: RQ-115
   question: Does sharing among allies arise by learning, and how does it differ from imposed sharing and no sharing?
