@@ -230,7 +230,7 @@ combination of the factors (interactions) is untested before stage 3.
 ## 4. Recommended staged design
 
 All arms: cold PPO, lesson curriculum `lessons_combat`, voting opponents, version 0.12.3 plus the two default-off
-options of section 9, base settings exactly as `exp6f_stage2.yaml`: `iterations 150`, `extend_iterations 3000`, `games
+options of section 9, base settings exactly as `exp6f_stage2.yaml`: `iterations 150`, `extend_iterations 9850`, `max_interactions 95000000` (both section 8a), `games
 75`, `workers 6`, `lesson_patience 1000`, `cold_set {episodes_per_epoch 64, entropy_bonus 0.001, retention_games 5}`,
 `config {reward.discount 0.995, instrument "mechanism"}` (every 6G run, references and treatments alike, records the
 diagnostics at `RLConfig.instrument = "mechanism"`, the superset of "full" added by the diagnostics extension; lead decision 2026-12-26, amended the same day after the extension's independent review; section 5 explains the choice), flags `--until-win 0.5 --window 5
@@ -272,7 +272,7 @@ treatment results are read. The reuse of the other 4 seeds rests on an inference
 (if any) is not seed-specific, so four matching seeds per arm support matching on the rest. That assumption is stated, not
 tested, and is a limit of the reuse. Three of them run first as a preflight, about 3.6 h:
 the four reference seeds are drawn once, in a fixed order, from seeds 39 to 46 by `numpy.random.default_rng(20261227)`
-(never chosen by outcome) and are the same four for S64, S128 and S128g; the preflight is the first seed of that
+(never chosen by outcome; clarified 2026-12-26 before the freeze: the call is `rng.choice(range 39 to 46, 4, replace=False)`, the method 6F stage 2 used, which gives 43, 40, 45, 41 in that order) and are the same four for S64, S128 and S128g; the preflight is the first seed of that
 drawn order, run once for each of the three control arms, so the same seed serves all three arms, so a broken default
 behaviour is found before 8 U2g runs are spent. The drawn seeds are written into the manifest, as in stage 2.
 
@@ -476,9 +476,10 @@ which only describe (5.2).
   count is reported beside it. Margin 250 updates.
 - **O3 (primary)** learner interactions (summed learner decisions of the training games) to the criterion, as a
   restricted geometric mean at the fixed horizon tau_3 = 4.75e7, paired by seed on the log scale. Margin: a ratio of 1.25
-  (log 0.223). Sensitivity horizon 4.7962e7 as in 6F. A run stopped at the 6 h cap before tau_3 (or one that stops without
-  reaching the criterion) is right-censored: it takes tau_3 as its capped value with event 0, the stage 2 rule of 6F
-  (EXP6F_STAGE2_FROZEN_PLAN.md, section "Outcomes, horizons, censoring"), and the script asserts the rule as 6F's did.
+  (log 0.223). Sensitivity horizon 4.7962e7 as in 6F. A run that reaches the scientific cap, or is ended by the
+  stall rule, without the criterion takes tau_3 as its capped value with event 0 (section 8a; the stage 2 rule of 6F,
+  EXP6F_STAGE2_FROZEN_PLAN.md, section "Outcomes, horizons, censoring"). A run stopped by the 6 h wall clock is not
+  censored.
 - **O4** training hours to the criterion at tau_4 = 1.72 h (sensitivity 1.8195 h), with the sleep tool and the drift
   adjustment from stage 2 (a ratio from the reference reruns). The 210 s cooldown sits between runs and is outside the
   run's clock; thermal holds are recorded separately and are not stopping criteria (section 8). Time-based, so
@@ -652,6 +653,8 @@ and a ratio outside 0.85 to 1.15 means O4 is secondary only.
 
 ### Analysis script specification (frozen at freeze)
 
+**Amendment (lead, 2026-12-26, before any freeze or result).** The statistical review of the stage 1 script found that this specification lists stage 2 outputs (the stage 2 family table, closure shares, the promotion decision and the U2g-stale contrasts) that cannot be computed before stage 2 exists. The stage 1 freeze therefore covers a stage 1 script only (`analyses/scripts/exp6g/analysis.py`); a separate stage 2 script is written to this specification, independently reviewed and frozen with its hashes before stage 2 launches. Stopping events and missing outcomes follow section 8a. The script discloses that capped runs enter at the cap with no event (the 6F stage 2 rule: an early stop counts as a failure at the cap, not a censoring-adjusted mean) and that sensitivity horizons use min(raw, cap).
+
 - **Inputs.** The stage manifests as run (flags as run); every run folder's learning rows, `config.json`,
   `promotions/promotions.csv` and the diagnostics columns; the stored 6F `runs.csv` files for S64, S128 and S128g at
   seeds 39 to 46; the gate comparison files; the run log with cooldown, thermal-hold and heavy-work overlap records
@@ -783,17 +786,12 @@ measurements for new arms.
   fixed-iteration runs) supplies the computational-efficiency comparison. Otherwise the limitation is reported with the
   measured per-arm overhead. The count outcomes O1 to O3 are unaffected (diagnostics do not change learning; the
   non-interference test checks it).
-- Per-run cap 6 h (the longest S-arm run in 6F was 2.7 h; the longest of any 6F cell, a constant-rate C128, was 6.05 h). A
-  run past the cap is stopped, recorded as censored at the cap, and not retried.
-- Open freeze item (found 2026-12-26 while writing the analysis script; must be settled before gate 5). The runner
-  saves learning rows only at the end of a budget phase, so a run killed at the 6 h wall-clock cap keeps at most its
-  first 150-iteration snapshot, and the "censored at the cap" rule above cannot be applied to it. The orchestrator also
-  labels a cap stop "stalled" and may retry it. Proposed resolution, for the final pre-launch review: express the
-  censoring cap in iterations, as 6F did (6F's censored cells ended at their iteration cap or on the final-lesson patience rule, with full learning rows), so
-  censoring does not depend on machine speed; keep the 6 h wall clock only as a safety stop whose runs are recorded as
-  failures, not censored; and disable the stall retry for that stop in the 6G manifest. Until settled, the analysis
-  script refuses a capped run without learning rows, and a capped reference rerun fails the determinism gate.
-- Progress timeout 900 s; one retry for a failed or stalled run, as in stage 2.
+- Per-run safety stop 6 h of wall clock (the longest S-arm run in 6F was 2.7 h; the longest of any 6F cell, a
+  constant-rate C128, was 6.05 h). It is an operational stop, never censoring (section 8a).
+  Proposed 2026-12-26 by the statistical review, pending the owner: raise the 6G safety stop to 8 h, because S64 and U2g
+  project to 5.2 h and E8 to 5.9 h at the cap, and a deterministic slow run would time out again and become missing in
+  the slow arm. If the owner keeps 6 h, timeouts are reported as differential missingness.
+- Progress timeout 900 s; one retry, from scratch, for a failed or stalled run (section 8a).
 - Stage elapsed ceilings: stage 1, 45 h; stage 2, 70 h (with KL, 90 h). These are 1.2 times the conservative totals; a stage
   that reaches its ceiling stops and the lead escalates.
 - Stop rules: a determinism mismatch in any reference rerun; two failed or stalled cells in one stage after retry;
@@ -817,6 +815,149 @@ measurements for new arms.
   before freezing stage 2 and may run only stage 1 and the first two stage 2 arms (E8 and EV) if the machine is needed.
 - Priority order if hours must be saved: stage 1 (25 h expected, answers mechanism 1 and the decomposition); EV;
   E8; E2; P; KL. The reference reruns are not optional because they are the gate.
+
+## 8a. Scientific cap and stopping events (amendment of 2026-12-26, for independent statistical review)
+
+This section replaces the open freeze item of section 8. A run killed at the 6 h wall clock keeps no usable learning
+rows, and a time limit censors by machine speed. The owner approved a prospectively defined scientific cap and kept the
+6 h limit as an operational safety stop. Nothing here is frozen. The stage 1 analysis script implements it.
+
+### What one judged iteration contains
+
+A judged iteration is one `step_epoch`: one or more collect-and-update rounds, then validation, then one curriculum look.
+"Interactions" are O3's unit: summed learner decisions of the training games. Validation and confirmation games are not
+counted. The interaction figures are the median over the eight 6F runs of each run's O3 divided by its judged iterations
+(about 259 decisions a game). U2g's is assumed equal to S128's and has not been measured.
+
+| Arm | PPO updates | Training games | Interactions, about | Stall rule on the final lesson, in interactions (stall_windows x patience iterations) |
+| --- | --- | --- | --- | --- |
+| S64, ref S64 | 1 | 64 | 16,600 | 2,000 iterations, 3.3e7 |
+| S128, ref S128 | 1 | 128 | 33,000 | 2,000 iterations, 6.6e7 |
+| S128g, ref S128g | 1 | 128 | 33,400 | 6.7e7 |
+| U2g | 2 | 128 (2 x 64) | 33,000 (assumed) | 6.6e7 |
+| E2, E8, EV, KL | 1 | 128 | 33,000 (the policy changes game length) | 6.6e7 |
+| P | 1 | 128 | 33,000 | 1,000 iterations, 3.3e7 |
+
+U2g-stale, if it runs, is as U2g.
+
+### The unit and the value
+
+**Cap: 95,000,000 learner interactions, the same for every arm.** A cap decides how much exposure a run gets before it
+counts as a failure. The primary outcome O3 is interactions, so the cap is in interactions.
+
+| Cap | S64 gets | S128 and S128g get | U2g gets | Effect |
+| --- | --- | --- | --- | --- |
+| 3,150 judged iterations (6F's) | 3,150 updates, 5.2e7 interactions | 3,150 updates, 1.05e8 | 6,300 updates, 1.05e8 | S64 gets half the exposure, U2g twice the updates of the others |
+| 5,720 updates | 9.5e7 | 1.9e8 (about 7 h; the 6 h stop binds) | 2,860 iterations, 9.5e7 | 128-game arms get twice the data |
+| **9.5e7 interactions** | 5,720 updates and iterations, about 367,000 games | 2,860 updates, about 367,000 games | 5,720 updates, 2,860 iterations, about 367,000 games | equal data; updates differ by design |
+
+Why 9.5e7:
+
+- O3 does not depend on any cap of at least 4.80e7 (the sensitivity horizon; the primary horizon is 4.75e7).
+- It is twice tau_3 (4.75e7), the horizon of the primary outcome, so no capped run is censored before the horizon at
+  which it is analysed. It also exceeds tau_4's exposure at the fastest observed rate (1.72 h x 4.05e7 = 7.0e7). A
+  128-game run at the cap has about 2,860 updates, past tau_2 (2,650) at the median game length. Games can run
+  above 280 decisions a game, seen in 6F runs (S128 means 294, S128g 309), where a capped 128-game run reaches about
+  2,400 to 2,500 updates and enters O2 at 2,650 with no event; O2 is secondary.
+- It is 1.32 times the 95th percentile of the slowest control arm (7.2e7 in S128g and in S128, 8 runs each, so the
+  percentile is close to the maximum) and above the largest of the 24 control runs (8.93e7, S128 seed 44).
+- Time at the cap stays under 6 h at observed rates (below).
+
+**Expected censoring rate.** The lognormal column fits the eight 6F values of the arm; it is a planning figure from a
+small sample with one long tail, not an estimate to rely on.
+
+| Arm | 6F runs above the cap | Lognormal fit, share above the cap |
+| --- | --- | --- |
+| S64 | 0 of 8 | below 0.1 percent |
+| S128 | 0 of 8 | 1 percent |
+| S128g | 0 of 8 | 3 percent |
+| U2g, E2, E8, EV, KL, P | unmeasured | 0 to 3 percent if like their 6F neighbours; about 10 percent for an arm 1.5 times as expensive as S128 |
+
+0 of 8 bounds an arm's rate only below 31 percent (one-sided 95 percent); 0 of 24 pooled, below 12 percent.
+
+**Hours at the cap** (6F interactions per hour; "slowest" adds the 10 percent instrumentation allowance):
+
+| Arm | Median-rate run | Slowest run |
+| --- | --- | --- |
+| S64 | 3.9 | 5.2 |
+| S128 | 3.5 | 4.5 |
+| S128g | 3.5 | 4.3 |
+| U2g (assumed between S64 and S128g) | 3.5 to 3.9 | 5.2 |
+| E8 (1.3 times S128's time per interaction, section 8's estimate) | 4.5 | about 5.9 |
+
+So the cap normally binds before the safety stop. The margin is thin for a slow E8 or S64 run on a loaded machine. The
+profile run before the freeze must measure E8; if its slowest projection exceeds 5.5 h, the reviewer decides before the
+freeze, not after.
+
+### Enforcement: runner code is needed
+
+No existing option does this. `--iterations` and `--extend-iterations` count judged iterations, and `--extend-hours` is
+wall clock. The change is an engineering item under the planning gate with its own review; it is **not implemented**.
+
+- `ComparisonConfig.max_interactions: int = 0` (0 is off) and `--max-interactions N`.
+- In `Comparison._train_steps`, the sum of the learning history's learner decisions is compared with N after the
+  criterion check and the stall check (so the iteration that crosses the cap can still meet the criterion), and also
+  before each step (so the extension phase and a resumed run do not pass it). At the cap the variant stops, saves its
+  learning rows and plays its tournament, so the folder is complete.
+- The default 0 changes nothing: a test reproduces the golden rows.
+- The 6G manifest sets `max_interactions 95000000`, `iterations 150`, `extend_iterations 9850`. The 10,000 judged
+  iterations never bind first (S64 needs about 6,000). The budget change does not alter a trajectory, and the reference
+  reruns check that. Stored 6F controls keep their 3,150 budget: none reached it or 9.5e7.
+- The orchestrator must retry a failed run from scratch. Today it resumes any folder that holds a checkpoint, and with
+  the thermal "suspend" action the first-budget boundary writes one. The script refuses a retry that resumed.
+
+### Stopping events
+
+| Event | Definition and detection | Analysis |
+| --- | --- | --- |
+| (i) Scientific censoring | Finished folder, criterion not met, no stall, learning rows sum to at least the cap | Right-censored at the cap. The cap is outcome-independent and prespecified. Enters at tau with no event |
+| (ii) Algorithmic stop | Finished folder, `verdict.json` "stalled" set (the rule of section 5.1) | Not censoring: the training procedure gave up, which is part of what an arm is (P changes it). A failure to reach the criterion: tau, no event, counted separately |
+| (iii) Thermal interruption | Ledger attempt `thermal_suspended` or `thermal_terminated`; resume by checkpoint | Not a stop if resumed-equals-uninterrupted is validated before the freeze (`CHECKPOINT_RESUME_VALIDATED`). If not validated, the manifest must not use the suspend action, a resumed run is refused, and the cell is rerun under the retry rule |
+| (iv) Operational interruption | Ledger `stalled` (6 h stop or silent log), `interrupted` (orchestrator died, power loss), or `failed` with a signal exit code (kill, crash) | Never censoring. One retry from scratch in its own folder |
+| (v) Implementation failure | Ledger `failed` (exception), `refused` or `blocked`; a determinism-gate mismatch; a protocol mismatch; a finished folder below the cap with no criterion and no stall; missing results.csv or learning rows | One retry from scratch for a failed run. A gate or protocol mismatch stops the analysis (section 8). A fix that changes code is an amendment, not a retry |
+
+**On (ii) and the 6F precedent.** 6F counted its two stall stops as administratively censored at the stop
+(EXP6F_RESULTS.md section 6.1), and 6F stage 2 entered every run without the criterion at tau with no event. The numbers
+here follow stage 2. The label differs: the stall rule depends on the learner's progress, so it is informative and is
+not called censoring. It is not exposure-equal across arms: S64 and P can stall after half the final-lesson
+interactions of the others. 6F's schedule arms had 0 stall stops in 24 runs.
+
+### Missing outcomes
+
+Attempts are counted from the ledger's `attempts`: one without a history item died with the orchestrator and is an
+operational interruption. A cell with two operational or implementation failures and no finished folder is **missing**. It is not censored and not
+dropped silently. With one failure the retry is owed, and the script refuses to run. A cell the ledger does not explain,
+or one completed after two failures, is refused.
+
+- **Primary analysis:** complete pairs, with every missing and interrupted cell listed and counted per arm.
+- **Threshold:** more than 1 of 8 pairs missing in a contrast makes every outcome of that contrast **"inconclusive:
+  missingness"**, c is not read, and U2g-stale does not launch. At 1 missing pair the contrast is read on 7 pairs (6
+  df; the U2g-stale rule then uses that interval).
+- **Two sensitivity bounds on O3,** whenever a U2g cell is missing, for both contrasts: "slow" sets the missing run to
+  the cap (tau_3, no event); "fast" sets it to the smallest O3 of any stored control run, a plausible bound and not a
+  best case in the logical sense. The slow bound is the worst
+  case for A's claimed direction; the fast bound is the plausible bound against B's claimed direction, not a logical
+  worst or best case. A label is "robust to the missing data" only if both bounds give
+  the primary label; otherwise "depends on the missing data". The bounds never lift a blocked verdict.
+- **The decisions under the bounds:** the reading rule (on the per-seed g and j with the imputed U2g values) and the
+  U2g-stale trigger (on each bound's contrast A) are computed under both bounds, written to `decisions.json` and the
+  summary, and marked "depends on missing data" when the label or the launch decision differs between the bounds.
+- **Differential missingness:** the stored controls cannot be missing, so any missing U2g cell is differential. The
+  output prints the count per arm and states that missingness may be informative.
+- **Reference reruns:** all twelve are required. A missing one means the determinism gate cannot pass, so there is no
+  control reuse, no drift ratio and no result; the failure procedure of section 8 applies.
+
+### The 6 h safety stop
+
+It stays as `max_hours_per_cell 6`. It protects the machine from a hung or runaway run. A run it stops is an
+operational interruption (iv), retried once from scratch, and never enters the analysis as censored. Because a
+deterministic run repeats its trajectory, a retry that hits 6 h again for slowness alone will usually end as missing;
+the hours table says how far the cap is from the stop. The analysis script reads the stop used from the ledger
+(`budget.max_hours_per_cell`), not from a constant.
+
+**Proposed 2026-12-26 by the statistical review, pending the owner:** raise the 6G safety stop to 8 h, because S64 and
+U2g project to 5.2 h and E8 to 5.9 h at the cap, and a deterministic slow run would time out again and become missing in
+the slow arm. If the owner keeps 6 h, timeouts are reported as differential missingness.
 
 ## 9. Code prerequisites, and a confirmation that defaults do not change
 
@@ -844,6 +985,9 @@ update per iteration, so the new analysis reads the option and multiplies.
 two docs pages): `ComparisonConfig.lesson_window = 5` and `--lesson-window`, set on `curriculum.config.window` in
 `_make_curriculum`. Default 5 is what `CurriculumConfig.lessons()` already builds, so a default run is unchanged; a test pins
 that a run built without the flag has window 5 in every curriculum kind, and one with the flag has the requested window.
+
+**P3. An interaction cap** (`max_interactions`, section 8a). Added by the amendment of 2026-12-26; not implemented. It is
+required before launch, with the orchestrator's retry from scratch.
 
 **Why neither changes defaults.** Neither adds a draw or reorders a draw at its default; both are verified by the golden
 test and by the twelve reference reruns of stage 1, which must equal the stored runs exactly. The defaults of
