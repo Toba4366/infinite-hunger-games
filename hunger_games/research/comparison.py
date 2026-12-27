@@ -159,6 +159,9 @@ class ComparisonConfig:
     # The patience of every lesson when a curriculum is used: promote anyway after this many iterations in one lesson
     # and record it as failed (0: never; the learner must earn every promotion).
     lesson_patience: int = 0
+    # Iterations in every lesson's rolling window (the games a lesson is judged on are this many iterations' worth).
+    # 5 is what every curriculum builds today, so the default changes nothing; validated in `_make_curriculum`.
+    lesson_window: int = 5
     # Learner copies on the hunting lessons of the combat curricula (None: the trainer's learners_per_game).
     hunt_learners: int | None = None
     # Stop a variant that has sat on the final lesson for this many patience windows (`lesson_patience`
@@ -433,6 +436,12 @@ class MethodComparison:
         # level and the confirmation batch (the trainer sets the learner count and the games per iteration).
         if curriculum is not None:
             curriculum.config.max_iterations_per_stage = self.comparison.lesson_patience
+            # The rolling window of every lesson (a whole number of at least one iteration).
+            if isinstance(self.comparison.lesson_window, bool) or not isinstance(self.comparison.lesson_window, int):
+                raise ValueError(f"lesson_window must be an int >= 1, not {self.comparison.lesson_window!r}")
+            if self.comparison.lesson_window < 1:
+                raise ValueError(f"lesson_window must be an int >= 1, not {self.comparison.lesson_window!r}")
+            curriculum.config.window = self.comparison.lesson_window
             curriculum.config.alpha = self.comparison.alpha
             curriculum.config.confirmation_games = self.comparison.confirmation_games
             # The margin, the alpha spending and the per-lesson overrides (since 0.11.0).

@@ -9,6 +9,7 @@ that way: whenever code, docs or defaults change, add a line under
 ## Unreleased
 
 ### Added
+- Two owner-approved experiment 6G options, both default-off: `RLConfig.updates_per_iteration` (1: the old loop; N: N collect-and-update rounds, each with its own seeds, before one validation, record and curriculum look, with the rows' training statistics, `update_extras` and `diag_*` columns merged over the rounds) and `ComparisonConfig.lesson_window` with `--lesson-window` (default 5, what every curriculum already builds). Defaults unchanged: three short seeded runs (PPO with lesson schedule, PPO with diagnostics and target KL, REINFORCE) hash identically to the code before the change, and a mutation that kept only the last round's statistics fails `tests/test_updates_per_iteration.py` (25 tests). Docs: `docs/training/reinforce.md`, `docs/research/comparison.md`, `docs/experiments/run_comparison.md`, `docs/tests/test_updates_per_iteration.md`.
 - The owner's approvals of 2026-12-26 recorded in `RESEARCH_DECISIONS.md` (6G, optional PyTorch backend, the
   `dev-0.13.0` rebase, section 22.4 completed, flagship agent kept P0, roadmap accounting). With them, three reviewed
   planning documents: `designs/PYTORCH_BACKEND_PLAN.md` (twelve stages, NumPy stays the reference; engineering 25

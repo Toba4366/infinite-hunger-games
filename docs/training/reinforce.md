@@ -71,6 +71,7 @@ class RLConfig:
 | `lr_horizon` | `None` | The horizon of `linear` and `cosine` in epochs; `None` means `epochs`. Progress along it is `min(1, epoch / horizon)`, so past the horizon the rate sits on the floor |
 | `lr_lesson_decay` | `0.0` | The `lesson` schedule's decay per epoch since the last curriculum promotion |
 | `instrument` | `"off"` | Training diagnostics: `"off"`, `"basic"` or `"full"` (see "Diagnostics" below). Reading only: they never change the update |
+| `updates_per_iteration` | `1` | Collect-and-update rounds per iteration (owner-approved option for experiment 6G). Each round plays `episodes_per_epoch` fresh games and takes one update; validation, the record and the curriculum look happen once, after the last round. Must be an `int` of at least 1 (a `bool`, a float or a string raises `ValueError`). The default runs the old loop with the same statements in the same order, so no random draw moves (`tests/test_updates_per_iteration.py` pins three run fingerprints captured before the option existed). It lives in `config.json` through the variant's settings, not as a new column. The 6F analysis scripts assume one update per iteration, so an analysis of a run with 2 reads the option and multiplies |
 
 The reward weights and the discount live in `SimulationConfig.reward` (a `RewardConfig`, see [../config.md](../config.md)) because the reward is a property of the game, not of the learner. `PPOConfig` in [ppo.md](ppo.md) extends this dataclass, `__post_init__` included.
 
@@ -432,8 +433,8 @@ def step_epoch(self, on_progress: Callable[[int, int], None] | None = None) -> E
    When `instrument` is on, the epoch's diagnostics are cleared and both networks are copied just before the update (step 4), and `_finish_diagnostics` runs just after it.
    Then the step size: `learning_rate = scheduled_learning_rate(self.rl, self.epoch, self._promotion_epoch)`. When `lr_schedule` is not `"constant"`, `policy_optimizer.learning_rate` is set to it and `value_optimizer.learning_rate` to `value_learning_rate * (learning_rate / rl.learning_rate)`, the same factor. With `"constant"` neither optimiser is touched at all, which is what keeps a default run bit-identical to 0.11.
 3. Draw `episodes_per_epoch` seeds and `_collect` them with `greedy=False`, recording the first when `record_showcase` is on.
-4. `_update(episodes)`.
-5. Training means from `_outcome_means`: `train_return`, `train_survival`, `win_rate`, `kill_rate`, `hunt_rate`, `loot_rate`.
+4. `_update(episodes)`. Steps 3 and 4 (with the diagnostics wrapped round the update) form one **round**; they run `updates_per_iteration` times (once by default), each round with its own seeds from `self.rng`. The learning rate was set once in step 2, so every round uses it. Only the first round records a showcase game. After the last round the rounds are merged (see "Several update rounds" below) and `episodes` is every game of every round in the order played.
+5. Training means from `_outcome_means` (over all rounds' games): `train_return`, `train_survival`, `win_rate`, `kill_rate`, `hunt_rate`, `loot_rate`.
 6. Validation on this epoch's seeds from `validation_seeds(validation_seed, validation_games, self.epoch, rotate_validation)` (a fresh block per epoch by default, `validation_seed + i` with `rotate_validation=False`) with `greedy=True` and the updated policy. Never recorded. `val_return`, `val_survival` and `val_win_rate` come from the first three of `_outcome_means` of those episodes, or zeros when `validation_games` is 0.
 7. `key = champion_key(stage, val_win_rate, val_return)` with the curriculum's current stage (0 without one). If there is no best yet or `key` beats `best_key`, store the key, `val_return`, a copy of the policy as `best_genome`, and `self.config.neural` as `best_neural`. So the champion is the strongest policy at the hardest stage reached, not a high scorer from an easy rung, and it always carries the architecture it was actually recorded at.
 8. **Growth on plateau.** `_since_best` counts iterations since the last validation improvement (reset to 0 in step 7 whenever a new best is found). If `grow_patience` is set and `_since_best` has reached it, and `grow_on_promotion > 0`, call `_grow_for_next_lesson(reason="plateau")` and reset `_since_best`.
@@ -581,6 +582,25 @@ print([round(s.extra["learning_rate"], 6) for s in trainer.learning_history[:5]]
 **Shape the reward.** `SimulationConfig(reward=RewardConfig(kill=3.0, death=-1.0))` breeds fighters; `RewardConfig(survive_tick=0.05, kill=0.0)` breeds hiders (see the zombie video's lesson in [ppo.md](ppo.md)).
 
 **Continue training.** `run()` resumes; change `trainer.rl.epochs` first if the budget is used up.
+
+## Several update rounds (`updates_per_iteration`)
+
+The problem: experiment 6G asks whether a learner improves because it updates more often per look at validation, or because of something else. To test that, one iteration must be able to take more than one update before the single validation, record and curriculum look, without changing what the default does. `step_epoch` loops `updates_per_iteration` times over "draw seeds, collect, update". With 1 the loop body runs once, in the original order, so nothing moves.
+
+How the row is merged when the value is above 1 (choices made here, because a naive loop would keep only the last round and overwrite `update_extras`):
+
+| Part of the row | Merge |
+| --- | --- |
+| `scores`, `win_rate`, `train_return`, `train_survival`, `kill_rate`, hunt and loot rates | computed over every game of every round (equal games per round, so a round-weighted mean) |
+| `policy_loss`, `value_loss`, `entropy` | mean of the rounds' values (each is already a per-update mean) |
+| telemetry | merged over every game of every round |
+| `game_ticks`, `learner_decisions` | summed over both rounds (they count steps and decisions) |
+| `update_extras` (PPO) | `merge_round_extras`: counts add (`update_epochs` is the total passes), flags are "any" (`early_stopped`), other numbers are the mean, skipping NaN (`kl`) |
+| `diag_*` (instrument on) | `merge_round_diagnostics`: the plain name keeps the last round, the state the iteration ends in, and every round also appears as `<name>_r1`, `<name>_r2`, and so on. One round writes no suffix |
+| `learning_rate` | the iteration's single value |
+| showcase | the first game of the first round |
+
+Gotchas: the games per iteration are `episodes_per_epoch x updates_per_iteration`, and the lesson schedule's clock counts iterations, not rounds. Advantages are normalised per round's batch, and the second round's games come from a policy one update newer than round one's, so "2 rounds" is not "one round with double the games". See `docs/research/program/designs/EXP6G_MECHANISM_DESIGN.md`, section 9.
 
 ## Diagnostics (`instrument`)
 

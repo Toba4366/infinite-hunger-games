@@ -152,9 +152,18 @@ class RLConfig:
     # approximate KL and critic explained variance); "full" adds the measurements that need extra forward passes.
     # Reading only: no random draws and no change to any value the update uses (tests/test_instrumentation.py).
     instrument: str = "off"
+    # Collect-and-update rounds per iteration (owner-approved option for experiment 6G, default 1 = the old loop). Each
+    # round plays `episodes_per_epoch` fresh games and takes one update; validation, the record and the curriculum
+    # look happen once, after the last round. The learning rate is set once per iteration, not once per round.
+    updates_per_iteration: int = 1
 
     def __post_init__(self) -> None:
         """Reject a schedule name the trainer does not know, at construction rather than at the first epoch."""
+        # A round count must be a whole number of at least one (a bool is an int in Python, so it is refused by name).
+        if isinstance(self.updates_per_iteration, bool) or not isinstance(self.updates_per_iteration, int):
+            raise ValueError(f"updates_per_iteration must be an int >= 1, not {self.updates_per_iteration!r}")
+        if self.updates_per_iteration < 1:
+            raise ValueError(f"updates_per_iteration must be an int >= 1, not {self.updates_per_iteration!r}")
         # The four names `scheduled_learning_rate` understands.
         if self.lr_schedule not in LR_SCHEDULES:
             raise ValueError(f"lr_schedule must be one of {LR_SCHEDULES}, not {self.lr_schedule!r}")
@@ -183,6 +192,48 @@ def scheduled_learning_rate(rl: RLConfig, epoch: int, promotion_epoch: int = 0) 
         return rl.lr_min + (rl.learning_rate - rl.lr_min) * (1.0 - progress)
     # Cosine: the same journey along half a cosine wave, slow at both ends.
     return rl.lr_min + 0.5 * (rl.learning_rate - rl.lr_min) * (1.0 + float(np.cos(np.pi * progress)))
+
+
+def merge_round_extras(rounds: list[dict]) -> dict:
+    """Fold the `update_extras` of several update rounds into the one dictionary the iteration's row carries.
+
+    Counts add up (PPO's passes completed), flags are true if any round set them (an early stop), and every other
+    number is the mean of the rounds, ignoring a NaN round when another round has a value (PPO's `kl` is NaN
+    until a target is set). Keys follow the last round, which has every key the others have.
+    """
+    # The merged dictionary, built key by key.
+    merged: dict = {}
+    for key in rounds[-1]:
+        # This key's value in every round that has it.
+        values = [extras[key] for extras in rounds if key in extras]
+        # A flag: true when any round raised it (bool is tested first because it is also an int).
+        if isinstance(values[0], bool):
+            merged[key] = any(values)
+        # A count: the rounds' counts add up.
+        elif isinstance(values[0], int):
+            merged[key] = int(sum(values))
+        # A measurement: the mean of the rounds that produced one.
+        else:
+            real = [v for v in values if not np.isnan(v)]
+            merged[key] = float(np.mean(real)) if real else float("nan")
+    # Done.
+    return merged
+
+
+def merge_round_diagnostics(rounds: list[dict]) -> dict:
+    """Keep every round's `diag_*` columns: the plain name holds the last round, `_r1`, `_r2`, ... each round's own.
+
+    The last round is the state the iteration ends in, so the plain columns still mean "the update behind this row's
+    weights", as they do with one round, and an analysis written for one round keeps working.
+    """
+    # The last round under the plain names.
+    merged: dict = dict(rounds[-1])
+    # Every round under its own suffix (the first round is `_r1`).
+    for number, diagnostics in enumerate(rounds, start=1):
+        for key, value in diagnostics.items():
+            merged[f"{key}_r{number}"] = value
+    # Done.
+    return merged
 
 
 @dataclass
@@ -1058,22 +1109,47 @@ class ReinforceTrainer:
             self.value_optimizer.learning_rate = self.rl.value_learning_rate * (
                 learning_rate / self.rl.learning_rate if self.rl.learning_rate else 0.0
             )
-        # Training seeds.
-        seeds = [int(self.rng.integers(2**31 - 1)) for _ in range(self.rl.episodes_per_epoch)]
-        # Collect, recording the first game for the training feed.
-        episodes = self._collect(seeds, greedy=False, on_progress=on_progress, record_first=self.rl.record_showcase)
-        # Diagnostics: forget last epoch's, and keep a copy of both networks to measure the step this update takes.
-        diagnosing = self.rl.instrument != "off"
-        if diagnosing:
-            self._grad_log = {"policy": [], "value": []}
-            self.diag_extras = {}
-            before = (network_copy(self.policy), network_copy(self.value))
-        # Update.
-        policy_loss, value_loss, entropy = self._update(episodes)
-        # Diagnostics: the step, the optimiser's scale and the rates, from what the update left behind.
-        if diagnosing:
-            self._finish_diagnostics(before)
-        # Training outcomes.
+        # What each collect-and-update round produced: its episodes, its three loss numbers and its extras.
+        round_episodes: list[list[dict]] = []
+        round_losses: list[tuple[float, float, float]] = []
+        round_update_extras: list[dict] = []
+        round_diagnostics: list[dict] = []
+        # One round with the default; `updates_per_iteration` rounds when asked. Each round draws its own seeds.
+        for _ in range(self.rl.updates_per_iteration):
+            # Training seeds.
+            seeds = [int(self.rng.integers(2**31 - 1)) for _ in range(self.rl.episodes_per_epoch)]
+            # Collect, recording the first game for the training feed (only the first round can have a showcase).
+            episodes = self._collect(
+                seeds,
+                greedy=False,
+                on_progress=on_progress,
+                record_first=self.rl.record_showcase and not round_episodes,
+            )
+            # Diagnostics: forget last round's, and keep a copy of both networks to measure the step this update takes.
+            diagnosing = self.rl.instrument != "off"
+            if diagnosing:
+                self._grad_log = {"policy": [], "value": []}
+                self.diag_extras = {}
+                before = (network_copy(self.policy), network_copy(self.value))
+            # Update.
+            round_losses.append(self._update(episodes))
+            # Diagnostics: the step, the optimiser's scale and the rates, from what the update left behind.
+            if diagnosing:
+                self._finish_diagnostics(before)
+            # Keep this round's results (copies, because the next round overwrites the trainer's dictionaries).
+            round_episodes.append(episodes)
+            round_update_extras.append(dict(self.update_extras))
+            round_diagnostics.append(dict(self.diag_extras))
+        # With several rounds, the row carries the merged extras and every round's diagnostics (one round: untouched).
+        if self.rl.updates_per_iteration > 1:
+            self.update_extras = merge_round_extras(round_update_extras)
+            if self.rl.instrument != "off":
+                self.diag_extras = merge_round_diagnostics(round_diagnostics)
+        # All the iteration's training games, in the order they were played (one list when there is one round).
+        episodes = [episode for games in round_episodes for episode in games]
+        # The loss numbers of the iteration: the mean over its rounds (the value itself when there is one round).
+        policy_loss, value_loss, entropy = (float(np.mean(column)) for column in zip(*round_losses, strict=True))
+        # Training outcomes, over every game of every round (equal games per round, so a round-weighted mean).
         train_return, train_survival, win_rate, kill_rate, hunt_rate, loot_rate, opponent_kill_rate = (
             self._outcome_means(episodes)
         )

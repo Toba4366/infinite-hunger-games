@@ -312,6 +312,13 @@ def build_parser() -> argparse.ArgumentParser:
         "(0: never; the learner must earn every promotion)",
     )
     parser.add_argument(
+        "--lesson-window",
+        type=int,
+        default=5,
+        help="with a curriculum, judge every lesson on a rolling window of this many iterations (default 5, what the "
+        "lessons build today)",
+    )
+    parser.add_argument(
         "--hunt-learners",
         type=int,
         default=None,
@@ -458,6 +465,7 @@ def comparison_config(args: argparse.Namespace) -> ComparisonConfig:
         # Hours to seconds.
         extended_time_budget=None if args.extend_hours is None else args.extend_hours * 3600,
         lesson_patience=args.lesson_patience,
+        lesson_window=args.lesson_window,
         hunt_learners=args.hunt_learners,
         stall_windows=args.stall_windows,
         save_replays_every=args.save_replays_every,
