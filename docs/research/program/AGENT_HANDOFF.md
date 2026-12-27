@@ -4,7 +4,8 @@ How to resume the research program from the repository alone. Read in this order
 [RESEARCH_CHARTER.md](RESEARCH_CHARTER.md), the 2026-12-26 entries at the top of
 [RESEARCH_DECISIONS.md](RESEARCH_DECISIONS.md) (the owner's mandate and approvals),
 [designs/ROADMAP_JUNE_2027.md](designs/ROADMAP_JUNE_2027.md), [RESEARCH_STATUS.md](RESEARCH_STATUS.md), then the
-registries. Updated at every milestone; this revision is 2026-12-26 (end of day). Sections dated earlier are history.
+registries. Updated at every milestone; this revision is 2026-12-27 (the owner's decisions, RESEARCH_DECISIONS.md entry
+"2026-12-27"). Sections dated earlier are history.
 
 ## Current state (2026-12-26, end of day)
 
@@ -33,7 +34,8 @@ objective.
 - Course materials are private, local and outside the repository; cite them by short name; never write their location or
   the owner's grades into the repository.
 
-**Main.** Head c337a6c, plus this revision's documents commit on top (see `git log`). Nothing is pushed. Merged on
+**Main.** Head 12df17a, plus this revision's documents commit on top (see `git log`). Nothing is pushed. Merged on
+2026-12-27 after independent review and security review: 81ca0cf (the owner's end-of-day decisions; belief tau measurement; roadmap section 14), d9dccb4 (6G stage 1 analysis script and section 8a), 6e85972 (checkpoint follow-up: the owner's three requirements, no silent restart), 12df17a (6G scientific cap and once-from-scratch retry). Merged on
 2026-12-26 after independent review and security review: 867eb1e (the owner's decisions on the three briefings),
 1fe274d (6G mechanism diagnostics; TD-086 closed), 71339ca (correctness audit; no code defect), 129a736 (simulator v2
 M0; performance gate passed on a quiet machine), c337a6c (checkpoint-and-resume; TD-080 closed, TD-059 partly).
@@ -45,17 +47,26 @@ Earlier local commits since the last push: f045663, 12dd168, d691004, 77898c4, 0
 | Workstream | Branch / worktree | State | Outstanding gate |
 | --- | --- | --- | --- |
 | 6G diagnostics extension | merged (1fe274d) | done | none (per-arm overhead is a 6G freeze gate) |
-| Checkpoint-and-resume (TD-080) | merged (c337a6c); follow-up on checkpoint-followup (hg-ckpt) | the owner's three later requirements being verified (identifiable explicit fresh restart, trainer code hash ignoring docs and tests, final evaluation results compared across a resume) | review and merge of the follow-up; recovery is not relied on in scientific experiments until then |
+| Checkpoint-and-resume (TD-080) | merged (c337a6c; follow-up 6e85972) | validation approved by the owner 2026-12-27 for REINFORCE and PPO | GA, NEAT and imitation recovery not covered (TD-090) |
 | Correctness audit | merged (71339ca) | done | none |
 | Simulator v2 M0 infrastructure | merged (129a736) | done | none; the environment id includes learner settings (open design point in SIMV2_M0_PLAN.md) |
-| 6G freeze and launch | exp6g-analysis (hg-6g-analysis): stage 1 analysis script and design section 8a (scientific cap and stopping events) | gate 1 done; gate 2 script reviewed; section 8a (cap of 95,000,000 learner interactions in every arm; five stopping categories; missing-outcome rules with slow and plausible-fast bounds; more than 1 of 8 pairs missing makes a contrast inconclusive) reviewed: approve with required changes, being applied | runner option `max_interactions` and orchestrator retry-from-scratch to implement and review; the owner to decide the safety stop (6 h now, 8 h proposed); then gates 3 to 6 and stage 1 under standing authority |
+| 6G freeze and launch | exp6g-freeze | gates 1 and 2 done; `max_interactions` and the once-from-scratch retry merged (12df17a); gates 3 and 4 in progress; scientific cap 95,000,000 learner interactions; 8 h safety stop, uniform across arms, approved on condition that the revised dry-run estimates support it | gates 3 to 6, then launch under standing authority once all pass; the longer limit overrides no thermal protection, checkpoint validation or interruption-handling rule; recalculate W13 and W14 costs after the manifest is final |
 | Parallel simulator engineering (F1 to F5) | to be created per designs/PARALLEL_ENGINEERING_PLAN.md | approved strategy; three concurrent simulator lanes recommended | shared contracts (flag schema, state representation, observation layout, event log, RNG streams, config keys, checkpoint compatibility) written and independently reviewed before any family starts; M0 merged first |
-| Belief study design B | exp6f-log (designs/BELIEF_STUDY_DESIGN_B.md) | owner decisions applied: B4 versus B0 secondary and unadjusted (a confirmatory family offered as an option: 14 seeds per arm for a ratio of 1.5); tau 48 and 96 both in the scripted screen, related to measured encounter intervals (200 games: median 5 ticks, 90th percentile 50); six-dimension promotion criteria (proposed thresholds) | scripted screen not run; leakage test 7 negative control and the benchmark extension to write |
+| Belief study design B | exp6f-log (designs/BELIEF_STUDY_DESIGN_B.md) | owner decisions applied: B4 versus B0 secondary and unadjusted (a confirmatory family offered as an option: 14 seeds per arm for a ratio of 1.5); tau 48 and 96 both in the scripted screen, related to measured encounter intervals (200 games: median 5 ticks, 90th percentile 50); six-dimension promotion criteria (proposed thresholds) | scripted screen not run; leakage test 7 negative control and the benchmark extension to write; 2026-12-27: 8 seeds and secondary B4 versus B0 retained; separate fresh-seed confirmatory study kept as an option; no retrospective promotion |
 | W49 conditional screen | exp6f-log (designs/W49_SCREEN_SPEC.md) | outcome-independent eligibility trigger defined; dependence from reusing W26 runs acknowledged; never called a replication | runs after W26 when the trigger conditions hold |
-| B-25 to B-32 | designs/SIMULATOR_V2_DECISIONS.md | B-27 decided (death-drop flag preserved, no silent bypass); core option Q approved and committed, broader Q items kept as modular extensions | the owner: B-25, B-26, B-28 to B-32, and whether flag-off retires a carried chest |
+| B-25 to B-32 (simulator v2) | designs/SIMULATOR_V2_DECISIONS.md | 2026-12-27: B-25, B-26, B-28, B-29 (provisional), B-32 approved; B-27 confirmed; B-30 approved in principle; B-31 not finalised; chest abundance and density registered (RQ-129) | the owner: B-31 after the explanation; confirmation of the B-30 clarification |
+| Capacity | designs/ROADMAP_JUNE_2027.md section 14 | 2026-12-27: options A and B not chosen, both kept as contingency plans; priority: flagship agent, confirmation, replication, manuscript evidence; substitutes never treated as equivalent to full experiments | monthly reassessment; decision checkpoint April 30, or earlier if the critical path is threatened |
 | dev-0.13.0 | dev-0.13.0 (hg-dev13); backup ref `backup/dev-0.13.0-pre-rebase-2026-12-26` = 557eae6 | reviewed; not merged, not pushed | rebase onto main's head |
 | Coursework phase 2 | coursework/ | authorised read-only on the dedicated folder in the owner's home directory | blocked: the folder does not exist yet, and the project's local deny rule on PDF reads must be narrowed by the owner (the lead never edits permission settings) |
 | PyTorch backend | exp6f-log | staged approach approved in principle | stage 1 engineering plan; the comparability study needs separate approval |
+
+**Superseded 2026-12-27** (the rows as written on 2026-12-26, replaced in the table above):
+
+| Workstream | Branch / worktree | State | Outstanding gate |
+| --- | --- | --- | --- |
+| Checkpoint-and-resume (TD-080) | merged (c337a6c); follow-up on checkpoint-followup (hg-ckpt) | the owner's three later requirements being verified (identifiable explicit fresh restart, trainer code hash ignoring docs and tests, final evaluation results compared across a resume) | review and merge of the follow-up; recovery is not relied on in scientific experiments until then |
+| 6G freeze and launch | exp6g-analysis (hg-6g-analysis): stage 1 analysis script and design section 8a (scientific cap and stopping events) | gate 1 done; gate 2 script reviewed; section 8a (cap of 95,000,000 learner interactions in every arm; five stopping categories; missing-outcome rules with slow and plausible-fast bounds; more than 1 of 8 pairs missing makes a contrast inconclusive) reviewed: approve with required changes, being applied | runner option `max_interactions` and orchestrator retry-from-scratch to implement and review; the owner to decide the safety stop (6 h now, 8 h proposed); then gates 3 to 6 and stage 1 under standing authority |
+| B-25 to B-32 | designs/SIMULATOR_V2_DECISIONS.md | B-27 decided (death-drop flag preserved, no silent bypass); core option Q approved and committed, broader Q items kept as modular extensions | the owner: B-25, B-26, B-28 to B-32, and whether flag-off retires a carried chest |
 
 **Known test flake:** `tests/test_worker_pool.py::test_a_stalled_batch_is_reported_retried_once_then_raised` fails
 intermittently under CPU load, on main as well (TD-089); rerun it alone before treating a full-suite failure there as a
@@ -64,6 +75,17 @@ regression.
 **Frozen, never edit:** designs/EXP6F_DESIGN.md, designs/EXP6F_STAGE2_FROZEN_PLAN.md, designs/EXP6F_CALIBRATION.md,
 experiments/manifests/exp6f_stage1.yaml and exp6f_stage2.yaml, analyses/scripts/exp6f/ and analyses/scripts/exp6f_stage2/;
 the 7D manifests under experiments/cross_manifests/.
+
+**Awaiting the owner (2026-12-27):** B-31, after the explanation in designs/SIMULATOR_V2_DECISIONS.md; confirmation of the
+B-30 clarification (spec 19.7); the coursework permission (the owner handles it). Nothing is authorised to be pushed.
+
+**Next actions in order (2026-12-27):** (`max_interactions`, the once-from-scratch retry and section
+8a are merged, 12df17a) 6G gates 3 to 6 with the 8 h stop checked against the revised
+dry-run estimates, then W13 and W14 costs from the final manifest, and launch once all gates pass; shared contracts for the
+parallel simulator lanes; the belief scripted screen; rebase dev-0.13.0; PyTorch stage 1 plan; monthly capacity review
+(checkpoint April 30).
+
+**Superseded 2026-12-27 (the two paragraphs below):**
 
 **Awaiting the owner:** B-25, B-26 and B-28 to B-32 (table in designs/SIMULATOR_V2_DECISIONS.md); B-27's flag-off
 branch (carried chest retired); the 6G safety stop (8 h proposed); the coursework permission (the owner handles it). Nothing

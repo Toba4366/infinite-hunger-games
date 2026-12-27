@@ -1,6 +1,6 @@
 # Research question registry of the Infinite Hunger Games program, de-duplicated across the five auditors' reports.
 # Ids are stable (RQ-001 ...). Hypotheses are in HYPOTHESES.yaml, findings in FINDINGS.md, runs in EXPERIMENT_REGISTRY.yaml.
-# status: proposed | designed | approved | running | analyzed | awaiting_confirmation | supported | not_supported | mixed | inconclusive | blocked | deferred
+# status: proposed | designed | approved | running | analyzed | awaiting_confirmation | supported | not_supported | mixed | inconclusive | blocked | deferred | future
 # audit_category (ten): answered | preliminary | inconclusive | proposed_untested | claim_without_evidence | implicit | new_opportunity | inadequately_analysed | needs_infrastructure | out_of_scope
 # literature: pointers to LITERATURE_REVIEW.md by topic; that file was written by the literature reviewer in parallel with this registry, so the pointers name topics, not section numbers. No citation is invented here.
 # Paths are relative to the repository root. "one seed" means one training run per cell at seed 0 unless stated.
@@ -4379,3 +4379,25 @@ questions:
   domain: S
   audit_category: new_opportunity
   note: 'registered 2026-12-26 to close an orphan found by the traceability table; not authorised'
+- id: RQ-129
+  question: 'How do chest abundance (the number of chests) and chest density (chests per arena area) change tribute behaviour and outcomes?'
+  motivation: 'The owner approved the chest numbers (B-29: 6 natural, 3 central, plus sponsor containers) as a provisional baseline on 2026-12-27 and asked for abundance and density to be registered as future experimental variables.'
+  significance: 'A movable chest is storage capacity, so the number of chests is a resource level.'
+  related_experiments: []
+  hypotheses: []
+  independent_variables: [chest abundance, chest density]
+  dependent_variables: [not yet chosen]
+  prerequisites: [the minimum viable chest (M5a chest core)]
+  candidate_designs: []
+  evaluation_measures: []
+  evaluation_protocols: 'Not designed.'
+  statistical_standard: Reporting follows designs/STATISTICAL_REPORTING_STANDARD.md.
+  compute: 'Not priced.'
+  depends_on: []
+  priority: 3
+  status: future
+  artefacts: [designs/SIMULATOR_V2_DECISIONS.md]
+  findings: []
+  domain: S
+  audit_category: new_opportunity
+  note: 'registered 2026-12-27; future, not scheduled, not authorised'

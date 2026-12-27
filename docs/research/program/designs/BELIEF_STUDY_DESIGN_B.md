@@ -22,6 +22,11 @@ hand-written rules. A **trained** (retrained) agent is a policy network learned 
 - Primary outcome: days survived per game. It has no measured between-run spread, so the figures above are not a power
   statement for it.
 
+**Owner decision 2026-12-27.** 8 seeds per arm and the secondary B4-versus-B0 comparison are retained for now. The option of
+a separately designed, fresh-seed confirmatory study after the initial investigation is preserved (distinct from section j,
+which extends this study's runs before launch). Exploratory or secondary findings are never promoted retrospectively into
+confirmatory evidence.
+
 **Rationale.** Design A (30 runs, 5 seeds, 5 contrasts) detects only ratios near 2.8 or more. Design B detects much
 smaller effects for 2 more runs. The retrained N-time arm carries no information the policy lacks. B2 and B3 can be
 inverted to the last reading by a policy that sees the time since seen.

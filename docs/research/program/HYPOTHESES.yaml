@@ -575,6 +575,7 @@ hypotheses:
     tests: 'B1 against B0 and B4 against B1 are in the registered three-contrast family. B4 against B0 is reported as a secondary, unadjusted estimate (owner-confirmed 2026-12-26: secondary, unadjusted, not confirmatory).'
     power: 'About ratio 1.77 (1.92 conservative) on log O3. No power statement for days survived, which has no measured spread.'
     deferred_part: 'The B2 and B3 form of the statement is deferred to scripted screening, retained (RQ-121).'
+  owner_decision_2026_12_27: '8 seeds per arm and the secondary B4-versus-B0 comparison retained for now; the option of a separately designed, fresh-seed confirmatory study after the initial investigation is preserved; exploratory or secondary findings are never promoted retrospectively into confirmatory evidence.'
   registered_version_2026_12_26:
     id: H-145
     rq: RQ-120

@@ -1166,6 +1166,12 @@ may_deposit(t, c)  = physical and permitted            (proposal, open decision 
 forced access      = pry (transition 12), only with the flag chests.pry
 ```
 
+**Deposits: two cases (B-28, approved by the owner 2026-12-27; supersedes "open decision B-28" above and below).**
+(1) **Restricted chest** (owned, and `t` is not `permitted`): an unauthorised deposit is not allowed, whether or not `t`
+knows the mechanism or the seal window is open. (2) **Public or unclaimed chest** (`perm_public`, or `owner = NONE`): any
+physically able tribute may deposit, and this is not an unauthorised deposit. The two are distinguished by the access
+class in the log.
+
 **Teaching rule (this is what makes the owner's approval hold).** A tribute's mechanism memory of c is set to the
 current `mech` (a) when it claims or deploys c, (b) at the moment it is given a permission on c (the grant, the setting
 of `perm_alliance` while it is a member, or joining an alliance whose owner has set it), and (c) on any successful open.
@@ -1202,6 +1208,11 @@ Per permission class:
 | Alliance-granted | Permission lapses at once (it is checked live); physical access stays through the teaching rule | Flag cleared | Flag cleared; chest open to all |
 | Explicit grant | Stays until the owner revokes it (revocation is permitted after dissolution); physical access stays | Cleared (B-26) | Cleared; chest open to all |
 | Public | No change | Cleared (B-26) | Chest open to all anyway |
+
+**Ownership transfer and knowledge (B-26, approved with a clarification by the owner 2026-12-27; supersedes "proposal,
+B-26").** Ownership transfer may clear ownership-based permissions, but it never erases previously acquired knowledge of
+chest locations or access mechanisms. A tribute whose permission is cleared keeps its location memory and its mechanism
+memory. Knowledge, permission and physical access remain distinct.
 
 **Revocation has two meanings, and they are different actions.** `revoke` removes a formal permission: it changes the
 log class and stops deposits. `change_lock` changes the access method: it stops withdrawals by those who only know the
@@ -1385,7 +1396,8 @@ The rule is `single` (v1; the standard start) or `joint`. Under `joint`, a set o
 most `k_joint` members (2 by default), all are in one alliance, and that alliance is at least `T_elig` = 24 ticks old
 (so it cannot be formed at the last moment). The game ends when the living tributes form such a set, otherwise as v1.
 The joint winners each receive the full win reward by default; splitting it is a flagged alternative with its own
-version id (open decision B-32).
+version id (B-32, approved as an extension by the owner 2026-12-27: retain the solo-victory baseline, and compare full
+individual rewards against split rewards).
 
 ### 19.2 What tributes observe
 
@@ -1445,6 +1457,17 @@ The baseline rule "alliances end when fewer than 3 are alive" (7.1, B-23) would 
 jointly. Proposal (open decision B-30): the automatic rule applies only while the current rule is `single`; under `joint`
 it is suspended for eligible groups. After a revocation it applies again from the next tick, labelled Forced only if the
 simulator, not a member, ends the alliance.
+
+**Superseded 2026-12-27** by the clarification below. B-30 is approved in principle as an extension; the clarification is
+the **lead's proposal, awaiting the owner's confirmation**.
+
+1. Only the simulator's automatic dissolution ("alliances end when fewer than 3 are alive") is ever suspended. Voluntary
+   dissolution (a member leaving, or the members ending the alliance) is never suspended, under any rule, eligible or not.
+2. The suspension applies only while the victory rule is `joint`, and only to an alliance whose living members number at
+   most `k_joint`. It includes such an alliance while it is younger than `T_elig` = 24 ticks; otherwise the automatic rule
+   would end every pair before it could ever become eligible.
+3. After a revocation of joint victory, the automatic rule applies again from the next tick, labelled Forced only if the
+   simulator, not a member, ends the alliance (unchanged).
 
 ## 20. Fire and smoke
 
@@ -1554,3 +1577,9 @@ audience and credibility values (19); fire and smoke values (20).
 Q9 (empty-before-moving for owned chests): answered yes, on every move path. Q20 (empty carried chests): empty first
 (B-20). Q12 (endgame): replaced by section 19. New decisions B-25 to B-32, with options and recommendations, are in
 SIMULATOR_V2_DECISIONS.md and await the owner.
+
+**Update 2026-12-27** (supersedes "await the owner" above and the "proposal" or "open decision" labels for these items in
+Part II): B-25 approved (timeout off by default, 48 ticks an experimental arm); B-26, B-28 and B-32 approved; B-27 confirmed
+(flag off: the carried chest is retired, with no alternative death-drop mechanism); B-29 approved as a provisional baseline,
+with chest abundance and density future variables (RQ-129); B-30 approved in principle, clarification in 19.7 awaiting
+confirmation; B-31 awaits the owner (SIMULATOR_V2_DECISIONS.md).

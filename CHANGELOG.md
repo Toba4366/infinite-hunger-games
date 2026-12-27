@@ -9,6 +9,7 @@ that way: whenever code, docs or defaults change, add a line under
 ## Unreleased
 
 ### Changed
+- The owner's decisions of 2026-12-27 recorded (`docs/research/program/RESEARCH_DECISIONS.md`): B-25 to B-32 statuses (B-31 and the B-30 clarification still await the owner), 6G safety stop 8 h conditional on dry-run estimates, capacity options kept as contingencies, belief study unchanged, TD-090 (GA, NEAT, imitation recovery) and RQ-129 (chest abundance and density) registered. Documentation only; no run made.
 - Checkpoint follow-up (owner requirements after TD-080): a refused resume writes nothing; a REINFORCE or PPO variant
   that started and has no checkpoint is refused; changed code refuses direct runs too unless
   `--checkpoint-allow-code-change` (recorded); a lost saved checkpoint or a completed cell with a removed folder needs

@@ -139,7 +139,7 @@ checked against the code before they were written (file and line in the YAML). T
 
 | Id | Debt | Category | Severity |
 | --- | --- | --- | --- |
-| TD-080 | A critical thermal state cannot safely stop a run: the orchestrator only flags it, because no validated mid-run checkpoint and resume exists (depends on TD-059) | reliability | medium (resolved 2026-12-26, c337a6c) |
+| TD-080 | A critical thermal state cannot safely stop a run: the orchestrator only flags it, because no validated mid-run checkpoint and resume exists (depends on TD-059) | reliability | medium (resolved 2026-12-26, c337a6c; 2026-12-27: validation approved for REINFORCE and PPO, 6e85972; GA, NEAT and imitation are TD-090) |
 | TD-081 | The lesson learning-rate schedule has no floor (`lr_min` is read only by the linear and cosine schedules); the 1e-4 floor of RQ-080 cannot be tested | scientific validity | low |
 | TD-082 | Adam's moments are not reset at a lesson promotion (RQ-089), so the schedule's rate restart is confounded with stale optimizer state | scientific validity | low |
 | TD-083 | The imitation trainer's softmax and loss run over the whole menu, not the legal actions; the effect on recorded imitation results is not measured | scientific validity | low |
@@ -157,6 +157,14 @@ Four items from the coursework audit (coursework/COURSEWORK_AUDIT.md), each chec
 | TD-087 | No figure standard; the 6F learning curves carry stopped runs forward without marking them (files: `analyses/scripts/exp6f/analysis.py`, frozen, and `hunger_games/research/plots.py`) | documentation | low |
 | TD-088 | The critic's initialiser is hard-coded to Xavier uniform (`hunger_games/training/reinforce.py` line 567 only), so initialiser sweeps change the actor only | scientific validity | low |
 | TD-089 | The worker-pool stall test is timing-dependent and fails intermittently, on main as well (`tests/test_worker_pool.py`, pool in `hunger_games/training/common.py`) | test reliability | low |
+
+## Added 2026-12-27 (owner's decisions)
+
+One item, registered separately at the owner's request. The YAML now holds 90 entries (TD-001 to TD-090).
+
+| Id | Debt | Category | Severity |
+| --- | --- | --- | --- |
+| TD-090 | GA, NEAT and imitation variants have no mid-run checkpoint: they still retrain in place on resume | reliability | medium |
 
 ## Low severity
 

@@ -3,6 +3,45 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-27 (checkpoint validation accepted; B-25 to B-32; 6G safety stop; capacity; belief study; no push)
+
+Recorded in the owner's terms. The owner found the briefing satisfactory.
+
+0. **Checkpoint-and-resume.** The completed checkpoint-and-resume validation is approved for the methods it covers (the
+   REINFORCE and PPO comparison variants; merged as 6e85972). The GA, NEAT and imitation-learning recovery limitations
+   (they still retrain in place on resume) stay registered separately (TD-090).
+1. **Simulator v2** (designs/SIMULATOR_V2_DECISIONS.md, designs/SIMULATOR_V2_SPEC.md).
+   - B-25 approved: abandonment timeout off by default, with 48 ticks as an experimental arm.
+   - B-26 approved with a clarification: ownership transfer may clear ownership-based permissions, but must not erase
+     previously acquired knowledge of chest locations or access mechanisms. Knowledge, permission and physical access
+     remain distinct.
+   - B-27 confirmed: when the death-drop flag is off, the carried chest is retired, with no alternative death-drop mechanism.
+   - B-28 approved: unauthorised deposits into restricted chests are distinguished from deposits into public or unclaimed
+     chests.
+   - B-29 approved as a provisional baseline (6 natural, 3 central, plus sponsor containers). Chest abundance and chest
+     density are registered as future experimental variables (RQ-129).
+   - B-30 approved in principle as an extension. The owner asked to clarify when dissolution becomes suspended, so that
+     joint-victory eligibility does not prematurely prevent voluntary dissolution. The **lead's** clarification (spec
+     section 19.7) is a proposal awaiting the owner's confirmation.
+   - B-31 is not finalised: the owner asked what `r` = 1 represents, its units and which actions incur the cost. It awaits
+     the owner after the explanation in designs/SIMULATOR_V2_DECISIONS.md.
+   - B-32 approved as an extension: the solo-victory baseline is retained, and full individual rewards are compared against
+     split rewards.
+2. **Experiment 6G.** The owner approves extending the operational safety stop to 8 hours, uniformly across all arms,
+   provided the revised dry-run estimates support it. The scientific cap stays at 95 million learner interactions. The
+   longer limit must not override thermal protections, checkpoint validation or interruption-handling rules. W13 and W14
+   costs are recalculated after the manifest is finalised. Gates 3 to 6 are completed, and 6G launches under the existing
+   standing authority once all gates pass.
+3. **Capacity.** Neither option A nor option B is chosen; both are preserved as contingency plans. Actual machine
+   utilisation, engineering throughput and remaining projected costs are reassessed monthly, with a formal decision
+   checkpoint on April 30, or earlier if the critical path becomes threatened. Priority order: the flagship agent,
+   confirmation, replication and manuscript evidence. Cheaper substitutes are evaluated by the evidence they actually
+   provide, and are never treated as equivalent to full experiments.
+4. **Belief study.** 8 seeds per arm and the secondary B4-versus-B0 comparison are retained for now. The option of a
+   separately designed, fresh-seed confirmatory study after the initial investigation is preserved. Exploratory or secondary
+   findings are never promoted retrospectively into confirmatory evidence.
+5. **Remote.** Nothing is authorised to be pushed.
+
 ## 2026-12-26, end of day (6G scientific cap; checkpoint requirements; option Q core; B-27; belief-study details; W49 trigger; capacity)
 
 Recorded in the owner's terms.

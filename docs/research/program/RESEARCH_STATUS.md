@@ -41,8 +41,9 @@ current. History is kept below it.
 2026-12-26 (F-084a, F-084b; analyses/EXP6F_STAGE2_RESULTS.md). The 2026-12-25 text that calls stage 2 designed and not
 authorised is out of date. Doubling the lesson decay at 128 games changed nothing detectable against S128 and did not
 close the gap to 64 games. A fresh-seed confirmation of S128g against S128 is deferred by the owner and registered as
-EXP-6F-S2-REP (about 21 h for 8 fresh seeds of both arms, not designed; a possible replication). EXP-6G is registered as designed, awaiting the owner's
-approval of two default-off code options. Nothing is running.
+EXP-6F-S2-REP (about 21 h for 8 fresh seeds of both arms, not designed; a possible replication). ~~EXP-6G is registered as designed, awaiting the owner's
+approval of two default-off code options. Nothing is running.~~ (Superseded 2026-12-27.) EXP-6G: the code options were
+approved and their code is merged (12df17a); gates 3 to 6 are under way; stage 1 has not launched.
 
 **Registries.** Reconciled on 2026-12-27 against the audit of 2026-12-26 (designs/matrix/rq_evidence_audit.md): the
 parent EXP-6F entry now shows stage 2 complete; F-084a and F-084b are linked to RQ-078 and RQ-082 and F-077 to the
@@ -53,6 +54,7 @@ not applied: each is recorded as a dated note, "proposed, owner to confirm".
 **Next.**
 1. The owner's decisions on the 6G code options (P1 and P2), the screening size and the reuse of the S4 controls
    (designs/EXP6G_MECHANISM_DESIGN.md section 12), and on whether EXP-6F-S2-REP runs.
+   Superseded 2026-12-27 for the code options only: they were approved and merged (12df17a), and 6G gates 3 to 6 are under way.
 2. The owner's decisions on the registry proposals (status changes for RQ-001, RQ-005, RQ-032, RQ-050, RQ-054,
    RQ-077, RQ-024; H-100; the split of H-071) listed as notes in RESEARCH_QUESTIONS.yaml.
 3. Off any running code and with no compute: the retrospective items owed from analyses/RETRO_CURRICULUM_OPT.md, and

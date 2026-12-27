@@ -7,6 +7,37 @@ are in [SIMULATOR_V2_SPEC.md](SIMULATOR_V2_SPEC.md); the schedule is in [ROADMAP
 
 ## Decision table B-25 to B-32 (for the owner, 2026-12-26)
 
+**Decision status, 2026-12-27 (current; it supersedes the status paragraph, the "Items that remain the owner's" list and
+the statuses in the tables below, which are kept as the record of what was proposed).**
+
+| ID | Status | What the owner decided |
+| --- | --- | --- |
+| B-25 | **Approved** | Abandonment timeout off by default, with 48 ticks as an experimental arm |
+| B-26 | **Approved with a clarification** | Ownership transfer may clear ownership-based permissions, but must not erase previously acquired knowledge of chest locations or access mechanisms. Knowledge, permission and physical access remain distinct (spec 15.3) |
+| B-27 | **Confirmed** | When the death-drop flag is off, the carried chest is retired, with no alternative death-drop mechanism |
+| B-28 | **Approved** | Unauthorised deposits into restricted chests are distinguished from deposits into public or unclaimed chests (spec 15.2) |
+| B-29 | **Approved as a provisional baseline** | 6 natural, 3 central, plus sponsor containers. Chest abundance and chest density are future experimental variables (RQ-129) |
+| B-30 | **Approved in principle as an extension; clarification awaiting the owner's confirmation** | The owner asked to clarify when dissolution becomes suspended, so that joint-victory eligibility does not prematurely prevent voluntary dissolution. The lead's proposal is in spec 19.7 |
+| B-31 | **Awaiting the owner after explanation** (not finalised) | The owner asked what `r` = 1 represents, its units and which actions incur the cost (below) |
+| B-32 | **Approved as an extension** | Retain the solo-victory baseline, and compare full individual rewards against split rewards |
+
+**B-31: what `r` = 1 means (explanation for the owner; spec section 19.3).**
+
+- `r` is a dimensionless ratio: the cost of the Gamemaker's `revoke_joint` intervention divided by the cost of its
+  `enable_joint` intervention.
+- Costs are in the Gamemaker's own budget units, separate from the sponsor budget. `c_enable` = 1 unit and
+  `c_revoke` = `r` x `c_enable`.
+- `r` also scales the simulated audience-approval penalty: `a_revoke` = `r` x `a_enable`, with `a_enable` = 0.05 on a
+  0-to-1 proxy scale (`proxy_audience`).
+- Only those two Gamemaker interventions, decided at most once per day, incur it. Tributes' grant and revoke actions on
+  chest permissions are different actions and cost nothing under `r`.
+- `r` = 1 is the symmetric control: revoking joint victory costs exactly what enabling it costs. The sweep is 0.5, 2 and 4.
+- The credibility penalty (a revoke within 48 ticks of an enable multiplies `proxy_credibility` by 1 - lambda, lambda 0.3)
+  is separate from `r`. Spec 19.3 also has a cost multiplier, 1 + gamma x (1 - `proxy_credibility`) with gamma 1, on top of
+  the base costs, so once credibility is below 1 the amount actually charged is higher than the base cost.
+
+**Status of 2026-12-26, superseded 2026-12-27:**
+
 **Status, 2026-12-26, end of day.** B-27 is **decided** by the owner. B-25, B-26 and B-28 to B-32 are **awaiting the
 owner**; their entries are proposals. Core option Q is approved and committed. A **flag** is a configuration switch that is off by default. With every flag off the simulator is
 `hg-env-1.0`, the frozen benchmark, and the fixed-rule baselines stay the defaults. A **lane-day** is one working day of one
@@ -82,6 +113,8 @@ choice needing the owner).
 
 ### Items that remain the owner's
 
+**Superseded 2026-12-27** by the status block above. Only B-31 and confirmation of the B-30 clarification remain.
+
 B-27 and the contents of Q are decided (2026-12-26, end of day).
 
 1. **B-25, B-26, B-28, B-30, B-31.** Recommendations above can be accepted as they stand.
@@ -153,6 +186,9 @@ engineering lanes are approved. The belief study design B is approved with amend
 
 **Revised 2026-12-26, end of day:** core Q is approved and committed; the broader Q objectives are modular extensions;
 B-27 is decided; B-25, B-26 and B-28 to B-32 await the owner.
+
+**Revised 2026-12-27:** B-25, B-26, B-28, B-29 and B-32 are approved, B-27 is confirmed, B-30 is approved in principle with
+its clarification awaiting confirmation, and B-31 awaits the owner. The decision table's status block at the top governs.
 
 The following **were** proposals when this page was first written (those approved since are marked in their sections): the minimum viable chest (section "Minimum viable
 chest"), the minimum persistent health-belief system (section "Minimum persistent health-belief system"), the risk-attitude
@@ -529,6 +565,9 @@ policy input and in the scripted brain, with a scripted exerciser showing the be
 ## Summary table
 
 Decisions B-01 to B-23 are the owner's of 2026-12-26 (night, five revised late night); B-24 is approved; B-27 is decided; B-25, B-26 and B-28 to B-32 await the owner.
+
+**Superseded 2026-12-27** (the last clause above): see the decision status of 2026-12-27 at the top of this page. Only B-31 and
+confirmation of the B-30 clarification still await the owner.
 
 | ID | Topic | Owner decision or status | Dimensions most affected |
 | --- | --- | --- | --- |

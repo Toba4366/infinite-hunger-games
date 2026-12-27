@@ -1397,6 +1397,7 @@ debt:
   target: unassigned
   age: 0
   reason_deferred: "closed 2026-12-26 after the final independent review and merge (c337a6c): checkpoint-and-resume with suspend on a thermal hold (exit 75), byte-identical resume, an exclusive run lock, no silent restart"
+  note_2026_12_27: "owner approved the completed validation for the covered methods (REINFORCE and PPO variants, 6e85972); the GA, NEAT and imitation recovery limitations are registered separately as TD-090"
 - id: TD-081
   description: "The lesson learning-rate schedule has no floor. scheduled_learning_rate (hunger_games/training/reinforce.py, lines 166 to 177) returns learning_rate * exp(-lr_lesson_decay * (epoch - promotion_epoch)) for lr_schedule 'lesson' and never reads lr_min; lr_min (line 145) is applied only by the linear and cosine schedules (lines 182 to 185). A long lesson therefore decays without bound (6C and 6D recorded rates down to 6.7e-6 in long lessons). The owner kept a 1e-4 floor as an open arm (RQ-080, and folded into RQ-086); it is not implemented for the lesson schedule."
   introduced: 2026-12-11
@@ -1551,3 +1552,20 @@ debt:
   target: next engineering release
   age: 0
   reason_deferred: "found during the dev-0.13.0 rebase review; not caused by it"
+- id: TD-090
+  description: "GA, NEAT and imitation-learning comparison variants have no mid-run checkpoint, so on resume they still retrain in place (designs/CHECKPOINT_RESUME_DESIGN.md, limitation 7: the checkpoint code skips any trainer that is not a ReinforceTrainer, and the cell ignores the thermal suspend flag). The checkpoint-and-resume validation the owner approved on 2026-12-27 covers the REINFORCE and PPO variants only; the owner asked that these limitations stay registered separately."
+  introduced: 2026-12-27
+  files: [hunger_games/research/comparison.py, docs/research/program/designs/CHECKPOINT_RESUME_DESIGN.md]
+  category: reliability
+  severity: medium
+  likelihood: low
+  consequences: {scientific: "an interrupted GA, NEAT or imitation variant is trained again, not resumed", computational: "the variant's elapsed training is lost and repeated", maintainability: none}
+  effort: high
+  dependencies: [TD-059]
+  proposed_resolution: "Add validated checkpoint and resume for each of the three trainers, with the same resumed-equals-uninterrupted tests; until then do not rely on recovery for them."
+  alternatives: ["accept the restart for these methods and record it per run"]
+  owner: lead
+  status: open
+  target: unassigned
+  age: 0
+  reason_deferred: "outside the scope of the approved REINFORCE and PPO recovery work"

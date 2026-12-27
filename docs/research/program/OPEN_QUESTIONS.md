@@ -441,6 +441,11 @@ Now defined in SIMULATOR_V2_SPEC.md Part II (a proposal awaiting review): chest-
 the four lock configurations with cost and complexity (16), dissolution, ownership and death rules per access class
 (15.3, 18), victory rules (19), fire and smoke (20), milestones (21).
 
+**Update 2026-12-27** (supersedes the table below): B-25, B-26, B-28, B-29 and B-32 are approved and B-27 is confirmed. Still
+open for the owner: B-31 (after the explanation in designs/SIMULATOR_V2_DECISIONS.md) and confirmation of the B-30
+clarification (spec 19.7). Chest abundance and density are registered as future variables (RQ-129). Belief study: 8 seeds
+and the secondary B4-versus-B0 comparison retained; a separately designed fresh-seed confirmatory study stays an option.
+
 Open for the owner (B-27 is decided, below):
 
 | Open decision | Affects |
@@ -464,7 +469,7 @@ day):** core Q (M5b and M5c on P) is approved and committed. Alliances, locks, c
 modular future extensions with their own review triggers (designs/SIMULATOR_V2_DECISIONS.md); their questions stay open.
 
 **Decided 2026-12-26 (B-27):** the death-drop flag is preserved and no other mechanic may bypass it silently. To confirm:
-with the flag off, a dead holder's carried chest is retired.
+with the flag off, a dead holder's carried chest is retired. **Confirmed by the owner 2026-12-27**, with no alternative death-drop mechanism.
 
 **Decided 2026-12-26 (RQ-120 details):** B4 against B0 is secondary, unadjusted evidence and supports no confirmatory
 superiority claim unless a prospective testing family is registered. The scripted screen investigates both the 48- and the

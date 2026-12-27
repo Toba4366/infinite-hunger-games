@@ -1496,6 +1496,12 @@ this section is current. No run was made. Priority stays with experimental integ
 agent and the manuscripts. No statistical standard (seeds, controls, confidence intervals, frozen analyses, reviews) is
 lowered to meet June 14.
 
+**Status 2026-12-27 (owner).** Neither option A nor option B of 14.6 is chosen; both are preserved as contingency plans.
+Actual machine utilisation, engineering throughput and remaining projected costs are reassessed monthly, with a formal
+decision checkpoint on April 30, or earlier if the critical path becomes threatened. Priority order: the flagship agent,
+confirmation, replication and manuscript evidence. Cheaper substitutes are evaluated by the evidence they actually provide,
+and are never treated as equivalent to full experiments.
+
 ### 14.1 Forecast
 
 | Quantity | Expected | Conservative |
@@ -1610,6 +1616,8 @@ The ranking is the lead's judgement.
 Not offered: W31, W35, W36, W38, W39, W50 (replication and confirmation), W28 (flagship) and any P0 package.
 
 ### 14.6 Two ways to close the gap (options, not decisions)
+
+**Contingency plans, neither chosen (owner, 2026-12-27).**
 
 **Option A, deferral only.** Defer ranks 1 to 8 (536.0 h). P0 + P1 = 2,023.0 - 536.0 = 1,487.0 h, 145.0 spare against 1,632.
 P1 = 908.2 - 536.0 = 372.2 h against 382.8 of room: fits, 10.6 spare. (Ranks 1 to 7, 486.0 h, close the 391.0 but leave
