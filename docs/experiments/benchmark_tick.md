@@ -21,7 +21,7 @@ Simulator v2 must not slow the all-flags-off path by more than 2 percent (owner 
 ## Walkthrough
 
 - `thermal_module()`: imports this checkout's `research/thermal.py` late, so a worker imports only its own tree's package.
-- `cool_down(cooldown, sleep)`: waits the fixed cooldown (default 210 s), then polls until the thermal state is below serious (at most 600 s).
+- `cool_down(cooldown, sleep)`: waits the fixed cooldown (default 210 s), then, if the thermal state cannot be read and the cooldown was under 210 s, waits the rest of 210 s (`CONSERVATIVE_COOLDOWN_SECONDS`, the owner's policy of 2026-12-27, counted in `extra_thermal_wait_seconds`), then polls until the thermal state is below serious (at most 600 s).
 - `worker(tree, seeds, size, players, max_days)`: runs in a child process; imports `hunger_games` from `tree`, checks it really came from there, and times one game per seed. Only settings every checkout has are used. The environment id is recorded if the tree has `environment.py`.
 - `run_tree(...)`: starts the child process and reads its JSON line.
 - `git_commit(tree)`: the tree's commit, or None.

@@ -72,6 +72,11 @@ from hunger_games.research.manifest import RETRY_ONCE, Cell, Manifest, estimate_
 # The thermal reader and the order of the states.
 from hunger_games.research.thermal import UNAVAILABLE, read_state, severity
 
+# The owner's cooldown policy of 2026-12-27: a manifest may ask for a shorter cooldown (30 s for short engineering
+# benchmarks), but only while the thermal state can be read. When it cannot, at least this many seconds must pass
+# between the end of one cell and the start of the next.
+CONSERVATIVE_COOLDOWN_SECONDS = 210.0
+
 # The runner's exit code after a suspend request (checkpoint written; try again later).
 from hunger_games.training.checkpoint import (
     EXIT_FOLDER_LOCKED,
@@ -700,6 +705,19 @@ class Orchestrator:
         # Outside a hold, nominal lets the cell go, and so does "unavailable" (the fixed cooldown is all there is).
         if self.hold_started is None and state in ("nominal", UNAVAILABLE):
             if state == UNAVAILABLE:
+                # Without a reading, a short manifest cooldown is not enough: wait until the conservative cooldown
+                # has passed since the previous cell ended (wall clock, so a restart counts the time already gone).
+                last_end = self.totals.get("last_end_epoch")
+                # Seconds still owed; nothing is owed before the first cell, or once enough time has passed.
+                owed = CONSERVATIVE_COOLDOWN_SECONDS - (time.time() - last_end) if last_end else 0.0
+                # Never more than the whole minimum, even if the wall clock moved backwards.
+                owed = min(CONSERVATIVE_COOLDOWN_SECONDS, owed)
+                if owed > 0:
+                    # Extend the cooldown by what is owed; gate_open accounts for it as cooldown when it ends.
+                    self.cooling_started = time.monotonic()
+                    self.cooldown_until = self.cooling_started + owed
+                    print(f"{now()} thermal state unavailable; cooldown extended by {owed:.0f} s", flush=True)
+                    return False
                 print(f"{now()} thermal state unavailable; the fixed cooldown is the only protection", flush=True)
             self.cleared = True
             return True

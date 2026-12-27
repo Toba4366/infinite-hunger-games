@@ -183,6 +183,31 @@ def test_unavailable_falls_back_to_the_fixed_cooldown(tmp_path, monkeypatch, cap
     assert "the fixed cooldown is the only protection" in capsys.readouterr().out
 
 
+def test_unavailable_extends_a_short_cooldown_to_the_conservative_one(tmp_path, monkeypatch, capsys):
+    """Owner's policy: with no thermal reading, a short manifest cooldown is stretched to the conservative minimum."""
+    # A 1 s stand-in for the 210 s minimum keeps the test fast.
+    monkeypatch.setattr(orchestrate, "CONSERVATIVE_COOLDOWN_SECONDS", 1.0)
+    budget = "cooldown_seconds: 0.1, thermal_recheck_seconds: 0.05, thermal_sample_seconds: null"
+    code, ledger, _status = _run(tmp_path, monkeypatch, _sequence("unavailable"), budget, seeds="0, 1")
+    assert code == 0
+    # The first cell had nothing before it; the second waited the full second, recorded as cooldown, not as a hold.
+    first, second = ledger["cells"]["ok_s0"]["thermal"], ledger["cells"]["ok_s1"]["thermal"]
+    assert first["cooldown_seconds"] == 0
+    assert 0.85 <= second["cooldown_seconds"] < 3 and second["holds"] == 0
+    assert "cooldown extended by" in capsys.readouterr().out
+
+
+def test_a_readable_nominal_state_keeps_the_short_cooldown(tmp_path, monkeypatch):
+    """With a nominal reading the manifest's short cooldown stands; the conservative minimum is not applied."""
+    # The same 1 s stand-in: if it were applied wrongly, the second cell would wait about a second.
+    monkeypatch.setattr(orchestrate, "CONSERVATIVE_COOLDOWN_SECONDS", 1.0)
+    budget = "cooldown_seconds: 0.1, thermal_recheck_seconds: 0.05, thermal_sample_seconds: null"
+    code, ledger, _status = _run(tmp_path, monkeypatch, _sequence("nominal"), budget, seeds="0, 1")
+    assert code == 0
+    # Only the short cooldown was waited.
+    assert ledger["cells"]["ok_s1"]["thermal"]["cooldown_seconds"] < 0.5
+
+
 def test_samples_during_a_cell_are_counted_and_critical_never_kills_it(tmp_path, monkeypatch, capsys):
     """Sampling every 0.2 s of a 3 s cell records the states, flags critical, and leaves the run alone."""
     reader = _sequence("nominal", "fair", "serious", "critical", "nominal")

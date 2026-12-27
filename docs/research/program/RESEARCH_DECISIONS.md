@@ -3,6 +3,31 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-27, evening (cooldown policy)
+
+Recorded in the owner's terms. Asked whether the 210 s pause could be shortened for short runs during the 6G gate 4
+overhead measurement.
+
+1. **The gate 4 measurement finishes with the original 210 s cooldown**, so every run in it shares the same conditions.
+2. **Cooldown policy for future runs.**
+   - Engineering benchmarks expected to take under 10 minutes: a minimum cooldown of 30 s.
+   - Scientific training runs: the mandatory 210 s cooldown stays.
+   - Benchmarks that investigate runtime or performance differences may prescribe longer cooldowns in their frozen designs.
+   - The thermal state is still checked before every launch, and the cooldown is extended when necessary.
+   - If thermal-state monitoring is unavailable, the conservative 210 s cooldown applies.
+3. **Cooldown and thermal-hold durations are recorded separately from active compute time.** The orchestrator's ledger
+   already does this per attempt (`thermal.cooldown_seconds`, `thermal.hold_seconds`) and in its run totals.
+4. **30 s is a provisional engineering default**, not an empirically established cooling period. It is revisited if later
+   measurements show temperature-related performance drift.
+5. The current measurement and the remaining 6G gates continue without interruption.
+
+Implementation (lead): `experiments/orchestrate.py` now stretches any shorter cooldown to 210 s
+(`CONSERVATIVE_COOLDOWN_SECONDS`) since the previous cell's end whenever the thermal reading is "unavailable", with two
+tests in `tests/test_thermal.py`. A manifest with `thermal_gate: false` never reads the state; only the test suite's tiny
+manifests use it, and a real manifest with a short cooldown must keep the gate on. `experiments/benchmark_tick.py` keeps
+its 210 s default (it measures runtime differences, the third case) and now also tops a shorter `--cooldown` up to 210 s
+when the state cannot be read.
+
 ## 2026-12-27, later (B-30 and B-31 approved; simulator scope held)
 
 Recorded in the owner's terms. This supersedes the B-30 and B-31 lines of the earlier entry of the same day, kept below.

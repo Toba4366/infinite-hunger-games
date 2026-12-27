@@ -72,3 +72,17 @@ def test_cooldown_waits_then_polls_until_below_serious(monkeypatch):
     result = bench.cool_down(210.0, sleep=sleeps.append)
     assert sleeps[0] == 210.0 and len(sleeps) == 3
     assert result["state_after"] == "nominal" and result["extra_thermal_wait_seconds"] == 20.0
+
+
+def test_a_short_cooldown_is_topped_up_to_210_s_when_the_state_cannot_be_read(monkeypatch):
+    """Owner's policy: a 30 s cooldown with no thermal reading waits the other 180 s; with a reading it does not."""
+    # No reading: 30 s, then the 180 s top-up.
+    monkeypatch.setattr(thermal, "read_state", lambda: thermal.UNAVAILABLE)
+    sleeps = []
+    result = bench.cool_down(30.0, sleep=sleeps.append)
+    assert sleeps == [30.0, 180.0] and result["extra_thermal_wait_seconds"] == 180.0
+    # A nominal reading: only the 30 s.
+    monkeypatch.setattr(thermal, "read_state", lambda: "nominal")
+    sleeps = []
+    bench.cool_down(30.0, sleep=sleeps.append)
+    assert sleeps == [30.0]

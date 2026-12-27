@@ -44,6 +44,8 @@ ROOT = Path(__file__).resolve().parent.parent
 THERMAL_PATIENCE_SECONDS = 600.0
 # Seconds between thermal polls.
 THERMAL_POLL_SECONDS = 10.0
+# The least cooldown allowed when the thermal state cannot be read (the owner's policy of 2026-12-27).
+CONSERVATIVE_COOLDOWN_SECONDS = 210.0
 # The gate: the upper bound of the time ratio B / A must be below this.
 GATE = 1.02
 # Fewer paired rounds than this is a smoke run, which gets no verdict.
@@ -64,9 +66,14 @@ def cool_down(cooldown: float, sleep=time.sleep) -> dict:
     thermal = thermal_module()
     # The fixed wait first.
     sleep(cooldown)
-    # Then the thermal check; "unavailable" (not a Mac, no reader) means the fixed wait is all there is.
+    # Then the thermal check.
     waited = 0.0
     state = thermal.read_state()
+    # The owner's policy (2026-12-27): with no reading, a cooldown shorter than 210 s is topped up to 210 s.
+    if state == thermal.UNAVAILABLE and cooldown < CONSERVATIVE_COOLDOWN_SECONDS:
+        # Wait the rest of the conservative minimum, and count it as thermal waiting.
+        sleep(CONSERVATIVE_COOLDOWN_SECONDS - cooldown)
+        waited += CONSERVATIVE_COOLDOWN_SECONDS - cooldown
     while thermal.severity(state) >= thermal.severity("serious") and waited < THERMAL_PATIENCE_SECONDS:
         sleep(THERMAL_POLL_SECONDS)
         waited += THERMAL_POLL_SECONDS

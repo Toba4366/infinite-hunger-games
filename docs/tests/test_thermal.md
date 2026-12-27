@@ -16,6 +16,8 @@ The thermal policy has to be tested without a hot machine and without sleeping 2
 - `test_fair_and_serious_hold_until_two_nominal_readings`: serious, fair, nominal, nominal at 0.4 s rechecks with `progress_timeout: 1`: one hold of about 1.2 s, the cell still completes (the progress watchdog is not tripped by a hold), the sample counts and worst state are right and the log narrates it.
 - `test_one_nominal_reading_between_hot_ones_does_not_release_the_hold`: nominal after serious resets nothing until two in a row; five readings taken before the cell.
 - `test_unavailable_falls_back_to_the_fixed_cooldown`: the cell runs, no hold, samples counted as "unavailable", the log says the cooldown is the only protection.
+- `test_unavailable_extends_a_short_cooldown_to_the_conservative_one`: with the 210 s minimum patched to 1 s, a 0.1 s cooldown and no reading, the second cell waits about a second, recorded as cooldown with no hold, and the log says the cooldown was extended.
+- `test_a_readable_nominal_state_keeps_the_short_cooldown`: the same setup with a nominal reading waits only the short cooldown, so the minimum applies only when the state cannot be read.
 - `test_samples_during_a_cell_are_counted_and_critical_never_kills_it`: a three-second cell sampled every 0.2 s sees fair, serious and critical; it completes; the maximum, the ledger alert and the status banner are set.
 - `test_a_hold_past_the_limit_pauses_the_queue_with_a_banner`: constant serious with a 0.5 s limit: exit code 4, no cell started, `thermal.paused` and the status banner set; a rerun with a nominal reader completes and clears the flag.
 - `test_the_gate_can_be_switched_off_and_never_reads_the_state`: `thermal_gate: false` never calls the reader.

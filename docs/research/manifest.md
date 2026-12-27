@@ -58,7 +58,7 @@ budget:
   max_hours_per_cell: 1.0        # the outer watchdog: a cell past it is terminated and classed "stalled"
   progress_timeout: 900          # seconds of log silence before a cell is classed stalled (default 900; null turns it off)
   min_free_gb: 5                 # the orchestrator refuses to start a cell under this (the runner checks too)
-  cooldown_seconds: 210          # sleep this long after every cell ends before the next starts (default 210; 0 turns it off)
+  cooldown_seconds: 210          # sleep this long after every cell ends before the next starts (default 210; 0 turns it off; 30 allowed for engineering benchmarks under 10 min; stretched to 210 when the gate is on and the state cannot be read)
   thermal_gate: true             # after the cooldown, read the macOS thermal state and hold while it is not nominal
   thermal_recheck_seconds: 30    # between rechecks during a hold (default 30)
   thermal_sample_seconds: 60     # between samples while a cell runs (default 60; null turns sampling off)
