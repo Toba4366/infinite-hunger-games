@@ -120,7 +120,7 @@ groups:
   flaky: {}
   stall: {}
   after_stall: {depends_on: [stall]}
-budget: {max_concurrent: 2, max_hours_per_cell: 0.0003}
+budget: {max_concurrent: 2, max_hours_per_cell: 0.0003, cooldown_seconds: 0, thermal_gate: false}
 retry: {failed: true, stalled: false}
 metadata: {status: STATUS}
 """
@@ -135,7 +135,7 @@ groups:
   stall: {}
   chatty: {}
   late: {}
-budget: {max_hours: 0.0001, max_concurrent: 3, progress_timeout: 1}
+budget: {max_hours: 0.0001, max_concurrent: 3, progress_timeout: 1, cooldown_seconds: 0, thermal_gate: false}
 metadata: {status: exploratory}
 """
 
@@ -146,6 +146,7 @@ base: {methods: ppo, iterations: 1}
 seeds: [0]
 groups:
   refuse: {}
+budget: {cooldown_seconds: 0, thermal_gate: false}
 metadata: {status: exploratory}
 """
 
@@ -157,7 +158,7 @@ base: {methods: ppo, iterations: 1}
 seeds: [0]
 groups:
   ok: {}
-budget: {max_hours: 0.001}
+budget: {max_hours: 0.001, cooldown_seconds: 0, thermal_gate: false}
 analysis:
   after_cell: ["CHECK {run}"]
   after_manifest: ["echo manifest {results}"]
@@ -235,6 +236,11 @@ def test_loader_expands_groups_by_seeds_and_inherits_with_overrides(tmp_path):
         "max_hours_per_cell": None,
         "min_free_gb": None,
         "progress_timeout": 900,
+        "cooldown_seconds": 210,
+        "thermal_gate": True,
+        "thermal_recheck_seconds": 30,
+        "thermal_sample_seconds": 60,
+        "thermal_hold_limit_seconds": 1800,
     }
     assert loaded.status == "pilot" and loaded.retry == {"failed": False, "stalled": False}
     # The cost model: 10 iterations at 4.41 s.

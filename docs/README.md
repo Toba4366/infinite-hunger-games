@@ -60,6 +60,7 @@ you want to click before you read.
 | [research/experiments.md](research/experiments.md) | `research/experiments.py` | Parameter sweeps and run folders |
 | [research/comparison.md](research/comparison.md) | `research/comparison.py` | Training methods compared, with a tournament |
 | [research/artifacts.md](research/artifacts.md) | `research/artifacts.py` | Atomic file writes and the `complete.json` marker that says a run folder finished |
+| [research/thermal.md](research/thermal.md) | `research/thermal.py` | The macOS thermal state (nominal, fair, serious, critical), read through pyobjc or `pmset`, for the orchestrator's cooldown gate |
 | [research/manifest.md](research/manifest.md) | `research/manifest.py` | Experiment manifests: shared flags, control and treatment groups, seeds, dependencies, budget and metadata expanded into runner commands |
 | [ui/init.md](ui/init.md) | `ui/__init__.py` | The dashboard package |
 | [ui/painter.md](ui/painter.md) | `ui/painter.py` | The paintable terrain grid |
@@ -150,6 +151,7 @@ you want to click before you read.
 | [tests/test_step_counts.md](tests/test_step_counts.md) | `test_step_counts.py` | The environment-step and learner-interaction counts recorded per iteration (0.12.3) |
 | [tests/test_profile_training.md](tests/test_profile_training.md) | `test_profile_training.py` | The benchmark instrument's `--quick` run: its files, columns and time |
 | [tests/test_artifacts.md](tests/test_artifacts.md) | `test_artifacts.py` | Atomic writes, the completion marker, `check_runs.py`, and a killed comparison resumed from its finished variant |
+| [tests/test_thermal.md](tests/test_thermal.md) | `test_thermal.py` | The thermal reader's parsing and fallback; the orchestrator's cooldown, hold, unavailable fallback, pause, ledger fields and frozen-manifest defaults, with an injected fake reader |
 | [tests/test_orchestrator.md](tests/test_orchestrator.md) | `test_orchestrator.py` | Manifests expanded, inherited and refused; experiment 5b's nineteen commands reproduced; the queue with a fake runner: completed, retried, stalled, blocked, resumed, and a frozen confirmatory manifest refused when edited |
 
 ## Results: `output/`

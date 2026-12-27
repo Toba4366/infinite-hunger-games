@@ -54,6 +54,16 @@ BUDGET_DEFAULTS = {
     "max_hours_per_cell": None,
     "min_free_gb": None,
     "progress_timeout": 900,
+    # Thermal management (experiments/orchestrate.py): seconds the queue sleeps after every cell ends before it
+    # starts the next one (the owner's 2026-12-26 rule: 210 s, so the machine sheds heat between runs).
+    "cooldown_seconds": 210,
+    # Whether to read the macOS thermal state after the cooldown and hold the queue while it is not nominal.
+    "thermal_gate": True,
+    # Seconds between rechecks while the gate is holding, and between samples while a cell runs (null: no sampling).
+    "thermal_recheck_seconds": 30,
+    "thermal_sample_seconds": 60,
+    # Seconds of continuous hold after which the queue pauses and exits with a banner for the lead.
+    "thermal_hold_limit_seconds": 1800,
 }
 # The retry policy: whether a failed or a stalled cell is run a second time.
 RETRY_DEFAULTS = {"failed": False, "stalled": False}
@@ -421,6 +431,19 @@ def load_manifest(path: str | Path) -> Manifest:
     # A YAML `yes` would otherwise pass as the integer 1 (bool is a subclass of int) and kill every cell after a minute.
     if timeout is not None and (isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0):
         raise ManifestError("budget.progress_timeout must be a positive number of seconds, or null")
+    # The thermal settings: numbers (never YAML booleans, which pass as integers), the gate switch a real boolean.
+    for key in ("cooldown_seconds", "thermal_recheck_seconds", "thermal_sample_seconds", "thermal_hold_limit_seconds"):
+        value = budget[key]
+        # Only the sampling interval may be null (no sampling); the cooldown may be 0 (off), the rest must be positive.
+        if value is None and key == "thermal_sample_seconds":
+            continue
+        # A bool or a non-number fails first, so the comparison below only ever sees numbers.
+        is_number = isinstance(value, (int, float)) and not isinstance(value, bool)
+        low_ok = is_number and (value >= 0 if key == "cooldown_seconds" else value > 0)
+        if not low_ok:
+            raise ManifestError(f"budget.{key} must be a valid number of seconds (cooldown 0 or more, others positive)")
+    if not isinstance(budget["thermal_gate"], bool):
+        raise ManifestError("budget.thermal_gate must be true or false")
     # The retry policy, with defaults; every value must be a real true or false, since a string like "no" is truthy.
     retry = {**RETRY_DEFAULTS, **(data.get("retry") or {})}
     check_keys(retry, frozenset(RETRY_DEFAULTS), "retry")

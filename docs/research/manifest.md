@@ -58,6 +58,11 @@ budget:
   max_hours_per_cell: 1.0        # the outer watchdog: a cell past it is terminated and classed "stalled"
   progress_timeout: 900          # seconds of log silence before a cell is classed stalled (default 900; null turns it off)
   min_free_gb: 5                 # the orchestrator refuses to start a cell under this (the runner checks too)
+  cooldown_seconds: 210          # sleep this long after every cell ends before the next starts (default 210; 0 turns it off)
+  thermal_gate: true             # after the cooldown, read the macOS thermal state and hold while it is not nominal
+  thermal_recheck_seconds: 30    # between rechecks during a hold (default 30)
+  thermal_sample_seconds: 60     # between samples while a cell runs (default 60; null turns sampling off)
+  thermal_hold_limit_seconds: 1800   # a hold this long pauses the queue (default 1800)
 retry: {failed: true, stalled: false}   # one second attempt for these classes
 analysis:
   after_cell: ["python3 experiments/analyze_promotions.py {run}"]   # {run}, {cell}, {results} are filled in
@@ -78,7 +83,7 @@ The argument list of a cell is always in the same order: the scalar fields in th
 
 ### Constants
 
-`SCALAR_FIELDS` and `MAPPING_FIELDS` are the base fields and the order their flags are written in; `BASE_KEYS` adds `flags`. `GROUP_KEYS`, `CELL_KEYS`, `MANIFEST_KEYS`, `ANALYSIS_KEYS` and `METADATA_KEYS` are the allowed keys of each section. `BUDGET_DEFAULTS` (`max_hours` None, `max_concurrent` 1, `max_hours_per_cell` None, `min_free_gb` None, `progress_timeout` 900) and `RETRY_DEFAULTS` (both False) fill what a manifest leaves out. `STATUSES` and `ROLES` are the closed vocabularies.
+`SCALAR_FIELDS` and `MAPPING_FIELDS` are the base fields and the order their flags are written in; `BASE_KEYS` adds `flags`. `GROUP_KEYS`, `CELL_KEYS`, `MANIFEST_KEYS`, `ANALYSIS_KEYS` and `METADATA_KEYS` are the allowed keys of each section. `BUDGET_DEFAULTS` (`max_hours` None, `max_concurrent` 1, `max_hours_per_cell` None, `min_free_gb` None, `progress_timeout` 900, `cooldown_seconds` 210, `thermal_gate` True, `thermal_recheck_seconds` 30, `thermal_sample_seconds` 60, `thermal_hold_limit_seconds` 1800; the last five are read by the orchestrator's thermal policy, see [orchestrate.md](../experiments/orchestrate.md)) and `RETRY_DEFAULTS` (both False) fill what a manifest leaves out. `STATUSES` and `ROLES` are the closed vocabularies.
 
 ### `ManifestError`
 
@@ -138,7 +143,7 @@ The digest the ledger records and the confirmatory check compares.
 
 ### `load_manifest(path)`
 
-Reads the YAML, checks the top level, the budget (`max_concurrent` an integer of at least 1; `progress_timeout` a positive number of seconds or null, never a boolean, since YAML's `yes` would read as the integer 1), the retry policy (every value a real true or false; a string like `"no"` is refused rather than treated as truthy), the retry policy, the analysis hooks and the metadata, expands and orders the cells, returns the `Manifest`. Each hook template is dry-formatted with empty `run`, `cell` and `results` values, so a stray brace or a placeholder with another name is a `ManifestError` at load time rather than a crash in the middle of a running queue.
+Reads the YAML, checks the top level, the budget (`max_concurrent` an integer of at least 1; `progress_timeout` a positive number of seconds or null, never a boolean, since YAML's `yes` would read as the integer 1), the thermal settings (`cooldown_seconds` a number of 0 or more, the recheck and hold-limit seconds positive numbers, the sample interval a positive number or null, none of them a boolean; `thermal_gate` a real true or false), the retry policy (every value a real true or false; a string like `"no"` is refused rather than treated as truthy), the retry policy, the analysis hooks and the metadata, expands and orders the cells, returns the `Manifest`. Each hook template is dry-formatted with empty `run`, `cell` and `results` values, so a stray brace or a placeholder with another name is a `ManifestError` at load time rather than a crash in the middle of a running queue.
 
 ## Writing a manifest for a new experiment
 
@@ -150,6 +155,8 @@ Reads the YAML, checks the top level, the budget (`max_concurrent` an integer of
 6. `python3 experiments/orchestrate.py <file> --dry-run` and read every command. Then run.
 
 ## Gotchas
+
+- A budget key a manifest omits takes its default from `BUDGET_DEFAULTS`, and the manifest's sha256 is the hash of the file's bytes, so adding a default never changes a frozen manifest's fingerprint. The frozen experiment-6 manifests therefore pick up the 210-second cooldown and the thermal gate when they are next run; the orchestrator prints the values in use at the start of every run.
 
 - `flags` concatenate rather than override. A flag that an arm must change (not add) belongs in a group's own `flags` with the base's copy removed, or in a scalar field when there is one.
 - The launchers end commands with `2>&1`; a manifest does not, because the orchestrator captures both streams into the cell's log itself.

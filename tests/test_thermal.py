@@ -1,0 +1,320 @@
+"""Tests for the thermal reader (hunger_games/research/thermal.py) and the orchestrator's cooldown and thermal gate."""
+
+# Hashing a frozen manifest's file.
+import hashlib
+
+# The ledger is JSON.
+import json
+
+# The fake runner is run with this interpreter.
+import sys
+
+# The fake Foundation module.
+import types
+
+# Paths.
+from pathlib import Path
+
+# pytest.raises, parametrize and monkeypatch.
+import pytest
+
+# The loader and the reader under test.
+from hunger_games.research import manifest as mf
+from hunger_games.research import thermal
+
+# The repository root, and the scripts and test helpers that live in folders which are not packages.
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "experiments"))
+sys.path.insert(0, str(ROOT / "tests"))
+# The orchestrator, and the fake runner and manifest writer the orchestrator tests already have.
+import orchestrate
+from test_orchestrator import FAKE_RUNNER, _write
+
+# A manifest with BUDGET filled in by each test; ok cells finish in 0.3 s, chatty ones run for three seconds.
+TEMPLATE = """
+name: heat
+base: {{methods: ppo, iterations: 1}}
+seeds: [{seeds}]
+groups:
+  {group}: {{}}
+budget: {{{budget}}}
+metadata: {{status: exploratory}}
+"""
+
+
+def _sequence(*states: str):
+    """A fake reader that returns the given states in order, then the last one for ever."""
+    # A mutable list so each call consumes one entry.
+    remaining = list(states)
+
+    def reader() -> str:
+        """The next state, or the last one once the list is used up."""
+        # Keep the final entry so a long run never runs dry.
+        return remaining.pop(0) if len(remaining) > 1 else remaining[0]
+
+    return reader
+
+
+def _run(tmp_path: Path, monkeypatch, reader, budget: str, group: str = "ok", seeds: str = "0"):
+    """Run a one-group manifest with the fake reader injected; return the exit code, the ledger and the status text."""
+    # The fake runner script and the manifest.
+    fake = tmp_path / "fake.py"
+    fake.write_text(FAKE_RUNNER)
+    path = _write(tmp_path, TEMPLATE.format(seeds=seeds, group=group, budget=budget))
+    results = tmp_path / "results"
+    # The orchestrator looks the reader up when it is built, so patching the module name is enough.
+    monkeypatch.setattr(orchestrate, "read_state", reader)
+    code = orchestrate.main([str(path), "--results", str(results), "--runner", f"{sys.executable} {fake}"])
+    ledger = json.loads((results / "heat.ledger.json").read_text())
+    return code, ledger, (results / "heat.status.md").read_text()
+
+
+def _run_in(tmp_path: Path, monkeypatch, budget: str):
+    """Like `_run` but keeps the results folder the test prepared; the gate reads nominal."""
+    return _run(tmp_path, monkeypatch, _sequence("nominal"), budget)
+
+
+@pytest.mark.parametrize(
+    ("text", "state"),
+    [
+        (
+            "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\n",
+            "nominal",
+        ),
+        ("CPU_Scheduler_Limit = 100\nCPU_Available_CPUs = 8\nCPU_Speed_Limit = 100\n", "nominal"),
+        ("CPU_Scheduler_Limit = 100\nCPU_Available_CPUs = 8\nCPU_Speed_Limit = 70\n", "serious"),
+        ("Thermal warning level: 1\n", "fair"),
+        ("something else entirely\n", "unavailable"),
+        ("CPU_Speed_Limit = abc\n", "unavailable"),
+    ],
+)
+def test_pmset_text_maps_to_a_state(text, state):
+    """The coarse reader recognises the no-warning notes, a speed limit, a warning level, and gives up on the rest."""
+    # The parser is pure text in, name out.
+    assert thermal.parse_pmset(text) == state
+
+
+def test_reader_order_severity_and_fallback(monkeypatch):
+    """Severity orders the states, pyobjc wins when it works, and pmset answers when it does not."""
+    # Coolest to hottest, with anything else below nominal.
+    assert [thermal.severity(s) for s in ("nominal", "fair", "serious", "critical", "unavailable")] == [0, 1, 2, 3, -1]
+    # pyobjc answered: pmset is never asked.
+    monkeypatch.setattr(thermal, "read_pyobjc", lambda: "fair")
+    monkeypatch.setattr(thermal, "read_pmset", lambda: pytest.fail("pmset should not be called"))
+    assert thermal.read_state() == "fair"
+    # pyobjc unavailable: pmset decides.
+    monkeypatch.setattr(thermal, "read_pyobjc", lambda: "unavailable")
+    monkeypatch.setattr(thermal, "read_pmset", lambda: "serious")
+    assert thermal.read_state() == "serious"
+    # The real reader returns a name from the known set whatever the machine is doing.
+    monkeypatch.undo()
+    assert thermal.read_state() in (*thermal.STATES, thermal.UNAVAILABLE)
+
+
+def test_a_missing_pmset_is_unavailable(monkeypatch):
+    """A machine without pmset (or one that hangs) gives "unavailable", never an exception."""
+
+    # Pretend the command does not exist.
+    def missing(*_args, **_kwargs):
+        """The error subprocess raises for a command that is not installed."""
+        raise FileNotFoundError("pmset")
+
+    monkeypatch.setattr(thermal.subprocess, "run", missing)
+    assert thermal.read_pmset() == "unavailable"
+
+
+def test_the_cooldown_separates_cells_and_is_recorded(tmp_path, monkeypatch):
+    """Two cells with a 1 s cooldown: the second waits about a second, the first does not, the totals add up."""
+    code, ledger, status = _run(
+        tmp_path, monkeypatch, _sequence("nominal"), "cooldown_seconds: 1, thermal_recheck_seconds: 0.1", seeds="0, 1"
+    )
+    assert code == 0
+    first, second = ledger["cells"]["ok_s0"], ledger["cells"]["ok_s1"]
+    # The first cell had nothing before it; the second waited out the cooldown (at least 0.9 s, allowing clock grain).
+    assert first["thermal"]["cooldown_seconds"] == 0
+    assert 0.9 <= second["thermal"]["cooldown_seconds"] < 3
+    # The same record is kept with the attempt, and the run totals match.
+    assert second["history"][0]["thermal"]["cooldown_seconds"] == second["thermal"]["cooldown_seconds"]
+    assert ledger["thermal"]["cooldown_seconds"] == pytest.approx(second["thermal"]["cooldown_seconds"])
+    # The status report states the time.
+    assert "Thermal: cooldown 1 s" in status
+
+
+def test_fair_and_serious_hold_until_two_nominal_readings(tmp_path, monkeypatch, capsys):
+    """serious, fair, then two nominal readings: one hold, three rechecks, and the progress watchdog stays quiet."""
+    reader = _sequence("serious", "fair", "nominal", "nominal")
+    budget = "cooldown_seconds: 0, thermal_recheck_seconds: 0.4, thermal_sample_seconds: null, progress_timeout: 1"
+    code, ledger, _status = _run(tmp_path, monkeypatch, reader, budget)
+    # The cell completed: a 1.2 s hold before the cell never counts as log silence (the cell had not started).
+    assert code == 0 and ledger["cells"]["ok_s0"]["classification"] == "completed"
+    cell = ledger["cells"]["ok_s0"]["thermal"]
+    assert cell["holds"] == 1 and 1.0 <= cell["hold_seconds"] < 3
+    assert ledger["thermal"]["samples"] == {"serious": 1, "fair": 1, "nominal": 2}
+    assert ledger["thermal"]["max_state"] == "serious"
+    # The run log narrates the hold.
+    out = capsys.readouterr().out
+    assert "holding new launches" in out and "0 of 2 good readings" in out and "the hold is over" in out
+    assert "thermal: cooldown 0 s after every cell" in out
+
+
+def test_one_nominal_reading_between_hot_ones_does_not_release_the_hold(tmp_path, monkeypatch):
+    """A single good reading is not a stable return: nominal, hot, nominal, nominal needs the last two."""
+    reader = _sequence("serious", "nominal", "serious", "nominal", "nominal")
+    budget = "cooldown_seconds: 0, thermal_recheck_seconds: 0.2, thermal_sample_seconds: null"
+    code, ledger, _status = _run(tmp_path, monkeypatch, reader, budget)
+    assert code == 0
+    # Five readings were taken before the cell started: the hold lasted four rechecks.
+    assert ledger["thermal"]["samples"] == {"serious": 2, "nominal": 3}
+    assert ledger["cells"]["ok_s0"]["thermal"]["hold_seconds"] >= 0.7
+
+
+def test_unavailable_falls_back_to_the_fixed_cooldown(tmp_path, monkeypatch, capsys):
+    """When the thermal state cannot be read, the cell runs, the log says so, and no hold is recorded."""
+    code, ledger, _status = _run(
+        tmp_path,
+        monkeypatch,
+        _sequence("unavailable"),
+        "cooldown_seconds: 0, thermal_sample_seconds: 0.1",
+        group="chatty",
+    )
+    assert code == 0
+    cell = ledger["cells"]["chatty_s0"]["thermal"]
+    assert cell["holds"] == 0 and cell["max_state"] is None and cell["samples"]["unavailable"] >= 1
+    assert "the fixed cooldown is the only protection" in capsys.readouterr().out
+
+
+def test_samples_during_a_cell_are_counted_and_critical_never_kills_it(tmp_path, monkeypatch, capsys):
+    """Sampling every 0.2 s of a 3 s cell records the states, flags critical, and leaves the run alone."""
+    reader = _sequence("nominal", "fair", "serious", "critical", "nominal")
+    code, ledger, status = _run(
+        tmp_path, monkeypatch, reader, "cooldown_seconds: 0, thermal_sample_seconds: 0.2", "chatty"
+    )
+    entry = ledger["cells"]["chatty_s0"]
+    # Completed, not killed.
+    assert code == 0 and entry["classification"] == "completed"
+    # The cell saw all four states, in its own counts and in the run totals; max is critical.
+    for state in ("fair", "serious", "critical"):
+        assert entry["thermal"]["samples"][state] >= 1
+    assert entry["thermal"]["max_state"] == "critical" and ledger["thermal"]["max_state"] == "critical"
+    # The banner for the lead is in the ledger, the status file and the log.
+    assert "critical while chatty_s0 runs" in ledger["thermal"]["alert"]
+    assert "**Thermal alert**" in status
+    assert "the run was left alone" in capsys.readouterr().out
+
+
+def test_a_hold_past_the_limit_pauses_the_queue_with_a_banner(tmp_path, monkeypatch):
+    """Serious for longer than the limit: nothing starts, the exit code is 4, the status file says why."""
+    budget = "cooldown_seconds: 0, thermal_recheck_seconds: 0.1, thermal_hold_limit_seconds: 0.5"
+    code, ledger, status = _run(tmp_path, monkeypatch, _sequence("serious"), budget, seeds="0, 1")
+    assert code == orchestrate.EXIT_THERMAL == 4
+    # No cell was started; the pause reason and the hold time are recorded.
+    assert ledger["cells"] == {}
+    assert "thermal hold lasted" in ledger["thermal"]["paused"] and ledger["thermal"]["hold_seconds"] >= 0.5
+    assert "**QUEUE PAUSED FOR HEAT**" in status
+    # A rerun on a cooled machine resumes the queue and clears the pause.
+    monkeypatch.setattr(orchestrate, "read_state", _sequence("nominal"))
+    fake = tmp_path / "fake.py"
+    argv = [str(tmp_path / "m.yaml"), "--results", str(tmp_path / "results"), "--runner", f"{sys.executable} {fake}"]
+    assert orchestrate.main(argv) == 0
+    assert json.loads((tmp_path / "results" / "heat.ledger.json").read_text())["thermal"]["paused"] is None
+
+
+def test_the_gate_can_be_switched_off_and_never_reads_the_state(tmp_path, monkeypatch):
+    """thermal_gate false keeps the cooldown but never calls the reader."""
+
+    def forbidden() -> str:
+        """A reader that fails the test when called."""
+        pytest.fail("the reader was called with thermal_gate false")
+
+    code, ledger, _status = _run(tmp_path, monkeypatch, forbidden, "cooldown_seconds: 0, thermal_gate: false")
+    assert code == 0 and ledger["thermal"]["samples"] == {}
+
+
+def test_an_old_ledger_without_thermal_keys_still_loads(tmp_path, monkeypatch):
+    """A ledger written before this feature (no thermal fields) is read, extended and reported without error."""
+    results = tmp_path / "results"
+    results.mkdir()
+    old = {"cells": {"ok_s0": {"attempts": 1, "history": [{"seconds": 1.0}], "classification": "completed"}}}
+    (results / "heat.ledger.json").write_text(json.dumps(old))
+    path = _write(tmp_path, TEMPLATE.format(seeds="0", group="ok", budget="cooldown_seconds: 0"))
+    assert orchestrate.main([str(path), "--status", "--results", str(results)]) == 0
+    assert "Thermal: cooldown 0 s" in (results / "heat.status.md").read_text()
+
+
+@pytest.mark.parametrize("name", ["exp6f_stage1.yaml", "exp6f_stage2.yaml"])
+def test_frozen_manifests_load_with_defaults_and_keep_their_bytes(name):
+    """The frozen 6F manifests take the new defaults without being edited: their file hash is the file's own."""
+    path = ROOT / "experiments" / "manifests" / name
+    loaded = mf.load_manifest(path)
+    # A missing key takes the default, and the recorded fingerprint is the sha256 of the unchanged file text.
+    assert loaded.budget["cooldown_seconds"] == 210 and loaded.budget["thermal_gate"] is True
+    assert loaded.sha256 == hashlib.sha256(path.read_bytes()).hexdigest()
+    assert "cooldown" not in path.read_text()
+
+
+@pytest.mark.parametrize(
+    "budget",
+    [
+        "cooldown_seconds: -1",
+        "cooldown_seconds: yes",
+        "thermal_gate: 1",
+        "thermal_recheck_seconds: 0",
+        "thermal_sample_seconds: -5",
+        "thermal_hold_limit_seconds: null",
+    ],
+)
+def test_bad_thermal_settings_are_rejected(tmp_path, budget):
+    """Negative, boolean-as-number, zero-interval and null-limit settings stop the load."""
+    path = _write(tmp_path, TEMPLATE.format(seeds="0", group="ok", budget=budget))
+    with pytest.raises(mf.ManifestError):
+        mf.load_manifest(path)
+
+
+def test_a_reader_that_raises_is_unavailable_not_fatal(monkeypatch):
+    """A pyobjc that fails inside the call, a pmset that raises, or a reader that raises all end as "unavailable"."""
+
+    # A fake Foundation whose processInfo call raises, as a broken pyobjc would (built from a dict so the Apple
+    # camel-case name needs no function definition).
+    def fails():
+        """The call that fails."""
+        raise AttributeError("no thermalState")
+
+    broken = types.SimpleNamespace(NSProcessInfo=types.SimpleNamespace(**{"processInfo": fails}))
+    monkeypatch.setitem(sys.modules, "Foundation", broken)
+    assert thermal.read_pyobjc() == "unavailable"
+    # pmset's parser raising is caught too.
+    monkeypatch.setattr(thermal, "parse_pmset", lambda _text: 1 / 0)
+    assert thermal.read_pmset() == "unavailable"
+    # The top-level reader never raises, even when a sub-reader does.
+    monkeypatch.setattr(thermal, "read_pyobjc", lambda: 1 / 0)
+    assert thermal.read_state() == "unavailable"
+
+
+def test_a_restart_pays_the_rest_of_the_cooldown_and_a_stale_alert_is_cleared(tmp_path, monkeypatch, capsys):
+    """A ledger whose last cell ended just now makes the first launch wait; an old alert is not shown again."""
+    import time
+
+    results = tmp_path / "results"
+    results.mkdir()
+    # The previous invocation's cell ended one second ago, with a critical alert on record and a 2 s cooldown.
+    old = {
+        "cells": {},
+        "thermal": {
+            "cooldown_seconds": 0.0,
+            "hold_seconds": 0.0,
+            "holds": 0,
+            "samples": {},
+            "max_state": "critical",
+            "alert": "old critical",
+            "last_end_epoch": time.time() - 1,
+        },
+    }
+    (results / "heat.ledger.json").write_text(json.dumps(old))
+    code, ledger, status = _run_in(tmp_path, monkeypatch, "cooldown_seconds: 2, thermal_gate: false")
+    assert code == 0
+    # About one second remained, and the first cell's record says it waited.
+    waited = ledger["cells"]["ok_s0"]["thermal"]["cooldown_seconds"]
+    assert 0.5 <= waited <= 1.6 and "cooldown after the last cell remain" in capsys.readouterr().out
+    # The stale banner is gone from the report; the old ledger had no alert history, so none is carried over.
+    assert ledger["thermal"]["alert"] is None and "Thermal alert" not in status
+    assert ledger["thermal"]["alerts"] == []

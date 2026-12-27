@@ -66,6 +66,9 @@ sys.path.insert(0, str(REPO))
 # The manifest loader and its cost estimate.
 from hunger_games.research.manifest import Cell, Manifest, estimate_hours, load_manifest
 
+# The thermal reader and the order of the states.
+from hunger_games.research.thermal import UNAVAILABLE, read_state, severity
+
 # The command every cell runs, before its own arguments (the launchers use the same words).
 DEFAULT_RUNNER = "python3 -u experiments/run_comparison.py"
 # How often the queue looks at its running cells.
@@ -74,6 +77,10 @@ POLL_SECONDS = 0.2
 GRACE_SECONDS = 5.0
 # How often the progress watchdog compares a cell's log modification time with the clock.
 PROGRESS_POLL_SECONDS = 60.0
+# Consecutive nominal readings, one recheck apart, that end a thermal hold.
+STABLE_READINGS = 2
+# The exit code when the queue paused because the machine stayed too hot (3 is the disk refusal).
+EXIT_THERMAL = 4
 # A results folder is `<name>_YYYYmmdd_HHMMSS` (research/experiments.py's make_run_dir).
 STAMP = re.compile(r"_\d{8}_\d{6}")
 # The files whose presence means a run is complete: the runner's marker, or the two files it has always written.
@@ -220,7 +227,9 @@ def last_error_line(tail: str) -> str:
 class Orchestrator:
     """The queue, the ledger and the report for one manifest."""
 
-    def __init__(self, manifest: Manifest, results: Path, runner: str, max_concurrent: int, seconds_per_iteration):
+    def __init__(
+        self, manifest: Manifest, results: Path, runner: str, max_concurrent: int, seconds_per_iteration, reader=None
+    ):
         """Load the ledger (or start one) and remember the settings of this invocation."""
         # The manifest and where results go.
         self.manifest = manifest
@@ -248,6 +257,31 @@ class Orchestrator:
         self.stop: str | None = None
         # Attempts made in this invocation, per cell (the retry policy counts these, not the ledger's total).
         self.attempts_here: dict[str, int] = {}
+        # The thermal reader: a callable returning a state name or "unavailable" (tests inject a fake).
+        self.reader = reader or read_state
+        # Run-wide thermal totals, kept in the ledger under "thermal" (an old ledger simply lacks the key).
+        self.totals = self.ledger.setdefault(
+            "thermal",
+            {"cooldown_seconds": 0.0, "hold_seconds": 0.0, "holds": 0, "samples": {}, "max_state": None, "alert": None},
+        )
+        # Why the queue paused for heat, or None; a fresh invocation starts unpaused and without a stale alert
+        # (earlier alerts stay in the "alerts" history).
+        self.totals["paused"] = None
+        self.totals["alert"] = None
+        self.totals.setdefault("alerts", [])
+        # The most recent state read, shown in the status report.
+        self.last_state: str | None = None
+        # Monotonic time before which no new cell starts (the cooldown), and when that cooldown began.
+        self.cooldown_until = 0.0
+        self.cooling_started: float | None = None
+        # True once the thermal gate has passed for the next launch; every launch and every cell end resets it.
+        self.cleared = False
+        # The thermal hold in progress: when it began, when to look again, and how many good readings in a row.
+        self.hold_started: float | None = None
+        self.next_check = 0.0
+        self.streak = 0
+        # Cooldown and hold time waited since the last launch, charged to the next attempt's thermal record.
+        self.waited = {"cooldown_seconds": 0.0, "hold_seconds": 0.0, "holds": 0}
 
     # ---- the ledger -------------------------------------------------------------------------------------------
 
@@ -364,6 +398,12 @@ class Orchestrator:
             + f"; ETA {remaining / self.max_concurrent:.2f} h at concurrency {self.max_concurrent}."
         )
         # Over the budget (the estimate check runs before a start; this is what actually happened): say so.
+        # Cooldown and thermal time, and a banner when the queue paused for heat or a critical state was seen.
+        summary += "\n\n" + self.thermal_line()
+        if self.totals.get("paused"):
+            summary += f"\n\n**QUEUE PAUSED FOR HEAT**: {self.totals['paused']}"
+        elif self.totals.get("alert"):
+            summary += f"\n\n**Thermal alert**: {self.totals['alert']}"
         if budget is not None and used > budget:
             summary += f"\n\n**Warning**: hours used {used:.2f} exceeds budget.max_hours {budget:g}."
         # The page.
@@ -375,6 +415,149 @@ class Orchestrator:
         return head + "\n".join(rows) + "\n\n" + summary + "\n"
 
     # ---- running cells ----------------------------------------------------------------------------------------
+
+    def thermal_line(self) -> str:
+        """One report line: time spent cooling and holding, the latest and the worst state, sample counts."""
+        # The run totals (a ledger from before this feature has none, and the constructor made them).
+        totals = self.totals
+        # The counts per state, in a stable order.
+        samples = ", ".join(f"{state} {n}" for state, n in sorted(totals["samples"].items())) or "none"
+        return (
+            f"Thermal: cooldown {totals['cooldown_seconds']:.0f} s, hold {totals['hold_seconds']:.0f} s "
+            f"({totals['holds']} hold(s)); latest {self.last_state or 'not read'}, "
+            f"worst {totals['max_state'] or 'none'}; samples: {samples}."
+        )
+
+    def count_sample(self, state: str, entry: dict | None) -> None:
+        """Record one thermal reading in the run totals and, when a cell is running, in that cell's record."""
+        # Remember it for the report.
+        self.last_state = state
+        # The run totals, and the cell's own record when there is one.
+        for record in (self.totals, entry):
+            if record is None:
+                continue
+            # One more reading in this state.
+            record["samples"][state] = record["samples"].get(state, 0) + 1
+            # The worst real state so far ("unavailable" never counts as a maximum).
+            if severity(state) > severity(record["max_state"] or ""):
+                record["max_state"] = state
+
+    def sample_thermal(self, run: dict) -> None:
+        """Read the thermal state for a running cell about every `thermal_sample_seconds` and record it."""
+        # The sampling interval, or None for no sampling; sampling follows the gate switch.
+        every = self.manifest.budget["thermal_sample_seconds"]
+        if every is None or not self.manifest.budget["thermal_gate"]:
+            return
+        # Not yet time.
+        if time.monotonic() - run["thermal_checked"] < every:
+            return
+        run["thermal_checked"] = time.monotonic()
+        # Read and record against this cell.
+        state = self.reader()
+        name = run["cell"].name
+        self.count_sample(state, self.ledger["cells"][name]["thermal"])
+        # A critical reading never kills a scientific run (no validated mid-variant checkpoint exists): it is
+        # logged, new launches stay held, and the status file carries a banner for the lead.
+        if state == "critical":
+            message = f"{now()} thermal state critical while {name} runs; the run was left alone, launches are held"
+            self.alert(message)
+            print(message, flush=True)
+            self.save()
+
+    def gate_open(self) -> bool:
+        """Whether the next cell may start: the cooldown is over and the thermal state has been acceptable."""
+        budget = self.manifest.budget
+        current = time.monotonic()
+        # The mandatory cooldown after the previous cell: nothing starts, the loop just keeps polling.
+        if current < self.cooldown_until:
+            return False
+        # The cooldown just ended: account for it once.
+        if self.cooling_started is not None:
+            seconds = self.cooldown_until - self.cooling_started
+            self.waited["cooldown_seconds"] += seconds
+            self.totals["cooldown_seconds"] += seconds
+            self.cooling_started = None
+            print(f"{now()} cooldown over after {seconds:.0f} s", flush=True)
+        # The gate is switched off in the manifest, or already passed for this launch.
+        if not budget["thermal_gate"] or self.cleared:
+            return True
+        # During a hold, wait for the next recheck time.
+        if self.hold_started is not None and current < self.next_check:
+            return False
+        # A fresh reading.
+        state = self.reader()
+        self.count_sample(state, None)
+        # Outside a hold, nominal lets the cell go, and so does "unavailable" (the fixed cooldown is all there is).
+        if self.hold_started is None and state in ("nominal", UNAVAILABLE):
+            if state == UNAVAILABLE:
+                print(f"{now()} thermal state unavailable; the fixed cooldown is the only protection", flush=True)
+            self.cleared = True
+            return True
+        # Otherwise a hold starts, or continues.
+        if self.hold_started is None:
+            self.hold_started, self.streak = current, 0
+            self.waited["holds"] += 1
+            self.totals["holds"] += 1
+            print(
+                f"{now()} thermal state {state}: holding new launches, "
+                f"rechecking every {budget['thermal_recheck_seconds']:g} s",
+                flush=True,
+            )
+        else:
+            # Only nominal counts toward the stable return; fair, serious, critical or unreadable reset it.
+            self.streak = self.streak + 1 if state == "nominal" else 0
+            print(f"{now()} thermal recheck: {state} ({self.streak} of {STABLE_READINGS} good readings)", flush=True)
+        # Look again after the recheck interval.
+        self.next_check = current + budget["thermal_recheck_seconds"]
+        # A critical state is flagged for the lead even when no cell is running.
+        if state == "critical":
+            self.alert(f"{now()} thermal state critical with no cell starting; launches are held")
+        # Stable return: release the hold.
+        if self.streak >= STABLE_READINGS:
+            self.end_hold(current)
+            self.cleared = True
+            print(f"{now()} thermal state stable; the hold is over", flush=True)
+            return True
+        # Held too long: pause the queue. Running cells finish, nothing new starts, the exit code is 4.
+        if current - self.hold_started > budget["thermal_hold_limit_seconds"]:
+            held = current - self.hold_started
+            self.end_hold(current)
+            self.totals["paused"] = (
+                f"thermal hold lasted {held:.0f} s (limit {budget['thermal_hold_limit_seconds']:g} s), last state "
+                f"{state}; rerun the orchestrator after the machine has cooled to resume"
+            )
+            self.stop = "thermal"
+            print(f"{now()} PAUSED: {self.totals['paused']}", flush=True)
+            self.save()
+        return False
+
+    def alert(self, message: str) -> None:
+        """Show a thermal alert in this invocation's report and keep it in the ledger's history of alerts."""
+        # The current banner, and the permanent record (the last 50 alerts, so a long run cannot grow the ledger).
+        self.totals["alert"] = message
+        self.totals["alerts"] = [*self.totals["alerts"], message][-50:]
+
+    def resume_cooldown(self) -> None:
+        """After a restart, owe the part of the cooldown the previous cell's end has not yet paid."""
+        # The wall-clock end of the last attempt, saved by finish(); an old ledger has none.
+        last_end = self.totals.get("last_end_epoch")
+        cooldown = self.manifest.budget["cooldown_seconds"]
+        if not last_end or not cooldown:
+            return
+        # Never more than a whole cooldown, even if the clock moved backwards.
+        remaining = min(cooldown, cooldown - (time.time() - last_end))
+        if remaining > 0:
+            self.cooling_started = time.monotonic()
+            self.cooldown_until = self.cooling_started + remaining
+            print(f"{now()} restart: {remaining:.0f} s of the cooldown after the last cell remain", flush=True)
+
+    def end_hold(self, current: float) -> None:
+        """Close the hold in progress and add its length to the waited and total hold seconds."""
+        # Length of the hold (zero when none was in progress).
+        seconds = 0.0 if self.hold_started is None else current - self.hold_started
+        self.waited["hold_seconds"] += seconds
+        self.totals["hold_seconds"] += seconds
+        self.hold_started = None
 
     def launch(self, cell: Cell) -> None:
         """Start one cell in its own process group, its output appended to `results/<cell>.log`."""
@@ -405,9 +588,15 @@ class Orchestrator:
                 "classification": None,
                 "error": None,
                 "log": str(log_path),
+                # What the thermal policy did before this attempt, then the samples taken while it runs.
+                "thermal": {**self.waited, "samples": {}, "max_state": None},
                 **provenance(),
             }
         )
+        # The waiting is charged to this attempt now; the next launch starts counting afresh.
+        self.waited = {"cooldown_seconds": 0.0, "hold_seconds": 0.0, "holds": 0}
+        # The next launch must pass the gate again.
+        self.cleared = False
         # Remember the process, with what the watchdog and the classifier need: the log and where this attempt starts
         # in it, the clock at start and at the last silence check, and (once killed) the class and the reason.
         self.running[cell.name] = {
@@ -419,6 +608,8 @@ class Orchestrator:
             "checked": time.monotonic(),
             "killed": None,
             "reason": None,
+            # When the thermal state was last sampled for this cell.
+            "thermal_checked": time.monotonic(),
         }
         print(f"{now()} start {cell.name} (attempt {entry['attempts']}, pid {proc.pid})", flush=True)
         self.save()
@@ -467,8 +658,19 @@ class Orchestrator:
                 "exit_code": proc.returncode,
                 "classification": classification,
                 "error": error,
+                # This attempt's thermal record, kept with the attempt.
+                "thermal": dict(entry["thermal"]),
             }
         )
+        # The mandatory cooldown starts now, whatever the outcome: no cell starts until it is over.
+        cooldown = self.manifest.budget["cooldown_seconds"]
+        # The wall-clock end is saved so a restarted orchestrator can finish the cooldown.
+        self.totals["last_end_epoch"] = time.time()
+        if cooldown:
+            self.cooling_started = time.monotonic()
+            self.cooldown_until = self.cooling_started + cooldown
+        # The gate must be passed again before the next launch.
+        self.cleared = False
         print(
             f"{now()} {classification} {name} after {seconds / 3600:.2f} h" + (f": {error}" if error else ""),
             flush=True,
@@ -525,6 +727,8 @@ class Orchestrator:
         # Already being stopped.
         if run["killed"] is not None:
             return
+        # Thermal samples are only recorded: they never count as log activity and never kill a cell.
+        self.sample_thermal(run)
         # The outer bound in hours, the silence bound in seconds, and how long the cell has run.
         limit = self.manifest.budget["max_hours_per_cell"]
         timeout = self.manifest.budget["progress_timeout"]
@@ -615,6 +819,15 @@ class Orchestrator:
             f"max_hours_per_cell {budget['max_hours_per_cell']} h",
             flush=True,
         )
+        # The thermal settings in use, so the run log says how the queue is paced.
+        print(
+            f"thermal: cooldown {budget['cooldown_seconds']:g} s after every cell, "
+            f"gate {'on' if budget['thermal_gate'] else 'off'}, recheck {budget['thermal_recheck_seconds']:g} s, "
+            f"sample {budget['thermal_sample_seconds']} s, hold limit {budget['thermal_hold_limit_seconds']:g} s",
+            flush=True,
+        )
+        # With the lock held, pay off any cooldown the previous invocation left unfinished.
+        self.resume_cooldown()
         # With the lock held, a cell started by an earlier invocation that never ended died with its orchestrator.
         for entry in self.ledger["cells"].values():
             if entry.get("start") and not entry.get("end"):
@@ -662,6 +875,9 @@ class Orchestrator:
         print(self.report(), flush=True)
         if self.stop == "refused":
             return 3
+        # Paused for heat: some cells are still pending, and a rerun resumes them.
+        if self.stop == "thermal":
+            return EXIT_THERMAL
         return 0 if all(self.state(cell) == "done" for cell in cells) else 1
 
     def launch_ready(self) -> None:
@@ -693,6 +909,9 @@ class Orchestrator:
                 self.stop = "refused"
                 print(f"{now()} refused {cell.name}: under {minimum} GB free", flush=True)
                 self.save()
+                return
+            # The cooldown and the thermal gate stand between a ready cell and its start.
+            if not self.gate_open():
                 return
             # Go.
             self.pending.remove(cell)

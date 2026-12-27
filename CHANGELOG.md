@@ -20,6 +20,16 @@ that way: whenever code, docs or defaults change, add a line under
   7 interleaved repetitions: off 0.675 s median (0.652 to 0.788), basic 0.688 s (ratio 1.019), full 0.672 s (0.994),
   on a small one-day arena PPO iteration, within run-to-run spread (about 20 percent). `diag_approx_kl` is a running average over minibatches (the first minibatch of pass 1 scores 0), so it is smaller than the end-of-update KL and must not be compared with `extra_kl`. Not done: phase timers, curriculum clocks, promotion record, schema key, loader,
   gradient-noise scale. `config.json` gains an `instrument` key.
+- Thermal management in the experiment orchestrator (owner's decision 22 of 2026-12-26). After every cell ends the
+  queue sleeps `budget.cooldown_seconds` (default 210), then reads the macOS thermal state through the new
+  `hunger_games/research/thermal.py` (pyobjc, else `pmset -g therm`, else "unavailable") and holds new launches
+  while it is fair, serious or critical, until two nominal readings 30 s apart; a hold past 1800 s pauses the queue
+  (exit code 4, a banner in the status file). A cell running in heat is sampled every 60 s and never killed (no
+  validated mid-variant resume exists; recorded as a limitation). The ledger gains per-attempt `thermal` records
+  (cooldown and hold seconds, sample counts, worst state) and run totals; existing ledger fields are unchanged and
+  frozen manifests keep their text and sha256 but take the new defaults. 15 new test functions in
+  `tests/test_thermal.py` (26 cases with the parametrised ones); `tests/test_orchestrator.py` manifests set
+  `cooldown_seconds: 0` and `thermal_gate: false`. Pages: `docs/research/thermal.md`, `docs/tests/test_thermal.md`.
 - Experiment 6F stage 2's results (`docs/research/program/analyses/EXP6F_STAGE2_RESULTS.md`), from the frozen analysis
   run once with the registered command. Twelve runs, 16.97 elapsed machine-hours of a 33-hour ceiling, none failed;
   all four S128 reference reruns reproduced stage 1 exactly. Primary: 128 games with decay 0.010 against 128 with
