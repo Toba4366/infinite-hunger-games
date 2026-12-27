@@ -32,3 +32,6 @@ output/*.gif
 /infinite hunger games & more*.md
 # The owner's private course materials (EECS 182 PDFs and a local index). Local reference only; never published.
 /cs182-materials/
+
+# Benchmark reports from experiments/benchmark_tick.py (machine-specific timing).
+benchmark_tick.json

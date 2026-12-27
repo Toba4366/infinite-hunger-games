@@ -1,6 +1,6 @@
 """Tests for the golden baseline (experiments/capture_golden.py): seeded games must replay bit for bit.
 
-The ordinary run replays forty games across the matrix, one PPO epoch on one and on two workers, a genetic run
+The ordinary run replays fifty games across the matrix, one PPO epoch on one and on two workers, a genetic run
 against the voting brain, an imitation epoch and the checkpoint round trip, in about a minute. With HG_GOLDEN_FULL=1
 the whole matrix and every trainer record are replayed, which is the release gate:
 `HG_GOLDEN_FULL=1 python -m pytest tests/test_golden.py -q`. With HG_GOLDEN_NETWORK_TOLERANT=1 the network
@@ -20,6 +20,10 @@ from pathlib import Path
 
 # Skipping the full gate unless asked.
 import pytest
+
+# The flags container and the settings, for the all-flags-off replay.
+from hunger_games.config import SimulationConfig
+from hunger_games.extensions import ExtensionConfig
 
 # The script under test.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "experiments"))
@@ -105,7 +109,7 @@ def test_checkpoint_record_shows_the_restored_champion_plays_the_live_games():
 
 
 def test_golden_subset_replays_bit_for_bit():
-    """Forty games across the matrix, PPO on one and on two workers, a genetic run, an imitation epoch and the
+    """Fifty games across the matrix, PPO on one and on two workers, a genetic run, an imitation epoch and the
     checkpoint round trip equal the baseline.
     """
     # The stored baseline.
@@ -118,6 +122,38 @@ def test_golden_subset_replays_bit_for_bit():
     _assert_same(baseline, fresh)
     # Two workers must play the same games as one.
     _assert_same_but_workers(baseline, "ppo", "workers_1", golden.capture_ppo(2))
+
+
+def test_every_simulation_game_records_its_final_generator_state():
+    """Each stored game keeps `rng_final`, and the new brain fields are in the matrix (simulator v2, RQ-056)."""
+    # The stored file.
+    data = _baseline()
+    games = [*data["simulation"].values(), *data["network"]["games"].values()]
+    assert games and all(len(game["rng_final"]) == 64 for game in games)
+    # The brains and modes the first matrix never played as a whole field.
+    configs = {row[0] for row in golden.matrix_rows()}
+    assert {"random field", "neat field", "blocks survivor", "blocks brawler", "voting endgame"} <= configs
+    # The plain REINFORCE trainer has a record.
+    assert "epochs_1" in data["network"]["reinforce"]
+
+
+def test_games_with_every_v2_flag_explicitly_off_replay_the_baseline(monkeypatch):
+    """Mode two of the v2 exit gate: the same games with `extensions` written out, all off, equal the baseline,
+    final generator state included.
+    """
+    # Wrap the row builder so every config carries an explicit all-off extension block.
+    original = golden.row_config
+
+    def with_flags_off(config_name, learner, seed):
+        # The usual row config, copied with the block set explicitly.
+        config = original(config_name, learner, seed)
+        return SimulationConfig(**{**config.to_dict_raw(), "extensions": ExtensionConfig()})
+
+    monkeypatch.setattr(golden, "row_config", with_flags_off)
+    # The games nobody learns in, one seed of each config (the field alone), which is the simulation section.
+    rows = [row for row in golden.smoke_rows() if row[1] == "none"]
+    fresh = golden.assemble(golden.capture_games(rows), {})
+    _assert_same({"simulation": _baseline()["simulation"]}, {"simulation": fresh["simulation"]})
 
 
 @pytest.mark.skipif(os.environ.get("HG_GOLDEN_FULL") != "1", reason="the full matrix runs with HG_GOLDEN_FULL=1")

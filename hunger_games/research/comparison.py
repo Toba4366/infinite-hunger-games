@@ -52,6 +52,9 @@ import pandas as pd
 # Settings.
 from hunger_games.config import NeuralConfig, SimulationConfig
 
+# Strict true/false reading for the v2 flags.
+from hunger_games.extensions import parse_flag
+
 # Plots and run folders.
 from hunger_games.research import plots
 from hunger_games.research.artifacts import atomic_to_csv, atomic_write_text, is_complete, write_complete_marker
@@ -262,7 +265,12 @@ def set_overrides(config: SimulationConfig, overrides: dict) -> SimulationConfig
         parts = dotted.split(".")
         for part in parts[:-1]:
             target = getattr(target, part)
+        # A v2 flag takes only true or false: the text "false" would otherwise count as on.
+        if parts[0] == "extensions":
+            value = parse_flag(value)
         setattr(target, parts[-1], value)
+    # Refuse flags that are missing a prerequisite, after all overrides are in.
+    updated.extensions.validate()
     return updated
 
 

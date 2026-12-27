@@ -35,6 +35,9 @@ from hunger_games.config import SimulationConfig
 # District names and sexes.
 from hunger_games.districts import SEXES, default_tribute_name
 
+# The per-family random generators of simulator v2 (built lazily, so unused while every flag is off).
+from hunger_games.extensions import FamilyGenerators
+
 # The interventions.
 from hunger_games.gamemaker import Gamemaker
 
@@ -83,6 +86,8 @@ class Game:
         self.seed = (base_seed + game_id) % (2**31)
         # The single random generator every part of this game draws from.
         self.rng = np.random.default_rng(self.seed)
+        # One independent generator per v2 family, derived from the seed; nothing is drawn from it while flags are off.
+        self.family_rngs = FamilyGenerators(self.seed)
         # A painted map, if the scenario has one.
         painted = (
             np.array(scenario.terrain, dtype=np.int8) if scenario is not None and scenario.terrain is not None else None

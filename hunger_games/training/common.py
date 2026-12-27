@@ -382,6 +382,8 @@ def apply_overrides(config: SimulationConfig, overrides: dict) -> SimulationConf
         return config
     # Work on the dictionary form, so enums (shape, layout) can be given as their string values.
     data = config.to_dict()
+    # `to_dict` leaves the all-off extension block out; put it back so "extensions.*" paths exist.
+    data.setdefault("extensions", config.extensions.to_dict())
     for dotted, value in overrides.items():
         target = data
         parts = dotted.split(".")

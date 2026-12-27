@@ -11,6 +11,9 @@ from dataclasses import dataclass, field
 # `Enum` lets us give a fixed set of named choices (like a multiple-choice question).
 from enum import Enum
 
+# The simulator v2 feature flags (every one off by default, which is exactly the v1 simulator).
+from hunger_games.extensions import ExtensionConfig
+
 
 class ArenaShape(Enum):
     """The overall outline of the arena."""
@@ -222,6 +225,8 @@ class SimulationConfig:
     neural: NeuralConfig = field(default_factory=NeuralConfig)
     # The reward function for reinforcement learning.
     reward: RewardConfig = field(default_factory=RewardConfig)
+    # The simulator v2 feature flags, all off by default (see extensions.py). Nothing reads them yet.
+    extensions: ExtensionConfig = field(default_factory=ExtensionConfig)
 
     @property
     def ticks_per_game(self) -> int:
@@ -240,6 +245,13 @@ class SimulationConfig:
         """How much of the 0-to-1 hunger bar drains away every step."""
         # Spread a full bar evenly across every step of `hunger_days` days.
         return 1.0 / (self.hunger_days * self.ticks_per_day)
+
+    def __setstate__(self, state: dict) -> None:
+        """Restore a pickled config; one pickled before simulator v2 has no `extensions` and means all off."""
+        # Put the saved fields back as pickle would by itself.
+        self.__dict__.update(state)
+        # Fill the missing field with the all-off default.
+        self.__dict__.setdefault("extensions", ExtensionConfig())
 
     def to_dict_raw(self) -> dict:
         """A shallow dictionary of the fields, keeping enums and nested objects as they are (for copying with changes)."""
@@ -269,6 +281,10 @@ class SimulationConfig:
         data["shape"] = self.shape.value
         # Same for the layout.
         data["layout"] = self.layout.value
+        # With every v2 flag off the key is left out, so a v1 configuration serialises exactly as it always did and
+        # every existing run folder, config hash and test keeps its bytes.
+        if not self.extensions.any_enabled():
+            del data["extensions"]
         # Hand back the plain dictionary.
         return data
 
@@ -302,5 +318,7 @@ class SimulationConfig:
         # The opponents' genes come back as a list too, or stay None.
         if data.get("voting_genes") is not None:
             data["voting_genes"] = tuple(float(g) for g in data["voting_genes"])
+        # The v2 flags: a dictionary written by `to_dict`, or absent in every older file (all off).
+        data["extensions"] = ExtensionConfig.from_dict(data.get("extensions"))
         # Build the config.
         return cls(**data)

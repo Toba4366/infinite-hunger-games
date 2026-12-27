@@ -40,6 +40,8 @@ The signature a custom brain factory must have.
 
 ### `Game.__init__`
 
+Besides the shared `self.rng`, the constructor creates `self.family_rngs`, a lazy `FamilyGenerators` built from the game's seed (see [extensions.md](extensions.md)). It draws nothing from `self.rng` and builds no generator until a simulator v2 family asks for one, so with every flag off a game is unchanged.
+
 ```python
 def __init__(
     self,

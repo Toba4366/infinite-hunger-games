@@ -37,6 +37,14 @@ Reads the stored checkpoint record and checks `match` is true and that the resto
 
 `smoke_rows()` (between 30 and 50 rows) and `network_captures(full=False)` recaptured, laid out with `assemble` and compared; then one PPO epoch on two workers compared against the stored `workers_1`, so a worker process that plays a different game from the main process fails here.
 
+### `test_every_simulation_game_records_its_final_generator_state()`
+
+Every stored game has a 64-character `rng_final`, the five new brain and mode configurations are in the matrix, and the REINFORCE record exists.
+
+### `test_games_with_every_v2_flag_explicitly_off_replay_the_baseline(monkeypatch)`
+
+Mode two of the simulator v2 exit gate. `row_config` is wrapped so every config carries an explicit all-off `ExtensionConfig`; the simulation-section smoke rows are replayed and compared with the baseline, `rng_final` included.
+
 ### `test_golden_full_matrix_replays_bit_for_bit()`
 
 Skipped unless `HG_GOLDEN_FULL=1`. Every row of the matrix and `network_captures(full=True)` compared against the file; then the four-worker and six-worker PPO records against `workers_1`, and the two-worker genetic records against their one-worker references, in both the voting and the self-play mode.

@@ -106,7 +106,7 @@ from hunger_games.training.neat import NeatTrainer, NeatTrainerConfig  # noqa: E
 from hunger_games.training.ppo import PPOConfig, PPOTrainer  # noqa: E402
 
 # The training episode routine: the learner's trajectory, rewards and masks.
-from hunger_games.training.reinforce import play_rl_episode  # noqa: E402
+from hunger_games.training.reinforce import ReinforceTrainer, RLConfig, play_rl_episode  # noqa: E402
 
 # The run folder writer the checkpoint record saves through.
 from hunger_games.training.runs import save_run  # noqa: E402
@@ -147,6 +147,12 @@ MATRIX = {
     "round": ((16, 21), LEARNERS),
     "chaos 0": ((16, 21), LEARNERS),
     "blocks coward": ((16, 21), ("none", "xavier")),
+    # Added for simulator v2 milestone M0 (RQ-056): the brains and modes the first matrix never played as a field.
+    "random field": ((16, 21), ("none", "xavier")),
+    "neat field": ((16, 21), ("none", "xavier")),
+    "blocks survivor": ((16, 21), ("none", "xavier")),
+    "blocks brawler": ((16, 21), ("none", "xavier")),
+    "voting endgame": ((16, 21), ("none", "xavier")),
     "survive the rules": ((16, 42), LESSON_LEARNERS),
     "hunt 1 aggressive": ((16, 42), LESSON_LEARNERS),
     "beat 3": ((16, 42), LESSON_LEARNERS),
@@ -176,6 +182,7 @@ CHECKPOINT_SEED = 16
 # The network records by group: every record of the full gate.
 NETWORK_RECORDS = {
     "ppo": ("workers_1", "workers_4", "workers_6", "two_epochs", "three_epochs_workers_4"),
+    "reinforce": ("epochs_1",),
     "genetic": ("voting_workers_1", "voting_workers_2", "self_workers_1", "self_workers_2"),
     "neat": ("population_8",),
     "imitation": ("teacher_2",),
@@ -314,6 +321,17 @@ def row_config(config_name: str, learner: str, seed: int) -> SimulationConfig:
     # A field of block brains running the coward preset.
     if config_name == "blocks coward":
         return SimulationConfig(**{**base.to_dict_raw(), "brain_name": "blocks", "block_program": "coward"})
+    # The brain fields added for simulator v2 (RQ-056): every tribute the random brain, or a fresh minimal NEAT genome.
+    if config_name in ("random field", "neat field"):
+        return SimulationConfig(**{**base.to_dict_raw(), "brain_name": config_name.split()[0]})
+    # The other block-program presets, as whole fields.
+    if config_name in ("blocks survivor", "blocks brawler"):
+        return SimulationConfig(
+            **{**base.to_dict_raw(), "brain_name": "blocks", "block_program": config_name.split()[1]}
+        )
+    # The voting brain with the endgame instinct switched on (a default the project keeps off).
+    if config_name == "voting endgame":
+        return SimulationConfig(**{**base.to_dict_raw(), "endgame_instinct": True})
     # The default field.
     if config_name == "default":
         return base
@@ -335,7 +353,7 @@ def matrix_rows() -> list[tuple[str, str, int]]:
 def smoke_rows() -> list[tuple[str, str, int]]:
     """The subset the ordinary test run replays: the first seed of every config with the field alone, the random
     policy where the config has it and its champion where it does not, and (on the default field and the masked
-    lesson) the champions; forty games.
+    lesson) the champions; fifty games.
     """
     # Collect.
     rows = []
@@ -436,6 +454,9 @@ def play_hooked(config: SimulationConfig, spec: LearnerSpec | None, greedy: bool
         "winner": None if result.winner_id is None else int(result.winner_id),
         "eliminations": [[int(e.victim_id), int(e.tick), e.weapon] for e in result.eliminations],
         "placements": [int(p.placement) for p in result.players],
+        # The generator's state after the last tick: a stray extra random draw changes it even when the outcome does
+        # not, which the fields above would miss.
+        "rng_final": hashlib.sha256(json.dumps(game.rng.bit_generator.state, sort_keys=True).encode()).hexdigest(),
     }
     # Done.
     return record, actions
@@ -478,12 +499,15 @@ def capture_games(rows: list[tuple[str, str, int]], log=None) -> dict:
 # -------------------------------------------------------------------------- PPO
 
 
-def capture_ppo(workers: int, epochs: int = 1) -> dict:
+def capture_ppo(workers: int, epochs: int = 1, plain: bool = False) -> dict:
     """One PPO run of `epochs` epochs on `workers` processes: every collected batch fingerprinted, the last epoch's
     numbers, and the policy genome after the last update.
     """
-    # The trainer on the default field, with the shared settings.
-    trainer = PPOTrainer(SimulationConfig(), PPOConfig(epochs=epochs, workers=workers, **PPO_SETTINGS))
+    # The trainer on the default field, with the shared settings; `plain` picks the REINFORCE trainer (no PPO update).
+    if plain:
+        trainer = ReinforceTrainer(SimulationConfig(), RLConfig(epochs=epochs, workers=workers, **PPO_SETTINGS))
+    else:
+        trainer = PPOTrainer(SimulationConfig(), PPOConfig(epochs=epochs, workers=workers, **PPO_SETTINGS))
     # Every batch the trainer collects, in order: (greedy flag, seeds, episodes). `_collect` is the one place all
     # episodes pass through, so it is wrapped here rather than copied.
     batches = []
@@ -731,6 +755,9 @@ def network_captures(full: bool = True) -> dict:
     wanted = NETWORK_RECORDS if full else SMOKE_RECORDS
     # PPO.
     records = {"ppo": {name: record for name, record in ppo_captures(full).items() if name in wanted["ppo"]}}
+    # The plain REINFORCE trainer (added for simulator v2, RQ-056).
+    if "reinforce" in wanted:
+        records["reinforce"] = {"epochs_1": capture_ppo(1, plain=True)}
     # The genetic trainer: "<opponents>_workers_<n>".
     records["genetic"] = {}
     for name in wanted.get("genetic", ()):

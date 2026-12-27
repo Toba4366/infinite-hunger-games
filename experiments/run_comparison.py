@@ -67,6 +67,8 @@ def parse_config_overrides(specs: list[str], base: SimulationConfig) -> dict:
     """
     # The config's dictionary form, to check that each dotted path names a real setting.
     tree = base.to_dict()
+    # `to_dict` leaves the all-off extension block out; put it back so "extensions.*" names are found.
+    tree.setdefault("extensions", base.extensions.to_dict())
     overrides: dict = {}
     for spec in specs:
         name, _, raw = spec.partition("=")

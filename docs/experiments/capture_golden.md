@@ -51,7 +51,7 @@ The champion's genome and `NeuralConfig` from its file (lists back to tuples, as
 
 ### `row_config(config_name, learner, seed)`
 
-The `SimulationConfig` of a row. The base is the default field with the seed; when a champion plays, the base's `neural` is the champion's, so its masks and legality switch apply as they did in training. The combat and fine lessons go through `stage_config(base, stage, 1)`; the other configurations change one setting on the base.
+The `SimulationConfig` of a row. The base is the default field with the seed; when a champion plays, the base's `neural` is the champion's, so its masks and legality switch apply as they did in training. The combat and fine lessons go through `stage_config(base, stage, 1)`; the other configurations change one setting on the base. Added for simulator v2 (RQ-056): `random field` and `neat field` (every tribute that brain), `blocks survivor` and `blocks brawler` (the other presets as whole fields) and `voting endgame` (the endgame instinct on), each at seeds 16 and 21 with the field alone and the random learner.
 
 ### `matrix_rows()`, `smoke_rows()`, `row_key(config, learner, seed)`
 
@@ -59,7 +59,7 @@ Every `(config, learner, seed)` of the matrix in a fixed order; the ordinary tes
 
 ### `play_hooked(config, spec, greedy)`
 
-Plays one game through `Game` and returns the world record and the learner's menu choices. The brain factory is the one `play_rl_episode` uses, line for line: the learner by `build_learner` at chaos 0 (greedy) or 1 (sampling) with the lesson's masks set, every opponent by `create_brain` with the config's brain, genes and block program. A decision hook appends each tribute's id and 50-value perception vector to the tick's bytes; a tick hook digests the tick and folds that digest into a running hash. The record holds the player count, the arena fingerprints, the perception hash, the ticks played, the winner, the elimination order as `[victim id, tick, weapon]` and the placings by player id.
+Plays one game through `Game` and returns the world record and the learner's menu choices. The brain factory is the one `play_rl_episode` uses, line for line: the learner by `build_learner` at chaos 0 (greedy) or 1 (sampling) with the lesson's masks set, every opponent by `create_brain` with the config's brain, genes and block program. A decision hook appends each tribute's id and 50-value perception vector to the tick's bytes; a tick hook digests the tick and folds that digest into a running hash. The record also holds `rng_final`, the SHA-256 of the shared generator's state after the last tick: a stray extra random draw changes it even when no outcome changes. The record holds the player count, the arena fingerprints, the perception hash, the ticks played, the winner, the elimination order as `[victim id, tick, weapon]` and the placings by player id.
 
 ### `capture_game(config_name, learner, seed)`, `capture_games(rows, log=None)`
 
@@ -68,6 +68,8 @@ One row's record: the hooked game, the row's identity in clear, and for a learne
 ### `capture_ppo(workers, epochs=1)`, `ppo_captures(full=True)`
 
 A `PPOTrainer` on the default field with `PPO_SETTINGS`, `workers` and `epochs`. The trainer's `_collect` is wrapped so every batch it collects (training, then validation, per epoch) is kept; each episode of each batch is fingerprinted with `trajectory_fingerprint`. The record also holds the last epoch's numbers (policy and value loss, entropy, training and validation return, survival, win and kill rates, as exact floats) and digests of the policy and value genomes after the last update. `ppo_captures` gives `workers_1` always; with `full`, `workers_4`, `workers_6`, `two_epochs` (one worker, two epochs, so the second batch is collected by a policy the first update changed) and `three_epochs_workers_4` (the four-worker pool reused across three epochs).
+
+`capture_ppo(workers, epochs, plain=True)` runs the plain `ReinforceTrainer` (no PPO update) with the same settings; `network_captures` stores it as `reinforce.epochs_1`.
 
 ### `job_fingerprint(result)`, `recorded_jobs(module)`
 

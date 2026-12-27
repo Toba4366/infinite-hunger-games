@@ -462,6 +462,36 @@ def test_seeded_games_match_stored_perceptions_actions_and_results():
         assert live["winner_id"] == stored["winner_id"] and live["ticks"] == stored["ticks"], f"seed {seed}"
 
 
+def _final_rng_state(config: SimulationConfig) -> str:
+    """The generator state after a whole game, as text."""
+    # Play the game to its end, then read the shared generator.
+    game = Game(config, 0)
+    game.run()
+    return json.dumps(game.rng.bit_generator.state, sort_keys=True)
+
+
+def test_final_generator_state_is_the_same_with_v2_flags_off_and_after_family_draws():
+    """The state of Game.rng after a game is identical for a v1 config, an explicit all-off config, and a game whose
+    family generators were drawn from first (a stray draw on the shared generator would change it).
+    """
+    # The v2 flags, imported here because only this test uses them.
+    from hunger_games.extensions import FAMILIES, ExtensionConfig
+
+    for seed in GAME_SEEDS:
+        # The v1 config.
+        reference = _final_rng_state(SimulationConfig(seed=seed))
+        # The same game played again is the same.
+        assert _final_rng_state(SimulationConfig(seed=seed)) == reference
+        # An explicit all-off extension block.
+        assert _final_rng_state(SimulationConfig(seed=seed, extensions=ExtensionConfig())) == reference
+        # Draw from every family generator before and during the game: Game.rng must not notice.
+        game = Game(SimulationConfig(seed=seed), 0)
+        for name in FAMILIES:
+            game.family_rngs.get(name).random(100)
+        game.run()
+        assert json.dumps(game.rng.bit_generator.state, sort_keys=True) == reference
+
+
 # Regenerate the JSON from the live code (an intended change to the simulation only).
 if __name__ == "__main__":
     GOLDEN.write_text(json.dumps(capture_reference(), separators=(",", ":")))

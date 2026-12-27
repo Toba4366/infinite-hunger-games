@@ -191,6 +191,8 @@ The master object handed to `Game`, `Runner`, `Renderer` and the dashboard. Ever
 
 Why `gamemaker_enabled` is `True`: measured over 20 seeded games, a strict day cutoff with neither the circle nor the endgame instinct ends no game with a victor. The circle is slow (`intervention_days` of 6) and rarely kills, so it is on by default. See [gamemaker.md](gamemaker.md) for the full trade-off.
 
+The field `extensions: ExtensionConfig` (last in the class) holds the simulator v2 feature flags. Every flag is off by default and nothing reads them yet. `__setstate__` gives a config pickled before the field existed the all-off value.
+
 ### `SimulationConfig.ticks_per_game`
 
 ```python
@@ -243,7 +245,7 @@ It tolerates old pickles. For each declared field it checks `hasattr(self, name)
 def to_dict(self) -> dict
 ```
 
-A deep, JSON-friendly dictionary. `dataclasses.asdict` recurses into the nested configs, then `shape` and `layout` are replaced by their string values. Tuples (`hidden_layers`, `career_districts`) are left as tuples; `json.dumps` writes them as lists.
+A deep, JSON-friendly dictionary. `dataclasses.asdict` recurses into the nested configs, then `shape` and `layout` are replaced by their string values. Tuples (`hidden_layers`, `career_districts`) are left as tuples; `json.dumps` writes them as lists. The `extensions` key (the simulator v2 flags, see [extensions.md](extensions.md)) is removed while every flag is off, so a version 1 configuration serialises exactly as it did before the field existed.
 
 ### `SimulationConfig.from_dict`
 
@@ -252,7 +254,7 @@ A deep, JSON-friendly dictionary. `dataclasses.asdict` recurses into the nested 
 def from_dict(cls, data: dict) -> "SimulationConfig"
 ```
 
-The inverse of `to_dict`. Copies the input, turns the two strings back into enums (defaulting to the class defaults if missing), rebuilds `NoiseConfig`, `TerrainConfig`, `NeuralConfig` and `RewardConfig` from their sub-dictionaries (an empty dictionary gives defaults), and converts `hidden_layers` and `career_districts` back from lists to tuples.
+The inverse of `to_dict`. Copies the input, turns the two strings back into enums (defaulting to the class defaults if missing), rebuilds `NoiseConfig`, `TerrainConfig`, `NeuralConfig` and `RewardConfig` from their sub-dictionaries (an empty dictionary gives defaults), and converts `hidden_layers` and `career_districts` back from lists to tuples. The `extensions` dictionary goes through `ExtensionConfig.from_dict`; a missing key gives all flags off, so every older config file loads as version 1, and a flag set without its prerequisite raises `ValueError`.
 
 ```python
 import json

@@ -21,6 +21,9 @@ import json
 # Paths.
 from pathlib import Path
 
+# The environment version record, written into config.json.
+from hunger_games.environment import environment_record
+
 # Atomic writes and the completion marker.
 from hunger_games.research.artifacts import atomic_write_text, write_complete_marker
 
@@ -46,7 +49,15 @@ def save_run(
     atomic_write_text(
         folder / "config.json",
         json.dumps(
-            {"method": method, "simulation": trainer.config.to_dict(), "trainer": trainer_config}, indent=2, default=str
+            {
+                "method": method,
+                "simulation": trainer.config.to_dict(),
+                "trainer": trainer_config,
+                # Added for simulator v2: which environment this run played in (the keys above are unchanged).
+                "environment": environment_record(trainer.config),
+            },
+            indent=2,
+            default=str,
         ),
     )
     # History.

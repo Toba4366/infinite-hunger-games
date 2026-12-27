@@ -131,7 +131,7 @@ Each value averaged with the ones before it, up to `window` values (the first en
 
 ### `set_overrides(config: SimulationConfig, overrides: dict) -> SimulationConfig`
 
-Deep-copies the config, then for each `"a.b.c": value` walks `getattr` through `a` and `b` and calls `setattr` on the last part. The original is untouched. A key with no dot sets a top-level field, e.g. `{"chaos": 0.0}`.
+Deep-copies the config, then for each `"a.b.c": value` walks `getattr` through `a` and `b` and calls `setattr` on the last part. The original is untouched. A key with no dot sets a top-level field, e.g. `{"chaos": 0.0}`. An `extensions.*` value must be true or false (the text form is read by `parse_flag`), and the flags are validated after all overrides are applied.
 
 ### `summarise_tournament(results: list[dict]) -> dict`
 

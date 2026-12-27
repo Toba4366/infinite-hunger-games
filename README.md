@@ -135,6 +135,7 @@ python experiments/run_ga.py --brain neural --population 48 --generations 20 --w
 python experiments/run_rl.py --epochs 30 --episodes 4 --learners 6 --workers 4
 python experiments/run_sweep.py --parameter chaos --values 0,0.25,0.5,0.75,1 --games 50 --workers 4
 python experiments/profile_training.py --out results/profile         # the benchmark: seconds per PPO iteration by phase per cell of games x workers; --quick for a smoke run, --breakdown for a cProfile split
+python experiments/benchmark_tick.py --tree-a ../main --tree-b . --out benchmark.json   # paired tick-cost benchmark of two checkouts for the simulator v2 2 percent gate (no --tree flags: A/A; waits 210 s first)
 python experiments/capture_golden.py --check tests/golden/baseline.json --date YYYY-MM-DD  # replay the golden baseline and print every differing field; --out recaptures it
 HG_GOLDEN_NETWORK_TOLERANT=1 python -m pytest tests/test_golden.py -q  # network-section floats within 1e-9; simulation stays exact
 python experiments/orchestrate.py experiments/manifests/<name>.yaml --dry-run  # plan a manifest and its cost against the budget; drop --dry-run to run it, --status for progress
@@ -504,6 +505,7 @@ dry-run cost check before an experiment manifest launches:
 | `HG_GOLDEN_NETWORK_TOLERANT=1 python -m pytest tests/test_golden.py -q` | The same gate with the network section's clear floats compared within one part in 1e9, for a machine with a different BLAS; the simulation section and every hash stay exact. |
 | `python experiments/capture_golden.py --out tests/golden/baseline.json --date YYYY-MM-DD` | Recapture the baseline, only when a change is meant to alter outcomes; name the moved fields in the changelog. |
 | `python experiments/profile_training.py --out results/profile` | The benchmark: seconds per PPO iteration by phase, games and environment steps per second, peak RSS per cell of games x workers, cold and warm, medians with min-max; `--breakdown` for a cProfile split, `--quick` for a smoke run. |
+| `python experiments/benchmark_tick.py --tree-a ../main --tree-b . --out benchmark.json` | The tick-cost benchmark: paired, interleaved rounds of two checkouts on the same seeds, the ratio of seconds per tick with its one-sided 95 percent upper bound, pass below 1.02. Without `--tree-a` and `--tree-b` it is an A/A run. |
 | `python experiments/orchestrate.py experiments/manifests/<name>.yaml --dry-run` | Plans a manifest and estimates each cell's cost against `budget.max_hours` before anything runs; refuses when the total is over budget. A running manifest kills a cell silent for `budget.progress_timeout` seconds (default 900) or past `budget.max_hours_per_cell`. Between cells it sleeps `budget.cooldown_seconds` (default 210), then holds while the macOS thermal state is not nominal (`thermal_gate`, default on); a hold over `thermal_hold_limit_seconds` (1800) pauses the queue with exit code 4. |
 
 A killed comparison resumes with `python experiments/run_comparison.py <the same flags> --resume results/<run>`,

@@ -30,6 +30,8 @@ Since 0.12.1 every record file is written atomically (a temporary file renamed o
 
 ### `save_run(trainer, method, name, results_dir="results", extra=None)`
 
+`config.json` has one added key, `environment`: the record from [environment.py](../environment.md) (the environment version id, its hashed parts, the extension flags and the git provenance). The keys `method`, `simulation` and `trainer` are unchanged.
+
 ```python
 def save_run(
     trainer, method: str, name: str, results_dir: str | Path = "results", extra: dict[str, str] | None = None

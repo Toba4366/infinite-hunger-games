@@ -60,6 +60,8 @@ you want to click before you read.
 | [research/experiments.md](research/experiments.md) | `research/experiments.py` | Parameter sweeps and run folders |
 | [research/comparison.md](research/comparison.md) | `research/comparison.py` | Training methods compared, with a tournament |
 | [research/artifacts.md](research/artifacts.md) | `research/artifacts.py` | Atomic file writes and the `complete.json` marker that says a run folder finished |
+| [extensions.md](extensions.md) | `extensions.py` | The simulator v2 feature flags (all off) and one random generator per family, never `Game.rng` |
+| [environment.md](environment.md) | `environment.py` | The environment version id: a hash of configuration, simulation code, observation and action schemas and dependency versions |
 | [research/thermal.md](research/thermal.md) | `research/thermal.py` | The macOS thermal state (nominal, fair, serious, critical), read through pyobjc or `pmset`, for the orchestrator's cooldown gate |
 | [research/manifest.md](research/manifest.md) | `research/manifest.py` | Experiment manifests: shared flags, control and treatment groups, seeds, dependencies, budget and metadata expanded into runner commands |
 | [ui/init.md](ui/init.md) | `ui/__init__.py` | The dashboard package |
@@ -92,7 +94,8 @@ you want to click before you read.
 | [experiments/analyze_promotions.md](experiments/analyze_promotions.md) | `experiments/analyze_promotions.py` | The promotion ledger: windows, confirmations, lucky passes and the skill at exit per lesson |
 | [experiments/analyze_retention.md](experiments/analyze_retention.md) | `experiments/analyze_retention.py` | The retention matrix of a finished run: one row per promotion, one column per lesson, forgotten cells outlined |
 | [experiments/pick_discount.md](experiments/pick_discount.md) | `experiments/pick_discount.py` | Which discount the horizon sweep favoured, so `run_growth.sh` can run the reward sweeps on it unattended |
-| [experiments/capture_golden.md](experiments/capture_golden.md) | `experiments/capture_golden.py` | The golden baseline: fingerprints of 117 seeded games and three PPO runs that every later change must reproduce bit for bit |
+| [experiments/capture_golden.md](experiments/capture_golden.md) | `experiments/capture_golden.py` | The golden baseline: fingerprints of 169 seeded games and tiny trainings that every later change must reproduce bit for bit |
+| [experiments/benchmark_tick.md](experiments/benchmark_tick.md) | `experiments/benchmark_tick.py` | The paired, interleaved two-checkout tick-cost benchmark behind the 2 percent all-flags-off gate |
 | [experiments/profile_training.md](experiments/profile_training.md) | `experiments/profile_training.py` | The benchmark instrument: seconds per PPO iteration by phase, games and environment steps per second, memory and CPU per cell of games x workers, cold and warm, with a cProfile breakdown |
 | [experiments/cleanup_workers.md](experiments/cleanup_workers.md) | `experiments/cleanup_workers.py` | Terminates the worker processes a dead launcher left behind, by the pids `run_jobs` recorded and nothing else |
 | [experiments/check_runs.md](experiments/check_runs.md) | `experiments/check_runs.py` | Every run folder classified as complete, incomplete or corrupt by its marker; `--legacy` for pre-0.12.1 folders |
@@ -141,6 +144,9 @@ you want to click before you read.
 | [tests/test_combat.md](tests/test_combat.md) | `test_combat.py` | Combat lessons: opponent genes and the kills metric |
 | [tests/test_validation_seeds.md](tests/test_validation_seeds.md) | `test_validation_seeds.py` | Rotating validation seeds in every trainer and the imitation teacher's genes |
 | [tests/test_analyze_promotions.md](tests/test_analyze_promotions.md) | `test_analyze_promotions.py` | The promotion ledger: candidate windows, confirmations, expected lucky passes, every column exact |
+| [tests/test_extensions.md](tests/test_extensions.md) | `test_extensions.py` | The v2 flags default off, round-trip and validate; family generators are reproducible and never touch `Game.rng` |
+| [tests/test_environment.md](tests/test_environment.md) | `test_environment.py` | The environment version id is stable and moves with each component |
+| [tests/test_benchmark_tick.md](tests/test_benchmark_tick.md) | `test_benchmark_tick.py` | A tiny A/A benchmark run, the paired statistic and the cooldown |
 | [tests/test_golden.md](tests/test_golden.md) | `test_golden.py` | The golden baseline replayed: a subset every run, the full matrix with `HG_GOLDEN_FULL=1` |
 | [tests/test_voting_exact.md](tests/test_voting_exact.md) | `test_voting_exact.py` | The 0.12.2 speedups return the 0.12.1 bits: the inlined chaos draw against numpy's `choice` over a million ballots, interned actions, `field_knowledge` from the per-tick summary |
 | [tests/test_worker_pool.md](tests/test_worker_pool.md) | `test_worker_pool.py` | The persistent worker pool: order, identical results per worker count, one retry, no stale policy, stall report and retry, cancellation, one pool across threads, a thread discards only its own pool, no orphans after a dead launcher, bounded shutdown on a call and at exit, the cleanup script |

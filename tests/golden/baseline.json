@@ -1,7 +1,7 @@
 {
  "header": {
-  "commit": "15deb684f2afc267dbba97d11d46f4a253977005",
-  "date": "2026-12-07",
+  "commit": "4fdbbb91361409c68a5bbffd282aec0c9fb979b6",
+  "date": "2026-12-26",
   "python": "3.11.4",
   "numpy": "1.26.4",
   "platform": "macOS-14.7.6-arm64-arm-64bit",
@@ -604,6 +604,106 @@
     21
    ],
    [
+    "random field",
+    "none",
+    16
+   ],
+   [
+    "random field",
+    "none",
+    21
+   ],
+   [
+    "random field",
+    "xavier",
+    16
+   ],
+   [
+    "random field",
+    "xavier",
+    21
+   ],
+   [
+    "neat field",
+    "none",
+    16
+   ],
+   [
+    "neat field",
+    "none",
+    21
+   ],
+   [
+    "neat field",
+    "xavier",
+    16
+   ],
+   [
+    "neat field",
+    "xavier",
+    21
+   ],
+   [
+    "blocks survivor",
+    "none",
+    16
+   ],
+   [
+    "blocks survivor",
+    "none",
+    21
+   ],
+   [
+    "blocks survivor",
+    "xavier",
+    16
+   ],
+   [
+    "blocks survivor",
+    "xavier",
+    21
+   ],
+   [
+    "blocks brawler",
+    "none",
+    16
+   ],
+   [
+    "blocks brawler",
+    "none",
+    21
+   ],
+   [
+    "blocks brawler",
+    "xavier",
+    16
+   ],
+   [
+    "blocks brawler",
+    "xavier",
+    21
+   ],
+   [
+    "voting endgame",
+    "none",
+    16
+   ],
+   [
+    "voting endgame",
+    "none",
+    21
+   ],
+   [
+    "voting endgame",
+    "xavier",
+    16
+   ],
+   [
+    "voting endgame",
+    "xavier",
+    21
+   ],
+   [
     "survive the rules",
     "none",
     16
@@ -886,6 +986,56 @@
     16
    ],
    [
+    "random field",
+    "none",
+    16
+   ],
+   [
+    "random field",
+    "xavier",
+    16
+   ],
+   [
+    "neat field",
+    "none",
+    16
+   ],
+   [
+    "neat field",
+    "xavier",
+    16
+   ],
+   [
+    "blocks survivor",
+    "none",
+    16
+   ],
+   [
+    "blocks survivor",
+    "xavier",
+    16
+   ],
+   [
+    "blocks brawler",
+    "none",
+    16
+   ],
+   [
+    "blocks brawler",
+    "xavier",
+    16
+   ],
+   [
+    "voting endgame",
+    "none",
+    16
+   ],
+   [
+    "voting endgame",
+    "xavier",
+    16
+   ],
+   [
     "survive the rules",
     "none",
     16
@@ -974,6 +1124,9 @@
     "two_epochs",
     "three_epochs_workers_4"
    ],
+   "reinforce": [
+    "epochs_1"
+   ],
    "genetic": [
     "voting_workers_1",
     "voting_workers_2",
@@ -1033,7 +1186,7 @@
    "record_showcase": false
   },
   "checkpoint_seed": 16,
-  "capture_seconds": 78.5
+  "capture_seconds": 302.0
  },
  "simulation": {
   "default|none|16": {
@@ -1193,6 +1346,7 @@
     4,
     14
    ],
+   "rng_final": "33dd5cfffda185c15effe04d865e0f310018391b119e6b9bbf3569dfdab53725",
    "config": "default",
    "learner": "none",
    "seed": 16,
@@ -1356,6 +1510,7 @@
     15,
     14
    ],
+   "rng_final": "9b91e49456c95a00c771a425fe81c53d2b12d2bdca7b8cd186276e1f10bb3d3b",
    "config": "default",
    "learner": "none",
    "seed": 19,
@@ -1519,6 +1674,7 @@
     21,
     11
    ],
+   "rng_final": "3ce41eb2dabb83b36d108ed818c58d6e9506ae34f729eb51fd5c4bea264799ad",
    "config": "default",
    "learner": "none",
    "seed": 20,
@@ -1682,6 +1838,7 @@
     3,
     12
    ],
+   "rng_final": "2ec438908d514a7a6246cbfd2256072e34132e1252145857df6ca99dc622358f",
    "config": "default",
    "learner": "none",
    "seed": 21,
@@ -1845,6 +2002,7 @@
     4,
     6
    ],
+   "rng_final": "d13840130c81411b77d82dc824add8c07029060de3a288e81d35c1f1df7552da",
    "config": "default",
    "learner": "none",
    "seed": 22,
@@ -2008,6 +2166,7 @@
     14,
     15
    ],
+   "rng_final": "e2267322c18c5093063f2079470d10c802b012fdc709a42176a4e6d37815935b",
    "config": "default",
    "learner": "none",
    "seed": 7,
@@ -2171,6 +2330,7 @@
     7,
     18
    ],
+   "rng_final": "4c5cb1c2010ab3de06d9054109496ad84eb79376520300237e56fa487eb23f88",
    "config": "default",
    "learner": "none",
    "seed": 42,
@@ -2195,6 +2355,7 @@
    "placements": [
     1
    ],
+   "rng_final": "3ca05810f34d9a7058b38a107c3a366407b955b84555833bf3fdc05bc6a11754",
    "config": "survive",
    "learner": "none",
    "seed": 16,
@@ -2219,6 +2380,7 @@
    "placements": [
     1
    ],
+   "rng_final": "42c6cde796adaffa81434b392f7968e4e4d920c1d56ad792158eaad31bd9d678",
    "config": "survive",
    "learner": "none",
    "seed": 19,
@@ -2243,6 +2405,7 @@
    "placements": [
     1
    ],
+   "rng_final": "a4e63483753abdd084ea5737bde4569e44cc68afd66cfb47a5ab3ef8de02092b",
    "config": "survive",
    "learner": "none",
    "seed": 42,
@@ -2274,6 +2437,7 @@
     1,
     2
    ],
+   "rng_final": "7fd953b44bed24ab230ea0b6a87ef54ee67a741531906d1580b5b6f9a0d4658a",
    "config": "hunt 1 passive",
    "learner": "none",
    "seed": 16,
@@ -2305,6 +2469,7 @@
     1,
     2
    ],
+   "rng_final": "f040d51e6463664f3f9196afa6fb5b9e93912ed87ed5e8a0d82cea20aebac348",
    "config": "hunt 1 passive",
    "learner": "none",
    "seed": 19,
@@ -2336,6 +2501,7 @@
     1,
     2
    ],
+   "rng_final": "97746c3655dc6591dd47881a8cf9900d233f23a72c9f7f1b535e05c1e5ecb3f4",
    "config": "hunt 1 passive",
    "learner": "none",
    "seed": 42,
@@ -2367,6 +2533,7 @@
     2,
     1
    ],
+   "rng_final": "8ee4d96ca0b8e6ea20be5eee95c872a37babe3e99f0da1016f8e300b79c01cc1",
    "config": "beat 1",
    "learner": "none",
    "seed": 16,
@@ -2398,6 +2565,7 @@
     2,
     1
    ],
+   "rng_final": "3b67a8f4b5b875089f9f9c488f355058645c06d84a61e971cf0a063d7f65f518",
    "config": "beat 1",
    "learner": "none",
    "seed": 19,
@@ -2429,6 +2597,7 @@
     2,
     1
    ],
+   "rng_final": "8ebc823e26aa2bf61c49acec49320101e1b1bfb70411af8b25ed25c2b52fcc83",
    "config": "beat 1",
    "learner": "none",
    "seed": 42,
@@ -2496,6 +2665,7 @@
     6,
     3
    ],
+   "rng_final": "e3693215d359cdf54bea269a6d3157b136ea1d322d8f27a2f46ac7f594ddb4ce",
    "config": "beat 7",
    "learner": "none",
    "seed": 16,
@@ -2563,6 +2733,7 @@
     6,
     1
    ],
+   "rng_final": "b7153a8417ba7ca812667d91f09990d3e013005d9f1cc89507b47bcc19fd5829",
    "config": "beat 7",
    "learner": "none",
    "seed": 21,
@@ -2726,6 +2897,7 @@
     4,
     14
    ],
+   "rng_final": "33dd5cfffda185c15effe04d865e0f310018391b119e6b9bbf3569dfdab53725",
    "config": "beat 23",
    "learner": "none",
    "seed": 16,
@@ -2889,6 +3061,7 @@
     3,
     12
    ],
+   "rng_final": "2ec438908d514a7a6246cbfd2256072e34132e1252145857df6ca99dc622358f",
    "config": "beat 23",
    "learner": "none",
    "seed": 21,
@@ -3052,6 +3225,7 @@
     9,
     19
    ],
+   "rng_final": "175d8ebc1ca23c2c2fb14c70f345678caa45002705f51ce11a93a6858ea83b12",
    "config": "arena 60",
    "learner": "none",
    "seed": 16,
@@ -3215,6 +3389,7 @@
     10,
     4
    ],
+   "rng_final": "f962e76e1d8efc557a7b6eeedb2ae76cc9816f8d8206793808d22293da80ba2d",
    "config": "arena 60",
    "learner": "none",
    "seed": 21,
@@ -3378,6 +3553,7 @@
     5,
     8
    ],
+   "rng_final": "0bf350825f0cc06d9461ab9c49e91d99b0d2c21a6232585633e1c20c32f8b4b9",
    "config": "round",
    "learner": "none",
    "seed": 16,
@@ -3541,6 +3717,7 @@
     18,
     10
    ],
+   "rng_final": "7c2a212c4248ecab4cbf302dad002176693d621ed12bf8577139d12d593f49ab",
    "config": "round",
    "learner": "none",
    "seed": 21,
@@ -3704,6 +3881,7 @@
     22,
     16
    ],
+   "rng_final": "e60dda45b176d08b788643df154f8cfbd39fb01f0240ac71f81d4b7a4209041b",
    "config": "chaos 0",
    "learner": "none",
    "seed": 16,
@@ -3867,6 +4045,7 @@
     9,
     13
    ],
+   "rng_final": "c61365d2e5bb77fc67076ba4bc4a84f5dbe7c3392fe4227fad736c83646ce692",
    "config": "chaos 0",
    "learner": "none",
    "seed": 21,
@@ -4030,6 +4209,7 @@
     17,
     6
    ],
+   "rng_final": "f1a9ed7ed2f5e5fe70835fc84122e42d625375d2f07ce46af46ef1b8aa6bb7a7",
    "config": "blocks coward",
    "learner": "none",
    "seed": 16,
@@ -4178,7 +4358,1628 @@
     12,
     16
    ],
+   "rng_final": "e70fc5ef0031227c7f7b65b7423becb89f49bb1bd80667828f98db1bcef4659c",
    "config": "blocks coward",
+   "learner": "none",
+   "seed": 21,
+   "greedy": null,
+   "trajectory": null
+  },
+  "random field|none|16": {
+   "players": 24,
+   "arena": {
+    "width": 120,
+    "height": 120,
+    "terrain": "7b8ba4f8f1b7c9270257e1d79ab89414c50769ce0c73799544d5482fd13dd8b4",
+    "water_distance": "d52133e235f7396bc885b0e29076aa1fa5da26088115d7d1af518a512d0b540d",
+    "water_direction": "65486b0f394e263381b718b93918c9b6d8aa19286e6be0956eba6455923b20d7",
+    "grass_distance": "d2656b8359b53063219226268e406dc64b6ef54a2a853cbdeaa57ee37704fa97",
+    "grass_direction": "730e7025827cc87d8c692424f4ca345098ba506bec4e1bc79d5c169b87b6aa3e"
+   },
+   "perceptions": "abf7b3de35456934b781c68a4798f3eafbe7e800a031ae1d7884048e23a25bd7",
+   "ticks": 209,
+   "winner": 13,
+   "eliminations": [
+    [
+     15,
+     51,
+     "arena hazard"
+    ],
+    [
+     7,
+     57,
+     "arena hazard"
+    ],
+    [
+     0,
+     72,
+     "dehydration"
+    ],
+    [
+     3,
+     72,
+     "dehydration"
+    ],
+    [
+     4,
+     72,
+     "dehydration"
+    ],
+    [
+     5,
+     72,
+     "dehydration"
+    ],
+    [
+     9,
+     72,
+     "dehydration"
+    ],
+    [
+     11,
+     72,
+     "dehydration"
+    ],
+    [
+     12,
+     72,
+     "dehydration"
+    ],
+    [
+     14,
+     72,
+     "dehydration"
+    ],
+    [
+     17,
+     72,
+     "dehydration"
+    ],
+    [
+     18,
+     72,
+     "dehydration"
+    ],
+    [
+     21,
+     94,
+     "dehydration"
+    ],
+    [
+     2,
+     115,
+     "dehydration"
+    ],
+    [
+     19,
+     115,
+     "dehydration"
+    ],
+    [
+     20,
+     115,
+     "dehydration"
+    ],
+    [
+     22,
+     115,
+     "dehydration"
+    ],
+    [
+     23,
+     115,
+     "dehydration"
+    ],
+    [
+     8,
+     168,
+     "arena hazard"
+    ],
+    [
+     10,
+     168,
+     "arena hazard"
+    ],
+    [
+     6,
+     170,
+     "arena hazard"
+    ],
+    [
+     1,
+     198,
+     "dehydration"
+    ],
+    [
+     16,
+     208,
+     "arena hazard"
+    ]
+   ],
+   "placements": [
+    22,
+    3,
+    11,
+    21,
+    20,
+    19,
+    4,
+    23,
+    6,
+    18,
+    5,
+    17,
+    16,
+    1,
+    15,
+    24,
+    2,
+    14,
+    13,
+    10,
+    9,
+    12,
+    8,
+    7
+   ],
+   "rng_final": "287f77b5ac1e77df66a8b5af35d7ba1478161c64fb67cb4d0ad3beabfdfc75ca",
+   "config": "random field",
+   "learner": "none",
+   "seed": 16,
+   "greedy": null,
+   "trajectory": null
+  },
+  "random field|none|21": {
+   "players": 24,
+   "arena": {
+    "width": 120,
+    "height": 120,
+    "terrain": "c825672e5538236ceafafdebcf122a3020b509e56e7fe733a4df0973c3a3e2cc",
+    "water_distance": "986e2478278c8ee2ee48301dc9cf278bbb3979b3ab1b76b68a2c79f66120c93a",
+    "water_direction": "6da8e7cd2feb1ec8904331eb32b60f8d3dc1b8eea5c2611c6bb4c20cd17a2b2d",
+    "grass_distance": "80b57a980fbbe1d7c598364f55f96f39eb4fa619158b7c00e9e9fc82f557706c",
+    "grass_direction": "84d7303b9a0336865cc869cc8ff46087f34259d2aaab4f7863662a56aee2befc"
+   },
+   "perceptions": "0142e846530c7b2a7db2f21387125b7bf4dcb3aa85b839778a6cb7aa2b091e95",
+   "ticks": 214,
+   "winner": 9,
+   "eliminations": [
+    [
+     19,
+     50,
+     "arena hazard"
+    ],
+    [
+     8,
+     60,
+     "arena hazard"
+    ],
+    [
+     2,
+     63,
+     "arena hazard"
+    ],
+    [
+     0,
+     72,
+     "dehydration"
+    ],
+    [
+     4,
+     72,
+     "dehydration"
+    ],
+    [
+     10,
+     72,
+     "dehydration"
+    ],
+    [
+     12,
+     72,
+     "dehydration"
+    ],
+    [
+     14,
+     72,
+     "dehydration"
+    ],
+    [
+     15,
+     72,
+     "dehydration"
+    ],
+    [
+     16,
+     72,
+     "dehydration"
+    ],
+    [
+     17,
+     72,
+     "dehydration"
+    ],
+    [
+     20,
+     72,
+     "arena hazard"
+    ],
+    [
+     21,
+     72,
+     "dehydration"
+    ],
+    [
+     11,
+     93,
+     "dehydration"
+    ],
+    [
+     13,
+     111,
+     "dehydration"
+    ],
+    [
+     6,
+     115,
+     "dehydration"
+    ],
+    [
+     23,
+     115,
+     "dehydration"
+    ],
+    [
+     3,
+     118,
+     "arena hazard"
+    ],
+    [
+     7,
+     158,
+     "dehydration"
+    ],
+    [
+     5,
+     174,
+     "arena hazard"
+    ],
+    [
+     1,
+     201,
+     "dehydration"
+    ],
+    [
+     18,
+     205,
+     "dehydration"
+    ],
+    [
+     22,
+     213,
+     "arena hazard"
+    ]
+   ],
+   "placements": [
+    21,
+    4,
+    22,
+    7,
+    20,
+    5,
+    9,
+    6,
+    23,
+    1,
+    19,
+    11,
+    18,
+    10,
+    17,
+    16,
+    15,
+    14,
+    3,
+    24,
+    13,
+    12,
+    2,
+    8
+   ],
+   "rng_final": "3c017726e8cab285430d6b9becf133971f723c90809c634fec8588078aeab771",
+   "config": "random field",
+   "learner": "none",
+   "seed": 21,
+   "greedy": null,
+   "trajectory": null
+  },
+  "neat field|none|16": {
+   "players": 24,
+   "arena": {
+    "width": 120,
+    "height": 120,
+    "terrain": "7b8ba4f8f1b7c9270257e1d79ab89414c50769ce0c73799544d5482fd13dd8b4",
+    "water_distance": "d52133e235f7396bc885b0e29076aa1fa5da26088115d7d1af518a512d0b540d",
+    "water_direction": "65486b0f394e263381b718b93918c9b6d8aa19286e6be0956eba6455923b20d7",
+    "grass_distance": "d2656b8359b53063219226268e406dc64b6ef54a2a853cbdeaa57ee37704fa97",
+    "grass_direction": "730e7025827cc87d8c692424f4ca345098ba506bec4e1bc79d5c169b87b6aa3e"
+   },
+   "perceptions": "4ce757ba5d005edb72d4308ef0f5697d29bd2ac8cc2c00d943b2298bfffdf004",
+   "ticks": 169,
+   "winner": 18,
+   "eliminations": [
+    [
+     8,
+     47,
+     "fists"
+    ],
+    [
+     15,
+     53,
+     "arena hazard"
+    ],
+    [
+     2,
+     54,
+     "arena hazard"
+    ],
+    [
+     6,
+     54,
+     "arena hazard"
+    ],
+    [
+     7,
+     55,
+     "arena hazard"
+    ],
+    [
+     0,
+     72,
+     "dehydration"
+    ],
+    [
+     1,
+     72,
+     "dehydration"
+    ],
+    [
+     5,
+     72,
+     "dehydration"
+    ],
+    [
+     9,
+     72,
+     "dehydration"
+    ],
+    [
+     10,
+     72,
+     "dehydration"
+    ],
+    [
+     17,
+     72,
+     "dehydration"
+    ],
+    [
+     19,
+     72,
+     "dehydration"
+    ],
+    [
+     22,
+     72,
+     "dehydration"
+    ],
+    [
+     23,
+     72,
+     "dehydration"
+    ],
+    [
+     3,
+     115,
+     "dehydration"
+    ],
+    [
+     12,
+     115,
+     "dehydration"
+    ],
+    [
+     14,
+     115,
+     "dehydration"
+    ],
+    [
+     16,
+     115,
+     "dehydration"
+    ],
+    [
+     20,
+     115,
+     "dehydration"
+    ],
+    [
+     4,
+     130,
+     "arena hazard"
+    ],
+    [
+     21,
+     140,
+     "dehydration"
+    ],
+    [
+     11,
+     168,
+     "starvation"
+    ],
+    [
+     13,
+     168,
+     "starvation"
+    ]
+   ],
+   "placements": [
+    19,
+    18,
+    22,
+    10,
+    5,
+    17,
+    21,
+    20,
+    24,
+    16,
+    15,
+    3,
+    9,
+    2,
+    8,
+    23,
+    7,
+    14,
+    1,
+    13,
+    6,
+    4,
+    12,
+    11
+   ],
+   "rng_final": "6de3abdf5f6011bd345d8e2ea21811e8a4b36874ebb5b7eb6664e5862a40ce33",
+   "config": "neat field",
+   "learner": "none",
+   "seed": 16,
+   "greedy": null,
+   "trajectory": null
+  },
+  "neat field|none|21": {
+   "players": 24,
+   "arena": {
+    "width": 120,
+    "height": 120,
+    "terrain": "c825672e5538236ceafafdebcf122a3020b509e56e7fe733a4df0973c3a3e2cc",
+    "water_distance": "986e2478278c8ee2ee48301dc9cf278bbb3979b3ab1b76b68a2c79f66120c93a",
+    "water_direction": "6da8e7cd2feb1ec8904331eb32b60f8d3dc1b8eea5c2611c6bb4c20cd17a2b2d",
+    "grass_distance": "80b57a980fbbe1d7c598364f55f96f39eb4fa619158b7c00e9e9fc82f557706c",
+    "grass_direction": "84d7303b9a0336865cc869cc8ff46087f34259d2aaab4f7863662a56aee2befc"
+   },
+   "perceptions": "f260c19b4a3e40bf142e76062568cd27e51aa6cc4d753649e2e654f5af97565b",
+   "ticks": 159,
+   "winner": 9,
+   "eliminations": [
+    [
+     2,
+     51,
+     "arena hazard"
+    ],
+    [
+     19,
+     54,
+     "arena hazard"
+    ],
+    [
+     20,
+     56,
+     "arena hazard"
+    ],
+    [
+     8,
+     64,
+     "arena hazard"
+    ],
+    [
+     12,
+     66,
+     "arena hazard"
+    ],
+    [
+     3,
+     72,
+     "dehydration"
+    ],
+    [
+     4,
+     72,
+     "dehydration"
+    ],
+    [
+     6,
+     72,
+     "dehydration"
+    ],
+    [
+     11,
+     72,
+     "dehydration"
+    ],
+    [
+     14,
+     72,
+     "dehydration"
+    ],
+    [
+     15,
+     72,
+     "dehydration"
+    ],
+    [
+     16,
+     72,
+     "dehydration"
+    ],
+    [
+     17,
+     72,
+     "dehydration"
+    ],
+    [
+     21,
+     72,
+     "dehydration"
+    ],
+    [
+     22,
+     72,
+     "dehydration"
+    ],
+    [
+     23,
+     72,
+     "dehydration"
+    ],
+    [
+     0,
+     115,
+     "dehydration"
+    ],
+    [
+     1,
+     115,
+     "dehydration"
+    ],
+    [
+     7,
+     115,
+     "dehydration"
+    ],
+    [
+     10,
+     115,
+     "dehydration"
+    ],
+    [
+     18,
+     118,
+     "dehydration"
+    ],
+    [
+     5,
+     122,
+     "arena hazard"
+    ],
+    [
+     13,
+     158,
+     "dehydration"
+    ]
+   ],
+   "placements": [
+    8,
+    7,
+    24,
+    19,
+    18,
+    3,
+    17,
+    6,
+    21,
+    1,
+    5,
+    16,
+    20,
+    2,
+    15,
+    14,
+    13,
+    12,
+    4,
+    23,
+    22,
+    11,
+    10,
+    9
+   ],
+   "rng_final": "3b40c8e8922e7b000dc0f428730f4aa10e8e4c770031c4238ceef1a275d6d496",
+   "config": "neat field",
+   "learner": "none",
+   "seed": 21,
+   "greedy": null,
+   "trajectory": null
+  },
+  "blocks survivor|none|16": {
+   "players": 24,
+   "arena": {
+    "width": 120,
+    "height": 120,
+    "terrain": "7b8ba4f8f1b7c9270257e1d79ab89414c50769ce0c73799544d5482fd13dd8b4",
+    "water_distance": "d52133e235f7396bc885b0e29076aa1fa5da26088115d7d1af518a512d0b540d",
+    "water_direction": "65486b0f394e263381b718b93918c9b6d8aa19286e6be0956eba6455923b20d7",
+    "grass_distance": "d2656b8359b53063219226268e406dc64b6ef54a2a853cbdeaa57ee37704fa97",
+    "grass_direction": "730e7025827cc87d8c692424f4ca345098ba506bec4e1bc79d5c169b87b6aa3e"
+   },
+   "perceptions": "85b30730377f7b0f6123f2f75102dfe248d9a3e870095705fd34123618a6d9b7",
+   "ticks": 576,
+   "winner": null,
+   "eliminations": [
+    [
+     14,
+     72,
+     "dehydration"
+    ],
+    [
+     21,
+     72,
+     "dehydration"
+    ],
+    [
+     5,
+     107,
+     "dehydration"
+    ],
+    [
+     4,
+     142,
+     "dehydration"
+    ],
+    [
+     2,
+     144,
+     "dehydration"
+    ],
+    [
+     9,
+     144,
+     "dehydration"
+    ],
+    [
+     17,
+     144,
+     "dehydration"
+    ],
+    [
+     0,
+     175,
+     "dehydration"
+    ],
+    [
+     1,
+     219,
+     "dehydration"
+    ],
+    [
+     13,
+     230,
+     "dehydration"
+    ],
+    [
+     12,
+     238,
+     "dehydration"
+    ],
+    [
+     11,
+     246,
+     "dehydration"
+    ],
+    [
+     3,
+     271,
+     "arena hazard"
+    ],
+    [
+     18,
+     278,
+     "arena hazard"
+    ],
+    [
+     22,
+     304,
+     "dehydration"
+    ],
+    [
+     15,
+     309,
+     "dehydration"
+    ],
+    [
+     19,
+     331,
+     "dehydration"
+    ],
+    [
+     23,
+     336,
+     "dehydration"
+    ],
+    [
+     8,
+     349,
+     "dehydration"
+    ],
+    [
+     6,
+     363,
+     "dehydration"
+    ],
+    [
+     16,
+     433,
+     "dehydration"
+    ],
+    [
+     7,
+     525,
+     "dehydration"
+    ]
+   ],
+   "placements": [
+    17,
+    16,
+    20,
+    12,
+    21,
+    22,
+    5,
+    3,
+    6,
+    19,
+    2,
+    13,
+    14,
+    15,
+    24,
+    9,
+    4,
+    18,
+    11,
+    8,
+    2,
+    23,
+    10,
+    7
+   ],
+   "rng_final": "d7cc7b6e6ee76f95156dc1f71a868ce29576b1d07cd4aa420a287ce9306fd876",
+   "config": "blocks survivor",
+   "learner": "none",
+   "seed": 16,
+   "greedy": null,
+   "trajectory": null
+  },
+  "blocks survivor|none|21": {
+   "players": 24,
+   "arena": {
+    "width": 120,
+    "height": 120,
+    "terrain": "c825672e5538236ceafafdebcf122a3020b509e56e7fe733a4df0973c3a3e2cc",
+    "water_distance": "986e2478278c8ee2ee48301dc9cf278bbb3979b3ab1b76b68a2c79f66120c93a",
+    "water_direction": "6da8e7cd2feb1ec8904331eb32b60f8d3dc1b8eea5c2611c6bb4c20cd17a2b2d",
+    "grass_distance": "80b57a980fbbe1d7c598364f55f96f39eb4fa619158b7c00e9e9fc82f557706c",
+    "grass_direction": "84d7303b9a0336865cc869cc8ff46087f34259d2aaab4f7863662a56aee2befc"
+   },
+   "perceptions": "2be855671bbf7c6aac562a46dc98ea09295cfd5d7ce278bfd3a7190d82fd3b93",
+   "ticks": 576,
+   "winner": null,
+   "eliminations": [
+    [
+     8,
+     72,
+     "dehydration"
+    ],
+    [
+     10,
+     72,
+     "dehydration"
+    ],
+    [
+     12,
+     72,
+     "dehydration"
+    ],
+    [
+     17,
+     72,
+     "dehydration"
+    ],
+    [
+     23,
+     72,
+     "dehydration"
+    ],
+    [
+     6,
+     102,
+     "dehydration"
+    ],
+    [
+     1,
+     115,
+     "dehydration"
+    ],
+    [
+     3,
+     151,
+     "dehydration"
+    ],
+    [
+     16,
+     155,
+     "dehydration"
+    ],
+    [
+     5,
+     156,
+     "dehydration"
+    ],
+    [
+     11,
+     157,
+     "dehydration"
+    ],
+    [
+     7,
+     159,
+     "dehydration"
+    ],
+    [
+     2,
+     178,
+     "dehydration"
+    ],
+    [
+     22,
+     178,
+     "dehydration"
+    ],
+    [
+     0,
+     203,
+     "dehydration"
+    ],
+    [
+     19,
+     302,
+     "arena hazard"
+    ],
+    [
+     9,
+     368,
+     "untreated wound"
+    ],
+    [
+     4,
+     468,
+     "untreated wound"
+    ],
+    [
+     21,
+     520,
+     "untreated wound"
+    ],
+    [
+     14,
+     536,
+     "arena hazard"
+    ]
+   ],
+   "placements": [
+    10,
+    18,
+    12,
+    17,
+    7,
+    15,
+    19,
+    13,
+    24,
+    8,
+    23,
+    14,
+    22,
+    4,
+    5,
+    4,
+    16,
+    21,
+    4,
+    9,
+    4,
+    6,
+    11,
+    20
+   ],
+   "rng_final": "2df5af634eece652542bb2ec1a93a6e46570df366b0ac62a6861d6b4d9174322",
+   "config": "blocks survivor",
+   "learner": "none",
+   "seed": 21,
+   "greedy": null,
+   "trajectory": null
+  },
+  "blocks brawler|none|16": {
+   "players": 24,
+   "arena": {
+    "width": 120,
+    "height": 120,
+    "terrain": "7b8ba4f8f1b7c9270257e1d79ab89414c50769ce0c73799544d5482fd13dd8b4",
+    "water_distance": "d52133e235f7396bc885b0e29076aa1fa5da26088115d7d1af518a512d0b540d",
+    "water_direction": "65486b0f394e263381b718b93918c9b6d8aa19286e6be0956eba6455923b20d7",
+    "grass_distance": "d2656b8359b53063219226268e406dc64b6ef54a2a853cbdeaa57ee37704fa97",
+    "grass_direction": "730e7025827cc87d8c692424f4ca345098ba506bec4e1bc79d5c169b87b6aa3e"
+   },
+   "perceptions": "4522cedd46a9468ec0afa12953538e2775fda4e554084793efea550daf8c4ed6",
+   "ticks": 385,
+   "winner": 16,
+   "eliminations": [
+    [
+     2,
+     72,
+     "dehydration"
+    ],
+    [
+     4,
+     72,
+     "dehydration"
+    ],
+    [
+     5,
+     72,
+     "dehydration"
+    ],
+    [
+     9,
+     72,
+     "dehydration"
+    ],
+    [
+     20,
+     72,
+     "dehydration"
+    ],
+    [
+     21,
+     72,
+     "dehydration"
+    ],
+    [
+     6,
+     111,
+     "dehydration"
+    ],
+    [
+     0,
+     141,
+     "knife"
+    ],
+    [
+     22,
+     145,
+     "knife"
+    ],
+    [
+     11,
+     160,
+     "knife"
+    ],
+    [
+     15,
+     171,
+     "dehydration"
+    ],
+    [
+     17,
+     171,
+     "dehydration"
+    ],
+    [
+     3,
+     186,
+     "dehydration"
+    ],
+    [
+     13,
+     242,
+     "dehydration"
+    ],
+    [
+     12,
+     246,
+     "spear"
+    ],
+    [
+     14,
+     261,
+     "spear"
+    ],
+    [
+     10,
+     262,
+     "untreated wound"
+    ],
+    [
+     1,
+     264,
+     "sword"
+    ],
+    [
+     8,
+     297,
+     "sword"
+    ],
+    [
+     23,
+     334,
+     "spear"
+    ],
+    [
+     18,
+     341,
+     "dehydration"
+    ],
+    [
+     19,
+     374,
+     "bow"
+    ],
+    [
+     7,
+     384,
+     "bow"
+    ]
+   ],
+   "placements": [
+    17,
+    7,
+    24,
+    12,
+    23,
+    22,
+    18,
+    2,
+    6,
+    21,
+    8,
+    15,
+    10,
+    11,
+    9,
+    14,
+    1,
+    13,
+    4,
+    3,
+    20,
+    19,
+    16,
+    5
+   ],
+   "rng_final": "d0f351014b2f1aa4bd51a4cbd64d2a332e0147fdb3781ba9dbf053c5b2fc3843",
+   "config": "blocks brawler",
+   "learner": "none",
+   "seed": 16,
+   "greedy": null,
+   "trajectory": null
+  },
+  "blocks brawler|none|21": {
+   "players": 24,
+   "arena": {
+    "width": 120,
+    "height": 120,
+    "terrain": "c825672e5538236ceafafdebcf122a3020b509e56e7fe733a4df0973c3a3e2cc",
+    "water_distance": "986e2478278c8ee2ee48301dc9cf278bbb3979b3ab1b76b68a2c79f66120c93a",
+    "water_direction": "6da8e7cd2feb1ec8904331eb32b60f8d3dc1b8eea5c2611c6bb4c20cd17a2b2d",
+    "grass_distance": "80b57a980fbbe1d7c598364f55f96f39eb4fa619158b7c00e9e9fc82f557706c",
+    "grass_direction": "84d7303b9a0336865cc869cc8ff46087f34259d2aaab4f7863662a56aee2befc"
+   },
+   "perceptions": "51fc59ae6f3693f56cc3b9d3ed66f297c2e82645ec65aeba48cdb11088ddaa02",
+   "ticks": 380,
+   "winner": 21,
+   "eliminations": [
+    [
+     23,
+     71,
+     "knife"
+    ],
+    [
+     7,
+     72,
+     "dehydration"
+    ],
+    [
+     8,
+     72,
+     "dehydration"
+    ],
+    [
+     12,
+     72,
+     "dehydration"
+    ],
+    [
+     16,
+     72,
+     "dehydration"
+    ],
+    [
+     6,
+     115,
+     "dehydration"
+    ],
+    [
+     10,
+     115,
+     "dehydration"
+    ],
+    [
+     11,
+     129,
+     "dehydration"
+    ],
+    [
+     17,
+     131,
+     "dehydration"
+    ],
+    [
+     14,
+     144,
+     "dehydration"
+    ],
+    [
+     3,
+     151,
+     "dehydration"
+    ],
+    [
+     2,
+     176,
+     "dehydration"
+    ],
+    [
+     19,
+     183,
+     "dehydration"
+    ],
+    [
+     22,
+     213,
+     "knife"
+    ],
+    [
+     15,
+     262,
+     "dehydration"
+    ],
+    [
+     5,
+     267,
+     "dehydration"
+    ],
+    [
+     9,
+     294,
+     "knife"
+    ],
+    [
+     4,
+     301,
+     "rock"
+    ],
+    [
+     0,
+     319,
+     "knife"
+    ],
+    [
+     20,
+     347,
+     "arena hazard"
+    ],
+    [
+     13,
+     372,
+     "spear"
+    ],
+    [
+     18,
+     376,
+     "spear"
+    ],
+    [
+     1,
+     379,
+     "spear"
+    ]
+   ],
+   "placements": [
+    6,
+    2,
+    13,
+    14,
+    7,
+    9,
+    19,
+    23,
+    22,
+    8,
+    18,
+    17,
+    21,
+    4,
+    15,
+    10,
+    20,
+    16,
+    3,
+    12,
+    5,
+    1,
+    11,
+    24
+   ],
+   "rng_final": "498b0f4b9129fc0625c826d3fea32c7a62ba2715c7bae551554779a06ec05457",
+   "config": "blocks brawler",
+   "learner": "none",
+   "seed": 21,
+   "greedy": null,
+   "trajectory": null
+  },
+  "voting endgame|none|16": {
+   "players": 24,
+   "arena": {
+    "width": 120,
+    "height": 120,
+    "terrain": "7b8ba4f8f1b7c9270257e1d79ab89414c50769ce0c73799544d5482fd13dd8b4",
+    "water_distance": "d52133e235f7396bc885b0e29076aa1fa5da26088115d7d1af518a512d0b540d",
+    "water_direction": "65486b0f394e263381b718b93918c9b6d8aa19286e6be0956eba6455923b20d7",
+    "grass_distance": "d2656b8359b53063219226268e406dc64b6ef54a2a853cbdeaa57ee37704fa97",
+    "grass_direction": "730e7025827cc87d8c692424f4ca345098ba506bec4e1bc79d5c169b87b6aa3e"
+   },
+   "perceptions": "8e5fb7f053c0cb89400353253f302ffcde85a0d41926804d5d0ee7b48c8a6569",
+   "ticks": 317,
+   "winner": 20,
+   "eliminations": [
+    [
+     11,
+     36,
+     "fists"
+    ],
+    [
+     10,
+     67,
+     "fists"
+    ],
+    [
+     14,
+     69,
+     "fists"
+    ],
+    [
+     19,
+     70,
+     "fists"
+    ],
+    [
+     5,
+     74,
+     "fists"
+    ],
+    [
+     21,
+     84,
+     "fists"
+    ],
+    [
+     12,
+     85,
+     "fists"
+    ],
+    [
+     3,
+     126,
+     "fists"
+    ],
+    [
+     0,
+     138,
+     "fists"
+    ],
+    [
+     17,
+     144,
+     "knife"
+    ],
+    [
+     23,
+     145,
+     "knife"
+    ],
+    [
+     18,
+     147,
+     "fists"
+    ],
+    [
+     16,
+     148,
+     "fists"
+    ],
+    [
+     4,
+     153,
+     "fists"
+    ],
+    [
+     2,
+     172,
+     "untreated wound"
+    ],
+    [
+     7,
+     208,
+     "untreated wound"
+    ],
+    [
+     15,
+     220,
+     "untreated wound"
+    ],
+    [
+     8,
+     245,
+     "sword"
+    ],
+    [
+     13,
+     256,
+     "spear"
+    ],
+    [
+     1,
+     281,
+     "sword"
+    ],
+    [
+     6,
+     301,
+     "sword"
+    ],
+    [
+     9,
+     301,
+     "knife"
+    ],
+    [
+     22,
+     316,
+     "bow"
+    ]
+   ],
+   "placements": [
+    16,
+    5,
+    10,
+    17,
+    11,
+    20,
+    4,
+    9,
+    7,
+    3,
+    23,
+    24,
+    18,
+    6,
+    22,
+    8,
+    12,
+    15,
+    13,
+    21,
+    1,
+    19,
+    2,
+    14
+   ],
+   "rng_final": "d6a61772df8b50e88d6261ed19b56dea116521a92171d8244b0e3d67029f1464",
+   "config": "voting endgame",
+   "learner": "none",
+   "seed": 16,
+   "greedy": null,
+   "trajectory": null
+  },
+  "voting endgame|none|21": {
+   "players": 24,
+   "arena": {
+    "width": 120,
+    "height": 120,
+    "terrain": "c825672e5538236ceafafdebcf122a3020b509e56e7fe733a4df0973c3a3e2cc",
+    "water_distance": "986e2478278c8ee2ee48301dc9cf278bbb3979b3ab1b76b68a2c79f66120c93a",
+    "water_direction": "6da8e7cd2feb1ec8904331eb32b60f8d3dc1b8eea5c2611c6bb4c20cd17a2b2d",
+    "grass_distance": "80b57a980fbbe1d7c598364f55f96f39eb4fa619158b7c00e9e9fc82f557706c",
+    "grass_direction": "84d7303b9a0336865cc869cc8ff46087f34259d2aaab4f7863662a56aee2befc"
+   },
+   "perceptions": "b518678424256051a29e21b16471ed6b9c115e14316b45e9a15c58c416390d3a",
+   "ticks": 346,
+   "winner": 1,
+   "eliminations": [
+    [
+     9,
+     36,
+     "fists"
+    ],
+    [
+     8,
+     72,
+     "dehydration"
+    ],
+    [
+     10,
+     72,
+     "dehydration"
+    ],
+    [
+     12,
+     72,
+     "dehydration"
+    ],
+    [
+     13,
+     78,
+     "fists"
+    ],
+    [
+     5,
+     84,
+     "fists"
+    ],
+    [
+     6,
+     91,
+     "fists"
+    ],
+    [
+     15,
+     104,
+     "dehydration"
+    ],
+    [
+     17,
+     110,
+     "fists"
+    ],
+    [
+     4,
+     113,
+     "fists"
+    ],
+    [
+     20,
+     115,
+     "dehydration"
+    ],
+    [
+     21,
+     125,
+     "fists"
+    ],
+    [
+     23,
+     125,
+     "fists"
+    ],
+    [
+     0,
+     139,
+     "dehydration"
+    ],
+    [
+     3,
+     140,
+     "fists"
+    ],
+    [
+     2,
+     161,
+     "spear"
+    ],
+    [
+     14,
+     179,
+     "knife"
+    ],
+    [
+     22,
+     253,
+     "spear"
+    ],
+    [
+     18,
+     254,
+     "rock"
+    ],
+    [
+     7,
+     270,
+     "knife"
+    ],
+    [
+     16,
+     279,
+     "untreated wound"
+    ],
+    [
+     19,
+     341,
+     "untreated wound"
+    ],
+    [
+     11,
+     345,
+     "spear"
+    ]
+   ],
+   "placements": [
+    11,
+    1,
+    9,
+    10,
+    15,
+    19,
+    18,
+    5,
+    23,
+    24,
+    22,
+    2,
+    21,
+    20,
+    8,
+    17,
+    4,
+    16,
+    6,
+    3,
+    14,
+    13,
+    7,
+    12
+   ],
+   "rng_final": "3dddf9f39304149d49589e794be2ad7f22eb09b90a8e80e3c6841fcac96f4309",
+   "config": "voting endgame",
    "learner": "none",
    "seed": 21,
    "greedy": null,
@@ -4202,6 +6003,7 @@
    "placements": [
     1
    ],
+   "rng_final": "ea8eee55dfe84cbeef1e5fd9d0e9f21facdb58b9ac3fcb5a87ffc074c43da3c7",
    "config": "survive the rules",
    "learner": "none",
    "seed": 16,
@@ -4226,6 +6028,7 @@
    "placements": [
     1
    ],
+   "rng_final": "290563def1f1300c57da519f178f15730918223dd6feab81bcefe84098cc7c1b",
    "config": "survive the rules",
    "learner": "none",
    "seed": 42,
@@ -4257,6 +6060,7 @@
     1,
     2
    ],
+   "rng_final": "5bfd5a64472f68b275bc86978fd9171cd8c5bb516353d046e024d15ed052279b",
    "config": "hunt 1 aggressive",
    "learner": "none",
    "seed": 16,
@@ -4288,6 +6092,7 @@
     2,
     1
    ],
+   "rng_final": "37e6cd67437dd57f130f3ecfd9bc322f94bc693d8df440dccb7ab54b8366265a",
    "config": "hunt 1 aggressive",
    "learner": "none",
    "seed": 42,
@@ -4331,6 +6136,7 @@
     4,
     2
    ],
+   "rng_final": "69508e0d182d9b44cc5e38f5e2f0ab0512529c5a391e404db434a125b8796a8c",
    "config": "beat 3",
    "learner": "none",
    "seed": 16,
@@ -4374,6 +6180,7 @@
     2,
     4
    ],
+   "rng_final": "ec5525ecab293b68772096dcf8f4c765dd9a0fb7f9fbd38af217bc15c49fb5ed",
    "config": "beat 3",
    "learner": "none",
    "seed": 42,
@@ -4465,6 +6272,7 @@
     3,
     2
    ],
+   "rng_final": "0f1665576408a61fb9c41b08660d0d0c6da450b10bee524e45d1d707d3ba0356",
    "config": "beat 11",
    "learner": "none",
    "seed": 16,
@@ -4556,6 +6364,7 @@
     11,
     10
    ],
+   "rng_final": "a9e5b83500750d17716811c08d70086af14f2ba327ee676e96f27e2c1f54fde3",
    "config": "beat 11",
    "learner": "none",
    "seed": 42,
@@ -4719,6 +6528,7 @@
     4,
     14
    ],
+   "rng_final": "33dd5cfffda185c15effe04d865e0f310018391b119e6b9bbf3569dfdab53725",
    "config": "generalise",
    "learner": "none",
    "seed": 16,
@@ -4882,6 +6692,7 @@
     7,
     18
    ],
+   "rng_final": "4c5cb1c2010ab3de06d9054109496ad84eb79376520300237e56fa487eb23f88",
    "config": "generalise",
    "learner": "none",
    "seed": 42,
@@ -4906,6 +6717,7 @@
    "placements": [
     1
    ],
+   "rng_final": "7c7bf67290a67e8af7b6591ecc4c2484f59b7b0f079c2226e4e11152b3332e76",
    "config": "hydrate",
    "learner": "none",
    "seed": 16,
@@ -4930,6 +6742,7 @@
    "placements": [
     1
    ],
+   "rng_final": "68a2179a2e87f7de5c9cafef14359bbfe92a4cae7a1a0d538724600feda474ae",
    "config": "hydrate",
    "learner": "none",
    "seed": 42,
@@ -4954,6 +6767,7 @@
    "placements": [
     1
    ],
+   "rng_final": "3ca05810f34d9a7058b38a107c3a366407b955b84555833bf3fdc05bc6a11754",
    "config": "feed",
    "learner": "none",
    "seed": 16,
@@ -4978,6 +6792,7 @@
    "placements": [
     1
    ],
+   "rng_final": "a4e63483753abdd084ea5737bde4569e44cc68afd66cfb47a5ab3ef8de02092b",
    "config": "feed",
    "learner": "none",
    "seed": 42,
@@ -5002,6 +6817,7 @@
    "placements": [
     1
    ],
+   "rng_final": "ea8eee55dfe84cbeef1e5fd9d0e9f21facdb58b9ac3fcb5a87ffc074c43da3c7",
    "config": "recover",
    "learner": "none",
    "seed": 16,
@@ -5026,6 +6842,7 @@
    "placements": [
     1
    ],
+   "rng_final": "290563def1f1300c57da519f178f15730918223dd6feab81bcefe84098cc7c1b",
    "config": "recover",
    "learner": "none",
    "seed": 42,
@@ -5192,6 +7009,7 @@
      14,
      15
     ],
+    "rng_final": "9c60add16a4aec9f8340d8d5f6aa86e1808854f194191735e4bf8e7949c580e5",
     "config": "default",
     "learner": "xavier",
     "seed": 16,
@@ -5419,6 +7237,7 @@
      13,
      15
     ],
+    "rng_final": "62bdf563a856f9c16161cd34ecd6abb2e29eed014d7f86f15760c9943c89bc34",
     "config": "default",
     "learner": "xavier",
     "seed": 19,
@@ -5646,6 +7465,7 @@
      3,
      20
     ],
+    "rng_final": "924de0c41453a12122955df40ebf4843d60210d4e3568fb0c660a3529b047f47",
     "config": "default",
     "learner": "xavier",
     "seed": 20,
@@ -5873,6 +7693,7 @@
      13,
      3
     ],
+    "rng_final": "df21469fc2cae0002058ad2c136506b869388cf67b16c9747a8fb867a832a6b6",
     "config": "default",
     "learner": "xavier",
     "seed": 21,
@@ -6100,6 +7921,7 @@
      23,
      9
     ],
+    "rng_final": "23286c5f3b0e695a9488723a4a5fb5a89cc5ff629bbe60fd3a03de59f02d5e2c",
     "config": "default",
     "learner": "xavier",
     "seed": 22,
@@ -6327,6 +8149,7 @@
      24,
      13
     ],
+    "rng_final": "670154427fb20cde59544afb65a9e8d7997bdb20df627d08b8153334aeb1a5e7",
     "config": "default",
     "learner": "xavier",
     "seed": 7,
@@ -6554,6 +8377,7 @@
      18,
      15
     ],
+    "rng_final": "7f4d8a3c73e54e93ea39386b6635920ab8c993e7d49071c9658ac85ce99fa35f",
     "config": "default",
     "learner": "xavier",
     "seed": 42,
@@ -6769,6 +8593,7 @@
      19,
      13
     ],
+    "rng_final": "25e4d8ad3bc2469af27526042e66b58ad0c10204f75f1ff64fff7700673f9470",
     "config": "default",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -6996,6 +8821,7 @@
      7,
      1
     ],
+    "rng_final": "9f923e8d2b2313b66b6700d0b26b04b034d69e73a1280a786b2b02ab13693d29",
     "config": "default",
     "learner": "champion_batch64_s21",
     "seed": 19,
@@ -7223,6 +9049,7 @@
      6,
      24
     ],
+    "rng_final": "4130e0f13f516754c2d4ebf04431e3279c9e99efa09b56efc9bb0a5c84bd2086",
     "config": "default",
     "learner": "champion_batch64_s21",
     "seed": 20,
@@ -7450,6 +9277,7 @@
      2,
      9
     ],
+    "rng_final": "487df25bdbdf83e7010027c2921ae9ef5accbfe7743ce022aa57d99a4fb17d85",
     "config": "default",
     "learner": "champion_batch64_s21",
     "seed": 21,
@@ -7677,6 +9505,7 @@
      1,
      2
     ],
+    "rng_final": "0a415f7a877c478cc0f68d72ac074f8e6e1fb8181deec8a090c16668ab0b0f63",
     "config": "default",
     "learner": "champion_batch64_s21",
     "seed": 22,
@@ -7904,6 +9733,7 @@
      18,
      23
     ],
+    "rng_final": "cf08819cf51c9a0e540fad71a9cf367d93f7bba225e4ae3389bbb2378b13c3ca",
     "config": "default",
     "learner": "champion_batch64_s21",
     "seed": 7,
@@ -8131,6 +9961,7 @@
      17,
      7
     ],
+    "rng_final": "05ccd4fc37ea4dee736222b0fca5a4d6ba8571fddfc0e61f82a015aebca33647",
     "config": "default",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -8358,6 +10189,7 @@
      20,
      19
     ],
+    "rng_final": "cf2b793484eea69fc51fa27925febbb4a152c3be59bcb699c03bf1f579225a24",
     "config": "default",
     "learner": "champion_legal_on_s19",
     "seed": 16,
@@ -8567,6 +10399,7 @@
      13,
      18
     ],
+    "rng_final": "326af2f2fc9326f149950e2eca9935c795e04f2c07f6014703a00eb1c4eacba3",
     "config": "default",
     "learner": "champion_legal_on_s19",
     "seed": 19,
@@ -8794,6 +10627,7 @@
      2,
      23
     ],
+    "rng_final": "200db25fdd7be705117ff80297ca5e6f193f9f32c7d9fc201c97a5b724b945ce",
     "config": "default",
     "learner": "champion_legal_on_s19",
     "seed": 20,
@@ -9021,6 +10855,7 @@
      7,
      6
     ],
+    "rng_final": "60b27cae3ac921db61092f6efa55da78284432502aa4f1c8cbc7b8660ecdd436",
     "config": "default",
     "learner": "champion_legal_on_s19",
     "seed": 21,
@@ -9248,6 +11083,7 @@
      16,
      11
     ],
+    "rng_final": "4e5325c775ebbaec74d64b3573ab585aaa177ff1bb43f73e2f3c7c1759ed8261",
     "config": "default",
     "learner": "champion_legal_on_s19",
     "seed": 22,
@@ -9475,6 +11311,7 @@
      13,
      23
     ],
+    "rng_final": "38c6d11e83b80fceb8926f7d732338d0df2d4e778790736cc978d86f6ce05450",
     "config": "default",
     "learner": "champion_legal_on_s19",
     "seed": 7,
@@ -9702,6 +11539,7 @@
      4,
      15
     ],
+    "rng_final": "67e80834c27fe96b1a32af941bf22212035b5d8ef628639956c7958bb7e9c248",
     "config": "default",
     "learner": "champion_legal_on_s19",
     "seed": 42,
@@ -9796,6 +11634,7 @@
     "placements": [
      1
     ],
+    "rng_final": "29ff904b91f1882691a82a5984d053fe61c2c657fc09c325eecd7a45816c9e65",
     "config": "survive",
     "learner": "xavier",
     "seed": 16,
@@ -9890,6 +11729,7 @@
     "placements": [
      1
     ],
+    "rng_final": "4a26393dd6d6661449268f21cf52a3a25bd1bc7e5725ce34c5287aa29a12996f",
     "config": "survive",
     "learner": "xavier",
     "seed": 19,
@@ -9984,6 +11824,7 @@
     "placements": [
      1
     ],
+    "rng_final": "e9085250eedd82e17c6ff7e00086ac34d8ca490905f5d7aa01fe40e448f92019",
     "config": "survive",
     "learner": "xavier",
     "seed": 42,
@@ -10072,6 +11913,7 @@
     "placements": [
      1
     ],
+    "rng_final": "b438d0e9c51c73212f399864eb2517c9d3494a307d6c7383a9379b59bb1849b1",
     "config": "survive",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -10160,6 +12002,7 @@
     "placements": [
      1
     ],
+    "rng_final": "53da9b552dc4defd627f889458e657cd117591f565bbd0bb6815f1df389be46c",
     "config": "survive",
     "learner": "champion_batch64_s21",
     "seed": 19,
@@ -10254,6 +12097,7 @@
     "placements": [
      1
     ],
+    "rng_final": "35b7241ae4482ee10ac48cd5f5bb0756063c001b5ffb56d077e7cd9f9033d747",
     "config": "survive",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -10342,6 +12186,7 @@
     "placements": [
      1
     ],
+    "rng_final": "7f1510a4d7c4662fafb39924d49eb0a2db9827b7cf7211cbd5bd83663e788aa0",
     "config": "survive",
     "learner": "champion_legal_on_s19",
     "seed": 16,
@@ -10430,6 +12275,7 @@
     "placements": [
      1
     ],
+    "rng_final": "faa1fd413a54f8eb0973b8a2bb2f487d77f667901c39dc20359abd230a895a4c",
     "config": "survive",
     "learner": "champion_legal_on_s19",
     "seed": 19,
@@ -10524,6 +12370,7 @@
     "placements": [
      1
     ],
+    "rng_final": "15bb4b674bfef51e504db4fb5bad0ff99b7dcd9713922e936ecdb03f1651ca7d",
     "config": "survive",
     "learner": "champion_legal_on_s19",
     "seed": 42,
@@ -10619,6 +12466,7 @@
      2,
      1
     ],
+    "rng_final": "90a107bcaa513cd33f1ccc844ded7bba20504facc0e9faa05cfa0fdaad67534c",
     "config": "hunt 1 passive",
     "learner": "xavier",
     "seed": 16,
@@ -10709,6 +12557,7 @@
      2,
      1
     ],
+    "rng_final": "06ed033db398ef74ef9255803b9a6c617105e52e5e30fda91b35cced9fb187fd",
     "config": "hunt 1 passive",
     "learner": "xavier",
     "seed": 19,
@@ -10804,6 +12653,7 @@
      2,
      1
     ],
+    "rng_final": "3b3ca8819cd5d6f61372edefd2f7023b0ef4516579de338c0d96b19290c8af55",
     "config": "hunt 1 passive",
     "learner": "xavier",
     "seed": 42,
@@ -10899,6 +12749,7 @@
      2,
      1
     ],
+    "rng_final": "6cde455f40a317ed8cb907844b8e6ceafdd3f56094c19f0a30e76fdac190c5c0",
     "config": "hunt 1 passive",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -10994,6 +12845,7 @@
      1,
      2
     ],
+    "rng_final": "337d3b5a30dae89f3864ebccddf21b6f41e483da1ae00706e1234e208079a912",
     "config": "hunt 1 passive",
     "learner": "champion_batch64_s21",
     "seed": 19,
@@ -11089,6 +12941,7 @@
      1,
      2
     ],
+    "rng_final": "2b6f5f3cd39575c09ea77221649efc664a3938710a95ae4cf8968d50a8152e05",
     "config": "hunt 1 passive",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -11184,6 +13037,7 @@
      1,
      2
     ],
+    "rng_final": "0f5d9703d252cf9865fbe6e69f71ef5baf4a4b93ed6bcacd19cead35a6f8d593",
     "config": "hunt 1 passive",
     "learner": "champion_legal_on_s19",
     "seed": 16,
@@ -11279,6 +13133,7 @@
      1,
      2
     ],
+    "rng_final": "75e34219a8ea4b4081c2e821caac4ad5ba0c3dca9e302c77a5bb8594826b4030",
     "config": "hunt 1 passive",
     "learner": "champion_legal_on_s19",
     "seed": 19,
@@ -11374,6 +13229,7 @@
      2,
      1
     ],
+    "rng_final": "9ea4476dcf7b738999f2e37ec3a81c4c292ab88ecdc5796f0a626c05b15f9a0d",
     "config": "hunt 1 passive",
     "learner": "champion_legal_on_s19",
     "seed": 42,
@@ -11469,6 +13325,7 @@
      2,
      1
     ],
+    "rng_final": "bc292969f509d2442ed170300a9cbc6b7d888323e1c95a2d9a99165c7bb5c3f8",
     "config": "beat 1",
     "learner": "xavier",
     "seed": 16,
@@ -11564,6 +13421,7 @@
      2,
      1
     ],
+    "rng_final": "b3db7173cc7fc3928c3df85a92d0e83410f65f8872891e883ea9d02433b6b5a4",
     "config": "beat 1",
     "learner": "xavier",
     "seed": 19,
@@ -11659,6 +13517,7 @@
      2,
      1
     ],
+    "rng_final": "0a3e173f33d001c9f25644a2e3d0315d82edd20b62c64581d209e630bcf67b99",
     "config": "beat 1",
     "learner": "xavier",
     "seed": 42,
@@ -11754,6 +13613,7 @@
      2,
      1
     ],
+    "rng_final": "768560a27a0ba445751bacb7da2c4604f07b487363e7b57ba2f6bf2097b64896",
     "config": "beat 1",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -11849,6 +13709,7 @@
      2,
      1
     ],
+    "rng_final": "549755d2d787375c45e6c2cc85bed704f30638f67d64304e1e5c4fb5998b7a16",
     "config": "beat 1",
     "learner": "champion_batch64_s21",
     "seed": 19,
@@ -11949,6 +13810,7 @@
      2,
      1
     ],
+    "rng_final": "1d11e12a5458e206e0e1cc628017751f26acceaf49fa2b15599160b7d89f80fa",
     "config": "beat 1",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -12044,6 +13906,7 @@
      1,
      2
     ],
+    "rng_final": "dbee0b195b96c2bdf768351224ec958748e743d0c374db7058cab307f1fabb73",
     "config": "beat 1",
     "learner": "champion_legal_on_s19",
     "seed": 16,
@@ -12139,6 +14002,7 @@
      2,
      1
     ],
+    "rng_final": "4b194b872d5ebc52cca62d8aeb57fa854117362c942bd734c3f189840aecadc9",
     "config": "beat 1",
     "learner": "champion_legal_on_s19",
     "seed": 19,
@@ -12234,6 +14098,7 @@
      2,
      1
     ],
+    "rng_final": "d06fe0e2d9a3b74655190bc660acdb475f1a9f5542592ab1f157144304eeb295",
     "config": "beat 1",
     "learner": "champion_legal_on_s19",
     "seed": 42,
@@ -12365,6 +14230,7 @@
      5,
      3
     ],
+    "rng_final": "bbbc33a6a56bb03866f640a2526087da323d8ad582779c2d6b37b9544d9b852a",
     "config": "beat 7",
     "learner": "xavier",
     "seed": 16,
@@ -12496,6 +14362,7 @@
      3,
      2
     ],
+    "rng_final": "fe14859dedfd861131655c6f13b7a4c1deb971b1e8230207b578a7c272be0261",
     "config": "beat 7",
     "learner": "xavier",
     "seed": 21,
@@ -12627,6 +14494,7 @@
      3,
      5
     ],
+    "rng_final": "d3eb7e841f5ffcd638986aaa8a02aa1ce6cb3f85d6c2c374f5837390cde58bcd",
     "config": "beat 7",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -12758,6 +14626,7 @@
      3,
      1
     ],
+    "rng_final": "cd72d382ef502eb35b94cfd21a574002173e264ebfd8307e8bb4fdd4dac560d7",
     "config": "beat 7",
     "learner": "champion_batch64_s21",
     "seed": 21,
@@ -12889,6 +14758,7 @@
      8,
      6
     ],
+    "rng_final": "df9221a496e1939ce4a2d2d44bc52e38757a5ca7e975c2e0a8cf567374edfb9e",
     "config": "beat 7",
     "learner": "champion_legal_on_s19",
     "seed": 16,
@@ -13020,6 +14890,7 @@
      5,
      2
     ],
+    "rng_final": "ff386e519bd17b05c2cb62c9553c6766cff5b191956aa590575e562ee3a784b3",
     "config": "beat 7",
     "learner": "champion_legal_on_s19",
     "seed": 21,
@@ -13247,6 +15118,7 @@
      14,
      15
     ],
+    "rng_final": "9c60add16a4aec9f8340d8d5f6aa86e1808854f194191735e4bf8e7949c580e5",
     "config": "beat 23",
     "learner": "xavier",
     "seed": 16,
@@ -13474,6 +15346,7 @@
      13,
      3
     ],
+    "rng_final": "df21469fc2cae0002058ad2c136506b869388cf67b16c9747a8fb867a832a6b6",
     "config": "beat 23",
     "learner": "xavier",
     "seed": 21,
@@ -13701,6 +15574,7 @@
      19,
      13
     ],
+    "rng_final": "25e4d8ad3bc2469af27526042e66b58ad0c10204f75f1ff64fff7700673f9470",
     "config": "beat 23",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -13928,6 +15802,7 @@
      2,
      9
     ],
+    "rng_final": "487df25bdbdf83e7010027c2921ae9ef5accbfe7743ce022aa57d99a4fb17d85",
     "config": "beat 23",
     "learner": "champion_batch64_s21",
     "seed": 21,
@@ -14155,6 +16030,7 @@
      20,
      19
     ],
+    "rng_final": "cf2b793484eea69fc51fa27925febbb4a152c3be59bcb699c03bf1f579225a24",
     "config": "beat 23",
     "learner": "champion_legal_on_s19",
     "seed": 16,
@@ -14364,6 +16240,7 @@
      7,
      6
     ],
+    "rng_final": "60b27cae3ac921db61092f6efa55da78284432502aa4f1c8cbc7b8660ecdd436",
     "config": "beat 23",
     "learner": "champion_legal_on_s19",
     "seed": 21,
@@ -14458,6 +16335,7 @@
     "placements": [
      1
     ],
+    "rng_final": "e8e53356c43379d4d4f731bd4d87fee97ae7203b7f33de2c55cad58fb10f8223",
     "config": "masked survive",
     "learner": "xavier",
     "seed": 16,
@@ -14552,6 +16430,7 @@
     "placements": [
      1
     ],
+    "rng_final": "4520d896071babaf8a7d305bc98f4a5a93c47609afb800a697a90b72edb54771",
     "config": "masked survive",
     "learner": "xavier",
     "seed": 19,
@@ -14646,6 +16525,7 @@
     "placements": [
      1
     ],
+    "rng_final": "b6ad65d7b51c5b041a459f3a4e33593a917d10365d0d1a3084102de933e96a8d",
     "config": "masked survive",
     "learner": "xavier",
     "seed": 42,
@@ -14740,6 +16620,7 @@
     "placements": [
      1
     ],
+    "rng_final": "cc58453c1230fe160561b3a22e66d3aecfbca729574e2280082e52708bd6216b",
     "config": "masked survive",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -14834,6 +16715,7 @@
     "placements": [
      1
     ],
+    "rng_final": "75e7705c9b9eea2d3abef0888cc66992c1fee31e0c679cbeb8a9b9f322f4d080",
     "config": "masked survive",
     "learner": "champion_batch64_s21",
     "seed": 19,
@@ -14928,6 +16810,7 @@
     "placements": [
      1
     ],
+    "rng_final": "15bb4b674bfef51e504db4fb5bad0ff99b7dcd9713922e936ecdb03f1651ca7d",
     "config": "masked survive",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -15022,6 +16905,7 @@
     "placements": [
      1
     ],
+    "rng_final": "dbdd350bb83322981a5c7e7503164012d160088aaa65b2f18f00be6428a0f886",
     "config": "masked survive",
     "learner": "champion_legal_on_s19",
     "seed": 16,
@@ -15116,6 +17000,7 @@
     "placements": [
      1
     ],
+    "rng_final": "19f96c697f0a4f5b3bf30e11a088c39963b9bd9e0ca20fa09f425f1afbbd26e9",
     "config": "masked survive",
     "learner": "champion_legal_on_s19",
     "seed": 19,
@@ -15210,6 +17095,7 @@
     "placements": [
      1
     ],
+    "rng_final": "082eb651fc21eb40a084ff5b03709785e63bfb1bc5eca29b455e704bef18ffb5",
     "config": "masked survive",
     "learner": "champion_legal_on_s19",
     "seed": 42,
@@ -15437,6 +17323,7 @@
      3,
      8
     ],
+    "rng_final": "d911966f6aa885ae2ae93867df238e2ca6618c60d0e828b0b45403ae609e5fb7",
     "config": "arena 60",
     "learner": "xavier",
     "seed": 16,
@@ -15625,6 +17512,7 @@
      2,
      13
     ],
+    "rng_final": "7c89a7fc50c3d2ff49fb2476c7ec36319a4e6767f046acc81e7b42962a3a40a3",
     "config": "arena 60",
     "learner": "xavier",
     "seed": 21,
@@ -15831,6 +17719,7 @@
      5,
      12
     ],
+    "rng_final": "0e20fbc36ca524bf46459c3b5a793e441154a33e577f89a3129d1d4a87499744",
     "config": "arena 60",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -16058,6 +17947,7 @@
      8,
      13
     ],
+    "rng_final": "94f5061c492515ce585e62bc3cbdaaecf4d114ab87cf02e93d6bb68904402539",
     "config": "arena 60",
     "learner": "champion_batch64_s21",
     "seed": 21,
@@ -16285,6 +18175,7 @@
      7,
      17
     ],
+    "rng_final": "f8bfb3f7e216eea4e44c7991bd56b90f923fa965fead41a2088581f2de7f8af9",
     "config": "arena 60",
     "learner": "champion_legal_on_s19",
     "seed": 16,
@@ -16512,6 +18403,7 @@
      12,
      22
     ],
+    "rng_final": "62a62649973e99344d95748a0ee0d1d2bb155efaf736e506c2afebc214c596f3",
     "config": "arena 60",
     "learner": "champion_legal_on_s19",
     "seed": 21,
@@ -16739,6 +18631,7 @@
      14,
      3
     ],
+    "rng_final": "130e5766074283a9bdb0ef505ab5df2984879e536bfe99779faccc2677a56798",
     "config": "round",
     "learner": "xavier",
     "seed": 16,
@@ -16966,6 +18859,7 @@
      9,
      12
     ],
+    "rng_final": "2486cf047ecd2bf8a38f148f9c79802eb3ee8b504e09b3fb0387272c46cdc33d",
     "config": "round",
     "learner": "xavier",
     "seed": 21,
@@ -17193,6 +19087,7 @@
      10,
      2
     ],
+    "rng_final": "b6259012835366b060c366c540697165901489dfe155b1f07d3032ff77b11029",
     "config": "round",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -17420,6 +19315,7 @@
      10,
      22
     ],
+    "rng_final": "3f50ba3fb84e78ac824e57fb50bbd5bcbc47f04eef0f962a4b4351bff0d333d2",
     "config": "round",
     "learner": "champion_batch64_s21",
     "seed": 21,
@@ -17647,6 +19543,7 @@
      6,
      7
     ],
+    "rng_final": "56fdb3f4602e30296743d8e46c4e58818d136e6c65f1018c8a07c0efa18bc81f",
     "config": "round",
     "learner": "champion_legal_on_s19",
     "seed": 16,
@@ -17874,6 +19771,7 @@
      14,
      18
     ],
+    "rng_final": "fe515f9729f430cd2a2719d571361f371c2a1bfaee691808d20b3d4661b5ae6e",
     "config": "round",
     "learner": "champion_legal_on_s19",
     "seed": 21,
@@ -18101,6 +19999,7 @@
      17,
      18
     ],
+    "rng_final": "7cd0093328b13bbf054d419661d8f55e9e774c4eb34269f73a63a3b85d1a00a1",
     "config": "chaos 0",
     "learner": "xavier",
     "seed": 16,
@@ -18328,6 +20227,7 @@
      10,
      19
     ],
+    "rng_final": "997813bbe0e4adf63bf4fae6e998c399ec3ff1299512da1efe97e3742d9bb44d",
     "config": "chaos 0",
     "learner": "xavier",
     "seed": 21,
@@ -18555,6 +20455,7 @@
      15,
      12
     ],
+    "rng_final": "ab92768f3ce5d0f8d3e2a2b2ab41c1e08e4e0a001d0bc406f0aa565760852a07",
     "config": "chaos 0",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -18782,6 +20683,7 @@
      5,
      15
     ],
+    "rng_final": "43145f7005f9bfd1f09b65315dcdb8f7848496b876b235de98b42fe936873f70",
     "config": "chaos 0",
     "learner": "champion_batch64_s21",
     "seed": 21,
@@ -18999,6 +20901,7 @@
      16,
      17
     ],
+    "rng_final": "98138a31635ef424518d9f97c447f74a50b97748c84511f6f11ba463f9e21cd3",
     "config": "chaos 0",
     "learner": "champion_legal_on_s19",
     "seed": 16,
@@ -19226,6 +21129,7 @@
      11,
      17
     ],
+    "rng_final": "8c3e8fc733752456df2f9c6e11dffbeebb5712552013f2dfefe1b2d7c4a72060",
     "config": "chaos 0",
     "learner": "champion_legal_on_s19",
     "seed": 21,
@@ -19435,6 +21339,7 @@
      18,
      8
     ],
+    "rng_final": "c6ac1120bf9b3b0b06814b694b6d5a9cc05d366ad3ee3a45ea4d0eb79ed82886",
     "config": "blocks coward",
     "learner": "xavier",
     "seed": 16,
@@ -19632,6 +21537,7 @@
      8,
      22
     ],
+    "rng_final": "775f7717922dd3d7e9e38a0d47084ef1d436d62a2c6197bab07273ecb2a584c3",
     "config": "blocks coward",
     "learner": "xavier",
     "seed": 21,
@@ -19702,6 +21608,2236 @@
      "loots": 0
     }
    },
+   "random field|xavier|16": {
+    "players": 24,
+    "arena": {
+     "width": 120,
+     "height": 120,
+     "terrain": "7b8ba4f8f1b7c9270257e1d79ab89414c50769ce0c73799544d5482fd13dd8b4",
+     "water_distance": "d52133e235f7396bc885b0e29076aa1fa5da26088115d7d1af518a512d0b540d",
+     "water_direction": "65486b0f394e263381b718b93918c9b6d8aa19286e6be0956eba6455923b20d7",
+     "grass_distance": "d2656b8359b53063219226268e406dc64b6ef54a2a853cbdeaa57ee37704fa97",
+     "grass_direction": "730e7025827cc87d8c692424f4ca345098ba506bec4e1bc79d5c169b87b6aa3e"
+    },
+    "perceptions": "e9c3a8833b5b8b2b6bd5c8af5f7f7284ce9dac55a795584d81f7416c6302657a",
+    "ticks": 187,
+    "winner": 10,
+    "eliminations": [
+     [
+      8,
+      49,
+      "arena hazard"
+     ],
+     [
+      15,
+      51,
+      "arena hazard"
+     ],
+     [
+      2,
+      59,
+      "arena hazard"
+     ],
+     [
+      0,
+      72,
+      "dehydration"
+     ],
+     [
+      3,
+      72,
+      "dehydration"
+     ],
+     [
+      4,
+      72,
+      "dehydration"
+     ],
+     [
+      5,
+      72,
+      "dehydration"
+     ],
+     [
+      7,
+      72,
+      "dehydration"
+     ],
+     [
+      12,
+      72,
+      "dehydration"
+     ],
+     [
+      14,
+      72,
+      "dehydration"
+     ],
+     [
+      16,
+      72,
+      "dehydration"
+     ],
+     [
+      17,
+      72,
+      "dehydration"
+     ],
+     [
+      19,
+      72,
+      "dehydration"
+     ],
+     [
+      22,
+      72,
+      "dehydration"
+     ],
+     [
+      9,
+      115,
+      "dehydration"
+     ],
+     [
+      20,
+      115,
+      "dehydration"
+     ],
+     [
+      21,
+      115,
+      "dehydration"
+     ],
+     [
+      23,
+      115,
+      "dehydration"
+     ],
+     [
+      1,
+      146,
+      "arena hazard"
+     ],
+     [
+      6,
+      161,
+      "arena hazard"
+     ],
+     [
+      11,
+      168,
+      "arena hazard"
+     ],
+     [
+      18,
+      179,
+      "dehydration"
+     ],
+     [
+      13,
+      186,
+      "arena hazard"
+     ]
+    ],
+    "placements": [
+     21,
+     6,
+     22,
+     20,
+     19,
+     18,
+     5,
+     17,
+     24,
+     10,
+     1,
+     4,
+     16,
+     2,
+     15,
+     23,
+     14,
+     13,
+     3,
+     12,
+     9,
+     8,
+     11,
+     7
+    ],
+    "rng_final": "35172009bb90eed717baa150bf99880c01737b652ba37f73eea13483c8a652d0",
+    "config": "random field",
+    "learner": "xavier",
+    "seed": 16,
+    "greedy": false,
+    "trajectory": {
+     "steps": 73,
+     "states": "e488b0b01781cd7094c641afa8652498e491c48ab6f726c4922f7aafefac0fd5",
+     "actions": "62d1a58109bf2f7a1c9a977dbd027666d4daf39a285f9fb50464f90fbeaae159",
+     "actions_head": [
+      14,
+      11,
+      10,
+      12,
+      3,
+      8,
+      1,
+      5,
+      10,
+      13,
+      4,
+      6,
+      14,
+      10,
+      11,
+      12,
+      3,
+      7,
+      11,
+      14,
+      9,
+      9,
+      3,
+      11,
+      11,
+      5,
+      13,
+      14,
+      1,
+      1,
+      10,
+      6,
+      1,
+      10,
+      10,
+      8,
+      8,
+      6,
+      2,
+      3,
+      5,
+      6,
+      6,
+      14,
+      4,
+      14,
+      6,
+      2,
+      1,
+      5
+     ],
+     "rewards": "46082146910362b96b8e77955e97711b38bef5ec122d8b823c2dfd587dfb80a8",
+     "reward_sum": -2.0191304347826087,
+     "lesson_mask": null,
+     "allowed_rows": null,
+     "won": 0,
+     "survival": 72,
+     "kills": 0,
+     "loots": 0
+    }
+   },
+   "random field|xavier|21": {
+    "players": 24,
+    "arena": {
+     "width": 120,
+     "height": 120,
+     "terrain": "c825672e5538236ceafafdebcf122a3020b509e56e7fe733a4df0973c3a3e2cc",
+     "water_distance": "986e2478278c8ee2ee48301dc9cf278bbb3979b3ab1b76b68a2c79f66120c93a",
+     "water_direction": "6da8e7cd2feb1ec8904331eb32b60f8d3dc1b8eea5c2611c6bb4c20cd17a2b2d",
+     "grass_distance": "80b57a980fbbe1d7c598364f55f96f39eb4fa619158b7c00e9e9fc82f557706c",
+     "grass_direction": "84d7303b9a0336865cc869cc8ff46087f34259d2aaab4f7863662a56aee2befc"
+    },
+    "perceptions": "5793bb3cd8ebfdeb7cdce5a465bbfdacfd4db21fdac170dc63e1e290e69f94c9",
+    "ticks": 143,
+    "winner": 13,
+    "eliminations": [
+     [
+      8,
+      50,
+      "arena hazard"
+     ],
+     [
+      2,
+      51,
+      "arena hazard"
+     ],
+     [
+      19,
+      58,
+      "arena hazard"
+     ],
+     [
+      20,
+      60,
+      "arena hazard"
+     ],
+     [
+      0,
+      72,
+      "dehydration"
+     ],
+     [
+      3,
+      72,
+      "dehydration"
+     ],
+     [
+      6,
+      72,
+      "dehydration"
+     ],
+     [
+      7,
+      72,
+      "dehydration"
+     ],
+     [
+      11,
+      72,
+      "dehydration"
+     ],
+     [
+      12,
+      72,
+      "dehydration"
+     ],
+     [
+      15,
+      72,
+      "dehydration"
+     ],
+     [
+      16,
+      72,
+      "dehydration"
+     ],
+     [
+      17,
+      72,
+      "dehydration"
+     ],
+     [
+      23,
+      72,
+      "dehydration"
+     ],
+     [
+      18,
+      81,
+      "dehydration"
+     ],
+     [
+      4,
+      86,
+      "dehydration"
+     ],
+     [
+      1,
+      115,
+      "dehydration"
+     ],
+     [
+      21,
+      115,
+      "dehydration"
+     ],
+     [
+      22,
+      115,
+      "dehydration"
+     ],
+     [
+      9,
+      133,
+      "dehydration"
+     ],
+     [
+      14,
+      136,
+      "dehydration"
+     ],
+     [
+      10,
+      139,
+      "arena hazard"
+     ],
+     [
+      5,
+      142,
+      "arena hazard"
+     ]
+    ],
+    "placements": [
+     20,
+     8,
+     23,
+     19,
+     9,
+     2,
+     18,
+     17,
+     24,
+     5,
+     3,
+     16,
+     15,
+     1,
+     4,
+     14,
+     13,
+     12,
+     10,
+     22,
+     21,
+     7,
+     6,
+     11
+    ],
+    "rng_final": "0c945bdf71d10614a8f5c1a5e70f6aeff5bc87c283cc73ed26e11b16bfe03d12",
+    "config": "random field",
+    "learner": "xavier",
+    "seed": 21,
+    "greedy": false,
+    "trajectory": {
+     "steps": 73,
+     "states": "3504ea2f22ad61bc4475eadfc0463fe3de71a01f2b3b2ba69ddd3702b5dfa1f9",
+     "actions": "fd91629c0b07930faa38c561ea4d015f9a825d71f960821babe7ff625b0d04d5",
+     "actions_head": [
+      2,
+      4,
+      5,
+      10,
+      13,
+      4,
+      1,
+      0,
+      8,
+      14,
+      0,
+      8,
+      3,
+      1,
+      11,
+      1,
+      2,
+      10,
+      6,
+      5,
+      15,
+      11,
+      8,
+      10,
+      8,
+      5,
+      1,
+      2,
+      7,
+      13,
+      1,
+      8,
+      8,
+      15,
+      9,
+      1,
+      2,
+      4,
+      12,
+      10,
+      8,
+      8,
+      9,
+      11,
+      8,
+      4,
+      0,
+      5,
+      9,
+      8
+     ],
+     "rewards": "3049a151a9a357b0ce345eebde2d86378e20cc8530fdeb9ea6546ee2e5218c4e",
+     "reward_sum": -1.9321739130434785,
+     "lesson_mask": null,
+     "allowed_rows": null,
+     "won": 0,
+     "survival": 72,
+     "kills": 0,
+     "loots": 0
+    }
+   },
+   "neat field|xavier|16": {
+    "players": 24,
+    "arena": {
+     "width": 120,
+     "height": 120,
+     "terrain": "7b8ba4f8f1b7c9270257e1d79ab89414c50769ce0c73799544d5482fd13dd8b4",
+     "water_distance": "d52133e235f7396bc885b0e29076aa1fa5da26088115d7d1af518a512d0b540d",
+     "water_direction": "65486b0f394e263381b718b93918c9b6d8aa19286e6be0956eba6455923b20d7",
+     "grass_distance": "d2656b8359b53063219226268e406dc64b6ef54a2a853cbdeaa57ee37704fa97",
+     "grass_direction": "730e7025827cc87d8c692424f4ca345098ba506bec4e1bc79d5c169b87b6aa3e"
+    },
+    "perceptions": "d199be8176f80f340778d1b039fa017f10ee8abd7a9797ed790544315d435017",
+    "ticks": 125,
+    "winner": 6,
+    "eliminations": [
+     [
+      15,
+      52,
+      "arena hazard"
+     ],
+     [
+      2,
+      55,
+      "arena hazard"
+     ],
+     [
+      7,
+      58,
+      "arena hazard"
+     ],
+     [
+      0,
+      72,
+      "dehydration"
+     ],
+     [
+      1,
+      72,
+      "dehydration"
+     ],
+     [
+      3,
+      72,
+      "dehydration"
+     ],
+     [
+      4,
+      72,
+      "dehydration"
+     ],
+     [
+      5,
+      72,
+      "dehydration"
+     ],
+     [
+      11,
+      72,
+      "dehydration"
+     ],
+     [
+      12,
+      72,
+      "dehydration"
+     ],
+     [
+      14,
+      72,
+      "dehydration"
+     ],
+     [
+      16,
+      72,
+      "dehydration"
+     ],
+     [
+      18,
+      72,
+      "dehydration"
+     ],
+     [
+      19,
+      72,
+      "dehydration"
+     ],
+     [
+      20,
+      72,
+      "dehydration"
+     ],
+     [
+      21,
+      72,
+      "dehydration"
+     ],
+     [
+      23,
+      72,
+      "dehydration"
+     ],
+     [
+      10,
+      105,
+      "dehydration"
+     ],
+     [
+      13,
+      110,
+      "dehydration"
+     ],
+     [
+      8,
+      115,
+      "arena hazard"
+     ],
+     [
+      9,
+      115,
+      "dehydration"
+     ],
+     [
+      22,
+      115,
+      "dehydration"
+     ],
+     [
+      17,
+      124,
+      "dehydration"
+     ]
+    ],
+    "placements": [
+     21,
+     20,
+     23,
+     19,
+     18,
+     17,
+     1,
+     22,
+     5,
+     4,
+     7,
+     16,
+     15,
+     6,
+     14,
+     24,
+     13,
+     2,
+     12,
+     11,
+     10,
+     9,
+     3,
+     8
+    ],
+    "rng_final": "8f671ea5fcf7dcddc5b8497aba0c27a53c07cd2de869e69ee5583a466a0023ed",
+    "config": "neat field",
+    "learner": "xavier",
+    "seed": 16,
+    "greedy": false,
+    "trajectory": {
+     "steps": 73,
+     "states": "857c53728a651ad8de6628f345499025144bbee7847cbad92d961a5e4527f254",
+     "actions": "7241b0f3bd7ac91c75cb656d2b82c02af56bb3775dffda4d5d1e8cbfc51d98b3",
+     "actions_head": [
+      10,
+      3,
+      14,
+      2,
+      7,
+      14,
+      12,
+      10,
+      12,
+      2,
+      9,
+      10,
+      7,
+      14,
+      14,
+      0,
+      14,
+      7,
+      11,
+      11,
+      5,
+      9,
+      2,
+      4,
+      11,
+      10,
+      8,
+      1,
+      7,
+      15,
+      12,
+      14,
+      14,
+      3,
+      6,
+      8,
+      10,
+      4,
+      13,
+      11,
+      14,
+      3,
+      15,
+      1,
+      10,
+      3,
+      4,
+      4,
+      2,
+      3
+     ],
+     "rewards": "46082146910362b96b8e77955e97711b38bef5ec122d8b823c2dfd587dfb80a8",
+     "reward_sum": -2.0191304347826087,
+     "lesson_mask": null,
+     "allowed_rows": null,
+     "won": 0,
+     "survival": 72,
+     "kills": 0,
+     "loots": 0
+    }
+   },
+   "neat field|xavier|21": {
+    "players": 24,
+    "arena": {
+     "width": 120,
+     "height": 120,
+     "terrain": "c825672e5538236ceafafdebcf122a3020b509e56e7fe733a4df0973c3a3e2cc",
+     "water_distance": "986e2478278c8ee2ee48301dc9cf278bbb3979b3ab1b76b68a2c79f66120c93a",
+     "water_direction": "6da8e7cd2feb1ec8904331eb32b60f8d3dc1b8eea5c2611c6bb4c20cd17a2b2d",
+     "grass_distance": "80b57a980fbbe1d7c598364f55f96f39eb4fa619158b7c00e9e9fc82f557706c",
+     "grass_direction": "84d7303b9a0336865cc869cc8ff46087f34259d2aaab4f7863662a56aee2befc"
+    },
+    "perceptions": "aaf5a503bca29a826aa5b62aaf70b739a4d4f57a608e860af0f78533ec9f24d0",
+    "ticks": 169,
+    "winner": 16,
+    "eliminations": [
+     [
+      19,
+      50,
+      "arena hazard"
+     ],
+     [
+      2,
+      53,
+      "arena hazard"
+     ],
+     [
+      20,
+      56,
+      "arena hazard"
+     ],
+     [
+      17,
+      60,
+      "fists"
+     ],
+     [
+      18,
+      61,
+      "fists"
+     ],
+     [
+      1,
+      72,
+      "dehydration"
+     ],
+     [
+      3,
+      72,
+      "dehydration"
+     ],
+     [
+      5,
+      72,
+      "dehydration"
+     ],
+     [
+      6,
+      72,
+      "dehydration"
+     ],
+     [
+      7,
+      72,
+      "dehydration"
+     ],
+     [
+      8,
+      72,
+      "dehydration"
+     ],
+     [
+      10,
+      72,
+      "dehydration"
+     ],
+     [
+      11,
+      72,
+      "dehydration"
+     ],
+     [
+      15,
+      72,
+      "dehydration"
+     ],
+     [
+      23,
+      72,
+      "dehydration"
+     ],
+     [
+      12,
+      97,
+      "arena hazard"
+     ],
+     [
+      21,
+      104,
+      "dehydration"
+     ],
+     [
+      14,
+      115,
+      "dehydration"
+     ],
+     [
+      22,
+      115,
+      "dehydration"
+     ],
+     [
+      9,
+      154,
+      "arena hazard"
+     ],
+     [
+      0,
+      165,
+      "arena hazard"
+     ],
+     [
+      13,
+      165,
+      "arena hazard"
+     ],
+     [
+      4,
+      168,
+      "starvation"
+     ]
+    ],
+    "placements": [
+     4,
+     19,
+     23,
+     18,
+     2,
+     17,
+     16,
+     15,
+     14,
+     5,
+     13,
+     12,
+     9,
+     3,
+     7,
+     11,
+     1,
+     21,
+     20,
+     24,
+     22,
+     8,
+     6,
+     10
+    ],
+    "rng_final": "6162659818a50f760bd5ea4c7b71616dc24dad99c2af982c9888f699ba06b144",
+    "config": "neat field",
+    "learner": "xavier",
+    "seed": 21,
+    "greedy": false,
+    "trajectory": {
+     "steps": 166,
+     "states": "57fa45cf72469ccb50b56fa2c26bcb8d351b1f767bab6862eb08dd8f895f24d0",
+     "actions": "4dcaa7fb1b1ed5282b4ef6029dcde5d60eeab553ed394eed42302dbb048b89ba",
+     "actions_head": [
+      10,
+      11,
+      4,
+      12,
+      14,
+      7,
+      6,
+      5,
+      2,
+      2,
+      7,
+      0,
+      8,
+      7,
+      6,
+      1,
+      0,
+      10,
+      15,
+      0,
+      5,
+      1,
+      10,
+      0,
+      8,
+      9,
+      8,
+      7,
+      8,
+      15,
+      12,
+      15,
+      14,
+      12,
+      4,
+      6,
+      8,
+      14,
+      3,
+      13,
+      4,
+      1,
+      1,
+      5,
+      11,
+      1,
+      2,
+      11,
+      3,
+      1
+     ],
+     "rewards": "23a32be162cb0105f04c445345d212c0be2696cba205bf2903cf50e2a982595d",
+     "reward_sum": -0.8017028985507242,
+     "lesson_mask": null,
+     "allowed_rows": null,
+     "won": 0,
+     "survival": 165,
+     "kills": 0,
+     "loots": 1
+    }
+   },
+   "blocks survivor|xavier|16": {
+    "players": 24,
+    "arena": {
+     "width": 120,
+     "height": 120,
+     "terrain": "7b8ba4f8f1b7c9270257e1d79ab89414c50769ce0c73799544d5482fd13dd8b4",
+     "water_distance": "d52133e235f7396bc885b0e29076aa1fa5da26088115d7d1af518a512d0b540d",
+     "water_direction": "65486b0f394e263381b718b93918c9b6d8aa19286e6be0956eba6455923b20d7",
+     "grass_distance": "d2656b8359b53063219226268e406dc64b6ef54a2a853cbdeaa57ee37704fa97",
+     "grass_direction": "730e7025827cc87d8c692424f4ca345098ba506bec4e1bc79d5c169b87b6aa3e"
+    },
+    "perceptions": "be1cbbea3a8a96e9f68b49201ec0b4d6a60416b65c4ba1132ce7b236e5170e98",
+    "ticks": 576,
+    "winner": null,
+    "eliminations": [
+     [
+      2,
+      72,
+      "dehydration"
+     ],
+     [
+      9,
+      72,
+      "dehydration"
+     ],
+     [
+      17,
+      72,
+      "dehydration"
+     ],
+     [
+      19,
+      72,
+      "dehydration"
+     ],
+     [
+      20,
+      72,
+      "dehydration"
+     ],
+     [
+      0,
+      122,
+      "arena hazard"
+     ],
+     [
+      22,
+      133,
+      "dehydration"
+     ],
+     [
+      21,
+      141,
+      "dehydration"
+     ],
+     [
+      4,
+      165,
+      "dehydration"
+     ],
+     [
+      11,
+      173,
+      "arena hazard"
+     ],
+     [
+      15,
+      175,
+      "dehydration"
+     ],
+     [
+      6,
+      191,
+      "dehydration"
+     ],
+     [
+      13,
+      245,
+      "dehydration"
+     ],
+     [
+      12,
+      275,
+      "dehydration"
+     ],
+     [
+      1,
+      298,
+      "dehydration"
+     ],
+     [
+      14,
+      319,
+      "dehydration"
+     ],
+     [
+      18,
+      320,
+      "dehydration"
+     ],
+     [
+      8,
+      328,
+      "untreated wound"
+     ],
+     [
+      10,
+      398,
+      "dehydration"
+     ],
+     [
+      3,
+      422,
+      "dehydration"
+     ],
+     [
+      23,
+      499,
+      "dehydration"
+     ]
+    ],
+    "placements": [
+     19,
+     10,
+     24,
+     5,
+     16,
+     3,
+     13,
+     3,
+     7,
+     23,
+     6,
+     15,
+     11,
+     12,
+     9,
+     14,
+     3,
+     22,
+     8,
+     21,
+     20,
+     17,
+     18,
+     4
+    ],
+    "rng_final": "c30103f0af3982efa1bfbc04a9030fe6e0d6c06c950db714ab1cd3971a16dded",
+    "config": "blocks survivor",
+    "learner": "xavier",
+    "seed": 16,
+    "greedy": false,
+    "trajectory": {
+     "steps": 123,
+     "states": "97ceee27ba5db3e8cb4e426a550af88ec8b96b4e344ded28ac8ee3033b451cb9",
+     "actions": "4ef2c203634823c19a2c0b0619a6db62d22aa9758bc0a312b320b1999cb16b63",
+     "actions_head": [
+      8,
+      10,
+      9,
+      1,
+      12,
+      15,
+      14,
+      10,
+      7,
+      12,
+      0,
+      8,
+      15,
+      13,
+      5,
+      12,
+      3,
+      12,
+      9,
+      8,
+      10,
+      14,
+      14,
+      6,
+      0,
+      5,
+      6,
+      1,
+      4,
+      12,
+      8,
+      2,
+      14,
+      7,
+      1,
+      4,
+      10,
+      3,
+      7,
+      0,
+      12,
+      3,
+      12,
+      2,
+      6,
+      2,
+      5,
+      0,
+      1,
+      7
+     ],
+     "rewards": "393037c2f71844a05b4632441cbe9f555aa305c91b801a2530f6a6b6f609b557",
+     "reward_sum": -2.6470824706694267,
+     "lesson_mask": null,
+     "allowed_rows": null,
+     "won": 0,
+     "survival": 122,
+     "kills": 0,
+     "loots": 1
+    }
+   },
+   "blocks survivor|xavier|21": {
+    "players": 24,
+    "arena": {
+     "width": 120,
+     "height": 120,
+     "terrain": "c825672e5538236ceafafdebcf122a3020b509e56e7fe733a4df0973c3a3e2cc",
+     "water_distance": "986e2478278c8ee2ee48301dc9cf278bbb3979b3ab1b76b68a2c79f66120c93a",
+     "water_direction": "6da8e7cd2feb1ec8904331eb32b60f8d3dc1b8eea5c2611c6bb4c20cd17a2b2d",
+     "grass_distance": "80b57a980fbbe1d7c598364f55f96f39eb4fa619158b7c00e9e9fc82f557706c",
+     "grass_direction": "84d7303b9a0336865cc869cc8ff46087f34259d2aaab4f7863662a56aee2befc"
+    },
+    "perceptions": "3aa2054f714ea733a886490124a68596d7750f2c8c207e365ab05f209882e40c",
+    "ticks": 576,
+    "winner": null,
+    "eliminations": [
+     [
+      10,
+      72,
+      "dehydration"
+     ],
+     [
+      6,
+      103,
+      "arena hazard"
+     ],
+     [
+      1,
+      115,
+      "dehydration"
+     ],
+     [
+      8,
+      115,
+      "dehydration"
+     ],
+     [
+      23,
+      128,
+      "dehydration"
+     ],
+     [
+      19,
+      141,
+      "dehydration"
+     ],
+     [
+      3,
+      144,
+      "dehydration"
+     ],
+     [
+      14,
+      157,
+      "dehydration"
+     ],
+     [
+      11,
+      164,
+      "dehydration"
+     ],
+     [
+      0,
+      181,
+      "dehydration"
+     ],
+     [
+      2,
+      208,
+      "dehydration"
+     ],
+     [
+      7,
+      216,
+      "dehydration"
+     ],
+     [
+      22,
+      245,
+      "dehydration"
+     ],
+     [
+      15,
+      270,
+      "dehydration"
+     ],
+     [
+      17,
+      295,
+      "dehydration"
+     ]
+    ],
+    "placements": [
+     15,
+     22,
+     14,
+     18,
+     9,
+     9,
+     23,
+     13,
+     21,
+     9,
+     24,
+     16,
+     9,
+     9,
+     17,
+     11,
+     9,
+     10,
+     9,
+     19,
+     9,
+     9,
+     12,
+     20
+    ],
+    "rng_final": "9902259f59fe49289238df5a04679dfc21704c3741f2080a445a1809768ef7f4",
+    "config": "blocks survivor",
+    "learner": "xavier",
+    "seed": 21,
+    "greedy": false,
+    "trajectory": {
+     "steps": 182,
+     "states": "3d525fc4bb99038c59b9fa0bee3a3522741b09930fc76a7a97567f367b4dd2eb",
+     "actions": "c8fc6d542fad6a87dba900a0c39846630ab63a80093e3a9fd45729e4f23eb572",
+     "actions_head": [
+      2,
+      5,
+      8,
+      10,
+      4,
+      1,
+      0,
+      9,
+      13,
+      9,
+      4,
+      11,
+      1,
+      10,
+      11,
+      15,
+      0,
+      7,
+      7,
+      12,
+      2,
+      15,
+      1,
+      4,
+      14,
+      5,
+      13,
+      3,
+      2,
+      8,
+      2,
+      9,
+      14,
+      12,
+      15,
+      8,
+      4,
+      5,
+      0,
+      15,
+      3,
+      5,
+      8,
+      2,
+      8,
+      0,
+      4,
+      6,
+      1,
+      13
+     ],
+     "rewards": "cae09a2923a32b0e39d4cc7de2357d06a4b7a63fe3d8913c384699ddf81a4b6d",
+     "reward_sum": 0.1287198067632851,
+     "lesson_mask": null,
+     "allowed_rows": null,
+     "won": 0,
+     "survival": 181,
+     "kills": 0,
+     "loots": 1
+    }
+   },
+   "blocks brawler|xavier|16": {
+    "players": 24,
+    "arena": {
+     "width": 120,
+     "height": 120,
+     "terrain": "7b8ba4f8f1b7c9270257e1d79ab89414c50769ce0c73799544d5482fd13dd8b4",
+     "water_distance": "d52133e235f7396bc885b0e29076aa1fa5da26088115d7d1af518a512d0b540d",
+     "water_direction": "65486b0f394e263381b718b93918c9b6d8aa19286e6be0956eba6455923b20d7",
+     "grass_distance": "d2656b8359b53063219226268e406dc64b6ef54a2a853cbdeaa57ee37704fa97",
+     "grass_direction": "730e7025827cc87d8c692424f4ca345098ba506bec4e1bc79d5c169b87b6aa3e"
+    },
+    "perceptions": "04f3868f505354cefc3f65e263c19785edc72a8652b57ee6ad12d76b35434172",
+    "ticks": 396,
+    "winner": 8,
+    "eliminations": [
+     [
+      2,
+      72,
+      "dehydration"
+     ],
+     [
+      4,
+      72,
+      "dehydration"
+     ],
+     [
+      16,
+      72,
+      "dehydration"
+     ],
+     [
+      0,
+      108,
+      "dehydration"
+     ],
+     [
+      19,
+      120,
+      "dehydration"
+     ],
+     [
+      15,
+      122,
+      "dehydration"
+     ],
+     [
+      23,
+      156,
+      "fists"
+     ],
+     [
+      6,
+      161,
+      "dehydration"
+     ],
+     [
+      1,
+      172,
+      "knife"
+     ],
+     [
+      20,
+      180,
+      "dehydration"
+     ],
+     [
+      9,
+      187,
+      "dehydration"
+     ],
+     [
+      13,
+      195,
+      "knife"
+     ],
+     [
+      17,
+      198,
+      "dehydration"
+     ],
+     [
+      10,
+      207,
+      "spear"
+     ],
+     [
+      12,
+      216,
+      "spear"
+     ],
+     [
+      11,
+      250,
+      "fists"
+     ],
+     [
+      21,
+      275,
+      "untreated wound"
+     ],
+     [
+      7,
+      297,
+      "arena hazard"
+     ],
+     [
+      14,
+      330,
+      "bow"
+     ],
+     [
+      3,
+      337,
+      "sword"
+     ],
+     [
+      22,
+      340,
+      "sword"
+     ],
+     [
+      5,
+      386,
+      "dehydration"
+     ],
+     [
+      18,
+      395,
+      "bow"
+     ]
+    ],
+    "placements": [
+     21,
+     16,
+     24,
+     5,
+     23,
+     3,
+     17,
+     7,
+     1,
+     14,
+     11,
+     9,
+     10,
+     13,
+     6,
+     19,
+     22,
+     12,
+     2,
+     20,
+     15,
+     8,
+     4,
+     18
+    ],
+    "rng_final": "bb5bbe661e228844277004dd42906381e08901c33014bfa83401d6781af88bd6",
+    "config": "blocks brawler",
+    "learner": "xavier",
+    "seed": 16,
+    "greedy": false,
+    "trajectory": {
+     "steps": 109,
+     "states": "29e4a631bd3011bc8a649f874ef1f52b4ae3363d58584b50993793a70b5bb229",
+     "actions": "feb840586e53896698b29dde148f1b936a8d8472677414e8b3423e96781e6d21",
+     "actions_head": [
+      8,
+      10,
+      2,
+      9,
+      13,
+      4,
+      14,
+      1,
+      4,
+      3,
+      10,
+      14,
+      10,
+      8,
+      9,
+      3,
+      14,
+      5,
+      5,
+      14,
+      6,
+      3,
+      0,
+      2,
+      10,
+      7,
+      10,
+      5,
+      8,
+      8,
+      10,
+      14,
+      9,
+      10,
+      14,
+      0,
+      14,
+      3,
+      0,
+      9,
+      10,
+      11,
+      1,
+      6,
+      10,
+      12,
+      6,
+      8,
+      5,
+      7
+     ],
+     "rewards": "93659f29579c9d9af6d251f44ef8be454a6b56531bbed0a011705c2b7474c9d4",
+     "reward_sum": -2.5320510697032432,
+     "lesson_mask": null,
+     "allowed_rows": null,
+     "won": 0,
+     "survival": 108,
+     "kills": 0,
+     "loots": 0
+    }
+   },
+   "blocks brawler|xavier|21": {
+    "players": 24,
+    "arena": {
+     "width": 120,
+     "height": 120,
+     "terrain": "c825672e5538236ceafafdebcf122a3020b509e56e7fe733a4df0973c3a3e2cc",
+     "water_distance": "986e2478278c8ee2ee48301dc9cf278bbb3979b3ab1b76b68a2c79f66120c93a",
+     "water_direction": "6da8e7cd2feb1ec8904331eb32b60f8d3dc1b8eea5c2611c6bb4c20cd17a2b2d",
+     "grass_distance": "80b57a980fbbe1d7c598364f55f96f39eb4fa619158b7c00e9e9fc82f557706c",
+     "grass_direction": "84d7303b9a0336865cc869cc8ff46087f34259d2aaab4f7863662a56aee2befc"
+    },
+    "perceptions": "69b28827100c953fc2297faaaa5466f987a4032303e97cb2ad2afe86ef6321e6",
+    "ticks": 372,
+    "winner": 1,
+    "eliminations": [
+     [
+      3,
+      72,
+      "dehydration"
+     ],
+     [
+      6,
+      72,
+      "dehydration"
+     ],
+     [
+      17,
+      72,
+      "dehydration"
+     ],
+     [
+      23,
+      80,
+      "knife"
+     ],
+     [
+      8,
+      115,
+      "dehydration"
+     ],
+     [
+      12,
+      115,
+      "dehydration"
+     ],
+     [
+      21,
+      116,
+      "rock"
+     ],
+     [
+      11,
+      141,
+      "dehydration"
+     ],
+     [
+      0,
+      150,
+      "arena hazard"
+     ],
+     [
+      14,
+      178,
+      "dehydration"
+     ],
+     [
+      20,
+      184,
+      "fists"
+     ],
+     [
+      10,
+      188,
+      "dehydration"
+     ],
+     [
+      9,
+      189,
+      "dehydration"
+     ],
+     [
+      5,
+      222,
+      "dehydration"
+     ],
+     [
+      16,
+      223,
+      "dehydration"
+     ],
+     [
+      22,
+      234,
+      "arena hazard"
+     ],
+     [
+      2,
+      238,
+      "knife"
+     ],
+     [
+      7,
+      249,
+      "spear"
+     ],
+     [
+      19,
+      286,
+      "arena hazard"
+     ],
+     [
+      15,
+      319,
+      "arena hazard"
+     ],
+     [
+      4,
+      339,
+      "knife"
+     ],
+     [
+      13,
+      370,
+      "knife"
+     ],
+     [
+      18,
+      371,
+      "knife"
+     ]
+    ],
+    "placements": [
+     16,
+     1,
+     8,
+     24,
+     4,
+     11,
+     23,
+     7,
+     20,
+     12,
+     13,
+     17,
+     19,
+     3,
+     15,
+     5,
+     10,
+     22,
+     2,
+     6,
+     14,
+     18,
+     9,
+     21
+    ],
+    "rng_final": "bb814d7ec87b42e1dec8d656f8f08be9cef9cdb153e3cbbc1175d54f1a5ba59d",
+    "config": "blocks brawler",
+    "learner": "xavier",
+    "seed": 21,
+    "greedy": false,
+    "trajectory": {
+     "steps": 151,
+     "states": "a182faa627ee299b0f6a43df2d91829ea0de9b014bd584b5c522e1f8e43a7d1a",
+     "actions": "deb9dc638bb5614f3216beb28a9cdaed04763b3b1d80562eb5193f2d79f26118",
+     "actions_head": [
+      2,
+      14,
+      15,
+      10,
+      4,
+      8,
+      0,
+      7,
+      15,
+      10,
+      12,
+      11,
+      3,
+      15,
+      4,
+      7,
+      13,
+      8,
+      10,
+      11,
+      10,
+      14,
+      7,
+      15,
+      2,
+      1,
+      8,
+      8,
+      1,
+      8,
+      11,
+      1,
+      6,
+      14,
+      15,
+      1,
+      1,
+      1,
+      4,
+      2,
+      1,
+      5,
+      8,
+      10,
+      11,
+      13,
+      8,
+      5,
+      9,
+      2
+     ],
+     "rewards": "f377cdd55a280f45abfa6639c9e7ff676aae3f16e96a0e5395b682cefb190fb2",
+     "reward_sum": -2.1882367149758446,
+     "lesson_mask": null,
+     "allowed_rows": null,
+     "won": 0,
+     "survival": 150,
+     "kills": 0,
+     "loots": 0
+    }
+   },
+   "voting endgame|xavier|16": {
+    "players": 24,
+    "arena": {
+     "width": 120,
+     "height": 120,
+     "terrain": "7b8ba4f8f1b7c9270257e1d79ab89414c50769ce0c73799544d5482fd13dd8b4",
+     "water_distance": "d52133e235f7396bc885b0e29076aa1fa5da26088115d7d1af518a512d0b540d",
+     "water_direction": "65486b0f394e263381b718b93918c9b6d8aa19286e6be0956eba6455923b20d7",
+     "grass_distance": "d2656b8359b53063219226268e406dc64b6ef54a2a853cbdeaa57ee37704fa97",
+     "grass_direction": "730e7025827cc87d8c692424f4ca345098ba506bec4e1bc79d5c169b87b6aa3e"
+    },
+    "perceptions": "68524d8c1c3ac64743ebd9c8456d2c5f11d7b462a315efcd489757c42de62e27",
+    "ticks": 350,
+    "winner": 15,
+    "eliminations": [
+     [
+      10,
+      39,
+      "fists"
+     ],
+     [
+      11,
+      46,
+      "fists"
+     ],
+     [
+      14,
+      60,
+      "fists"
+     ],
+     [
+      5,
+      63,
+      "fists"
+     ],
+     [
+      1,
+      72,
+      "fists"
+     ],
+     [
+      0,
+      72,
+      "dehydration"
+     ],
+     [
+      19,
+      101,
+      "fists"
+     ],
+     [
+      6,
+      105,
+      "fists"
+     ],
+     [
+      12,
+      114,
+      "untreated wound"
+     ],
+     [
+      23,
+      122,
+      "fists"
+     ],
+     [
+      22,
+      142,
+      "dehydration"
+     ],
+     [
+      16,
+      145,
+      "spear"
+     ],
+     [
+      18,
+      145,
+      "untreated wound"
+     ],
+     [
+      7,
+      164,
+      "knife"
+     ],
+     [
+      17,
+      242,
+      "sword"
+     ],
+     [
+      13,
+      248,
+      "sword"
+     ],
+     [
+      2,
+      248,
+      "knife"
+     ],
+     [
+      3,
+      265,
+      "knife"
+     ],
+     [
+      8,
+      266,
+      "bow"
+     ],
+     [
+      20,
+      280,
+      "bow"
+     ],
+     [
+      9,
+      307,
+      "dehydration"
+     ],
+     [
+      4,
+      323,
+      "bow"
+     ],
+     [
+      21,
+      349,
+      "bow"
+     ]
+    ],
+    "placements": [
+     19,
+     20,
+     8,
+     7,
+     3,
+     21,
+     17,
+     11,
+     6,
+     4,
+     24,
+     23,
+     16,
+     9,
+     22,
+     1,
+     13,
+     10,
+     12,
+     18,
+     5,
+     2,
+     14,
+     15
+    ],
+    "rng_final": "8bfeded8d75cd3b0f7203b645082ff28b0d1173de80750261b92fdac17755b80",
+    "config": "voting endgame",
+    "learner": "xavier",
+    "seed": 16,
+    "greedy": false,
+    "trajectory": {
+     "steps": 73,
+     "states": "9badcf7c12b191d7b2e81cf67b0694ef1b81325f7c6e0707c9bded1c8ffc2e25",
+     "actions": "8b3934c3524349a038e8ae66bf1b0b723ba73f2252248590b94839627669caa4",
+     "actions_head": [
+      8,
+      6,
+      10,
+      1,
+      4,
+      3,
+      6,
+      12,
+      4,
+      14,
+      6,
+      4,
+      7,
+      2,
+      4,
+      8,
+      5,
+      4,
+      5,
+      12,
+      3,
+      11,
+      4,
+      4,
+      15,
+      14,
+      14,
+      8,
+      4,
+      10,
+      2,
+      4,
+      8,
+      4,
+      6,
+      3,
+      14,
+      15,
+      3,
+      8,
+      4,
+      8,
+      8,
+      10,
+      1,
+      8,
+      1,
+      1,
+      9,
+      2
+     ],
+     "rewards": "9c33e669a9338e637a4a3e4d30d10d1a3a8c69d7da3c576d68e08404e1b85bea",
+     "reward_sum": -2.5452173913043477,
+     "lesson_mask": null,
+     "allowed_rows": null,
+     "won": 0,
+     "survival": 72,
+     "kills": 0,
+     "loots": 1
+    }
+   },
+   "voting endgame|xavier|21": {
+    "players": 24,
+    "arena": {
+     "width": 120,
+     "height": 120,
+     "terrain": "c825672e5538236ceafafdebcf122a3020b509e56e7fe733a4df0973c3a3e2cc",
+     "water_distance": "986e2478278c8ee2ee48301dc9cf278bbb3979b3ab1b76b68a2c79f66120c93a",
+     "water_direction": "6da8e7cd2feb1ec8904331eb32b60f8d3dc1b8eea5c2611c6bb4c20cd17a2b2d",
+     "grass_distance": "80b57a980fbbe1d7c598364f55f96f39eb4fa619158b7c00e9e9fc82f557706c",
+     "grass_direction": "84d7303b9a0336865cc869cc8ff46087f34259d2aaab4f7863662a56aee2befc"
+    },
+    "perceptions": "b6d84c7f75a7aba220e6b4b9230643e9d9ac832ba8c099522df3e8d5c80a5a62",
+    "ticks": 413,
+    "winner": 19,
+    "eliminations": [
+     [
+      18,
+      38,
+      "fists"
+     ],
+     [
+      2,
+      57,
+      "fists"
+     ],
+     [
+      7,
+      66,
+      "fists"
+     ],
+     [
+      3,
+      68,
+      "fists"
+     ],
+     [
+      11,
+      69,
+      "untreated wound"
+     ],
+     [
+      0,
+      72,
+      "dehydration"
+     ],
+     [
+      20,
+      72,
+      "dehydration"
+     ],
+     [
+      17,
+      75,
+      "knife"
+     ],
+     [
+      5,
+      93,
+      "rock"
+     ],
+     [
+      13,
+      100,
+      "fists"
+     ],
+     [
+      15,
+      105,
+      "fists"
+     ],
+     [
+      22,
+      110,
+      "knife"
+     ],
+     [
+      10,
+      111,
+      "knife"
+     ],
+     [
+      1,
+      130,
+      "knife"
+     ],
+     [
+      6,
+      274,
+      "knife"
+     ],
+     [
+      14,
+      290,
+      "spear"
+     ],
+     [
+      16,
+      290,
+      "knife"
+     ],
+     [
+      8,
+      310,
+      "knife"
+     ],
+     [
+      4,
+      335,
+      "spear"
+     ],
+     [
+      21,
+      337,
+      "spear"
+     ],
+     [
+      12,
+      350,
+      "rock"
+     ],
+     [
+      9,
+      381,
+      "rock"
+     ],
+     [
+      23,
+      412,
+      "rock"
+     ]
+    ],
+    "placements": [
+     19,
+     11,
+     23,
+     21,
+     6,
+     16,
+     10,
+     22,
+     7,
+     3,
+     12,
+     20,
+     4,
+     15,
+     9,
+     14,
+     8,
+     17,
+     24,
+     1,
+     18,
+     5,
+     13,
+     2
+    ],
+    "rng_final": "b892d5316eebd8f5ee8a79524b8deb22338a7b5d7695949886a1e768f7d41097",
+    "config": "voting endgame",
+    "learner": "xavier",
+    "seed": 21,
+    "greedy": false,
+    "trajectory": {
+     "steps": 73,
+     "states": "4e1506e7fd2402166e17b3b18c4bf499fa1c088d42b2e5bb231f8e17e667db7a",
+     "actions": "6441905e3a1992b801590600a93a5643f6b7ecfaaaa0f6f6208f920f250bb688",
+     "actions_head": [
+      13,
+      8,
+      12,
+      0,
+      10,
+      11,
+      1,
+      13,
+      12,
+      15,
+      13,
+      1,
+      13,
+      7,
+      9,
+      14,
+      1,
+      5,
+      10,
+      3,
+      2,
+      12,
+      6,
+      14,
+      14,
+      6,
+      1,
+      5,
+      0,
+      13,
+      14,
+      12,
+      6,
+      10,
+      10,
+      8,
+      14,
+      2,
+      8,
+      13,
+      2,
+      10,
+      1,
+      10,
+      12,
+      7,
+      6,
+      4,
+      7,
+      2
+     ],
+     "rewards": "b6a8397bf1ad40e0c2750ce273e6ea202683c6106a4350ba4c3553ebe02cb2f4",
+     "reward_sum": -1.8452173913043477,
+     "lesson_mask": null,
+     "allowed_rows": null,
+     "won": 0,
+     "survival": 72,
+     "kills": 0,
+     "loots": 0
+    }
+   },
    "survive the rules|champion_batch64_s21|16": {
     "players": 1,
     "arena": {
@@ -19726,6 +23862,7 @@
     "placements": [
      1
     ],
+    "rng_final": "942dc2cf279ea6e8ee525e6a4e12c2ac4c595c623631e9fb1b6b173f4dcf925c",
     "config": "survive the rules",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -19820,6 +23957,7 @@
     "placements": [
      1
     ],
+    "rng_final": "bcc455b89025bb24d92e08080d08f737f0d0d2669793bf1ff6dff6833fee7046",
     "config": "survive the rules",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -19915,6 +24053,7 @@
      1,
      2
     ],
+    "rng_final": "834c33a9839b72f32a3b6ba5aee17dd89a0b744cc88d8e83490b22cd560c586a",
     "config": "hunt 1 aggressive",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -20010,6 +24149,7 @@
      1,
      2
     ],
+    "rng_final": "78fb471779b0b8a555e969d8e399f79d034768bfe67458787a5fc26039f48635",
     "config": "hunt 1 aggressive",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -20117,6 +24257,7 @@
      4,
      1
     ],
+    "rng_final": "f9e7975c95d3f612ec525ca40aa974789dfdc01cbf925e900767858b066586e8",
     "config": "beat 3",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -20224,6 +24365,7 @@
      4,
      2
     ],
+    "rng_final": "25320cb38869e1e620ff636bb3b6d566a224b6d6fe7cd5804f74fd0cad04d59a",
     "config": "beat 3",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -20379,6 +24521,7 @@
      5,
      6
     ],
+    "rng_final": "3c3d00119d339535e7ae6b36cb310a97c661f7ff5df88d1352a82470a8fb8459",
     "config": "beat 11",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -20534,6 +24677,7 @@
      12,
      11
     ],
+    "rng_final": "c5df641fe96c2193ca3ed8ead2111959fa0c78d8cbfc9ce9a66ad3190cd0beef",
     "config": "beat 11",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -20761,6 +24905,7 @@
      19,
      13
     ],
+    "rng_final": "25e4d8ad3bc2469af27526042e66b58ad0c10204f75f1ff64fff7700673f9470",
     "config": "generalise",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -20988,6 +25133,7 @@
      17,
      7
     ],
+    "rng_final": "05ccd4fc37ea4dee736222b0fca5a4d6ba8571fddfc0e61f82a015aebca33647",
     "config": "generalise",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -21076,6 +25222,7 @@
     "placements": [
      1
     ],
+    "rng_final": "c2f36f61941aab6ac3c880c5b78455f962914c5a044e1fe8bc40f4eec20aed69",
     "config": "hydrate",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -21164,6 +25311,7 @@
     "placements": [
      1
     ],
+    "rng_final": "498b356507562c3ff3522d53a818556af7321fa17da06b4dd296082eda9e7235",
     "config": "hydrate",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -21252,6 +25400,7 @@
     "placements": [
      1
     ],
+    "rng_final": "b438d0e9c51c73212f399864eb2517c9d3494a307d6c7383a9379b59bb1849b1",
     "config": "feed",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -21346,6 +25495,7 @@
     "placements": [
      1
     ],
+    "rng_final": "35b7241ae4482ee10ac48cd5f5bb0756063c001b5ffb56d077e7cd9f9033d747",
     "config": "feed",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -21440,6 +25590,7 @@
     "placements": [
      1
     ],
+    "rng_final": "942dc2cf279ea6e8ee525e6a4e12c2ac4c595c623631e9fb1b6b173f4dcf925c",
     "config": "recover",
     "learner": "champion_batch64_s21",
     "seed": 16,
@@ -21534,6 +25685,7 @@
     "placements": [
      1
     ],
+    "rng_final": "bcc455b89025bb24d92e08080d08f737f0d0d2669793bf1ff6dff6833fee7046",
     "config": "recover",
     "learner": "champion_batch64_s21",
     "seed": 42,
@@ -24957,6 +29109,438 @@
     },
     "policy_genome": "3d5904accc2c95afefe2b5de92aba8020a0d2cebfecbc84a4a06fce7be6f2e6a",
     "value_genome": "0be9f7414e82debd2e65845c523a4d3e660116089cded6c355f3d2b297d269c9"
+   }
+  },
+  "reinforce": {
+   "epochs_1": {
+    "workers": 1,
+    "epochs": 1,
+    "batches": [
+     {
+      "greedy": false,
+      "seeds": [
+       737307059,
+       155136927,
+       1067579260,
+       1590711182
+      ],
+      "episodes": [
+       {
+        "steps": 56,
+        "states": "f5026c47edfc1ba5675a362e90947b873dccbbb105e266d701bfefa282bd9a86",
+        "actions": "a50f1f8dcd862c2617dcf4010c1244f133f09ea5b1b2b5de2964ee4ec6a94ea9",
+        "actions_head": [
+         8,
+         6,
+         9,
+         8,
+         11,
+         10,
+         10,
+         7,
+         10,
+         12,
+         15,
+         6,
+         4,
+         11,
+         2,
+         8,
+         0,
+         13,
+         4,
+         4,
+         9,
+         9,
+         12,
+         14,
+         13,
+         15,
+         14,
+         9,
+         8,
+         10,
+         11,
+         8,
+         10,
+         4,
+         4,
+         2,
+         0,
+         15,
+         13,
+         3,
+         2,
+         8,
+         14,
+         12,
+         9,
+         15,
+         8,
+         7,
+         8,
+         2
+        ],
+        "rewards": "853d04b44aaafa65af2b141c906d242f29ffb35f8bb8c3b405e9bf88bf4e7b95",
+        "reward_sum": -3.8610434782608687,
+        "lesson_mask": null,
+        "allowed_rows": null,
+        "won": 0,
+        "survival": 56,
+        "kills": 0,
+        "loots": 0
+       },
+       {
+        "steps": 116,
+        "states": "40d54c3a8d360901a53d2c3c47d90da655b75845ec7c13eca327275e307e4291",
+        "actions": "e3fafc60cd520e092b4da4c7f7329b58d9f1c10eb4b6efce587da8ffa14338f1",
+        "actions_head": [
+         15,
+         8,
+         11,
+         15,
+         8,
+         9,
+         9,
+         11,
+         3,
+         9,
+         2,
+         7,
+         10,
+         9,
+         13,
+         3,
+         5,
+         0,
+         12,
+         8,
+         10,
+         7,
+         4,
+         0,
+         2,
+         9,
+         8,
+         13,
+         13,
+         1,
+         14,
+         9,
+         15,
+         11,
+         15,
+         10,
+         1,
+         0,
+         7,
+         8,
+         1,
+         9,
+         11,
+         14,
+         0,
+         10,
+         10,
+         0,
+         8,
+         1
+        ],
+        "rewards": "f6b460b25bac708180742b62f51855a09fe9199c78060bb0455e2e047d5560db",
+        "reward_sum": -0.6004227053140097,
+        "lesson_mask": null,
+        "allowed_rows": null,
+        "won": 0,
+        "survival": 115,
+        "kills": 0,
+        "loots": 0
+       },
+       {
+        "steps": 149,
+        "states": "f1ee6dc672529f2e57b7ec4df2bfc17924dda7333e0dd373cc902858e4e04840",
+        "actions": "bc533b79375aeae214fdd0bec9bc0fd0b796a17f689e4353ace9b9129819d80e",
+        "actions_head": [
+         9,
+         7,
+         14,
+         3,
+         11,
+         9,
+         10,
+         10,
+         9,
+         14,
+         14,
+         10,
+         5,
+         6,
+         8,
+         11,
+         10,
+         11,
+         15,
+         9,
+         0,
+         9,
+         1,
+         11,
+         9,
+         4,
+         5,
+         3,
+         13,
+         12,
+         14,
+         13,
+         6,
+         10,
+         10,
+         8,
+         15,
+         2,
+         1,
+         0,
+         0,
+         12,
+         10,
+         2,
+         12,
+         4,
+         14,
+         14,
+         9,
+         8
+        ],
+        "rewards": "c7c6b3787d18841de63aac810508f2d4c8c76af44d692feb3d1f3a177d30d0e1",
+        "reward_sum": -1.8134541062801932,
+        "lesson_mask": null,
+        "allowed_rows": null,
+        "won": 0,
+        "survival": 148,
+        "kills": 0,
+        "loots": 2
+       },
+       {
+        "steps": 89,
+        "states": "c8d744324c0a3e01bdaf9e860b6411b4ac5ce3da73599b6bf78b63d035e18b7e",
+        "actions": "099accc6a8918be4746e7a4668306e075a6ea16bb695daaa26e907e4362a6b8f",
+        "actions_head": [
+         10,
+         10,
+         8,
+         5,
+         11,
+         8,
+         11,
+         4,
+         4,
+         15,
+         9,
+         6,
+         9,
+         10,
+         0,
+         10,
+         8,
+         3,
+         12,
+         14,
+         6,
+         5,
+         8,
+         3,
+         15,
+         4,
+         6,
+         2,
+         8,
+         4,
+         11,
+         3,
+         10,
+         12,
+         2,
+         4,
+         3,
+         8,
+         9,
+         1,
+         2,
+         9,
+         8,
+         9,
+         8,
+         12,
+         2,
+         12,
+         2,
+         11
+        ],
+        "rewards": "60c3bd862467b02b84ead438c47353ed212ba25a3922f96921df5891187e0a12",
+        "reward_sum": -2.9851932367149754,
+        "lesson_mask": null,
+        "allowed_rows": null,
+        "won": 0,
+        "survival": 88,
+        "kills": 0,
+        "loots": 0
+       }
+      ]
+     },
+     {
+      "greedy": true,
+      "seeds": [
+       10090000,
+       10090001
+      ],
+      "episodes": [
+       {
+        "steps": 116,
+        "states": "43a4ee7b5236a19dd0ec0b1187e6f943f8e2dfa853b8a630b057f128d969fcb2",
+        "actions": "4be7ad3ad5b3ba6a79aca1f2b797e34f61dc77e499844cbe8967704c3c1f4bf7",
+        "actions_head": [
+         8,
+         8,
+         12,
+         12,
+         8,
+         12,
+         8,
+         12,
+         12,
+         8,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         8,
+         12,
+         8,
+         8,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12
+        ],
+        "rewards": "b613cfadab0ddac7ff1dcaa76dcc09d8f0a155735b7bbb7112d4e6c051b2d2a9",
+        "reward_sum": -0.8612922705314008,
+        "lesson_mask": null,
+        "allowed_rows": null,
+        "won": 0,
+        "survival": 115,
+        "kills": 0,
+        "loots": 0
+       },
+       {
+        "steps": 73,
+        "states": "37ff1191ca63c3a13a9eca18b5e0b002fca61b8e0b4cf5bd6f6693d90babc339",
+        "actions": "03cffab29e3c502b696075b120cf93ed14c2fb968ab2d250548b4199d3b96479",
+        "actions_head": [
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         12,
+         8,
+         12,
+         8,
+         12,
+         8,
+         12,
+         8,
+         8,
+         8,
+         8,
+         8,
+         8,
+         8,
+         8,
+         8,
+         8,
+         8,
+         8,
+         12,
+         8,
+         12,
+         12,
+         12,
+         12,
+         12
+        ],
+        "rewards": "3049a151a9a357b0ce345eebde2d86378e20cc8530fdeb9ea6546ee2e5218c4e",
+        "reward_sum": -1.9321739130434785,
+        "lesson_mask": null,
+        "allowed_rows": null,
+        "won": 0,
+        "survival": 72,
+        "kills": 0,
+        "loots": 0
+       }
+      ]
+     }
+    ],
+    "metrics": {
+     "policy_loss": -0.020672356046140837,
+     "value_loss": 1.8847523501297923,
+     "entropy": 2.651681497633778,
+     "train_return": -2.3150283816425112,
+     "val_return": -1.3967330917874392,
+     "train_survival": 101.75,
+     "val_survival": 93.5,
+     "win_rate": 0.0,
+     "val_win_rate": 0.0,
+     "kill_rate": 0.0
+    },
+    "policy_genome": "e831df2233bc49c81e42a6d99446df2b0f39dfc400e31573bd64a9189033cb9a",
+    "value_genome": "9fddd8c461bec29956360207eea98f50255f6f5902cc2de4bc30e41b61119848"
    }
   },
   "genetic": {

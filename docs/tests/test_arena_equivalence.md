@@ -86,6 +86,10 @@ Finds a land cell more than two steps from water, paints it water through `set_t
 
 Replays seeds 16, 19 and 42 with `play_recorded_game` and compares to the JSON: 200 ticks recorded, every per-tick perception hash (the failure message names the first differing tick), every action line, the elimination rows, the winner and the final tick. The three games run 259, 292 and 334 ticks and take about a second each.
 
+### `test_final_generator_state_is_the_same_with_v2_flags_off_and_after_family_draws()`
+
+For seeds 16, 19 and 42, the state of `Game.rng` after a whole game is the same for a v1 config, the same config played twice, an explicit all-off `ExtensionConfig`, and a game whose family generators were all drawn from first. A stray draw on the shared generator would change it.
+
 ## How to use it / experiment
 
 Run only this file:
