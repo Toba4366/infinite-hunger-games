@@ -25,6 +25,7 @@ that way: whenever code, docs or defaults change, add a line under
   outputs are tested equal after a resume. Recovery is not to be relied on in scientific experiments before review.
 
 ### Added
+- Diagnostic performance debt registered as TD-092 with an analysis and plan (`docs/research/program/designs/DIAGNOSTICS_PERFORMANCE.md`), asked for by the owner on 2026-12-28. Profiled on one run per cell (h_ref64 and h_ref128, 20 first-lesson iterations): about three quarters of the attributed `mechanism` cost is extra full-batch policy forward passes. No source code changed.
 - 6G gate 4 result (design section 9), measured on a machine that was not quiet: the mechanism diagnostics cost 21 to
   25% per early-lesson iteration (5 pairs per arm); arm differences up to 4.3 points, which the run cannot resolve
   against the 2% rule; 20 of 20 pairs identical apart from clock and diagnostic columns. Draft manifest estimates

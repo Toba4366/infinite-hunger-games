@@ -1586,3 +1586,20 @@ debt:
   target: unassigned
   age: 0
   reason_deferred: "closed by the change that registered it (owner, 2026-12-28). Remaining: a runner silent before the death gives an end too early by the silence; analysis hooks run after a cell are not timed; a live orphan that never ends needs a person to stop it; recovery sees only its own manifest's ledger, so a crash under another manifest, or surviving worker processes of a dead runner, are not detected; time spent waiting on a live orphan is not counted in the cooldown or hold totals"
+- id: TD-092
+  description: "The diagnostic level instrument=mechanism costs 21 to 25 percent per early-lesson iteration (6G gate 4, 5 off/mechanism pairs per arm, machine not quiet; 95 percent intervals span 12 to 36 percent). It confounds 6G's time-to-criterion outcome O4 and lengthens every instrumented run. Attribution and candidate fixes: designs/DIAGNOSTICS_PERFORMANCE.md. Late-lesson overhead is not measured."
+  introduced: 2026-12-27
+  files: [hunger_games/training/ppo.py, hunger_games/training/reinforce.py, docs/research/program/designs/DIAGNOSTICS_PERFORMANCE.md]
+  category: performance
+  severity: medium
+  likelihood: high
+  consequences: {scientific: "O4 is reported as potentially distorted by measurement overhead", computational: "about a fifth of each instrumented early-lesson iteration", maintainability: none}
+  effort: medium
+  dependencies: []
+  proposed_resolution: "Apply the ranked candidates of the design note, one at a time, only after numerical validation (identical rows, weights and champion), independent review and before-and-after timing. No change reaches 6G mid-campaign or differs between its arms."
+  alternatives: ["keep the cost and supply efficiency figures from a level-off timing benchmark", "record fewer columns in later experiments"]
+  owner: lead
+  status: open
+  target: after 6G stage 1; adoption by the owner's gate
+  age: 0
+  reason_deferred: "the owner's decision of 2026-12-28: investigate in a separate lane; 6G keeps the current code"
