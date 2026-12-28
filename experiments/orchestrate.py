@@ -405,6 +405,8 @@ class Orchestrator:
         # Monotonic time before which no new cell starts (the cooldown), and when that cooldown began.
         self.cooldown_until = 0.0
         self.cooling_started: float | None = None
+        # Ledger entries whose runner outlived its orchestrator (filled by run()); nothing starts while one is alive.
+        self.orphans: list[dict] = []
         # True once the thermal gate has passed for the next launch; every launch and every cell end resets it.
         self.cleared = False
         # The thermal hold in progress: when it began, when to look again, and how many good readings in a row.
@@ -682,6 +684,14 @@ class Orchestrator:
     def gate_open(self) -> bool:
         """Whether the next cell may start: the cooldown is over and the thermal state has been acceptable."""
         budget = self.manifest.budget
+        # A runner that outlived its orchestrator is still working, so the machine has not started to cool.
+        if self.orphans:
+            if any(orphan_alive(entry) for entry in self.orphans):
+                return False
+            # It has gone: its end is now, and the cooldown is owed from here.
+            self.orphans = []
+            self.totals["last_end_epoch"] = time.time()
+            self.resume_cooldown()
         current = time.monotonic()
         # The mandatory cooldown after the previous cell: nothing starts, the loop just keeps polling.
         if current < self.cooldown_until:
@@ -708,11 +718,18 @@ class Orchestrator:
                 # Without a reading, a short manifest cooldown is not enough: wait until the conservative cooldown
                 # has passed since the previous cell ended (wall clock, so a restart counts the time already gone).
                 last_end = self.totals.get("last_end_epoch")
-                # Seconds still owed; nothing is owed before the first cell, or once enough time has passed.
-                owed = CONSERVATIVE_COOLDOWN_SECONDS - (time.time() - last_end) if last_end else 0.0
-                # Never more than the whole minimum, even if the wall clock moved backwards.
-                owed = min(CONSERVATIVE_COOLDOWN_SECONDS, owed)
-                if owed > 0:
+                if last_end:
+                    # Seconds still owed since the previous cell ended; nothing once enough time has passed.
+                    owed = CONSERVATIVE_COOLDOWN_SECONDS - (time.time() - last_end)
+                else:
+                    # No history (a fresh folder, a lost or old ledger): the owner's rule prefers a conservative wait to
+                    # an immediate launch, so the whole minimum is owed, less any cooldown already waited this time.
+                    owed = CONSERVATIVE_COOLDOWN_SECONDS - self.waited["cooldown_seconds"]
+                # Never more than the whole minimum less what was already waited, even if the clock moved backwards.
+                owed = min(CONSERVATIVE_COOLDOWN_SECONDS - self.waited["cooldown_seconds"], owed)
+                # A remainder under 0.05 s is rounding, not a real debt (without this, float error could extend
+                # the cooldown by a vanishing amount for ever).
+                if owed > 0.05:
                     # Extend the cooldown by what is owed; gate_open accounts for it as cooldown when it ends.
                     self.cooling_started = time.monotonic()
                     self.cooldown_until = self.cooling_started + owed
@@ -767,7 +784,24 @@ class Orchestrator:
 
     def resume_cooldown(self) -> None:
         """After a restart, owe the part of the cooldown the previous cell's end has not yet paid."""
-        # The wall-clock end of the last attempt, saved by finish(); an old ledger has none.
+        # An attempt whose orchestrator died saved no end, so look for the last sign it was working.
+        for name, entry in self.ledger["cells"].items():
+            attempts, history = entry.get("attempts", 0), entry.get("history", [])
+            # Never started, or its newest attempt has a recorded end (an old item without a number counts).
+            if not attempts or (history and history[-1].get("attempt", attempts) == attempts):
+                continue
+            # The log's last write; this still works on later restarts, after the entry has been marked ended.
+            log = self.results / f"{name}.log"
+            if log.exists():
+                seen = log.stat().st_mtime
+            elif not entry.get("end"):
+                # Nothing to go by: assume it was working until this moment.
+                seen = time.time()
+            else:
+                continue
+            # Keep whichever end is later, and save it with the rest of the ledger.
+            self.totals["last_end_epoch"] = max(self.totals.get("last_end_epoch") or 0.0, seen)
+        # The wall-clock end of the last attempt, saved by finish() or found above; an old ledger may have none.
         last_end = self.totals.get("last_end_epoch")
         cooldown = self.manifest.budget["cooldown_seconds"]
         if not last_end or not cooldown:
@@ -1264,6 +1298,11 @@ class Orchestrator:
         )
         # With the lock held, pay off any cooldown the previous invocation left unfinished.
         self.resume_cooldown()
+        # Nothing of ours is running yet, so a recorded runner that is still alive is an orphan.
+        self.orphans = [entry for entry in self.ledger["cells"].values() if orphan_alive(entry)]
+        if self.orphans:
+            pids = ", ".join(str(entry["pid"]) for entry in self.orphans)
+            print(f"{now()} restart: orphaned runner(s) alive (pid {pids}); nothing starts until they end", flush=True)
         # With the lock held, a cell started by an earlier invocation that never ended died with its orchestrator.
         for name, entry in self.ledger["cells"].items():
             if entry.get("start") and not entry.get("end"):

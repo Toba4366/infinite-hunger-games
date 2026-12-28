@@ -6,8 +6,17 @@ import hashlib
 # The ledger is JSON.
 import json
 
+# File times are set by hand.
+import os
+
+# A stand-in orphaned runner.
+import subprocess
+
 # The fake runner is run with this interpreter.
 import sys
+
+# Wall-clock and monotonic times.
+import time
 
 # The fake Foundation module.
 import types
@@ -69,9 +78,9 @@ def _run(tmp_path: Path, monkeypatch, reader, budget: str, group: str = "ok", se
     return code, ledger, (results / "heat.status.md").read_text()
 
 
-def _run_in(tmp_path: Path, monkeypatch, budget: str):
-    """Like `_run` but keeps the results folder the test prepared; the gate reads nominal."""
-    return _run(tmp_path, monkeypatch, _sequence("nominal"), budget)
+def _run_in(tmp_path: Path, monkeypatch, budget: str, state: str = "nominal"):
+    """Like `_run` but keeps the results folder the test prepared; the gate reads `state` (nominal unless given)."""
+    return _run(tmp_path, monkeypatch, _sequence(state), budget)
 
 
 @pytest.mark.parametrize(
@@ -170,6 +179,8 @@ def test_one_nominal_reading_between_hot_ones_does_not_release_the_hold(tmp_path
 
 def test_unavailable_falls_back_to_the_fixed_cooldown(tmp_path, monkeypatch, capsys):
     """When the thermal state cannot be read, the cell runs, the log says so, and no hold is recorded."""
+    # A 0.2 s stand-in for the 210 s minimum, which a first cell with no history now waits.
+    monkeypatch.setattr(orchestrate, "CONSERVATIVE_COOLDOWN_SECONDS", 0.2)
     code, ledger, _status = _run(
         tmp_path,
         monkeypatch,
@@ -190,11 +201,22 @@ def test_unavailable_extends_a_short_cooldown_to_the_conservative_one(tmp_path, 
     budget = "cooldown_seconds: 0.1, thermal_recheck_seconds: 0.05, thermal_sample_seconds: null"
     code, ledger, _status = _run(tmp_path, monkeypatch, _sequence("unavailable"), budget, seeds="0, 1")
     assert code == 0
-    # The first cell had nothing before it; the second waited the full second, recorded as cooldown, not as a hold.
+    # With no history the first cell also waits the whole minimum; the second waits it after the first cell's end.
     first, second = ledger["cells"]["ok_s0"]["thermal"], ledger["cells"]["ok_s1"]["thermal"]
-    assert first["cooldown_seconds"] == 0
+    assert 0.85 <= first["cooldown_seconds"] < 3 and first["holds"] == 0
     assert 0.85 <= second["cooldown_seconds"] < 3 and second["holds"] == 0
     assert "cooldown extended by" in capsys.readouterr().out
+
+
+def test_no_history_and_no_reading_waits_the_conservative_cooldown_before_the_first_cell(tmp_path, monkeypatch):
+    """Owner's rule (2026-12-28): with no ledger history and no thermal reading, the first cell does not start at once."""
+    # A 1 s stand-in for the 210 s minimum.
+    monkeypatch.setattr(orchestrate, "CONSERVATIVE_COOLDOWN_SECONDS", 1.0)
+    budget = "cooldown_seconds: 0, thermal_recheck_seconds: 0.05, thermal_sample_seconds: null"
+    code, ledger, _status = _run(tmp_path, monkeypatch, _sequence("unavailable"), budget)
+    assert code == 0
+    # The only cell waited the whole minimum, recorded as cooldown.
+    assert 0.85 <= ledger["cells"]["ok_s0"]["thermal"]["cooldown_seconds"] < 3
 
 
 def test_a_readable_nominal_state_keeps_the_short_cooldown(tmp_path, monkeypatch):
@@ -317,8 +339,6 @@ def test_a_reader_that_raises_is_unavailable_not_fatal(monkeypatch):
 
 def test_a_restart_pays_the_rest_of_the_cooldown_and_a_stale_alert_is_cleared(tmp_path, monkeypatch, capsys):
     """A ledger whose last cell ended just now makes the first launch wait; an old alert is not shown again."""
-    import time
-
     results = tmp_path / "results"
     results.mkdir()
     # The previous invocation's cell ended one second ago, with a critical alert on record and a 2 s cooldown.
@@ -343,3 +363,56 @@ def test_a_restart_pays_the_rest_of_the_cooldown_and_a_stale_alert_is_cleared(tm
     # The stale banner is gone from the report; the old ledger had no alert history, so none is carried over.
     assert ledger["thermal"]["alert"] is None and "Thermal alert" not in status
     assert ledger["thermal"]["alerts"] == []
+
+
+# A ledger left by an orchestrator that died while "gone_s0" ran; the saved end belongs to an older cell.
+def _crashed(tmp_path: Path, **entry) -> Path:
+    """Write that ledger (extra fields go into the dead cell's entry) and return the results folder."""
+    results = tmp_path / "results"
+    results.mkdir()
+    cell = {"attempts": 1, "history": [], "start": "2026-01-01T00:00:00", "end": None, **entry}
+    totals = {"cooldown_seconds": 0.0, "hold_seconds": 0.0, "holds": 0, "samples": {}, "max_state": None}
+    # The older end is long paid, so without the crash evidence nothing would be owed.
+    ledger = {"cells": {"gone_s0": cell}, "thermal": {**totals, "last_end_epoch": time.time() - 1000}}
+    (results / "heat.ledger.json").write_text(json.dumps(ledger))
+    return results
+
+
+@pytest.mark.parametrize("has_log", [True, False])
+@pytest.mark.parametrize(("state", "cooldown"), [("unavailable", 0.1), ("nominal", 1.5)])
+def test_a_restart_after_a_crash_cools_from_the_dead_cells_last_sign(tmp_path, monkeypatch, state, cooldown, has_log):
+    """The log's last write (or now, without a log) is the end: 1.5 s is owed with or without a thermal reading."""
+    # A 1.5 s stand-in for the 210 s minimum.
+    monkeypatch.setattr(orchestrate, "CONSERVATIVE_COOLDOWN_SECONDS", 1.5)
+    results = _crashed(tmp_path)
+    if has_log:
+        # Written just now, as by a cell that was running a moment ago.
+        (results / "gone_s0.log").write_text("iteration 1")
+    budget = f"cooldown_seconds: {cooldown}, thermal_recheck_seconds: 0.05"
+    code, ledger, _status = _run_in(tmp_path, monkeypatch, budget, state)
+    assert code == 0
+    # Most of 1.5 s was still owed, and never more than the whole.
+    assert 1.0 <= ledger["cells"]["ok_s0"]["thermal"]["cooldown_seconds"] <= 1.6
+
+
+def test_a_dead_cells_old_log_owes_nothing_even_after_it_was_marked_ended(tmp_path, monkeypatch):
+    """A later restart still reads the log: written long ago, it owes nothing and the older end is not replaced."""
+    results = _crashed(tmp_path, end="2026-01-01T00:00:00", classification="interrupted")
+    log = results / "gone_s0.log"
+    log.write_text("iteration 1")
+    os.utime(log, (time.time() - 500,) * 2)
+    code, ledger, _status = _run_in(tmp_path, monkeypatch, "cooldown_seconds: 2, thermal_gate: false")
+    assert code == 0 and ledger["cells"]["ok_s0"]["thermal"]["cooldown_seconds"] == 0
+
+
+def test_a_live_orphan_holds_the_other_cells_until_it_ends_and_cools(tmp_path, monkeypatch):
+    """Nothing starts beside a runner that outlived its orchestrator; the cooldown is owed from its end."""
+    command = [sys.executable, "-c", "import time; time.sleep(1.5)"]
+    orphan = subprocess.Popen(command)
+    _crashed(tmp_path, pid=orphan.pid, command=command)
+    started = time.monotonic()
+    code, ledger, _status = _run_in(tmp_path, monkeypatch, "cooldown_seconds: 1, thermal_gate: false")
+    orphan.wait()
+    # About 1.5 s of orphan and then 1 s of cooldown passed before the next cell could start and finish.
+    assert code == 0 and ledger["cells"]["ok_s0"]["classification"] == "completed"
+    assert time.monotonic() - started >= 2.4

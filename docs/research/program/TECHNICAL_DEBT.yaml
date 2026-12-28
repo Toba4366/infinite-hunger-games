@@ -1569,3 +1569,20 @@ debt:
   target: unassigned
   age: 0
   reason_deferred: "outside the scope of the approved REINFORCE and PPO recovery work"
+- id: TD-091
+  description: "If the orchestrator process died while a cell ran (crash, kill -9, reboot), the ledger kept the previous cell's end, so a restart could treat the cooldown as paid and, with an unreadable thermal state, start a cell at once. A runner left alive by the dead orchestrator did not hold other cells back either."
+  introduced: 2026-12-27
+  files: [experiments/orchestrate.py]
+  category: reliability
+  severity: medium
+  likelihood: low
+  consequences: {scientific: "a timing measured on a hot machine", computational: "thermal protection bypassed by automated crash recovery", maintainability: none}
+  effort: low
+  dependencies: []
+  proposed_resolution: "On restart take the dead attempt's log write time (or now) as the end of the workload, start nothing while an orphaned runner is alive, and with no history at all and an unreadable thermal state wait the whole conservative cooldown before the first cell."
+  alternatives: ["a heartbeat time written to the ledger while a cell runs"]
+  owner: lead
+  status: resolved (2026-12-28)
+  target: unassigned
+  age: 0
+  reason_deferred: "closed by the change that registered it (owner, 2026-12-28). Remaining: a runner silent before the death gives an end too early by the silence; analysis hooks run after a cell are not timed; a live orphan that never ends needs a person to stop it; recovery sees only its own manifest's ledger, so a crash under another manifest, or surviving worker processes of a dead runner, are not detected; time spent waiting on a live orphan is not counted in the cooldown or hold totals"

@@ -8,6 +8,9 @@ that way: whenever code, docs or defaults change, add a line under
 
 ## Unreleased
 
+### Fixed
+- Crash recovery no longer skips the cooldown (TD-091, owner 2026-12-28). If the orchestrator died during a cell, the restart now takes that cell's last log write (or the current time without a log) as the end of the work, and starts nothing while the dead orchestrator's runner is still alive. Runs without a crash behave as before, apart from the no-history case below. Tested with stand-in runners and sub-2 s cooldowns (7 new test cases); not tried with a real crash or reboot. With no history at all and an unreadable thermal state, the first cell waits the whole 210 s.
+
 ### Changed
 - The owner's decisions of 2026-12-28 recorded (`docs/research/program/RESEARCH_DECISIONS.md`): 6G safety stop 10 h for every arm, O4 reported as potentially distorted with five efficiency quantities kept apart, the diagnostic performance debt and the crash cooldown gap to be registered (TD-092 and TD-091), roadmap reconciliation, 6G to proceed to freeze and launch. Documentation only.
 - Cooldown policy (owner, 2026-12-27): engineering benchmarks under 10 minutes may use a 30 s cooldown (provisional), scientific training runs keep 210 s, runtime benchmarks may prescribe longer ones, and when the thermal state cannot be read the orchestrator now stretches any shorter cooldown to 210 s since the previous cell ended (`CONSERVATIVE_COOLDOWN_SECONDS`, two tests in `tests/test_thermal.py`). Cooldown and hold seconds stay recorded apart from compute time. No manifest changed; 6G keeps 210 s.

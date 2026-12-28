@@ -166,6 +166,14 @@ One item, registered separately at the owner's request. The YAML now holds 90 en
 | --- | --- | --- | --- |
 | TD-090 | GA, NEAT and imitation variants have no mid-run checkpoint: they still retrain in place on resume | reliability | medium |
 
+## Added 2026-12-28 (owner's decisions)
+
+The YAML now holds 91 entries (TD-001 to TD-091).
+
+| Id | Debt | Category | Severity |
+| --- | --- | --- | --- |
+| TD-091 | An orchestrator crash during a cell let the restart skip the cooldown (`experiments/orchestrate.py`) | reliability | medium (resolved 2026-12-28; what remains: a runner silent before the death shortens the wait, and a hung orphan needs a person) |
+
 ## Low severity
 
 TD-005, TD-006, TD-007, TD-015, TD-016, TD-020, TD-032, TD-040, TD-047, TD-048, TD-049, TD-050, TD-062

@@ -17,6 +17,7 @@ The thermal policy has to be tested without a hot machine and without sleeping 2
 - `test_one_nominal_reading_between_hot_ones_does_not_release_the_hold`: nominal after serious resets nothing until two in a row; five readings taken before the cell.
 - `test_unavailable_falls_back_to_the_fixed_cooldown`: the cell runs, no hold, samples counted as "unavailable", the log says the cooldown is the only protection.
 - `test_unavailable_extends_a_short_cooldown_to_the_conservative_one`: with the 210 s minimum patched to 1 s, a 0.1 s cooldown and no reading, the second cell waits about a second, recorded as cooldown with no hold, and the log says the cooldown was extended.
+- `test_no_history_and_no_reading_waits_the_conservative_cooldown_before_the_first_cell`: with the minimum patched to 1 s, no ledger history and an unavailable state, the only cell waits about a second, recorded as cooldown.
 - `test_a_readable_nominal_state_keeps_the_short_cooldown`: the same setup with a nominal reading waits only the short cooldown, so the minimum applies only when the state cannot be read.
 - `test_samples_during_a_cell_are_counted_and_critical_never_kills_it`: a three-second cell sampled every 0.2 s sees fair, serious and critical; it completes; the maximum, the ledger alert and the status banner are set.
 - `test_a_hold_past_the_limit_pauses_the_queue_with_a_banner`: constant serious with a 0.5 s limit: exit code 4, no cell started, `thermal.paused` and the status banner set; a rerun with a nominal reader completes and clears the flag.
@@ -26,6 +27,9 @@ The thermal policy has to be tested without a hot machine and without sleeping 2
 - `test_bad_thermal_settings_are_rejected`: six invalid budget values raise `ManifestError`.
 - `test_a_reader_that_raises_is_unavailable_not_fatal`: a fake `Foundation` whose call raises `AttributeError`, a raising pmset parser and a raising sub-reader all give "unavailable".
 - `test_a_restart_pays_the_rest_of_the_cooldown_and_a_stale_alert_is_cleared`: a ledger whose last cell ended one second ago with a 2 s cooldown makes the first cell wait about a second, and an old alert is cleared from the report and the ledger's current alert.
+- `test_a_restart_after_a_crash_cools_from_the_dead_cells_last_sign`: a ledger with a cell that never ended and a long-paid older end; with no reading (the 210 s minimum patched to 1.5 s) or a nominal one (1.5 s cooldown), with or without the dead cell's log, the next cell waits about 1.5 s. Four cases.
+- `test_a_dead_cells_old_log_owes_nothing_even_after_it_was_marked_ended`: a log written 500 s ago with a 2 s cooldown owes nothing.
+- `test_a_live_orphan_holds_the_other_cells_until_it_ends_and_cools`: a 1.5 s stand-in runner from a dead orchestrator and a 1 s cooldown; the next cell finishes no sooner than 2.4 s after the start.
 
 ## Gotchas
 
