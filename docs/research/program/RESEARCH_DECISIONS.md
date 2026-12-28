@@ -3,6 +3,50 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-28 (6G safety stop 10 h; O4 quantities; diagnostic performance debt; crash cooldown gap; roadmap)
+
+Recorded in the owner's terms, after the gate 4 result (diagnostics cost 21 to 25 percent per early-lesson iteration).
+
+1. **6G safety stop raised from 8 h to 10 h, uniformly across all arms (option A).** Differential missingness is the
+   greater concern. The registered interaction cap, curriculum stopping conditions, progress watchdog, thermal
+   protections and checkpoint-and-resume requirements are retained. The 10 h stop is a maximum safety ceiling, not a
+   target duration. A run reaching it is recorded under the prospectively registered missingness and interruption
+   rules; no arm is selectively excluded, restarted or extended after its results are seen. The 45 h campaign planning
+   budget is distinct from the larger maximum elapsed time possible under the run-admission policy (about 54 h); the
+   owner accepts the reported estimates provided no run is admitted contrary to the approved policy.
+2. **O4: the lead's cautious reading of the overhead rule is approved.** Full mechanism diagnostics are kept; O4 is
+   reported as potentially distorted by measurement overhead; the separate diagnostics-off timing benchmark proceeds.
+   Five quantities are kept distinct: observed instrumented training time to criterion; uninstrumented iteration
+   throughput; estimated uninstrumented computational efficiency; optimizer-update efficiency; sample efficiency. A
+   short timing benchmark measures throughput and does not by itself establish uninstrumented time to criterion over a
+   whole trajectory. The uncertainty about between-arm overhead differences is preserved: no claim of demonstrated
+   equality or difference that the data cannot establish.
+3. **Diagnostic performance debt registered.** A separate engineering lane profiles the diagnostics and looks for
+   cheaper implementations that keep the scientific information and do not change learning (reuse of optimizer
+   intermediates, fewer forward passes and array operations, vectorisation, buffered logging, sampling frequency,
+   overhead by lesson and training stage). It proceeds independently of 6G: 6G is not delayed for it, and no
+   unvalidated change enters 6G or differs between its arms. Adoption requires numerical validation, independent review
+   and before-and-after performance measurements.
+4. **Cooldown changes approved.** The orchestrator-crash cooldown gap is registered as technical debt; persisting the
+   last known completion or interruption time across restarts is investigated. When the thermal state is unavailable
+   and the previous workload history cannot be established, a conservative cooldown is preferred to an immediate launch.
+   Until the gap is resolved, automated crash recovery must not bypass the intended thermal protection.
+5. **Roadmap reconciliation.** W13, W14 and the 6G stage 2 and stage 3 projections are recalculated with the measured
+   overhead, and the June 14 roadmap is updated: expected and conservative machine occupancy, diagnostic overhead, setup,
+   cooldowns and thermal holds, reruns and interruptions, engineering and independent-review capacity. June 14 stays the
+   research deadline; no arbitrary lifetime compute limit.
+6. **6G proceeds:** diagnostics-off timing benchmark; recalculated estimates; design amendments and freeze; frozen design,
+   manifest, analysis and software hashes recorded; independent final review; stage 1 launched under the standing
+   authority, with no further approval if every gate passes and no new substantive discrepancy appears. While 6G runs,
+   the authorised parallel engineering workstreams continue on independent branches, avoiding computationally intensive
+   work that could distort its timing. Raw benchmark records, their provenance and reproducible analyses are preserved.
+   Reviewed changes are committed locally; nothing is pushed without separate authorisation.
+
+Lead implementation: four lanes in separate worktrees (6G amendments and timing benchmark; crash cooldown gap; roadmap;
+diagnostic performance investigation), with a shared CPU lock intended to keep heavy tests and profiling away from
+timing measurements. It was breached once: one lane ran three test files without the lock during the first timing-benchmark
+probe; the overlap was disclosed in the 6G design and that probe was repeated.
+
 ## 2026-12-27, evening (cooldown policy)
 
 Recorded in the owner's terms. Asked whether the 210 s pause could be shortened for short runs during the 6G gate 4
