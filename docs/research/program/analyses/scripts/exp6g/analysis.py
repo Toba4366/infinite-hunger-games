@@ -68,6 +68,9 @@ DECISIONS (lead, 2026-12-26), on points the design leaves open:
 The script refuses, writing nothing, on a reference rerun that does not reproduce its stored run, a missing or extra
 or unexplained cell, an unverified sleep-correction table, or a category label the rules do not define.
 
+The five time and efficiency quantities of design section 5.3 are written to efficiency.csv (quantity 2, the
+uninstrumented throughput, comes from the timing benchmark, not from this script).
+
 Usage:
   python3 -I analysis.py --results DIR --stored-results DIR --stored-runs FILE --ref-seeds 43 40 45 41
         --corrections FILE [--verified CELL ...] --heavy-work FILE --out DIR [--require-ledger]
@@ -133,6 +136,14 @@ STALE_THRESHOLD = 0.45  # g_bar needed to launch U2g-stale
 KL_RATIO = 1.25  # S128 end-of-update KL over S64's that triggers the KL arm
 CLOCK_FIELDS = ("seconds", "cumulative_seconds", "memory_mb")  # learning-row fields that depend on the machine
 COMMON_HORIZON = 4.75e7  # learner interactions, for the learning-rate exposure comparison
+# Seconds at level mechanism over seconds at level off, per 6G arm: (mean, 95% lower, 95% upper). Gate 4, 5 pairs per
+# arm, first 60 iterations of seed 43 only (design section 9); used only for the labelled estimate of section 5.3.
+OVERHEAD = {
+    "u2g": (1.249, 1.165, 1.332),
+    "ref64": (1.210, 1.125, 1.296),
+    "ref128": (1.218, 1.179, 1.258),
+    "ref128g": (1.254, 1.150, 1.357),
+}
 
 
 # ---------------------------------------------------------------- finding and reading runs
@@ -585,11 +596,18 @@ def concurrency(
     recs, ratios = [], {}
     for which, (seeds, pairs) in sets.items():
         ratio = float(pairs["hours_ratio"].median()) if len(pairs) else float("nan")  # the drift ratio
+        # DECISION (lead, 2026-12-28): the reruns ran at level mechanism and their twins at level off, so the registered
+        # ratio mixes drift with instrumentation overhead. Descriptive only: each pair divided by its arm's gate 4
+        # overhead (early lessons, assumed constant), the closest available estimate of drift alone. It drives no rule.
+        alone = (
+            pairs["hours_ratio"] / pairs["arm"].map(lambda a: OVERHEAD[a][0]) if len(pairs) else pairs["hours_ratio"]
+        )
         ratios[which] = {
             "ratio": ratio,
             "min": float(pairs["hours_ratio"].min()),
             "max": float(pairs["hours_ratio"].max()),
             "pairs": len(pairs),
+            "ratio_without_overhead": float(alone.median()) if len(pairs) else float("nan"),
         }
         for label in CONTRASTS:
             for adjusted, scale in (("no", 1.0), ("yes", ratio)):
@@ -860,6 +878,36 @@ def arm_table(runs: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(records)
 
 
+def efficiency_table(table: pd.DataFrame, folders: dict) -> pd.DataFrame:
+    """The five time and efficiency quantities of design section 5.3 that a run can carry, one row a run.
+
+    Quantity 2 (uninstrumented throughput) is measured by the timing benchmark, not here. A run that did not reach the
+    criterion has no value to criterion, so those cells are empty. Descriptive only: no tests, no labels.
+    """
+    records = []  # one row a run
+    for _, run in table.sort_values(["arm", "seed"]).iterrows():
+        new = run["arm"] in SETTINGS  # a 6G run (instrumented); otherwise a stored 6F control (level off)
+        record = {"arm": run["arm"], "seed": run["seed"], "diagnostic_level": "mechanism" if new else "off"}
+        record["reached"] = bool(run["reached"])
+        steps = updates = interactions = hours = np.nan  # empty unless the criterion was met
+        if run["reached"]:
+            rows = read_json(run_folders(folders[(run["arm"], run["seed"])])[1])  # the run stops at the criterion
+            rounds = SETTINGS[run["arm"]][1] if new else 1  # PPO updates per judged iteration
+            steps = sum(steps_per_iteration(rows, rounds))  # optimiser (minibatch) steps
+            updates, interactions, hours = run["O2"], run["O3"], run["O4"]
+        record["sample_efficiency_interactions"] = interactions
+        record["updates_to_criterion"] = updates
+        record["gradient_steps_to_criterion"] = steps
+        record["observed_hours_to_criterion"] = hours
+        # Only an instrumented run needs an estimate; a stored run's hours were observed at level off.
+        ratio, low, high = OVERHEAD.get(run["arm"], (np.nan, np.nan, np.nan))
+        record["estimated_off_hours"] = hours / ratio
+        record["estimated_off_hours_low"] = hours / high  # more overhead means less uninstrumented time
+        record["estimated_off_hours_high"] = hours / low
+        records.append(record)
+    return pd.DataFrame(records)
+
+
 def thermal_table(results: str, names: list[str]) -> pd.DataFrame:
     """Cooldown and thermal-hold seconds waited before each run's last attempt, from the ledger (descriptive)."""
     ledger = read_ledger(results) or {}  # without a ledger every value is blank
@@ -1018,7 +1066,11 @@ def run(
     ratio = drift["all cells"]["ratio"]
     notes = [
         f"Drift ratio (rerun hours over stored hours, median of {drift['all cells']['pairs']} pairs): {ratio:.4f}, "
-        f"range {drift['all cells']['min']:.4f} to {drift['all cells']['max']:.4f}.",
+        f"range {drift['all cells']['min']:.4f} to {drift['all cells']['max']:.4f}. It includes the instrumentation "
+        "overhead (reruns at level mechanism, twins at level off).",
+        f"Descriptive, drives no rule: the ratio with each pair divided by its arm's gate 4 overhead is "
+        f"{drift['all cells']['ratio_without_overhead']:.4f} (an estimate of drift alone; the overhead was measured "
+        "on early lessons only).",
         "O4 is secondary only (ratio outside 0.85 to 1.15)."
         if not 0.85 <= ratio <= 1.15
         else "Ratio within 0.85 to 1.15.",
@@ -1039,6 +1091,7 @@ def run(
     if check["rounds_distinct"]:
         explore["freshness"] = freshness_table(runs, rows)
     arms = arm_table(table)
+    efficiency = efficiency_table(table, {**new_folders, **old_folders})  # design section 5.3
 
     os.makedirs(out, exist_ok=True)  # first write happens here
     tables = {
@@ -1052,6 +1105,7 @@ def run(
         "per_seed": parts,
         "determinism": det,
         "arms": arms,
+        "efficiency": efficiency,
         "thermal": thermal_table(results, list(runs["name"])),
         **{f"exploratory_{k}": v for k, v in explore.items()},
     }
@@ -1115,6 +1169,23 @@ def run(
         F.md_table(
             o4,
             ["set", "drift_adjusted", "contrast", "n_seeds", "estimate", "direction", "L", "U", "category", "p_basis"],
+        ),
+        "",
+        "## Time and efficiency (design section 5.3; descriptive)",
+        "",
+        "Medians over the runs that reached the criterion (n). Observed hours of the 6G arms are instrumented and "
+        "potentially distorted by measurement overhead; those of s64, s128 and s128g were recorded at level off, so "
+        "O4 contrasts compare across diagnostic levels. The estimated level-off hours divide each instrumented run by "
+        "its arm's gate 4 overhead, measured on early lessons only and assumed constant; the range carries only the "
+        "uncertainty of that ratio. Neither the estimate nor the timing benchmark establishes uninstrumented time to "
+        "criterion, and no difference or equality between arms is demonstrated by these columns.",
+        "",
+        F.md_table(
+            efficiency[efficiency["reached"]]
+            .drop(columns=["seed", "reached"])
+            .groupby(["arm", "diagnostic_level"], as_index=False)
+            .median()
+            .merge(efficiency.groupby("arm")["reached"].sum().rename("n").reset_index(), on="arm")
         ),
         "",
         "## Stopping events and missing outcomes",

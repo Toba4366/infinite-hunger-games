@@ -33,6 +33,10 @@ slept.
 ### Tests
 - `test_the_known_effect_is_recovered_and_holm_is_over_the_two_o3_tests`: g and j within 0.03 of their built-in values,
   Holm over two, U2g's O2 counted in updates, both stage 2 triggers, the output files.
+- `test_the_five_quantities_are_kept_apart`: `efficiency.csv` has one row a run; updates and optimiser steps to the
+  criterion come from the runs; only instrumented runs get an estimated level-off time, with a range from the overhead
+  ratio; stored runs, observed at level off, get none (design section 5.3).
+- `test_the_drift_ratio_is_also_given_without_the_overhead`: the descriptive drift estimate equals the median of each determinism pair's hours ratio divided by its arm's gate 4 overhead, recomputed from `determinism.csv`; the summary calls it descriptive and says the registered ratio includes the overhead.
 - `test_a_determinism_mismatch_refuses_and_writes_nothing`.
 - `test_missing_and_extra_cells_refuse`.
 - `test_an_unverified_sleep_table_refuses`: a flagged cell needs `--verified`, and then its hours are corrected.

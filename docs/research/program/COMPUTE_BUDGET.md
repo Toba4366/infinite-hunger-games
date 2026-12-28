@@ -401,6 +401,9 @@ Every figure is gross. The cooldown takes 210 s a run: about 2 to 6 percent of a
 sleeps and the owner's own use come off it too. The roadmap plans against the conservative figure and escalates if
 the planned load exceeds it.
 
+**2026-12-28.** The 6G forecasts were recomputed with the measured diagnostic overhead: P0 + P1 is 1,409.8 h expected and
+2,078.6 h conservative against 2,163.2 and 1,622.4 h plannable from December 28 ([designs/ROADMAP_JUNE_2027.md](designs/ROADMAP_JUNE_2027.md) 14.7).
+
 ### 7.2 What each experiment records (unchanged in kind, extended)
 
 Elapsed machine-hours (the official clock); active compute (ledger, monotonic); CPU-hours where measurable;

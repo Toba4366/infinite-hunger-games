@@ -6,7 +6,7 @@ description: >
   Cold PPO on the combat lessons, seeds 39 to 46. Groups: h_u2g (new arm, eight seeds) and the reference reruns
   h_ref64, h_ref128, h_ref128g (the 6F f_s64, f_s128 and g_s128g settings at four drawn seeds). Differences from 6F,
   all declared by the design: the interaction cap with its iteration budget, instrument level mechanism, the pinned
-  thread variables, the once-from-scratch retry policy, thermal suspend, and the 8 h safety stop.
+  thread variables, the once-from-scratch retry policy, thermal suspend, and the 10 h safety stop.
   Design: docs/research/program/designs/EXP6G_MECHANISM_DESIGN.md (sections 4, 8, 8a). The twelve reference reruns come first and
   must reproduce the stored 6F runs before any U2g cell is launched; the orchestrator does not check that itself.
 
@@ -84,14 +84,16 @@ cells:
   - {name: h_u2g_s40, group: h_u2g, seed: 40}
 
 budget:
-  # The design's stage 1 elapsed ceiling (section 8). The estimates (6F mean hours times the gate 4 overhead) add to
+  # The design's stage 1 planning budget (sections 8 and 8a). The estimates (6F mean hours times the gate 4 overhead) add to
   # 33.2 h; cooldowns add about 1.2 h.
-  # Enforced: no new attempt starts once the ledger's spent hours plus its estimate would pass it.
+  # Enforced: no new attempt starts once the ledger's spent hours plus its estimate would pass it. It bounds launches,
+  # not elapsed time: the last attempt may still run to the safety stop (45 - 1.03 + 10 = 53.97 h of attempts).
   max_hours: 45
   enforce_max_hours: true
   max_concurrent: 1
-  # The owner's 2026-12-27 decision: 8 h, the same for every cell. An operational stop, never censoring.
-  max_hours_per_cell: 8
+  # The owner's 2026-12-28 decision: 10 h, the same for every cell. A maximum safety ceiling, not a target.
+  # An operational stop, never censoring.
+  max_hours_per_cell: 10
   progress_timeout: 900
   min_free_gb: 5
   cooldown_seconds: 210

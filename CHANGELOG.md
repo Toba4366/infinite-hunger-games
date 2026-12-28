@@ -13,6 +13,18 @@ that way: whenever code, docs or defaults change, add a line under
 
 ### Changed
 - The owner's decisions of 2026-12-28 recorded (`docs/research/program/RESEARCH_DECISIONS.md`): 6G safety stop 10 h for every arm, O4 reported as potentially distorted with five efficiency quantities kept apart, the diagnostic performance debt and the crash cooldown gap to be registered (TD-092 and TD-091), roadmap reconciliation, 6G to proceed to freeze and launch. Documentation only.
+- Roadmap capacity recomputed with the measured 6G diagnostic overhead (owner, 2026-12-28), in place of the 10 percent allowance: W13 68.1/99.7 to 86.4/122.3 h, W14 43.5/62.8 to 56.5/77.7 h (expected/conservative), the conservative P0 + P1 overrun 391.0 to 456.2 h. Arithmetic only, no run; see `docs/research/program/designs/ROADMAP_JUNE_2027.md` section 14.7.
+- 6G drift amendment before the freeze (lead): the registered drift ratio now includes the 21 to 25% diagnostics overhead (reruns at level mechanism, twins at level off), so O4 is expected to be secondary only under the unchanged rule; the analysis script also reports a descriptive overhead-free drift estimate that drives no rule (one new test).
+- 6G design amendments before the freeze (owner, 2026-12-28; draft, not frozen, nothing launched). Safety stop 8 h to
+  10 h for every cell (a ceiling, not a target; manifest sha256 `13b7c55156d0`, 33.16 h against 45 h); smallest
+  projected margin of one run against its 10 h stop about 1.7 h. The 45 h stage 1 budget is a launch gate (most attempt
+  time admitted 53.97 h, if the orchestrator does not crash). Expected use fits (34.3 h with cooldowns); the conservative
+  case does not (46.5 h of attempt time, 44.8 h with the late-lesson U2g ratio, so at most 0.2 h spare and no retry), and
+  the budget goes to the owner before the freeze. Screening is recomputed to 81.9/117.8 h (was 63.6/95.2). O4 is
+  reported as potentially distorted by measurement overhead, and five time and efficiency quantities are kept apart
+  (design section 5.3); the analysis script also writes `efficiency.csv` (one new test). Stage 1 overhead figures
+  updated; a level-off timing benchmark designed and run (section 9): late-lesson U2g/S128g seconds per iteration 1.04
+  (0.97 to 1.11, `beat 23`) and 1.01 (0.97 to 1.06, `generalise`), n=4 per arm, throughput only.
 - Cooldown policy (owner, 2026-12-27): engineering benchmarks under 10 minutes may use a 30 s cooldown (provisional), scientific training runs keep 210 s, runtime benchmarks may prescribe longer ones, and when the thermal state cannot be read the orchestrator now stretches any shorter cooldown to 210 s since the previous cell ended (`CONSERVATIVE_COOLDOWN_SECONDS`, two tests in `tests/test_thermal.py`). Cooldown and hold seconds stay recorded apart from compute time. No manifest changed; 6G keeps 210 s.
 - The owner approved B-30 (an alliance with one living member still dissolves) and B-31 (`r` = 1 baseline, 0.5, 2 and 4 arms) and held the simulator's scope until implementation catches up; RQ-130 registered. Documentation only.
 - The owner's decisions of 2026-12-27 recorded (`docs/research/program/RESEARCH_DECISIONS.md`): B-25 to B-32 statuses (B-31 and the B-30 clarification still await the owner), 6G safety stop 8 h conditional on dry-run estimates, capacity options kept as contingencies, belief study unchanged, TD-090 (GA, NEAT, imitation recovery) and RQ-129 (chest abundance and density) registered. Documentation only; no run made.

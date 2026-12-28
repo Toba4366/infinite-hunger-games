@@ -271,6 +271,41 @@ def test_the_known_effect_is_recovered_and_holm_is_over_the_two_o3_tests(tmp_pat
     assert "Determinism gate" in (tmp_path / "out/summary.md").read_text()
 
 
+def test_the_five_quantities_are_kept_apart(tmp_path):
+    """Counts come from the runs; only instrumented runs get a labelled level-off estimate with a range."""
+    # A clean analysis.
+    out = A.run(**build(tmp_path))
+    # One row a run, also written to disk.
+    table = out["efficiency"]
+    assert len(table) == 44 and (tmp_path / "out/efficiency.csv").exists()
+    # One U2g run and one stored run.
+    u2g = table[(table.arm == "u2g") & (table.seed == 39)].iloc[0]
+    old = table[(table.arm == "s128g") & (table.seed == 39)].iloc[0]
+    # U2g takes two updates an iteration, each with eight optimiser steps.
+    assert u2g.updates_to_criterion == 2 * ITERATIONS and u2g.gradient_steps_to_criterion == 16 * ITERATIONS
+    # The estimate is the instrumented hours over the arm's overhead, inside its range.
+    assert u2g.estimated_off_hours == pytest.approx(u2g.observed_hours_to_criterion / A.OVERHEAD["u2g"][0])
+    assert u2g.estimated_off_hours_low < u2g.estimated_off_hours < u2g.estimated_off_hours_high
+    # A stored run was observed at level off, so it gets no estimate.
+    assert old.diagnostic_level == "off" and np.isnan(old.estimated_off_hours)
+    # The summary says what the columns cannot show.
+    assert "no difference or equality between arms is demonstrated" in (tmp_path / "out/summary.md").read_text()
+
+
+def test_the_drift_ratio_is_also_given_without_the_overhead(tmp_path):
+    """The descriptive drift estimate divides each pair by its arm's gate 4 overhead and changes no rule."""
+    # A clean analysis.
+    out = A.run(**build(tmp_path))
+    drift = out["drift"]["all cells"]
+    # Recompute it by hand from the determinism pairs written to disk.
+    pairs = pd.read_csv(tmp_path / "out/determinism.csv")
+    by_hand = (pairs["hours_ratio"] / pairs["arm"].map(lambda a: A.OVERHEAD[a][0])).median()
+    assert drift["ratio_without_overhead"] == pytest.approx(by_hand)
+    # The summary names it as descriptive and says the registered ratio includes the overhead.
+    text = (tmp_path / "out/summary.md").read_text()
+    assert "drives no rule" in text and "It includes the instrumentation overhead" in text
+
+
 def test_a_determinism_mismatch_refuses_and_writes_nothing(tmp_path):
     """One rerun ending with other weights stops the analysis before any file is written."""
     # Clean data first.

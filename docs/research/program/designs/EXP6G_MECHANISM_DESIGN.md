@@ -29,9 +29,11 @@ against samples; gradient variance and update geometry; and their interactions. 
 - **Controls.** Stage 1 and stage 2 controls at seeds 39 to 46 are reused for O1 to O3 because determinism held 4 of 4.
   Twelve instrumented reference reruns (S64, S128, S128g at four seeds) serve as the behaviour-neutrality gate, as the
   O4 reference under the new thermal regime, and as the diagnostic baselines.
-- **Size.** Screening (stages 1 and 2) is 45 runs: 63.6 h expected and 95.2 h conservative in training hours plus cooldown; about 68.1 h and 99.7 h wall clock with about 0.1 h setup
-  and tournament overhead per run (section 8). Confirmation on fresh seeds 55 to 66 (stage 3) is specified in outline, 36 to 60 runs, and is frozen
-  separately after screening.
+- **Size.** Screening (stages 1 and 2) is 45 runs: 81.9 h expected and 117.8 h conservative in training hours plus
+  cooldown (was 63.6 and 95.2, before the measured diagnostic overhead); about 86.4 h and 122.3 h wall clock with about
+  0.1 h setup and tournament overhead per run (was 68.1 and 99.7; section 8). In the conservative case stage 1 does not
+  fit its 45 h launch budget; that budget goes to the owner before the freeze (section 8). Confirmation on fresh seeds
+  55 to 66 (stage 3) is specified in outline, 36 to 60 runs, and is frozen separately after screening.
 - **What screening can and cannot do.** At 8 seeds and the spread seen in 6F, a contrast has 80 percent power only for
   an effect of about 0.45 on the log scale (a ratio of 1.57) at an unadjusted 5 percent level. That is about the whole
   gap (0.538, the observed S128g-against-S64 log ratio that U2g splits; the power figures below use the rounded 0.50). Screening can therefore identify a dominant mechanism. A null result for a partial mechanism is
@@ -250,7 +252,10 @@ after all six pass, in this order:
    configuration, code path; the pinned numerical environment of section 8 applied).
 4. Reproducibility and diagnostic non-interference are confirmed: the default and mechanism levels give identical
    learning rows and genomes on a short run; the per-arm overhead is measured on a quiet machine (section 8).
-5. The design, manifest and analysis script are frozen with their hashes.
+5. The design, manifest and analysis script are frozen with their hashes. For provenance, the SHA-256 of the git-ignored
+   raw records and analysis scripts of gate 4 (`results/gate4/runs.jsonl`, `analyse.py`, `analysis.txt`) and of the timing
+   benchmark (`results/timing_off/runs.jsonl`, `analyse.py`, `analysis.txt`, `probe.py`, `driver.py`) are recorded at the
+   freeze too.
 6. The final pre-launch review is complete.
 The reference-rerun gate of section 8 then applies inside stage 1, before any treatment run.
 
@@ -367,6 +372,10 @@ from stage 1 fix the KL threshold. Each arm is a single-factor change from the S
 > leaves freshness unseparated, which the log then says plainly. The lead may choose the lower-bound rule alone (which
 > implies g_bar above 0.326) before stage 1 starts; after that the choice is closed.
 
+**Cost note, 2026-12-28 (the registered rule above is unchanged).** Wherever this section gives 10.1 h expected and 15.4 h
+conservative for 8 runs, the figures are superseded by 15.8 h and 21.0 h (measured U2g cost with the gate 4 overhead,
+section 8: 8 x 1.538 x 1.249 + 0.47 = 15.8; 8 x 1.923 x 1.332 + 0.47 = 21.0).
+
 **Conditional arm U2g-stale (not in the 45-run budget).**
 
 > **U2g-stale (8 runs, conditional).** Same as U2g (`episodes_per_epoch 64`, `lr_lesson_decay 0.010`, two updates per judged
@@ -382,6 +391,8 @@ from stage 1 fix the KL threshold. Each arm is a single-factor change from the S
 > 63.6 + 10.1 = 73.7 h expected and 95.2 + 15.4 = 110.6 h conservative in training hours plus cooldown, or about 79.0 h and
 > 115.9 h wall clock with 0.1 h setup per run (68.1 + 10.1 + 0.8 and 99.7 + 15.4 + 0.8). Stage elapsed ceilings would
 > change accordingly (1.2 times the conservative total).
+> *Superseded 2026-12-28:* 8 runs cost 15.8 h expected and 21.0 h conservative, and 53 runs are 81.9 + 15.8 = 97.7 h and
+> 117.8 + 21.0 = 138.8 h, or 103.0 h and 144.1 h wall clock (+ 53 x 0.1). The 1.2 rule for ceilings no longer holds (section 8).
 >
 > **Decision (lead decision 2026-12-26): stage 2, conditional, not stage 1; trigger as above.** Reasons: (1) stage 1's contrast A is only worth
 > splitting if it shows a large combined effect (conditions (b) and (c) of the registered trigger rule); if g is near zero or moderate, there is nothing to split and the 10.1 h are saved. (2) It needs a third code option that
@@ -412,8 +423,8 @@ conservative); 0.25 needs 22 (28); 0.16 (about 30 percent of the gap) needs 49 (
 show "freshness is large" or "freshness is not large, but unresolved", not an estimate of a modest share.
 The frequency-side contrast (against S128g) has the same precision and the same limit.
 
-*3. Cost.* 8 runs: 10.1 h expected (8 x 1.2 + 8 x 0.0583) and 15.4 h conservative, about 11 h and 16 h of wall clock with
-setup (0.1 h a run). Engineering for the third default-off option (collect both rounds, then update twice, with the
+*3. Cost.* 8 runs: 15.8 h expected and 21.0 h conservative, about 16.6 h and 21.8 h of wall clock with
+setup (0.1 h a run) (was 10.1 and 15.4, about 11 and 16, before the measured overhead). Engineering for the third default-off option (collect both rounds, then update twice, with the
 second update's old log-probabilities taken from the collecting policy): about 2 to 3 lane-days by analogy to P1 (about 1 day to
 implement, 0.5 day for tests, docs and changelog, 0.5 day for independent review, 0.25 to 0.5 day for the byte-identical
 default gate). This is an estimate, not a measurement, and it is spent only if the trigger fires.
@@ -435,7 +446,7 @@ For a modest effect it returns an inconclusive estimate.
 
 *5. Alternatives if that is not enough.* (i) Extend the freshness contrast to 12 seeds with four unused seeds (67 to 70; 39 to 46, 47 to 54 and 55 to 66 are taken), running both U2g
 and U2g-stale there: 8 more runs, 8 x 1.2 + 8 x 0.0583 = 10.1 h expected and 15.4 h conservative on top of the 8 runs above (20.2 and
-30.8 h in all). It detects 0.35 (0.45 conservative SD needs 16 seeds), not smaller. (ii) A deterministic, lower-noise
+30.8 h in all; superseded 2026-12-28: 15.8 and 21.0 h more, 31.6 and 42.0 h in all). It detects 0.35 (0.45 conservative SD needs 16 seeds), not smaller. (ii) A deterministic, lower-noise
 diagnostic only: use stage 1's per-round diagnostics of U2g (KL, clip fraction and value fit of round 2 against round 1,
 section 5.2) as the freshness evidence, at no run cost; it is descriptive, not a contrast, and cannot give an effect on O3.
 (iii) A freshness-held-fixed design with varying update count (S128 collection with 1, 2 and 4 sequential updates on
@@ -490,12 +501,14 @@ which only describe (5.2).
   restricted geometric mean at the fixed horizon tau_3 = 4.75e7, paired by seed on the log scale. Margin: a ratio of 1.25
   (log 0.223). Sensitivity horizon 4.7962e7 as in 6F. A run that reaches the scientific cap, or is ended by the
   stall rule, without the criterion takes tau_3 as its capped value with event 0 (section 8a; the stage 2 rule of 6F,
-  EXP6F_STAGE2_FROZEN_PLAN.md, section "Outcomes, horizons, censoring"). A run stopped by the 6 h wall clock is not
-  censored.
+  EXP6F_STAGE2_FROZEN_PLAN.md, section "Outcomes, horizons, censoring"). A run stopped by the 10 h safety stop is
+  not censored.
 - **O4** training hours to the criterion at tau_4 = 1.72 h (sensitivity 1.8195 h), with the sleep tool and the drift
   adjustment from stage 2 (a ratio from the reference reruns). The 210 s cooldown sits between runs and is outside the
   run's clock; thermal holds are recorded separately and are not stopping criteria (section 8). Time-based, so
   sensitive to other load on the machine: the concurrency rule and sensitivity analysis of section 8 apply. Margin 1.25.
+  It is quantity 1 of section 5.3 (instrumented for the 6G runs) and is reported as potentially distorted by
+  measurement overhead.
 - **O1 guard, every arm:** O1 at stop is reported for every arm, not only EV, so a faster declaration on a weaker learner is visible.
 - **Other secondary, all descriptive:** validation share of time (especially EV), per-game gradient step counts beside O2, forced promotions a run, confirmation attempts a lesson, looks per million interactions, learning rate at promotion per game.
 - Counts of wins, updates and interactions (O1 to O3) do not depend on what else runs on the machine; O4 does (section 8).
@@ -510,8 +523,8 @@ not yet measured (its quiet-machine, per-arm measurement is a freeze gate, secti
 chosen level because the owner asked for optimisation diagnostics and full's extra fields bear directly on the epochs arms (E2, E8) and on policy freshness: entropy before and after the update,
 KL after each pass, and explained variance after the update. One level on every run (references and treatments) keeps
 runs comparable; a mixed level would make O4 comparisons and behaviour-neutrality checks depend on the level. The 10
-percent instrumentation allowance in section 8 is superseded by the gate 4 result (section 8a): the measured
-overhead is 21 to 25 percent, so the stage 1 figures in sections 8 and 8a that use 10 percent are stale until recomputed.
+percent instrumentation allowance in section 8 is superseded for stage 1 by the gate 4 result (section 9): the measured
+overhead is 21 to 25 percent; the stage 1 figures are recomputed in sections 8 and 9.
 
 **Per-round diagnostics.** With `updates_per_iteration = 2` the diagnostics are recorded per round as implemented (the
 engineering lane decides the column scheme; the analysis reads the implemented scheme and does not assume one). The
@@ -595,6 +608,47 @@ each treatment and is read next to the registered O3 contrasts; it is never a te
 **Summaries.** By arm, by phase and by lesson, on the reference runs and every treatment run. A diagnostic that differs
 between S64 and S128 but does not move with an intervention is reported as a correlate, not a cause (section 6).
 
+### 5.3 Time and efficiency: five quantities, kept apart (amendment of 2026-12-28, before the freeze)
+
+The owner's decision of 2026-12-28: keep the full mechanism diagnostics, report O4 as potentially distorted by
+measurement overhead, and run a separate diagnostics-off timing benchmark (section 9). Five different things could be
+called "efficiency". Every statement about speed or efficiency in a 6G report names which one it means.
+
+| # | Quantity | Definition | Source | Affected by the diagnostics? |
+| --- | --- | --- | --- | --- |
+| 1 | **Observed instrumented training time to criterion** | O4 as measured: summed training seconds of a 6G run up to the criterion, at level mechanism, sleep-corrected. `efficiency.csv` has a value only for runs that reached the criterion, and does not cap it (the registered O4 contrasts and arm table cap at tau_4) | 6G runs | Yes. Reported as potentially distorted by measurement overhead |
+| 2 | **Uninstrumented iteration throughput** | Seconds per judged iteration (and learner interactions per second) at level off, for a stated arm and lesson | The timing benchmark, gate 4's level-off runs, stored 6F rows | No: measured directly with the diagnostics off |
+| 3 | **Estimated uninstrumented computational efficiency** | For each 6G run that reached the criterion, its quantity 1 divided by its arm's ratio of level-mechanism to level-off seconds | A model, not a measurement | Removed only as far as the assumptions below hold |
+| 4 | **Optimiser-update efficiency** | PPO updates to criterion (O2) and policy optimiser (minibatch) steps to criterion | Counts in the learning rows | No: counts do not depend on the clock |
+| 5 | **Sample efficiency** | Learner interactions to criterion (O3, the registered primary outcome) | Counts in the learning rows | No |
+
+**Assumptions of quantity 3 (it is always labelled "estimate").** (a) An arm's overhead ratio is the same in every
+lesson; it was measured only on the first 60 iterations of seed 43 (gate 4), and no later lesson has been measured.
+(b) The trajectory is the same with diagnostics on or off (checked for 60 iterations, not for a whole run). (c) The
+ratio does not depend on the machine's load or thermal regime. Its range comes from the 95% interval of the ratio (S64
+1.125 to 1.296, S128 1.179 to 1.258, S128g 1.150 to 1.357, U2g 1.165 to 1.332) and carries no other uncertainty. The
+quantity is reported per run and per arm, with no test, no category label and no contrast verdict.
+
+**What the timing benchmark does and does not show.** A short benchmark measures throughput (quantity 2) only. It does
+not establish uninstrumented time to criterion across a whole training trajectory: that depends on how long the run
+spends in each lesson and on how game length changes as the policy learns. Only a level-off replay of the same
+trajectory would measure it (section 9, "Timing benchmark").
+
+**O4 compares across diagnostic levels.** The stored 6F controls of contrasts A (S128g) and B (S64) were recorded at
+level off; the new U2g runs are instrumented. The unadjusted O4 contrasts therefore carry the whole overhead, against
+U2g in both. They are reported with that sentence beside them. The drift-adjusted O4 multiplies the stored hours by one
+ratio pooled over the twelve reference reruns, which now contains instrumentation overhead as well as machine drift.
+It does not remove differences in overhead between arms. The registered drift-ratio rules (section 6) are applied as
+written; a ratio inside or outside their ranges no longer says by itself whether the machine drifted.
+
+**Claims that are not allowed.** No report says the arms are equally fast, or equally costly to instrument, or that
+they differ, unless the interval quoted supports that statement; an interval that spans no difference is
+"inconclusive", never "equal". No equivalence test is registered. On overhead, the gate 4 data show neither that the
+four arms differ nor that they agree within 2%, and that uncertainty is carried into quantity 3.
+
+The analysis script writes quantities 1 and 3 to 5 per run to `efficiency.csv` (quantity 2 comes from the timing
+benchmark).
+
 ## 6. Statistics
 
 **Unit and method.** The seed is the unit; paired t on the eight seed differences (7 df) of log restricted values, as in 6F
@@ -663,6 +717,20 @@ unchanged) is reported as such: a correlate, not a cause.
 **Determinism and drift.** The determinism gate is a stop rule. The O4 drift ratio is the median of the reference
 rerun hours over their stored hours (stage 2's was 0.987, four pairs, 0.92 to 1.06; a ratio from four pairs is imprecise, and is reported with its range and not as a point correction); it may move because of the cooldown,
 and a ratio outside 0.85 to 1.15 means O4 is secondary only.
+
+**Amendment (lead, 2026-12-28, before the freeze and before any 6G result): drift and diagnostic level.** The twelve
+reference reruns run at level mechanism and their stored twins ran at level off, so the registered drift ratio now
+measures instrumentation overhead and machine drift together. With the gate 4 overhead (21 to 25 percent) it is
+expected near 1.2, outside 0.85 to 1.15. The registered rules are not changed: if the ratio falls outside 0.85 to 1.15,
+O4 is secondary only, which agrees with the owner's decision of 2026-12-28 to report O4 as potentially distorted by
+measurement overhead; the stage 2 extra-reference trigger (0.9 to 1.1) is restated at the stage 2 freeze, before stage 2
+results exist. In addition, the frozen script reports, descriptively and driving no rule, the median of each pair's
+ratio divided by its arm's gate 4 overhead, as the closest available estimate of drift alone (early-lesson overhead,
+assumed constant). For the O4 contrasts the same applies: U2g runs at level mechanism and the stored S64 and S128g
+controls ran at level off, so the unadjusted O4 contrasts carry the whole overhead against U2g. The drift-adjusted O4
+contrasts (stored hours scaled by the drift ratio, which now includes the overhead) and the labelled estimate of
+section 5.3 are the closer same-condition readings. Neither is a measured uninstrumented time to criterion, and no
+equality or difference is claimed beyond what the intervals show.
 
 ### Analysis script specification (frozen at freeze)
 
@@ -747,24 +815,46 @@ promotions). Conservative totals include a 10 percent allowance for instrumentat
 plan estimated 1 to 3 percent for the KL pass plus the other items; this is a margin, not a measurement). The 210 s
 cooldown adds 0.0583 h a run. The totals below are O4 (training) hours plus cooldown; wall-clock per run adds about 0.1 h of setup
 and final tournament (6F wall-clock means: S64 0.94, S128 1.42, S128g 1.38 h), so add 4.5 h to the 45-run screening
-totals (about 68.1 h expected, 99.7 h conservative).
+totals (about 86.4 h expected, 122.3 h conservative; was 68.1 and 99.7). The 10 percent allowance is superseded by the gate 4
+overhead for every row below (2026-12-28).
 
 | Stage | Runs | Expected hours | Conservative hours |
 | --- | --- | --- | --- |
-| 1: U2g 8 x 1.2 = 9.6; references 4 x (0.85 + 1.40 + 1.36) = 14.4; cooldown 20 x 0.0583 = 1.2 | 20 | 25.2 | 36.4 (13.6 + 18.4 = 32.0, x 1.1 = 35.2, + 1.2) |
-| 2: E2 9.6; E8 14.4; EV 11.2; P 1.7 (sum 36.9); cooldown 25 x 0.0583 = 1.5 | 25 | 38.4 | 58.8 (13.6 + 20.0 + 16.0 + 2.5 = 52.1, x 1.1 = 57.3, + 1.5) |
-| **Screening total (stages 1 and 2)** | **45** | **63.6** | **95.2** |
-| 2, conditional KL (expected 8 x 1.4 + 8 x 0.0583 = 11.7; conservative 2.0 h a run, so 8 x 2.0 = 16.0, x 1.1 = 17.6, + 0.47 = 18.1) | +8 | +11.7 | +18.1 |
-| 2, conditional U2g-stale (8 x 1.2 + 8 x 0.0583 = 10.1 expected; 8 x 1.7 = 13.6, x 1.1 = 14.96, + 0.47 = 15.4 conservative) | +8 | +10.1 | +15.4 |
-| Screening total if U2g-stale fires (53 runs; 63.6 + 10.1, 95.2 + 15.4; wall clock about 79.0 and 115.9 with 0.1 h setup per run) | 53 | 73.7 | 110.6 |
-| 2, if four extra S128 references are needed for O4 drift (4 x 1.4 + 4 x 0.058) | +4 | +5.8 | +7.8 |
-| 3, one promoted arm: that arm, S64, S128, 12 seeds each | 36 | 43.5 | 62.8 |
-| 3, two promoted arms plus their stack plus S64, S128 | 60 | 74.9 | about 109 |
+| 1: U2g 8 x 1.2 = 9.6; references 4 x (0.85 + 1.40 + 1.36) = 14.4; cooldown 20 x 0.0583 = 1.2 (hours at level off; the two totals now include overhead) | 20 | 34.3 (was 25.2; dry run 33.16 + 1.2) | 45.7 (was 36.4; 24.0 + 20.5 = 44.5, + 1.2; see the note below) |
+| 2: E2 9.6; E8 14.4; EV 11.2; P 1.7 (sum 36.9, level off; x 1.25 overhead = 46.1); cooldown 25 x 0.0583 = 1.5 | 25 | 47.6 (was 38.4) | 72.2 (was 58.8; 13.6 + 20.0 + 16.0 + 2.5 = 52.1, x 1.357 = 70.7, + 1.5) |
+| **Screening total (stages 1 and 2)** (34.3 + 47.6; 45.66 + 72.16, unrounded) | **45** | **81.9** (was 63.6) | **117.8** (was 95.2) |
+| 2, conditional KL (expected 8 x 1.4 x 1.25 + 0.47 = 14.5; conservative 8 x 2.0 x 1.357 + 0.47 = 22.2) | +8 | +14.5 (was 11.7) | +22.2 (was 18.1) |
+| 2, conditional U2g-stale (measured U2g cost: 8 x 1.538 x 1.249 + 0.47 = 15.8 expected; 8 x 1.923 x 1.332 + 0.47 = 21.0 conservative) | +8 | +15.8 (was 10.1) | +21.0 (was 15.4) |
+| Screening total if U2g-stale fires (53 runs; 81.9 + 15.8, 117.8 + 21.0; wall clock about 103.0 and 144.1 with 0.1 h setup per run; was 79.0 and 115.9) | 53 | 97.7 (was 73.7) | 138.8 (was 110.6) |
+| 2, if four extra S128 references are needed for O4 drift (4 x 1.4 x 1.218 + 0.23; conservative 4 x 1.7 x 1.258 + 0.23) | +4 | +7.1 (was 5.8) | +8.8 (was 7.8) |
+| 3, one promoted arm: that arm, S64, S128, 12 seeds each | 36 | 52.9 (was 43.5) | 74.1 (was 62.8) |
+| 3, two promoted arms plus their stack plus S64, S128 | 60 | 91.8 (was 74.9) | about 132.5 (was 109) |
 
-Stage 3 hours: 12 x (1.2 + 0.85 + 1.40) = 41.4 plus 36 x 0.0583 = 2.1 for one arm; the conservative figure is 12 x (1.7 + 1.2
-+ 1.7) = 55.2, x 1.1 = 60.7, plus 2.1. For two arms and a stack, 12 x (1.2 + 1.2 + 1.3 + 0.85 + 1.4) = 71.4 plus 3.5. Elapsed
-days at continuous running: screening 2.7 days expected, 4.0 conservative. These are planning figures, not
+Stage 2 and 3 rows were recomputed on 2026-12-28 with the gate 4 overhead in place of the 10 percent allowance
+(ROADMAP_JUNE_2027.md 14.7; unmeasured arms assumed 1.25 expected, 1.357 conservative). Stage 3 hours, one arm: 12 x (1.2 x
+1.25 + 0.85 x 1.210 + 1.40 x 1.218) = 50.8 plus 36 x 0.0583 = 2.1; conservative 12 x (1.7 x 1.357 + 1.2 x 1.296 + 1.7 x
+1.258) = 72.0, plus 2.1. For two arms and a stack, level-off base 71.4 h gives 88.3 plus 3.5. Elapsed
+days at continuous running: screening 3.4 days expected (81.9 / 24), 4.9 conservative (117.8 / 24); was 2.7 and 4.0. These are planning figures, not
 measurements for new arms.
+
+**Note, 2026-12-28: stage 1 recomputed with the measured overhead; the 45 h budget goes to the owner.** The stage 1 row's
+old figures and the 10 percent allowance are superseded (gate 4 measured 21 to 25 percent, section 9). Stages 2 and 3 are
+recomputed above and in ROADMAP_JUNE_2027.md 14.7.
+
+- **Expected:** 33.16 h of estimates (dry run), 34.3 h with 1.2 h of cooldown. It fits 45 h.
+- **Conservative** (level-off conservative hours times the upper 95 percent overhead): references 4 x (1.2 x 1.296 +
+  1.7 x 1.258 + 1.7 x 1.357) = 24.0 h; U2g 8 x (1.7 x 1.131 x 1.332) = 20.5 h; training 44.5 h; with 20 x 0.0583 = 1.2 h
+  of cooldown, 45.7 h. The budget counts attempt time, which is training plus about 0.1 h of setup and tournament a run and
+  no cooldown: 44.5 + 2.0 = 46.5 h against 45 h.
+- **With the late-lesson U2g ratio** (about 1.04, timing benchmark, section 9) in place of 1.131: U2g 18.8 h, attempt time
+  24.0 + 18.8 + 2.0 = 44.8 h.
+- **So in the conservative case stage 1 does not fit the 45 h launch budget,** or fits by at most 0.2 h with no room for a
+  retry. The U2g cells run last, so they are the ones a refusal would hit (at 46.5 h, about 43.8 h are spent before the
+  last cell, and 43.8 + 1.92 passes 45).
+- **For the owner, before the freeze:** the stage 1 budget. `max_hours` in the manifest is not changed.
+
+(Was: U2g 8 x 1.7 x 1.332 = 18.1 h, 43.3 h with cooldowns, about 0.9 h margin. That omitted the U2g per-iteration factor
+1.131.)
 
 **Experiment-level limits (proposed, for each stage's manifest).**
 - One run at a time (`max_concurrent 1`). Training workers 6 as in 6F. No other heavy job on the machine during a run.
@@ -798,15 +888,18 @@ measurements for new arms.
   confounded by instrumentation and a separate timing benchmark (the same arms at the default diagnostic level, short
   fixed-iteration runs) supplies the computational-efficiency comparison. Otherwise the limitation is reported with the
   measured per-arm overhead. The count outcomes O1 to O3 are unaffected (diagnostics do not change learning; the
-  non-interference test checks it).
-- Per-run safety stop 6 h of wall clock (the longest S-arm run in 6F was 2.7 h; the longest of any 6F cell, a
-  constant-rate C128, was 6.05 h). It is an operational stop, never censoring (section 8a).
-  Proposed 2026-12-26 by the statistical review, pending the owner: raise the 6G safety stop to 8 h, because S64 and U2g
-  project to 5.2 h and E8 to 5.9 h at the cap, and a deterministic slow run would time out again and become missing in
-  the slow arm. If the owner keeps 6 h, timeouts are reported as differential missingness.
+  non-interference test checks it). **Applied 2026-12-27 and 2026-12-28:** gate 4 could not resolve 2 percent, the rule
+  was applied conservatively, and section 5.3 sets what is reported.
+- Per-run safety stop **10 h** of wall clock, the same for every arm (owner, 2026-12-28; it was 6 h in this proposal and
+  8 h on 2026-12-27). A maximum safety ceiling, not a target. It is an operational stop, never censoring (section 8a,
+  "The safety stop").
 - Progress timeout 900 s; one retry, from scratch, for a failed or stalled run (section 8a).
-- Stage elapsed ceilings: stage 1, 45 h; stage 2, 70 h (with KL, 90 h). These are 1.2 times the conservative totals; a stage
-  that reaches its ceiling stops and the lead escalates.
+- Stage elapsed ceilings: stage 1, 45 h; stage 2, 70 h (with KL, 90 h). They were set as 1.2 times the earlier conservative
+  totals and no longer are (2026-12-28). Stage 1's 45 h is about 0.97 to 1.0 times the conservative attempt time (45 / 46.5,
+  45 / 44.8) and goes to the owner. Stage 2's 70 h (90 h with KL) is below the recomputed conservative 72.2 h (72.2 + 22.2 =
+  94.4 h with KL) and is reset at the stage 2 freeze. A stage
+  that reaches its ceiling stops and the lead escalates. They are planning budgets enforced at launch, not bounds on
+  elapsed time (section 8a, "Planning budget and maximum elapsed time").
 - Stop rules: a determinism mismatch in any reference rerun; two failed or stalled cells in one stage after retry;
   free disk under 5 GB (the volume is at 91 percent used, 43 GB free; a run folder is 12 to 16 MB, so 45 runs is under 1
   GB); the orchestrator's thermal state persistently serious or critical (pause and notify, per mandate item 22).
@@ -824,18 +917,18 @@ measurements for new arms.
   matching reference cells, so the drift ratio is computed on the same set). A verdict that differs between the two is
   reported as dependent on machine load. The existing rule of no other heavy job during a run remains the plan; this
   rule covers what slips through.
-- Fit to the schedule: stages 1 and 2 are about 2.7 to 4 days of machine time. The lead checks the June 14 critical path
+- Fit to the schedule: stages 1 and 2 are about 3.4 to 4.9 days of machine time (was 2.7 to 4 before gate 4). The lead checks the June 14 critical path
   before freezing stage 2 and may run only stage 1 and the first two stage 2 arms (E8 and EV) if the machine is needed.
-- Priority order if hours must be saved: stage 1 (25 h expected, answers mechanism 1 and the decomposition); EV;
+- Priority order if hours must be saved: stage 1 (34 h expected, was 25 h before gate 4; answers mechanism 1 and the decomposition); EV;
   E8; E2; P; KL. The reference reruns are not optional because they are the gate.
 
-  **Note, 2026-12-27:** 8 h approved by the owner; see the note under "The 6 h safety stop" in section 8a.
+  **Note, 2026-12-28:** the safety stop is 10 h; see "The safety stop" in section 8a.
 
 ## 8a. Scientific cap and stopping events (amendment of 2026-12-26, for independent statistical review)
 
-This section replaces the open freeze item of section 8. A run killed at the 6 h wall clock keeps no usable learning
+This section replaces the open freeze item of section 8. A run killed at a wall-clock limit keeps no usable learning
 rows, and a time limit censors by machine speed. The owner approved a prospectively defined scientific cap and kept the
-6 h limit as an operational safety stop. Nothing here is frozen. The stage 1 analysis script implements it.
+wall-clock limit (then 6 h, now 10 h) as an operational safety stop. Nothing here is frozen. The stage 1 analysis script implements it.
 
 ### What one judged iteration contains
 
@@ -863,7 +956,7 @@ counts as a failure. The primary outcome O3 is interactions, so the cap is in in
 | Cap | S64 gets | S128 and S128g get | U2g gets | Effect |
 | --- | --- | --- | --- | --- |
 | 3,150 judged iterations (6F's) | 3,150 updates, 5.2e7 interactions | 3,150 updates, 1.05e8 | 6,300 updates, 1.05e8 | S64 gets half the exposure, U2g twice the updates of the others |
-| 5,720 updates | 9.5e7 | 1.9e8 (about 7 h; the 6 h stop binds) | 2,860 iterations, 9.5e7 | 128-game arms get twice the data |
+| 5,720 updates | 9.5e7 | 1.9e8 (about 7 h) | 2,860 iterations, 9.5e7 | 128-game arms get twice the data |
 | **9.5e7 interactions** | 5,720 updates and iterations, about 367,000 games | 2,860 updates, about 367,000 games | 5,720 updates, 2,860 iterations, about 367,000 games | equal data; updates differ by design |
 
 Why 9.5e7:
@@ -876,7 +969,8 @@ Why 9.5e7:
   2,400 to 2,500 updates and enters O2 at 2,650 with no event; O2 is secondary.
 - It is 1.32 times the 95th percentile of the slowest control arm (7.2e7 in S128g and in S128, 8 runs each, so the
   percentile is close to the maximum) and above the largest of the 24 control runs (8.93e7, S128 seed 44).
-- Time at the cap stays under 6 h at observed rates (below).
+- Time at the cap stays under the 10 h safety stop at observed rates (the table under "The safety stop" in section 9;
+  the "Hours at the cap" table below is the earlier version with an assumed 10 percent allowance).
 
 **Expected censoring rate.** The lognormal column fits the eight 6F values of the arm; it is a planning figure from a
 small sample with one long tail, not an estimate to rely on.
@@ -900,9 +994,9 @@ small sample with one long tail, not an estimate to rely on.
 | U2g (assumed between S64 and S128g) | 3.5 to 3.9 | 5.2 |
 | E8 (1.3 times S128's time per interaction, section 8's estimate) | 4.5 | about 5.9 |
 
-So the cap normally binds before the safety stop. The margin is thin for a slow E8 or S64 run on a loaded machine. The
-profile run before the freeze must measure E8; if its slowest projection exceeds 5.5 h, the reviewer decides before the
-freeze, not after.
+So the cap normally binds before the safety stop. **Note, 2026-12-28:** the stage 1 rows of this table are superseded
+by section 9's 10 h table (measured overhead). The profile run must still measure E8 before stage 2 is frozen; the 5.5 h
+trigger written here was set against a 6 h stop, and the stage 2 freeze restates it against 10 h.
 
 ### Enforcement: runner code is needed
 
@@ -931,7 +1025,7 @@ wall clock. The change is an engineering item under the planning gate with its o
 | (i) Scientific censoring | Finished folder, criterion not met, no stall, learning rows sum to at least the cap | Right-censored at the cap. The cap is outcome-independent and prespecified. Enters at tau with no event |
 | (ii) Algorithmic stop | Finished folder, `verdict.json` "stalled" set (the rule of section 5.1) | Not censoring: the training procedure gave up, which is part of what an arm is (P changes it). A failure to reach the criterion: tau, no event, counted separately |
 | (iii) Thermal interruption | Ledger attempt `thermal_suspended` or `thermal_terminated`; resume by checkpoint | Not a stop if resumed-equals-uninterrupted is validated before the freeze (`CHECKPOINT_RESUME_VALIDATED`). If not validated, the manifest must not use the suspend action, a resumed run is refused, and the cell is rerun under the retry rule |
-| (iv) Operational interruption | Ledger `stalled` (6 h stop or silent log), `interrupted` (orchestrator died, power loss), or `failed` with a signal exit code (kill, crash) | Never censoring. One retry from scratch in its own folder |
+| (iv) Operational interruption | Ledger `stalled` (10 h safety stop or silent log), `interrupted` (orchestrator died, power loss), or `failed` with a signal exit code (kill, crash) | Never censoring. One retry from scratch in its own folder |
 | (v) Implementation failure | Ledger `failed` (exception), `refused` or `blocked`; a determinism-gate mismatch; a protocol mismatch; a finished folder below the cap with no criterion and no stall; missing results.csv or learning rows | One retry from scratch for a failed run. A gate or protocol mismatch stops the analysis (section 8). A fix that changes code is an amendment, not a retry |
 
 **On (ii) and the 6F precedent.** 6F counted its two stall stops as administratively censored at the stop
@@ -965,21 +1059,43 @@ or one completed after two failures, is refused.
 - **Reference reruns:** all twelve are required. A missing one means the determinism gate cannot pass, so there is no
   control reuse, no drift ratio and no result; the failure procedure of section 8 applies.
 
-### The 6 h safety stop
+### The safety stop
 
-It stays as `max_hours_per_cell 6`. It protects the machine from a hung or runaway run. A run it stops is an
-operational interruption (iv), retried once from scratch, and never enters the analysis as censored. Because a
-deterministic run repeats its trajectory, a retry that hits 6 h again for slowness alone will usually end as missing;
-the hours table says how far the cap is from the stop. The analysis script reads the stop used from the ledger
-(`budget.max_hours_per_cell`), not from a constant.
+**10 h per attempt, the same for every arm: `budget.max_hours_per_cell: 10`** (owner, 2026-12-28, replacing 6 h in the
+proposal and 8 h of 2026-12-27). The 10 h stop is a maximum safety ceiling, not a target duration. It protects the
+machine from a hung or runaway run. It replaces none of the other protections, which all stay as registered: the
+interaction cap (95,000,000), the curriculum stopping conditions and the stall rule, the progress watchdog (900 s of
+silence), the thermal protections (cooldown, thermal gate, suspend) and checkpoint-and-resume.
 
-**Proposed 2026-12-26 by the statistical review, pending the owner:** raise the 6G safety stop to 8 h, because S64 and
-U2g project to 5.2 h and E8 to 5.9 h at the cap, and a deterministic slow run would time out again and become missing in
-the slow arm. If the owner keeps 6 h, timeouts are reported as differential missingness.
+A run that reaches the stop is recorded by the rules registered before any result: it is an operational interruption
+("Stopping events", row (iv)), never censoring; it is retried once from scratch; a cell with two failures is missing and
+handled under "Missing outcomes" (listed and counted per arm, complete pairs, the threshold of one missing pair, the two
+bounds on O3, differential missingness stated). **No arm is selectively excluded, restarted or extended after results
+are seen:** the stop, the retry rule and the budget are the same for every arm and are not changed after launch. Because
+a deterministic run repeats its trajectory, a retry that hits the stop again for slowness alone will usually end as
+missing; the 10 h table in section 9 says how far each arm is from it. The analysis script reads the stop used from the
+ledger, not from a constant.
 
-**Note, 2026-12-27 (owner).** An 8 h safety stop, the same for every arm, is approved provided the revised dry-run
-estimates support it. It never overrides thermal protections, checkpoint validation or interruption handling. The
-scientific cap stays at 95,000,000. The evidence is in section 9, "Pre-launch gates 3 and 4 (draft)".
+### Planning budget and maximum elapsed time
+
+The 45 h `max_hours` is a **campaign planning budget enforced at launch**, not a bound on elapsed time. An attempt
+(first run, retry or thermal resume) starts only if the hours already spent plus its estimate do not pass 45. "Spent" is
+the wall clock of all attempts in the ledger (and of attempts lost when the orchestrator died), not cooldowns or thermal
+holds. A running attempt is not stopped by the budget; only its own 10 h safety stop applies.
+
+So the latest permitted launch starts with at most 45 - e hours spent, where e is that cell's estimate, and may then run
+10 h: at most 55 - e hours of attempt time. The smallest estimate is 1.03 h (S64), which gives **45 - 1.03 + 10 = 53.97
+h** (53.29 h if the last cell is an S128 or S128g cell at 1.71 h; 53.08 h for U2g at 1.92 h). With the 8 h stop it was
+51.97 h. The 53.97 h assumes the orchestrator does not crash. A runner left alive by a crash has no 10 h stop, and its
+time after the restart is not counted in `lost_seconds`. The crash cooldown change (TD-091, committed before this design) makes the restarted orchestrator wait for a live orphan before launching; it does not kill it. The retry
+policy adds nothing beyond this: a retry or resume is a launch under the same check. A retry that the budget refuses is
+not started; the cell stays owed, the analysis refuses to run, and the lead escalates.
+
+On top of the 53.97 h come the waits, which the budget does not count: 210 s after every attempt (1.2 h for 20 attempts,
+about 2.3 h if all 20 cells were retried), any thermal holds, and the pause for the reference gate.
+
+**No run is admitted contrary to this policy.** `enforce_max_hours` stays true; `max_hours` is not raised, and the
+campaign is not moved to another results folder or ledger (which would reset "spent"), without the owner's approval.
 
 ### Implementation note (lead, 2026-12-27, before freeze)
 
@@ -1000,7 +1116,7 @@ The reviewed text above is unchanged. The code differs from it, or settles what 
   `retry: {policy: once_from_scratch, thermal_resume_validated: true}`; and `budget.max_hours_per_cell: 6`. The proposed
   8 h is still the owner's decision.
 
-**Note, 2026-12-27:** 8 h approved by the owner; see the note under "The 6 h safety stop" in section 8a.
+**Note, 2026-12-28:** the owner set 10 h; the manifest carries `max_hours_per_cell: 10`. See "The safety stop" above.
 
 ## 9. Code prerequisites, and a confirmation that defaults do not change
 
@@ -1051,13 +1167,13 @@ U2g cells, each block permuted by `default_rng(20261227)` after its first draw
 `rng.choice(range(39, 47), 4, replace=False)`, which gives 43, 40, 45, 41. A draft status is not needed: the lead
 launches only after the freeze and the final review.
 
-**Budget.** `max_hours` 45 is section 8's stage 1 ceiling (1.2 x 36.4 h conservative = 43.7, stated as 45). The
-manifest sets `enforce_max_hours`, so no new cell, retry or thermal resume starts once spent hours plus its estimate
-would pass 45. A running cell is not killed.
+**Budget.** `max_hours` 45 is section 8's stage 1 ceiling (1.2 x 36.4 h conservative = 43.7, stated as 45). The 36.4 h
+is superseded: the conservative attempt time is now 46.5 h (44.8 h with the late-lesson U2g ratio), and the budget goes
+to the owner before the freeze (section 8). The manifest sets `enforce_max_hours`, so no new cell, retry or thermal
+resume starts once spent hours plus its estimate would pass 45. A running cell is not killed.
 
-The check uses the manifest's estimates (0.85 to 1.4 h a cell), not the 8 h stop. The last permitted launch has
-spent + estimate at most 45, so spent is at most 45 - e, and that cell may still run 8 h: 45 - 0.85 + 8 = 52.15 h
-(45 - 1.4 + 8 = 51.6 h for an S128 cell). The stage can therefore end at about 52 h.
+The check uses the manifest's estimates, not the safety stop, so the stage can end well past 45 h: at most 53.97 h of
+attempt time (section 8a, "Planning budget and maximum elapsed time").
 
 **Thread check.** A runner that refuses its thread count is classed `refused`: an implementation failure that uses the
 cell's one retry although no training ran. This is accepted as the registered class. It is conservative, not silent,
@@ -1116,7 +1232,7 @@ S128g): the manifest command words, and the settings the current runner builds a
 | thread variables | unset | 8 | all | 8 |
 | retry | failed and stalled | once from scratch | all | 8a |
 | critical thermal action | flag | suspend | all | 8a |
-| safety stop, `max_hours_per_cell` | 12 | 8 | all | 8a; owner, 2026-12-27 |
+| safety stop, `max_hours_per_cell` | 12 | 10 | all | 8a; owner, 2026-12-28 |
 | `--require-blas-threads` | none | 8 | all | 8 |
 | experiment budget | warns (95 and 33 h) | enforced, 45 h | all | 8; owner, 2026-12-27 |
 
@@ -1167,8 +1283,8 @@ determinism gate on the twelve reference reruns remains the full check.
 5. Cost: 40 runs, roughly 3 h, mostly cooldown. Limit: 60 iterations only reach the early lessons, where games are
    short; a resumed late-run checkpoint would be needed to measure late-lesson overhead.
 6. Update the estimates: replace each arm's assumed time per iteration with the measured one (U2g against S128g from
-   the same session, scaled onto the 6F rates), then recompute the manifest's `estimated_hours`, the dry run and the 8 h
-   table below before the freeze.
+   the same session, scaled onto the 6F rates), then recompute the manifest's `estimated_hours`, the dry run and the safety
+   stop table below before the freeze.
 
 **Gate 4 smoke result (not the gate).**
 Run 2026-12-27, 01:52 to 02:06, on `h_ref64_s43` with `--iterations 20 --extend-iterations 0` and the manifest's thread
@@ -1225,8 +1341,8 @@ written (the rule acts on the measured difference), section 8's O4 rule applies:
 a separate timing benchmark at the default level supplies the efficiency comparison. **Lead decision (2026-12-27):**
 the rule is applied this conservative way, so O4 is reported as confounded by instrumentation and the timing benchmark
 (the same arms at level off, short fixed-iteration runs) is added before the freeze. The owner may revisit it. The
-8 h safety stop is put back to the owner, because the condition of the 2026-12-27 approval (that the estimates
-support it) now holds only narrowly.
+8 h safety stop was put back to the owner, because the condition of the 2026-12-27 approval (that the estimates
+support it) then held only narrowly. **Decided 2026-12-28:** the stop is 10 h; the O4 reading is approved (section 5.3).
 
 *Seconds per iteration* (mean over 5 runs of each run's mean over 60 iterations; range of run means in brackets).
 
@@ -1246,17 +1362,18 @@ CPU the run itself takes, so neither figure is a causal estimate.
 *What "not quiet" means here.* Pairing protects the ratios only partly: the load changed within pairs, and the spread
 above swamps a 2% resolution. Absolute seconds are probably affected by the load, but they are not higher than 6F's: at
 level off, the first 60 iterations of seed 43 took 0.99 (S64), 0.81 (S128) and 0.96 (S128g) of the stored 6F time. So
-the measured seconds cannot be assumed conservative for the 8 h check.
+the measured seconds cannot be assumed conservative for the safety-stop check.
 
 *Limit.* Only early lessons were measured. Overhead and the U2g ratio in late lessons are unknown.
 
 *Updated estimates (step 6).* Manifest `estimated_hours` are the 6F mean hours times the arm's overhead; U2g is S128g's
 1.36 h times 1.131 (off, over S128g) times 1.249: S64 1.03, S128 1.71, S128g 1.71, U2g 1.92 (before: 0.85, 1.40, 1.36,
 1.20). Dry run: 20 cells, 33.16 h estimated (about 34.3 h with cooldowns) against the enforced 45 h; manifest sha256 `6da54d33c055`.
-This replaces the 24.04 h above and the 0.85 to 1.4 h in the budget paragraph: the last permitted launch can now end at
-about 52.0 h. The hour figures of sections 8 and 9 for later stages were not recomputed.
+This replaces the 24.04 h above. With the 10 h stop the dry run gives the same 33.16 h and manifest sha256
+`13b7c55156d0`, and the last permitted launch can end at 53.97 h. The hour figures for later stages are recomputed in
+section 8 and in the roadmap (14.7).
 
-**The 8 h safety stop against the dry run.** Hours a run would take to reach 95,000,000 interactions, projected from
+**The 10 h safety stop against the dry run.** Hours a run would take to reach 95,000,000 interactions, projected from
 the 6F runs at seeds 39 to 46 (level off), times the gate 4 overhead of the arm. `f_s64_s45` is excluded because the
 machine slept during it. "Whole run" uses a run's average rate plus its setup and tournament time. "Late" uses the rate
 over its last 500 iterations (training only; add at most 0.11 h). U2g is S128g's figures times 1.131 (gate 4, level off)
@@ -1270,16 +1387,107 @@ times U2g's overhead. The last column replaces the earlier assumed 10% allowance
 | h_u2g | S128g, n=8, scaled | 5.82 | 4.91 | 5.41 | 7.27 |
 | (not in stage 1; 10% allowance, not measured) | C128, n=8 | 5.86 | 4.62 | 5.89 | 6.45 |
 
-At the point estimates no stage 1 arm is projected to exceed 8 h, but the smallest margin is now about 0.2 h (S64,
-slowest late rate plus 0.11 h), not 1 h. At the upper 95% limit of the overhead S64 (8.2 h) and U2g (8.2 h, with the
-upper limits of both of its factors) would exceed it; both figures exclude the 0.11 h of setup and tournament, and with it
-are about 8.3 h. These projections apply early-lesson overhead to late lessons,
-which is not measured. The stop is per attempt, so a run resumed after a thermal suspension starts a new 8 h.
+Margins against 10 h, using each arm's slowest late rate plus 0.11 h of setup and tournament:
+
+| Arm | Projected, point overhead | Margin | Projected, upper 95% overhead | Margin |
+| --- | --- | --- | --- | --- |
+| h_ref64 | 7.78 | 2.22 h | 8.33 (6.34 x 1.296 + 0.11) | 1.67 h |
+| h_ref128 | 7.04 | 2.96 h | 7.27 (5.69 x 1.258 + 0.11) | 2.73 h |
+| h_ref128g | 6.57 | 3.43 h | 7.10 (5.15 x 1.357 + 0.11) | 2.90 h |
+| h_u2g | 7.38 | 2.62 h | 8.29 (5.15 x 1.193 x 1.332 + 0.11, upper limits of both factors) | 1.71 h |
+
+No stage 1 arm is projected to reach 10 h; the smallest margin is about 1.7 h. These projections apply early-lesson overhead to late lessons,
+which is not measured. The stop is per attempt, so a run resumed after a thermal suspension starts a new 10 h.
 
 The dry run estimates 33.16 h and `max_hours` stays 45, enforced for new launches. If every cell ran to the cap at the
-last column's rate (plus 0.11 h) the stage would need about 145 h; if every cell ran to the 8 h stop, 161.2 h; with
-retries, about 321 h. The enforced budget stops new launches long before any of those: the lead would then escalate with
+last column's rate (plus 0.11 h) the stage would need about 145 h; if every cell ran to the 10 h stop, 201.2 h; with
+retries, about 402 h. The enforced budget stops new launches long before any of those: the lead would then escalate with
 the stage unfinished.
+
+### Timing benchmark: level-off throughput (added 2026-12-28, before the freeze)
+
+**Question.** At diagnostic level off, how many seconds does one judged iteration of each stage 1 arm take, and how
+many learner interactions a second does it process? This is quantity 2 of section 5.3. It is throughput only. It does
+not establish uninstrumented time to criterion over a whole trajectory.
+
+**Arms.** S64, S128, S128g and U2g, with the manifest's seed 43 command and `instrument=off`, thread variables 8.
+
+**Coverage.**
+
+| Part | What | Lessons | n | Status |
+| --- | --- | --- | --- | --- |
+| A | Gate 4's level-off runs: the first 60 iterations of a real run | `survive` | 5 runs per arm | already run, 2026-12-27 |
+| B | A probe of the real trainer pinned to later lessons | `hunt 1 passive`, `beat 23`, `generalise` | 4 runs per arm, 6 measured iterations per lesson after 1 discarded | run for this amendment |
+| context | Stored 6F rows, whole trajectories, seeds 39 to 46 | all | 7 or 8 runs per reference arm; none for U2g | recorded in 6F |
+
+**Part B method.** The probe builds each arm's trainer through the runner's own code, loads one common starting policy
+(the stored `g_s128g_s43` champion), sets the lesson, switches promotion off and takes judged iterations. All arms
+therefore start from the same policy and lesson. The networks' optimiser state and the value network are fresh. The
+probe does no curriculum training and produces no O1 to O4 value of any 6G cell. Probes run one at a time, 210 s apart,
+arm order rotated by round, `pmset -g therm` before each, background load sampled every 10 s. Repeats of an arm do the
+same work (same seeds), so the interval describes timing noise on this machine, not variation between seeds or policies.
+
+**Analysis.** Per arm and lesson: the mean of the measured iterations' `seconds` per run, then mean and 95% t interval
+over runs; the ratio to S128g paired by round; interactions per second. No test and no label. Raw records, the driver,
+the probe and the analysis script are in `results/timing_off/` (git-ignored, copied to the main checkout).
+
+**What it does not cover.** The lessons `beat 1` to `beat 11`; policies other than the one starting champion; the
+level-mechanism overhead in any late lesson; any whole-trajectory time for U2g.
+
+**Uninstrumented time to criterion, if it is wanted later.** A 6G checkpoint cannot be resumed at level off:
+`instrument` is part of the trainer settings, so it enters the checkpoint's `config_hash` and the runner's resume check,
+and both refuse. The manifest also writes no periodic checkpoints. The way to measure it, without new code, is a
+level-off replay of a completed cell: the same command with `instrument=off`, after stage 1. The trajectory should be
+identical (non-interference, checked so far for 60 iterations, and checkable row by row on the replay), so it gives an
+observed uninstrumented time and a whole-run overhead ratio for that cell. It costs about 1 to 2 h a cell, is not part
+of this freeze, and needs the lead's approval. It must not overlap a 6G cell.
+
+**Result (2026-12-28, 01:38 to 03:07).** Part B: 16 probes and one repeat, all exit 0. The CPU lock was held. No
+thermal or performance warning was recorded. `caffeinate -is` held the machine awake; no setting was changed.
+
+*One deviation.* The first probe (`t_h_ref64_r1`) ran beside another Python process (another python3 was the busiest
+other process in 13 of its 17 load samples; its per-iteration times ranged from 1 to 27 s for the same work). It was
+repeated as `t_h_ref64_r1b` under the same conditions, and the repeat is used. This rule was decided after seeing the
+load and timing record. The cause was identified afterwards: another engineering lane ran three test files from
+01:31:55 to 01:40:28 without taking the shared CPU lock, overlapping this probe (01:38:13 to 01:41:02) and no other.
+The original is kept; with it, S64 reads 2.17 (`hunt 1 passive`) and 6.01 (`beat 23`) s with
+intervals that include zero. No other probe saw another python3 as its busiest process. The machine was not quiet:
+mean background load over the 16 used probes 67% of one core (range 8 to 115), mostly `mediaanalysisd`.
+
+*Part A* (gate 4, level off, first 60 iterations, seed 43, mean of run means, 95% t interval, n = 5 runs per arm).
+
+| Arm | s per iteration | interactions per s |
+| --- | --- | --- |
+| S64 | 1.77 (1.60 to 1.95) | 15,600 |
+| S128 | 3.43 (3.21 to 3.65) | 16,800 |
+| S128g | 3.32 (3.21 to 3.42) | 16,900 |
+| U2g | 3.75 (3.46 to 4.04) | 16,900 |
+
+*Part B* (level off, common starting policy, seconds per iteration, mean over n = 4 runs, 95% t interval; ratio to
+S128g paired by round).
+
+| Lesson | Arm | s per iteration | Ratio to S128g | interactions per s |
+| --- | --- | --- | --- | --- |
+| hunt 1 passive | S64 | 0.90 (0.86 to 0.94) | 0.55 (0.49 to 0.60) | 14,500 |
+| hunt 1 passive | S128 | 1.94 (1.30 to 2.59) | 1.18 (0.79 to 1.57) | 14,400 |
+| hunt 1 passive | S128g | 1.65 (1.54 to 1.76) | 1 | 15,800 |
+| hunt 1 passive | U2g | 1.76 (1.60 to 1.92) | 1.07 (0.98 to 1.16) | 14,800 |
+| beat 23 | S64 | 3.71 (3.61 to 3.80) | 0.52 (0.50 to 0.55) | 5,200 |
+| beat 23 | S128 | 7.17 (6.95 to 7.39) | 1.01 (0.96 to 1.07) | 5,500 |
+| beat 23 | S128g | 7.07 (6.87 to 7.27) | 1 | 5,600 |
+| beat 23 | U2g | 7.36 (6.98 to 7.73) | 1.04 (0.97 to 1.11) | 5,400 |
+| generalise | S64 | 3.44 (3.16 to 3.71) | 0.52 (0.49 to 0.54) | 5,100 |
+| generalise | S128 | 6.70 (6.45 to 6.95) | 1.01 (0.98 to 1.04) | 5,200 |
+| generalise | S128g | 6.65 (6.42 to 6.88) | 1 | 5,500 |
+| generalise | U2g | 6.72 (6.51 to 6.93) | 1.01 (0.97 to 1.06) | 5,100 |
+
+*Reading, throughput only.* A second of level-off training processes about three times fewer interactions in the two
+late lessons (about 5,100 to 5,600) than in the first 60 iterations (15,600 to 16,900). At 128 games, the S128
+and U2g intervals for the ratio to S128g include 1 in every probed lesson; that is inconclusive, not equality. U2g's ratio to
+S128g was 1.13 (1.07 to 1.19) in the early lessons (gate 4) and its point estimates are 1.01 to 1.07 here; the 10 h
+table keeps the early figure, the larger one. For scale, the probe's `beat 23` and `generalise` times for the three
+reference arms are within 7% of the stored 6F medians for those lessons (context only: the policy differs). None of
+this says how long any arm takes to reach the criterion.
 
 ## 10. Risks
 
@@ -1357,7 +1565,7 @@ unadjusted 95 percent t intervals (7 df); "c" is the reading-rule ratio with its
 - The instrumentation fields in section 5 are those merged in main (commit d691004); gradient-noise scale, effective rank,
   update cosine and phase timers are not implemented.
 
-**For the owner.** (1) Approve the two default-off code options (P1, P2) as a numbered plan? (2) Is a screening of 45 runs, 63.6 h
-expected and 95.2 h conservative in training hours plus cooldown (about 68.1 h and 99.7 h wall clock with about 0.1 h setup and
-tournament overhead per run), in scope, and may the lead drop E2 and P (about 11 h) if the machine is needed? (3) Is
+**For the owner.** (1) Approve the two default-off code options (P1, P2) as a numbered plan? (2) Is a screening of 45 runs, 81.9 h
+expected and 117.8 h conservative in training hours plus cooldown (was 63.6 and 95.2; about 86.4 h and 122.3 h wall clock with about 0.1 h setup and
+tournament overhead per run), in scope, and may the lead drop E2 and P (about 11 h at level off, about 14 h with the measured overhead) if the machine is needed? (3) Is
 reusing the S4 controls for O1 to O3 acceptable, given the exploratory label? (4) Seeds 55 to 66 for stage 3, kept apart from other roadmaps' references? (5) Should the 32-game dose arm run as a roadmap probe?

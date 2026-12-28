@@ -30,12 +30,17 @@ below carries the recomputed totals; the base figures of section 4 are kept and 
 | Machine capacity, 170 days | 2,720 h (16 h a day) | 2,040 h (12 h a day) |
 | Plannable after a 20 percent reserve (applied once, capacity side) | 2,176 h | 1,632 h |
 | P0 (must for June 14): 36 work packages (section 13; was 35) | 755.3 h (was 721.4) | 1,114.8 h (was 1,064.9) |
-| P1 (should): 24 work packages, including 3 conditional (W49, W66, W69; was 2) | 607.6 h (was 616.5) | 908.2 h (was 921.4) |
+| P1 (should): 24 work packages, including 3 conditional (W49, W66, W69; was 2) | 607.6 h (was 616.5; now 623.2, 14.7) | 908.2 h (was 921.4; now 926.3, 14.7) |
 | P2 (if capacity): 11 work packages | 408.0 h | 594.1 h |
 | All three tiers | 1,770.9 h (was 1,745.9) | 2,617.1 h (was 2,580.4) |
 | P0 + P1 against plannable capacity | 1,362.9 of 2,176 h (fits, 813.1 h spare; was 838.1) | 2,023.0 of 1,632 h (391.0 h over; was 354.3) |
 | P0 + P1 + P2 against plannable capacity | 1,770.9 of 2,176 h (fits, 405.1 h spare; was 430.1) | 2,617.1 of 1,632 h (985.1 h over; was 948.4) |
 | Engineering lane-days, P0 / P0+P1 / all | 242 to 355 / 366.5 to 540.5 / 431.5 to 637.5 (was 228 to 323 / 350.5 to 502.5 / 415.5 to 599.5) | same (not machine-dependent) |
+
+**Superseded 2026-12-28 by section 14.7** (the table is kept as the record). With the measured 6G diagnostic overhead:
+P0 786.6 / 1,152.3 h, P1 623.2 / 926.3 h, P2 424.2 / 615.6 h, all tiers 1,834.0 / 2,694.2 h; plannable from December 28 is
+2,163.2 / 1,622.4 h; P0 + P1 is 1,409.8 h (753.4 spare) and 2,078.6 h (456.2 over). The conservative P1 that does not fit
+once the calendar is respected is 590.6 h.
 
 Before any 2026-12-26 reconciliation the table read P0 647.1 / 955.0 h, P1 622.3 / 930.2, P2 406.9 / 592.5, P0 + P1 conservative
 253 h over; after the first one P0 694.9 / 1,025.9, P1 635.5 / 949.4, 343.3 h over. The approved minimum viable chest adds 11.0 h
@@ -195,6 +200,8 @@ W31, the independent confirmation of the adopted recipe, is P1 and runs beside W
 W11, W12 and W14, not on W31. If W31 does not confirm the recipe, W28 is rerun on the earlier recipe (67.6 to 99.6 h, drawn
 from the reserve); that is a named risk of S19-5.
 
+*(2026-12-28: W13 is now 86.4 to 122.3 h and W14 56.5 to 77.7 h; section 14.7.)*
+
 Durations on that path, with their basis: E02 and E04 together 11 to 16 lane-days (section 5); W13 68.1 to 99.7 h
 (4 to 8 calendar days at 12 to 16 h a day, because runs are sequential); W14 43.5 to 62.8 h (3 to 5 days); W09, W11, W12
 together 59 to 87 h; W28 67.6 to 99.6 h. Float: W28 is planned to start April 21. With the
@@ -343,6 +350,8 @@ Theme: close-out. No new design. Reruns of interrupted frozen runs only until Ju
   matching item exists without it but is weaker. P2: only if capacity remains. Tier assignment is a proposal.
 
 ### 4.2 The work packages
+
+*(2026-12-28: the 6G rows, W13, W14, W33, W34 and W52, have new hours in section 14.7.)*
 
 Costs are in elapsed machine hours with cooldown included, "runs" counts training runs (a run is one configuration and
 one seed) and is blank for games-only or analysis work. Totals follow the table.
@@ -1491,7 +1500,7 @@ RQ-128, H-145 and H-146 were added or amended on 2026-12-26. Cross-checked 2026-
 
 ## 14. Capacity after the owner's decisions of 2026-12-26 (end of day)
 
-Status: PROPOSAL. The decisions are the owner's; the options below are not decided. Where this differs from section 13,
+Status: PROPOSAL. The hour figures of 14.1 to 14.6 are superseded by 14.7 (2026-12-28). The decisions are the owner's; the options below are not decided. Where this differs from section 13,
 this section is current. No run was made. Priority stays with experimental integrity, independent replication, the flagship
 agent and the manuscripts. No statistical standard (seeds, controls, confidence intervals, frozen analyses, reviews) is
 lowered to meet June 14.
@@ -1510,6 +1519,8 @@ and are never treated as equivalent to full experiments.
 | P1 | 607.6 h | 908.2 h |
 | P0 + P1 against plannable (2,176 / 1,632 h) | 1,362.9 h, 813.1 spare | 2,023.0 h, **391.0 over** |
 | P1 against usable room after the calendar | 607.6 of 1,241.5 h, fits | 908.2 of 382.8 h, **525.4 does not fit** |
+
+**Superseded 2026-12-28 by 14.7** (kept as the record).
 
 The two conservative figures differ by 134.4 h (525.4 - 391.0). That is June's plannable capacity, which the plain sum
 counts and the calendar cannot use for new launches. An option closes the gap for real only if P1 falls to 382.8 h, not
@@ -1637,3 +1648,107 @@ unmeasured cost factors.
 
 Possible double count, not used above: W47 still includes belief models that W73 carries (13.1).
 
+### 14.7 Recalculation with the measured diagnostic overhead (owner, 2026-12-28)
+
+Sections 4.1 (68.1 / 99.7 h), 12 (the W66 and W13 bullets, 63.6 / 95.2 / 68.1 / 99.7 h) and 12.2 (the W13 and W14 rows) also carry pre-gate-4 figures; they are superseded by this section.
+
+This subsection is current. Where it differs from 4.2, 13.1, 13.6, 13.8 or 14.1 to 14.6, those figures are superseded; they
+are left in place as the record. No run was made: this is arithmetic on existing measurements and estimates. June 14, 2027
+is the deadline; there is no lifetime compute cap. Options A and B stay contingencies; neither is chosen.
+
+**Basis.**
+- Diagnostic overhead: gate 4 (EXP6G_MECHANISM_DESIGN.md), mechanism level over off, n = 5 pairs per arm, early lessons
+  only. Expected uses the mean: S64 1.210, S128 1.218, S128g 1.254, U2g 1.249. Conservative uses the upper 95 percent
+  limit: 1.296, 1.258, 1.357, 1.332. Arms not measured (E2, E8, EV, P, KL, minibatch, dose, promoted arms) use 1.25 and
+  1.357; that is an assumption. Arms with more or fewer optimizer steps per iteration may differ. Late lessons are unmeasured.
+- Applied to the 6G packages only (W13, W14, W33, W34, W52, W66), which run at `instrument = "mechanism"`. The old 10
+  percent allowance is removed first. Every other package keeps its figure: its diagnostics level is not fixed, and it is
+  assumed to run at the level its unit cost was measured at (off). If all other P0 hours ran at mechanism level, P0
+  conservative would rise by up to about 222 h (952.3 x 0.233; an over-estimate, because games-only work is in that sum).
+- Run hours at level off are the design's (means of 6F, n = 8 per arm, and guesses for new arms); U2g is S128g times 1.131
+  (measured, n = 5). Setup and final tournament: 0.1 h a run. Cooldown: 210 s (0.0583 h) a run.
+- The 10 h safety stop (owner, 2026-12-28) is a ceiling and changes no estimate. A new diagnostics-off timing benchmark
+  and any diagnostic speed-up are not priced; the 6G campaign (frozen before launch) keeps the overhead above.
+
+**6G packages, old against new** (package hours: training, setup and cooldown; no holds or reruns).
+
+| Package | Runs | Old exp / cons | New exp / cons | Of which diagnostic overhead | Setup | Cooldown |
+|---|---|---|---|---|---|---|
+| W13 stage 1 | 20 | part of 68.1 / 99.7 | 36.3 / 47.7 | 6.4 / 10.7 | 2.0 | 1.2 |
+| W13 stage 2 | 25 | part of 68.1 / 99.7 | 50.1 / 74.7 | 9.2 / 18.6 | 2.5 | 1.5 |
+| **W13 total** | 45 | **68.1 / 99.7** | **86.4 / 122.3** | 15.7 / 29.3 | 4.5 | 2.6 |
+| **W14** (stage 3, one arm) | 36 | **43.5 / 62.8** | **56.5 / 77.7** | 9.4 / 16.8 | 3.6 (was not counted) | 2.1 |
+| W33 (KL arm and 4 references) | 12 | 17.5 / 25.8 | 22.7 / 32.2 | 4.0 / 7.5 | 1.2 | 0.7 |
+| W34 (minibatch and dose arms) | 16 | 13.5 / 20.0 | 18.2 / 26.1 | 3.1 / 6.2 | 1.6 | 0.9 |
+| W66 (U2g-stale, conditional) | 8 | 10.9 / 16.2 | 16.6 / 21.8 | 3.1 / 5.1 | 0.8 | 0.5 |
+| W52 (P2) | 24 | 56.4 / 83.0 | 72.6 / 104.5 | 13.8 / 26.5 | 2.4 | 1.4 |
+
+W13 stage 1's conservative figure does not fit its 45 h launch budget (46.5 h of attempt time: 44.5 h training plus 2.0 h
+setup); the budget goes to the owner before the freeze (EXP6G_MECHANISM_DESIGN.md section 8).
+
+W34 has no per-arm breakdown, so its old hours are scaled as a whole (its conservative figure is assumed to hold the 10
+percent allowance). W14 with two promoted arms and their stack (60 runs) is 91.8 / 132.5 h in training and cooldown, plus
+6.0 h setup; it is not in the totals.
+
+**Tier totals.**
+
+| Demand | Old exp / cons | New exp / cons |
+|---|---|---|
+| P0 | 755.3 / 1,114.8 | **786.6 / 1,152.3** |
+| P1 | 607.6 / 908.2 | **623.2 / 926.3** |
+| P0 + P1 | 1,362.9 / 2,023.0 | **1,409.8 / 2,078.6** |
+| P2 | 408.0 / 594.1 | 424.2 / 615.6 |
+| All tiers | 1,770.9 / 2,617.1 | 1,834.0 / 2,694.2 |
+
+**Capacity** now counts from December 28: 169 days, gross 2,028 h conservative (12 h a day) and 2,704 h expected (16 h),
+plannable (80 percent) 1,622.4 and 2,163.2 h. It was 170 days, 1,632 and 2,176 h.
+
+| Check | Old | New |
+|---|---|---|
+| P0 + P1 expected against plannable | 813.1 h spare | 753.4 h spare |
+| P0 + P1 conservative against plannable | **391.0 h over** | **456.2 h over** (the demand is 55.6 h higher and capacity 9.6 h lower) |
+| P0 conservative against plannable | 517.2 h spare | 470.1 h spare (under the T11 line) |
+| P0 + P1 conservative against gross conservative | 17.0 h under | 50.6 h over |
+| P1 usable room, expected / conservative | 1,241.5 / 382.8 h | 1,197.4 / 335.7 h |
+| P1 that does not fit, conservative | 525.4 h | 590.6 h |
+
+**Month by month, conservative.** P0 by month: January 245.0 (was 222.4; W13), February 304.7 (was 289.8; W14), March
+304.9, April 258.7, May 39.0. Room for P1: January 91.0 (plannable now 336.0), February -35.9, March -7.3, April 29.3,
+May 258.6. Usable: 91.0 + 29.3 + 258.6 - 43.2 = 335.7 h. Expected P0: January 169.8, February 207.7, others unchanged.
+
+**Machine occupancy to June 14, P0 + P1.**
+
+| Component, hours | Expected | Conservative | Basis |
+|---|---|---|---|
+| 6G training at diagnostics off | 146.7 | 196.6 | design run hours |
+| 6G diagnostic overhead | 35.3 | 64.9 | gate 4, above |
+| 6G setup | 11.7 | 11.7 | 0.1 h a run |
+| 6G cooldowns | 6.8 | 6.8 | 117 runs x 210 s |
+| All other packages (setup, cooldowns inside) | 1,209.3 | 1,798.6 | unchanged figures; at least 530 runs, so at least 31 h is cooldown |
+| **Package total** | **1,409.8** | **2,078.6** | |
+| Thermal holds | 0 | 37.7 | none recorded in 6F stage 2 (12 runs) or gate 4; conservative: one extra 210 s on each of at least 647 runs |
+| Reruns and interruptions | 13.2 | 58.3 | no retry in 107 ledger cells, 6A to 6F stage 2; 1/107 and 3/107 (95 percent upper bound for none seen) of package hours |
+| **Occupancy** | **1,423.0** | **2,174.6** | 53 percent of 2,704; 107 percent of 2,028 |
+
+Holds, reruns and sleeps are also what the 20 percent reserve is for, so the plannable checks above do not add them again.
+One run stopped at 10 h and retried from scratch can cost up to 10 h more; the 2.8 percent allowance covers about six such
+events across P0 + P1. P0 alone with both allowances is about 1,212 h conservative and fits.
+
+**P1 order (13.8) against 335.7 h.** W33, W34 and W66 are now 32.2, 26.1 and 21.8 h. Cumulative: W31 37.4, W38 50.0, W35
+83.1, W36 118.1, W39 130.6, W37 140.6, W33 172.8, W34 198.9, W66 220.7, W32 258.1, W50 295.5, W47 338.5. W50 is now the
+last that fits; W47 misses by 2.8 h, and W49 screen, W69, W68 and W62 (P1) no longer fit.
+
+**Contingencies, recomputed (neither chosen).**
+- Option A (defer ranks 1 to 8, 536.0 h): P0 + P1 1,542.6 h, 79.8 spare, but P1 390.3 h is 54.6 over the room (it fitted
+  before). Ranks 1 to 10 (616.4 h) are now needed: P1 309.9 h, 25.8 spare.
+- Option B (cheap alternatives for ranks 1 to 7): P0 + P1 1,641.2 h, 18.8 over (was 46.4 spare). With W45, W47 and W32
+  also deferred, P1 is 358.5 h, still 22.8 over the room.
+- Rank 11 (W34, W33) is now 58.3 h, not 45.8. W14 freed by no promoted arm is 77.7 h. Conditional P1 packages return up
+  to 58.5 h if they do not fire.
+
+**Engineering and independent review.** Lane-days are unchanged: P0 242 to 355, P0 + P1 366.5 to 540.5, against 363 (three
+lanes) and 605 nominal (five) over about 121 weekdays; five lanes is not shown to be usable (13.4). New on 2026-12-28 and
+not priced: the diagnostic-performance lane and the orchestrator cooldown-persistence debt. Assumption for review, not
+measured: every design and code package gets one independent review, turnaround 1 day expected and 3 conservative, inside
+E14's 3 to 5 lane-days per experiment; trigger T10 watches the queue; the lead's 5 to 12 h a week (13.4) is unmeasured.
+Heavy engineering waits for quiet windows while 6G runs. Check lanes and review turnaround at each month-end.
