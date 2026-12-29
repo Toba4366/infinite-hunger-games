@@ -1,6 +1,6 @@
-# DRAFT, NOT FROZEN. Do not launch. Experiment 6G, stage 1: the U2g arm (two updates of 64 games per judged iteration)
-# with twelve reference reruns of the 6F configurations S64, S128 and S128g.
-# The manifest schema has no draft status, so nothing here blocks a launch: gates 5 and 6 of the design do.
+# FROZEN 2026-12-28 (gates 5 and 6 passed). Experiment 6G, stage 1: the U2g arm (two updates of 64 games per judged
+# iteration) with twelve reference reruns of the 6F configurations S64, S128 and S128g.
+# Hashes and the launch and analysis commands: docs/research/program/designs/EXP6G_STAGE1_FROZEN_PLAN.md.
 name: exp6g_stage1
 description: >
   Cold PPO on the combat lessons, seeds 39 to 46. Groups: h_u2g (new arm, eight seeds) and the reference reruns
@@ -87,9 +87,13 @@ budget:
   # The design's stage 1 planning budget (sections 8 and 8a). The estimates (6F mean hours times the gate 4 overhead) add to
   # 33.2 h; cooldowns add about 1.2 h.
   # Enforced: no new attempt starts once the ledger's spent hours plus its estimate would pass it. It bounds launches,
-  # not elapsed time: the last attempt may still run to the safety stop (45 - 1.03 + 10 = 53.97 h of attempts).
-  max_hours: 45
+  # not elapsed time: the last attempt may still run to the safety stop (50 - 1.03 + 10 = 58.97 h of attempts).
+  # The owner's 2026-12-28 decision: 50 h (was 45 h), contingency for completing the registered design only; the
+  # conservative estimate is 46.5 h of attempt time.
+  max_hours: 50
   enforce_max_hours: true
+  # 45 h stays the escalation and forecasting threshold: crossing it alerts the lead and stops nothing.
+  escalate_hours: 45
   max_concurrent: 1
   # The owner's 2026-12-28 decision: 10 h, the same for every cell. A maximum safety ceiling, not a target.
   # An operational stop, never censoring.

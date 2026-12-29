@@ -453,13 +453,13 @@ experiments:
   name: "Experiment 6G: what makes 128 games per update cost more than 64 (mechanism design)"
   dates: "designed 2026-12-26 (proposal); not frozen, not launched"
   design: designs/EXP6G_MECHANISM_DESIGN.md
-  code: "none run; two default-off code options (P1 RLConfig.updates_per_iteration, P2 the evaluation-cadence option, section 9 of the design) await the owner's approval of a numbered plan; the instrumentation they rely on is merged in main (commit d691004)"
+  code: "stage 1 code merged (P1 updates_per_iteration, the interaction cap, instrument level mechanism, analysis script); historical note: two default-off code options (P1 RLConfig.updates_per_iteration, P2 the evaluation-cadence option, section 9 of the design) await the owner's approval of a numbered plan; the instrumentation they rely on is merged in main (commit d691004)"
   seeds: "stages 1 and 2 on 39 to 46 (S4, reusing stage 1 and 2 controls for O1 to O3 under a reference-rerun gate); stage 3 confirmation outlined on fresh seeds 55 to 66"
   arms: "U2g (two updates of 64 games, judged once per 128 games), reference reruns of S64, S128 and S128g, and sub-mechanism arms E2, E8, EV and P inside the 128-game setting; KL conditional on the diagnostics"
   cells: "45 runs in screening (stages 1 and 2); stage 3 outlined at 36 to 60 runs"
   compute: "screening 63.6 h expected and 95.2 h conservative in training hours plus cooldown (about 68.1 h and 99.7 h wall clock); estimates, no U2g, E2, E8 or EV hours measured"
   pages: [designs/EXP6G_MECHANISM_DESIGN.md, designs/INSTRUMENTATION_PLAN.md]
-  status: "designed, awaiting owner approval of code options"
+  status: "stage 1 frozen 2026-12-28 (designs/EXP6G_STAGE1_FROZEN_PLAN.md), 20 cells, budget 50 h with a 45 h escalation line; stages 2 and 3 not frozen"
   serves: [RQ-078, RQ-082, RQ-048]
   findings: []
   notes: "Registered 2026-12-27. Proposal for independent statistical review and for the owner's approval; every mechanism it names is untested. The design's own questions for the owner (section 12) are open: approve P1 and P2, approve the 45-run screening, accept reuse of the S4 controls, seeds 55 to 66 for stage 3, and the 32-game dose arm."

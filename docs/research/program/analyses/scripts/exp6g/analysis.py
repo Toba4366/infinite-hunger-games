@@ -110,7 +110,9 @@ SEEDS = S2.SEEDS  # 39 to 46, the eight blocks
 # DECISION (lead, 2026-12-26): these prefixes and the ledger name are accepted; the manifest is written to match.
 NEW_ARMS = {"u2g": "h_u2g", "ref64": "h_ref64", "ref128": "h_ref128", "ref128g": "h_ref128g"}  # 6G folder prefixes
 LEDGER_NAME = "exp6g_stage1.ledger.json"  # the orchestrator's ledger for stage 1
-STORED_RUNS_SHA256 = None  # placeholder: the freeze sets the SHA-256 of the 6F stage 2 runs.csv; unset refuses
+# SHA-256 of the 6F stage 2 runs.csv (results/exp6f_stage2_analysis/runs.csv, written 2026-12-26 by the frozen 6F
+# stage 2 analysis), set at the 6G stage 1 freeze on 2026-12-28; any other file is refused.
+STORED_RUNS_SHA256 = "231bb16663e50c110ca330a16e08f35af370b9e5412d37b46406df143a6b2709"
 CAP_KEY = "max_interactions"  # the run config's name for the scientific cap
 CAP_INTERACTIONS = 95_000_000  # learner decisions of training games: 2 x tau_3, the same for every arm
 ITERATION_BUDGET = (150, 9850)  # first and extension judged iterations, high enough never to bind before the cap

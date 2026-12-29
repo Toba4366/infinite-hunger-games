@@ -1,5 +1,7 @@
 # Experiment 6G: what makes 128 games per update cost more than 64 (mechanism design)
 
+**Status at freeze, 2026-12-28 (supersedes every "proposal", "draft", "not frozen", "not implemented", "no code exists" and "for the owner" statement below, which are kept as the record of how the design got here).** Stage 1 is frozen: the interaction cap, the diagnostic level and the analysis script are implemented and tested; the manifest, budget (50 h, escalation 45 h), the 10 h safety stop and every hash are in [EXP6G_STAGE1_FROZEN_PLAN.md](EXP6G_STAGE1_FROZEN_PLAN.md), which also records the registered analysis command. Stages 2 and 3 are not frozen.
+
 Status: **PROPOSAL for independent statistical review and for the owner's approval, 2026-12-26.** Nothing here is frozen,
 no run has started, no code has been written. Implementation status of every item below is "missing" unless it says
 otherwise. Evidence status of every mechanism named below is "untested". The owner's mandate (RESEARCH_DECISIONS.md,
@@ -31,8 +33,8 @@ against samples; gradient variance and update geometry; and their interactions. 
   O4 reference under the new thermal regime, and as the diagnostic baselines.
 - **Size.** Screening (stages 1 and 2) is 45 runs: 81.9 h expected and 117.8 h conservative in training hours plus
   cooldown (was 63.6 and 95.2, before the measured diagnostic overhead); about 86.4 h and 122.3 h wall clock with about
-  0.1 h setup and tournament overhead per run (was 68.1 and 99.7; section 8). In the conservative case stage 1 does not
-  fit its 45 h launch budget; that budget goes to the owner before the freeze (section 8). Confirmation on fresh seeds
+  0.1 h setup and tournament overhead per run (was 68.1 and 99.7; section 8). In the conservative case stage 1 did not
+  fit a 45 h launch budget; the owner raised it to 50 h on 2026-12-28, with 45 h kept as the escalation threshold (section 8). Confirmation on fresh seeds
   55 to 66 (stage 3) is specified in outline, 36 to 60 runs, and is frozen separately after screening.
 - **What screening can and cannot do.** At 8 seeds and the spread seen in 6F, a contrast has 80 percent power only for
   an effect of about 0.45 on the log scale (a ratio of 1.57) at an unadjusted 5 percent level. That is about the whole
@@ -837,21 +839,25 @@ Stage 2 and 3 rows were recomputed on 2026-12-28 with the gate 4 overhead in pla
 days at continuous running: screening 3.4 days expected (81.9 / 24), 4.9 conservative (117.8 / 24); was 2.7 and 4.0. These are planning figures, not
 measurements for new arms.
 
-**Note, 2026-12-28: stage 1 recomputed with the measured overhead; the 45 h budget goes to the owner.** The stage 1 row's
+**Note, 2026-12-28: stage 1 recomputed with the measured overhead; the 45 h budget went to the owner, who raised it to 50 h.** The stage 1 row's
 old figures and the 10 percent allowance are superseded (gate 4 measured 21 to 25 percent, section 9). Stages 2 and 3 are
 recomputed above and in ROADMAP_JUNE_2027.md 14.7.
 
-- **Expected:** 33.16 h of estimates (dry run), 34.3 h with 1.2 h of cooldown. It fits 45 h.
+- **Expected:** 33.16 h of estimates (dry run), 34.3 h with 1.2 h of cooldown. It fit the then 45 h budget.
 - **Conservative** (level-off conservative hours times the upper 95 percent overhead): references 4 x (1.2 x 1.296 +
   1.7 x 1.258 + 1.7 x 1.357) = 24.0 h; U2g 8 x (1.7 x 1.131 x 1.332) = 20.5 h; training 44.5 h; with 20 x 0.0583 = 1.2 h
   of cooldown, 45.7 h. The budget counts attempt time, which is training plus about 0.1 h of setup and tournament a run and
   no cooldown: 44.5 + 2.0 = 46.5 h against 45 h.
 - **With the late-lesson U2g ratio** (about 1.04, timing benchmark, section 9) in place of 1.131: U2g 18.8 h, attempt time
   24.0 + 18.8 + 2.0 = 44.8 h.
-- **So in the conservative case stage 1 does not fit the 45 h launch budget,** or fits by at most 0.2 h with no room for a
+- **So in the conservative case stage 1 did not fit the then 45 h launch budget,** or fits by at most 0.2 h with no room for a
   retry. The U2g cells run last, so they are the ones a refusal would hit (at 46.5 h, about 43.8 h are spent before the
   last cell, and 43.8 + 1.92 passes 45).
-- **For the owner, before the freeze:** the stage 1 budget. `max_hours` in the manifest is not changed.
+- **Owner's decision, 2026-12-28:** the stage 1 budget is 50 elapsed machine-hours, enforced at new-cell launch boundaries
+  (`max_hours: 50`); 45 h stays the escalation and forecasting threshold (`escalate_hours: 45`, an alert that stops nothing).
+  The extra 5 h is contingency for completing the registered design, not authorisation to expand its scope. The 10 h
+  per-run stop and the 95,000,000-interaction cap are unchanged. Against 50 h the conservative 46.5 h leaves about 3.5 h,
+  about one U2g retry.
 
 (Was: U2g 8 x 1.7 x 1.332 = 18.1 h, 43.3 h with cooldowns, about 0.9 h margin. That omitted the U2g per-iteration factor
 1.131.)
@@ -894,9 +900,9 @@ recomputed above and in ROADMAP_JUNE_2027.md 14.7.
   8 h on 2026-12-27). A maximum safety ceiling, not a target. It is an operational stop, never censoring (section 8a,
   "The safety stop").
 - Progress timeout 900 s; one retry, from scratch, for a failed or stalled run (section 8a).
-- Stage elapsed ceilings: stage 1, 45 h; stage 2, 70 h (with KL, 90 h). They were set as 1.2 times the earlier conservative
-  totals and no longer are (2026-12-28). Stage 1's 45 h is about 0.97 to 1.0 times the conservative attempt time (45 / 46.5,
-  45 / 44.8) and goes to the owner. Stage 2's 70 h (90 h with KL) is below the recomputed conservative 72.2 h (72.2 + 22.2 =
+- Stage elapsed ceilings: stage 1, 50 h (was 45 h; owner, 2026-12-28; 45 h is the escalation line); stage 2, 70 h (with KL, 90 h). They were set as 1.2 times the earlier conservative
+  totals and no longer are (2026-12-28). Stage 1's budget is 50 h by the owner's decision of 2026-12-28 (1.08 to 1.12 times the conservative attempt time,
+  50 / 46.5 and 50 / 44.8), with 45 h as the escalation threshold. Stage 2's 70 h (90 h with KL) is below the recomputed conservative 72.2 h (72.2 + 22.2 =
   94.4 h with KL) and is reset at the stage 2 freeze. A stage
   that reaches its ceiling stops and the lead escalates. They are planning budgets enforced at launch, not bounds on
   elapsed time (section 8a, "Planning budget and maximum elapsed time").
@@ -1078,23 +1084,25 @@ ledger, not from a constant.
 
 ### Planning budget and maximum elapsed time
 
-The 45 h `max_hours` is a **campaign planning budget enforced at launch**, not a bound on elapsed time. An attempt
-(first run, retry or thermal resume) starts only if the hours already spent plus its estimate do not pass 45. "Spent" is
+The `max_hours` of 50 (owner, 2026-12-28; was 45) is a **campaign budget enforced at launch**, not a bound on elapsed
+time; 45 h is kept as the escalation and forecasting threshold (`escalate_hours`), which alerts the lead and stops
+nothing. An attempt (first run, retry or thermal resume) starts only if the hours already spent plus its estimate do not
+pass 50. "Spent" is
 the wall clock of all attempts in the ledger (and of attempts lost when the orchestrator died), not cooldowns or thermal
 holds. A running attempt is not stopped by the budget; only its own 10 h safety stop applies.
 
-So the latest permitted launch starts with at most 45 - e hours spent, where e is that cell's estimate, and may then run
-10 h: at most 55 - e hours of attempt time. The smallest estimate is 1.03 h (S64), which gives **45 - 1.03 + 10 = 53.97
-h** (53.29 h if the last cell is an S128 or S128g cell at 1.71 h; 53.08 h for U2g at 1.92 h). With the 8 h stop it was
-51.97 h. The 53.97 h assumes the orchestrator does not crash. A runner left alive by a crash has no 10 h stop, and its
+So the latest permitted launch starts with at most 50 - e hours spent, where e is that cell's estimate, and may then run
+10 h: at most 60 - e hours of attempt time. The smallest estimate is 1.03 h (S64), which gives **50 - 1.03 + 10 = 58.97
+h** (58.29 h if the last cell is an S128 or S128g cell at 1.71 h; 58.08 h for U2g at 1.92 h). Under the earlier 45 h
+budget it was 53.97 h, and 51.97 h with the 8 h stop. The 58.97 h assumes the orchestrator does not crash. A runner left alive by a crash has no 10 h stop, and its
 time after the restart is not counted in `lost_seconds`. The crash cooldown change (TD-091, committed before this design) makes the restarted orchestrator wait for a live orphan before launching; it does not kill it. The retry
 policy adds nothing beyond this: a retry or resume is a launch under the same check. A retry that the budget refuses is
 not started; the cell stays owed, the analysis refuses to run, and the lead escalates.
 
-On top of the 53.97 h come the waits, which the budget does not count: 210 s after every attempt (1.2 h for 20 attempts,
+On top of the 58.97 h come the waits, which the budget does not count: 210 s after every attempt (1.2 h for 20 attempts,
 about 2.3 h if all 20 cells were retried), any thermal holds, and the pause for the reference gate.
 
-**No run is admitted contrary to this policy.** `enforce_max_hours` stays true; `max_hours` is not raised, and the
+**No run is admitted contrary to this policy.** `enforce_max_hours` stays true; `max_hours` is not raised beyond the owner's 50 h, and the
 campaign is not moved to another results folder or ledger (which would reset "spent"), without the owner's approval.
 
 ### Implementation note (lead, 2026-12-27, before freeze)
@@ -1167,12 +1175,13 @@ U2g cells, each block permuted by `default_rng(20261227)` after its first draw
 `rng.choice(range(39, 47), 4, replace=False)`, which gives 43, 40, 45, 41. A draft status is not needed: the lead
 launches only after the freeze and the final review.
 
-**Budget.** `max_hours` 45 is section 8's stage 1 ceiling (1.2 x 36.4 h conservative = 43.7, stated as 45). The 36.4 h
-is superseded: the conservative attempt time is now 46.5 h (44.8 h with the late-lesson U2g ratio), and the budget goes
-to the owner before the freeze (section 8). The manifest sets `enforce_max_hours`, so no new cell, retry or thermal
-resume starts once spent hours plus its estimate would pass 45. A running cell is not killed.
+**Budget.** `max_hours` is 50 by the owner's decision of 2026-12-28, with `escalate_hours` 45 as the escalation and
+forecasting threshold (an alert that stops nothing). It was 45, set as 1.2 x 36.4 h conservative = 43.7; the 36.4 h was
+superseded by the conservative attempt time of 46.5 h (44.8 h with the late-lesson U2g ratio), which 45 h did not cover
+(section 8). The manifest sets `enforce_max_hours`, so no new cell, retry or thermal
+resume starts once spent hours plus its estimate would pass 50 (owner, 2026-12-28; 45 h is the escalation line). A running cell is not killed.
 
-The check uses the manifest's estimates, not the safety stop, so the stage can end well past 45 h: at most 53.97 h of
+The check uses the manifest's estimates, not the safety stop, so the stage can end well past 50 h: at most 58.97 h of
 attempt time (section 8a, "Planning budget and maximum elapsed time").
 
 **Thread check.** A runner that refuses its thread count is classed `refused`: an implementation failure that uses the
@@ -1234,7 +1243,7 @@ S128g): the manifest command words, and the settings the current runner builds a
 | critical thermal action | flag | suspend | all | 8a |
 | safety stop, `max_hours_per_cell` | 12 | 10 | all | 8a; owner, 2026-12-28 |
 | `--require-blas-threads` | none | 8 | all | 8 |
-| experiment budget | warns (95 and 33 h) | enforced, 45 h | all | 8; owner, 2026-12-27 |
+| experiment budget | warns (95 and 33 h) | enforced, 50 h; escalation alert at 45 h | all | 8; owner, 2026-12-27 and 2026-12-28 |
 
 | Arm | 6F configuration | Settings | Code path |
 | --- | --- | --- | --- |
@@ -1370,7 +1379,7 @@ the measured seconds cannot be assumed conservative for the safety-stop check.
 1.36 h times 1.131 (off, over S128g) times 1.249: S64 1.03, S128 1.71, S128g 1.71, U2g 1.92 (before: 0.85, 1.40, 1.36,
 1.20). Dry run: 20 cells, 33.16 h estimated (about 34.3 h with cooldowns) against the enforced 45 h; manifest sha256 `6da54d33c055`.
 This replaces the 24.04 h above. With the 10 h stop the dry run gives the same 33.16 h and manifest sha256
-`13b7c55156d0`, and the last permitted launch can end at 53.97 h. The hour figures for later stages are recomputed in
+`13b7c55156d0`, and the last permitted launch could end at 53.97 h under the 45 h budget (58.97 h under the owner's 50 h of 2026-12-28). At the freeze (2026-12-28, `max_hours` 50, `escalate_hours` 45) the manifest's sha256 is `025e75860683` (full value in EXP6G_STAGE1_FROZEN_PLAN.md) and the dry run is 33.16 h of 50 h. The hour figures for later stages are recomputed in
 section 8 and in the roadmap (14.7).
 
 **The 10 h safety stop against the dry run.** Hours a run would take to reach 95,000,000 interactions, projected from
@@ -1399,7 +1408,7 @@ Margins against 10 h, using each arm's slowest late rate plus 0.11 h of setup an
 No stage 1 arm is projected to reach 10 h; the smallest margin is about 1.7 h. These projections apply early-lesson overhead to late lessons,
 which is not measured. The stop is per attempt, so a run resumed after a thermal suspension starts a new 10 h.
 
-The dry run estimates 33.16 h and `max_hours` stays 45, enforced for new launches. If every cell ran to the cap at the
+The dry run estimates 33.16 h and `max_hours` is 50 (the owner's decision of 2026-12-28; 45 h is the escalation line), enforced for new launches. If every cell ran to the cap at the
 last column's rate (plus 0.11 h) the stage would need about 145 h; if every cell ran to the 10 h stop, 201.2 h; with
 retries, about 402 h. The enforced budget stops new launches long before any of those: the lead would then escalate with
 the stage unfinished.

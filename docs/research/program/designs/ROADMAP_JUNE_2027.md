@@ -1683,8 +1683,9 @@ is the deadline; there is no lifetime compute cap. Options A and B stay continge
 | W66 (U2g-stale, conditional) | 8 | 10.9 / 16.2 | 16.6 / 21.8 | 3.1 / 5.1 | 0.8 | 0.5 |
 | W52 (P2) | 24 | 56.4 / 83.0 | 72.6 / 104.5 | 13.8 / 26.5 | 2.4 | 1.4 |
 
-W13 stage 1's conservative figure does not fit its 45 h launch budget (46.5 h of attempt time: 44.5 h training plus 2.0 h
-setup); the budget goes to the owner before the freeze (EXP6G_MECHANISM_DESIGN.md section 8).
+W13 stage 1's conservative figure did not fit its 45 h launch budget (46.5 h of attempt time: 44.5 h training plus 2.0 h
+setup); the owner raised the budget to 50 h on 2026-12-28, with 45 h kept as the escalation threshold
+(EXP6G_MECHANISM_DESIGN.md section 8).
 
 W34 has no per-arm breakdown, so its old hours are scaled as a whole (its conservative figure is assumed to hold the 10
 percent allowance). W14 with two promoted arms and their stack (60 runs) is 91.8 / 132.5 h in training and cooldown, plus

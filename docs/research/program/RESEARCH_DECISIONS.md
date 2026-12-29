@@ -3,6 +3,41 @@
 Decisions that shaped the program, with who made them, why, and what they imply. Decisions the lead took without
 the owner's explicit guidance are marked **lead** so the owner can revisit them. Newest first.
 
+## 2026-12-28, later (6G stage 1 budget 50 h; standing requirement: continuous machine use)
+
+Recorded in the owner's terms.
+
+1. **6G stage 1 budget raised to 50 elapsed machine-hours.** 45 h is kept as an escalation and forecasting threshold.
+   The additional five hours are contingency capacity for completing the registered design, not authorisation to expand
+   its scope. Active training, evaluation, cooldowns, thermal holds and retries continue to be recorded separately. The
+   10 h per-run safety limit and the 95,000,000-interaction scientific cap are unchanged. The aggregate budget is
+   enforced at new-cell launch boundaries. Gates 5 and 6 are completed, then stage 1 launches under the standing
+   authority. Nothing is pushed.
+2. **Standing operational requirement: continuous machine utilisation.** Every experimental queue automatically launches
+   `caffeinate -i -s -w <orchestrator pid>`; sleep prevention is verified to be active and to remain active through
+   training, cooldowns and transitions between runs. The next eligible run launches automatically once the required
+   cooldown and safety checks pass. Minimum cooldowns: 60 s for short engineering benchmarks and 210 s for scientific
+   training runs. Cooldowns are extended only when thermal conditions, safety checks or a registered design require it.
+   With thermal monitoring unavailable, the conservative cooldown applies. All thermal protections and
+   checkpoint-and-resume safeguards are preserved. Downtime is tracked separately by cause: cooldowns, sleep, thermal
+   holds, technical failures and approval delays. Upcoming campaigns are prepared in parallel so that the machine waits
+   as little as possible for engineering, analysis or documentation. The objective is to maximise productive
+   machine-hours through June 14 without sacrificing experimental validity or hardware safety.
+
+Note (lead): the owner's cooldown policy of 2026-12-27 set a minimum of 30 s for engineering benchmarks under 10 minutes;
+this entry says 60 s. The lead applies the later and more conservative 60 s and asked the owner to confirm on
+2026-12-28 (pending).
+
+Lead implementation: `budget.escalate_hours` (an alert line that stops nothing) and `budget.prevent_sleep` (default on:
+the orchestrator holds and watches caffeinate, restarts it if it dies, and counts sleep time apart from cooldowns and
+holds) in `experiments/orchestrate.py`. Technical-failure downtime comes from the attempt history; approval delays are
+recorded by hand in COMPUTE_BUDGET.md. The 6G manifest sets `max_hours: 50` and `escalate_hours: 45`.
+
+**Stage 1 freeze (2026-12-28).** `designs/EXP6G_STAGE1_FROZEN_PLAN.md` sha256 `dd9ca4d505312d95f9407b8f6e6a6f4c5ecf7c454dcec6a2d37e1e64a15ba2b2` holds every other hash
+(manifest `025e75860683`, design, analysis script and tests, orchestrator, trainer code, gate 4 and timing records) and
+the registered launch and analysis commands. Gates 5 and 6 passed after independent review; to be launched under the
+standing authority.
+
 ## 2026-12-28 (6G safety stop 10 h; O4 quantities; diagnostic performance debt; crash cooldown gap; roadmap)
 
 Recorded in the owner's terms, after the gate 4 result (diagnostics cost 21 to 25 percent per early-lesson iteration).
