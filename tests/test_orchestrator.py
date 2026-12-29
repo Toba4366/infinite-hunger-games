@@ -255,6 +255,9 @@ def test_loader_expands_groups_by_seeds_and_inherits_with_overrides(tmp_path):
         "thread_env": None,
         # The default: warn only.
         "enforce_max_hours": False,
+        # No escalation line, and the sleep assertion on (the owner's standing requirement).
+        "escalate_hours": None,
+        "prevent_sleep": True,
     }
     assert loaded.status == "pilot" and loaded.retry == {"failed": False, "stalled": False}
     # The cost model: 10 iterations at 4.41 s.

@@ -417,3 +417,14 @@ completion.
 Each manifest keeps its own ceiling (`max_hours`), per-run limit (`max_hours_per_cell`), progress watchdog and retry
 policy. A projection that would exceed the experiment's ceiling pauses the experiment and goes to the owner before
 the ceiling is crossed. The ledger and this page are updated after every experiment.
+
+### 7.4 Downtime by cause (standing requirement, owner 2026-12-28)
+
+Cooldowns, thermal holds and sleep are recorded by the orchestrator in each ledger's `thermal` block; technical failures
+are the failed attempts in each cell's `history`. Approval delays are recorded here by hand: the time the machine sat
+idle because a launch waited for an owner decision. Idle time between orchestrator invocations for other reasons
+(engineering, analysis, documentation) is recorded here too.
+
+| From | To | Hours | Cause | Waiting for |
+| --- | --- | --- | --- | --- |
+| 2026-12-27 evening | 2026-12-28 (6G stage 1 launch) | to be filled at launch | approval and pre-launch gates | the 6G stage 1 budget decision, gates 5 and 6 |

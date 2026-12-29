@@ -37,6 +37,7 @@ that way: whenever code, docs or defaults change, add a line under
   outputs are tested equal after a resume. Recovery is not to be relied on in scientific experiments before review.
 
 ### Added
+- Orchestrator: `budget.escalate_hours`, an alert line under `max_hours` that stops nothing (6G stage 1: 45 h under a 50 h budget, owner 2026-12-28); `budget.prevent_sleep` (default on), which holds `caffeinate -i -s -w <orchestrator pid>` for every queue, checks it stays alive and restarts it, and sleep time counted apart from cooldowns and holds (the owner's standing requirement of 2026-12-28 on continuous machine use). Four new tests.
 - Diagnostic performance debt registered as TD-092 with an analysis and plan (`docs/research/program/designs/DIAGNOSTICS_PERFORMANCE.md`), asked for by the owner on 2026-12-28. Profiled on one run per cell (h_ref64 and h_ref128, 20 first-lesson iterations): about three quarters of the attributed `mechanism` cost is extra full-batch policy forward passes. No source code changed.
 - 6G gate 4 result (design section 9), measured on a machine that was not quiet: the mechanism diagnostics cost 21 to
   25% per early-lesson iteration (5 pairs per arm); arm differences up to 4.3 points, which the run cannot resolve

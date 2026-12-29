@@ -69,6 +69,12 @@ BUDGET_DEFAULTS = {
     "max_hours": None,
     # Opt-in: refuse a new attempt that would pass max_hours (false: max_hours only warns once a queue is running).
     "enforce_max_hours": False,
+    # A warning line under max_hours: crossing it (hours spent, or the forecast at a launch) alerts the lead but stops
+    # nothing (the owner's 6G decision of 2026-12-28: 45 h stays the escalation threshold under a 50 h budget).
+    "escalate_hours": None,
+    # Hold a macOS sleep assertion, `caffeinate -i -s -w <orchestrator pid>`, for the whole queue (the owner's standing
+    # requirement of 2026-12-28); the orchestrator checks it stays alive and restarts it if it dies.
+    "prevent_sleep": True,
     "max_concurrent": 1,
     "max_hours_per_cell": None,
     "min_free_gb": None,
@@ -489,6 +495,13 @@ def load_manifest(path: str | Path) -> Manifest:
             raise ManifestError(f"budget.{key} must be a valid number of seconds (cooldown 0 or more, others positive)")
     if not isinstance(budget["thermal_gate"], bool):
         raise ManifestError("budget.thermal_gate must be true or false")
+    # The sleep switch is a real boolean too.
+    if not isinstance(budget["prevent_sleep"], bool):
+        raise ManifestError("budget.prevent_sleep must be true or false")
+    # The escalation line: null, or a positive number of hours (never a YAML boolean).
+    escalate = budget["escalate_hours"]
+    if escalate is not None and (isinstance(escalate, bool) or not isinstance(escalate, (int, float)) or escalate <= 0):
+        raise ManifestError("budget.escalate_hours must be a positive number of hours, or null")
     if budget["thermal_critical_action"] not in ("flag", "suspend"):
         raise ManifestError('budget.thermal_critical_action must be "flag" or "suspend"')
     # Suspend acts on the samples taken while a cell runs; without them it would silently never happen.

@@ -413,6 +413,11 @@ class Orchestrator:
         self.hold_started: float | None = None
         self.next_check = 0.0
         self.streak = 0
+        # The caffeinate process holding the sleep assertion (None until run() starts it), and when to check it next.
+        self.caffeinate: subprocess.Popen | None = None
+        self.next_awake_check = 0.0
+        # The wall-clock minus monotonic offset, to detect sleep between loop passes.
+        self.clock_offset = time.time() - time.monotonic()
         # Cooldown and hold time waited since the last launch, charged to the next attempt's thermal record.
         self.waited = {"cooldown_seconds": 0.0, "hold_seconds": 0.0, "holds": 0}
 
@@ -476,14 +481,8 @@ class Orchestrator:
         # Hours.
         return seconds / 3600
 
-    def over_budget(self, cell: Cell) -> str | None:
-        """Why starting this cell would pass an enforced `budget.max_hours` (None: it may start)."""
-        # The budget section, defaults filled in.
-        budget = self.manifest.budget
-        # Off unless the manifest asks; frozen manifests keep the warning alone.
-        if not budget["enforce_max_hours"]:
-            # Nothing to refuse.
-            return None
+    def forecast(self, cell: Cell) -> tuple[float, float, float]:
+        """Hours spent so far, hours the running cells still owe, and this cell's estimated hours."""
         # The ledger's finished attempts and the running ones so far.
         used = self.hours_used()
         # What the running cells are still expected to take (nothing at max_concurrent 1).
@@ -494,6 +493,107 @@ class Orchestrator:
         )
         # A retry or a resume is charged a whole cell again: the cautious reading.
         estimate = estimate_hours(cell, self.seconds_per_iteration)
+        return used, owed, estimate
+
+    def escalate(self, cell: Cell | None = None) -> None:
+        """Alert the lead once when the hours spent, or a launch's forecast, pass budget.escalate_hours."""
+        # No line set, or already crossed: nothing to say.
+        line = self.manifest.budget["escalate_hours"]
+        if line is None or self.totals.get("escalated"):
+            return
+        # The forecast at a launch, or only the hours spent between launches.
+        used, owed, estimate = self.forecast(cell) if cell is not None else (self.hours_used(), 0.0, 0.0)
+        if used + owed + estimate <= line:
+            return
+        # Recorded once, with the numbers; the queue goes on (max_hours is still the limit that refuses).
+        message = (
+            f"escalation: {used:.2f} h spent + {owed:.2f} h running + {estimate:.2f} h estimated passes "
+            f"budget.escalate_hours {line:g} (the queue continues; budget.max_hours "
+            f"{self.manifest.budget['max_hours']} still decides refusals)"
+        )
+        self.totals["escalated"] = now()
+        self.alert(message)
+        print(f"{now()} {message}", flush=True)
+        self.save()
+
+    def keep_awake(self) -> None:
+        """Start, or restart, the sleep assertion if the manifest asks for one and macOS provides caffeinate."""
+        # Asked for, on a machine that has the tool, and not already alive.
+        if not self.manifest.budget["prevent_sleep"] or shutil.which("caffeinate") is None:
+            return
+        if self.caffeinate is not None and self.caffeinate.poll() is None:
+            # Alive: every 10 minutes also ask macOS whether the assertion is really held, and on what power.
+            if time.monotonic() >= self.next_awake_check:
+                self.verify_awake()
+            return
+        # A restart at most every 10 s, so a caffeinate that dies at once cannot flood the log and the alerts.
+        if time.monotonic() < self.next_awake_check and self.caffeinate is not None:
+            return
+        # A dead assertion is an event the lead must see; the first start is not.
+        if self.caffeinate is not None:
+            self.totals["caffeinate_restarts"] = self.totals.get("caffeinate_restarts", 0) + 1
+            self.alert(f"{now()} caffeinate had exited; restarted")
+            print(f"{now()} caffeinate had exited; restarted", flush=True)
+            self.save()
+        # -i idle sleep, -s system sleep on mains power, -w: exits by itself when this orchestrator exits. Its own
+        # session, so Ctrl-C reaches the cells without ending the assertion before they have stopped.
+        self.caffeinate = subprocess.Popen(
+            ["caffeinate", "-i", "-s", "-w", str(os.getpid())],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        print(f"{now()} sleep prevention on: caffeinate pid {self.caffeinate.pid}", flush=True)
+        # The first check of the assertion comes a few seconds later, once macOS has registered it.
+        self.next_awake_check = time.monotonic() + 10.0
+
+    def verify_awake(self) -> None:
+        """Ask macOS (pmset) whether our caffeinate holds its assertion and whether the machine is on mains power."""
+        # Look again in 10 minutes.
+        self.next_awake_check = time.monotonic() + 600.0
+        try:
+            # The list of power assertions and the power source; both are read-only queries.
+            held = subprocess.run(["pmset", "-g", "assertions"], capture_output=True, text=True, timeout=10).stdout
+            power = subprocess.run(["pmset", "-g", "batt"], capture_output=True, text=True, timeout=10).stdout
+        except (OSError, subprocess.SubprocessError):
+            # pmset missing or stuck: say so once per check, and keep going (caffeinate itself is alive).
+            self.totals["awake_unverified"] = now()
+            return
+        # Our assertion is listed under our caffeinate's pid.
+        ok = f"pid {self.caffeinate.pid}(caffeinate)" in held
+        # -s only prevents system sleep on mains power; on battery only idle sleep is prevented.
+        on_ac = "AC Power" in power
+        self.totals["awake_checked"] = {"time": now(), "assertion_held": ok, "ac_power": on_ac}
+        if not ok or not on_ac:
+            message = f"{now()} sleep prevention check: assertion held {ok}, mains power {on_ac}"
+            self.alert(message)
+            print(message, flush=True)
+        self.save()
+
+    def note_sleep(self) -> None:
+        """Count time the machine slept: wall-clock time moves on during sleep, the monotonic clock does not (macOS)."""
+        # The gap between the two clocks; it grows only by the time spent asleep (or a wall-clock change).
+        offset = time.time() - time.monotonic()
+        jump = offset - self.clock_offset
+        self.clock_offset = offset
+        # Ignore clock grain; a jump over 2 s is downtime by sleep, recorded apart from every other cause.
+        if jump > 2.0:
+            self.totals["sleep_seconds"] = self.totals.get("sleep_seconds", 0.0) + jump
+            self.totals["sleeps"] = self.totals.get("sleeps", 0) + 1
+            self.alert(f"{now()} the machine slept or the clock moved: {jump:.0f} s")
+            print(f"{now()} the machine slept or the clock moved: {jump:.0f} s", flush=True)
+            self.save()
+
+    def over_budget(self, cell: Cell) -> str | None:
+        """Why starting this cell would pass an enforced `budget.max_hours` (None: it may start)."""
+        # The budget section, defaults filled in.
+        budget = self.manifest.budget
+        # Off unless the manifest asks; frozen manifests keep the warning alone.
+        if not budget["enforce_max_hours"]:
+            # Nothing to refuse.
+            return None
+        # Hours spent, still owed by running cells, and this cell's estimate.
+        used, owed, estimate = self.forecast(cell)
         # Refused when the budget is already spent, or this cell's estimate would pass it.
         if used < budget["max_hours"] and used + owed + estimate <= budget["max_hours"]:
             return None
@@ -614,7 +714,11 @@ class Orchestrator:
         return (
             f"Thermal: cooldown {totals['cooldown_seconds']:.0f} s, hold {totals['hold_seconds']:.0f} s "
             f"({totals['holds']} hold(s)); latest {self.last_state or 'not read'}, "
-            f"worst {totals['max_state'] or 'none'}; samples: {samples}."
+            f"worst {totals['max_state'] or 'none'}; samples: {samples}. "
+            # Downtime by sleep, and the sleep assertion, kept apart from the cooldowns and holds above.
+            f"Sleep or forward clock jumps {totals.get('sleep_seconds', 0.0):.0f} s ({totals.get('sleeps', 0)} event(s)); "
+            f"caffeinate {'on' if self.caffeinate is not None and self.caffeinate.poll() is None else 'off'}, "
+            f"{totals.get('caffeinate_restarts', 0)} restart(s)."
         )
 
     def count_sample(self, state: str, entry: dict | None) -> None:
@@ -1296,6 +1400,8 @@ class Orchestrator:
             f"sample {budget['thermal_sample_seconds']} s, hold limit {budget['thermal_hold_limit_seconds']:g} s",
             flush=True,
         )
+        # Keep the machine awake for the whole queue: training, cooldowns and the moves between cells.
+        self.keep_awake()
         # With the lock held, pay off any cooldown the previous invocation left unfinished.
         self.resume_cooldown()
         # Nothing of ours is running yet, so a recorded runner that is still alive is an orphan.
@@ -1348,12 +1454,21 @@ class Orchestrator:
                     break
                 # Look at the running cells.
                 self.poll()
+                # The sleep assertion still alive, any sleep counted, and the escalation line watched.
+                self.keep_awake()
+                self.note_sleep()
+                self.escalate()
                 # Rest.
                 time.sleep(POLL_SECONDS)
         finally:
             # The previous handlers back, and the lock released.
             for sig, handler in previous.items():
                 signal.signal(sig, handler)
+            # The sleep assertion ends with the queue (it would also end with this process, through -w).
+            if self.caffeinate is not None and self.caffeinate.poll() is None:
+                self.caffeinate.terminate()
+                # Wait for it, so the final report says "off" for certain.
+                self.caffeinate.wait(timeout=10)
             self.lock_path.unlink(missing_ok=True)
         # The manifest's own hooks, once: the first invocation in which everything is complete.
         if self.ledger.get("analysis") is None and all(self.state(cell) == "done" for cell in self.manifest.cells):
@@ -1431,7 +1546,8 @@ class Orchestrator:
                 print(f"{now()} refused {cell.name}: under {minimum} GB free", flush=True)
                 self.save()
                 return
-            # The experiment's budget, at the launch boundary only: a running cell is never touched by it.
+            # The escalation line first (an alert only), then the experiment's budget, at the launch boundary only.
+            self.escalate(cell)
             over = self.over_budget(cell)
             if over is not None:
                 # Kept beside the cells, so a retry or a suspension the cell owes keeps its own classification.

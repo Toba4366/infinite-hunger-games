@@ -9,6 +9,9 @@ import json
 # File times are set by hand.
 import os
 
+# Finds caffeinate, which exists only on macOS.
+import shutil
+
 # A stand-in orphaned runner.
 import subprocess
 
@@ -23,6 +26,9 @@ import types
 
 # Paths.
 from pathlib import Path
+
+# Checks whether the caffeinate process is gone.
+import psutil
 
 # pytest.raises, parametrize and monkeypatch.
 import pytest
@@ -228,6 +234,99 @@ def test_a_readable_nominal_state_keeps_the_short_cooldown(tmp_path, monkeypatch
     assert code == 0
     # Only the short cooldown was waited.
     assert ledger["cells"]["ok_s1"]["thermal"]["cooldown_seconds"] < 0.5
+
+
+def test_crossing_the_escalation_line_alerts_once_and_the_queue_continues(tmp_path, monkeypatch, capsys):
+    """budget.escalate_hours is an alert, not a limit: both cells run, and the alert is recorded once."""
+    # A line far below one tiny cell's cost, and a max_hours far above it.
+    budget = "cooldown_seconds: 0, thermal_sample_seconds: null, max_hours: 10, enforce_max_hours: true, escalate_hours: 0.000000001"
+    code, ledger, status = _run(tmp_path, monkeypatch, _sequence("nominal"), budget, seeds="0, 1")
+    # Nothing was refused: both cells completed.
+    assert code == 0 and all(c["classification"] == "completed" for c in ledger["cells"].values())
+    # One escalation, recorded with its time and in the alert history.
+    assert ledger["thermal"]["escalated"]
+    assert sum("escalation:" in a for a in ledger["thermal"]["alerts"]) == 1
+    # Said on the console when it happened (the final report repeats the banner).
+    assert f"{ledger['thermal']['escalated']} escalation:" in capsys.readouterr().out
+
+
+@pytest.mark.skipif(shutil.which("caffeinate") is None, reason="caffeinate exists only on macOS")
+def test_the_queue_holds_a_sleep_assertion_and_releases_it(tmp_path, monkeypatch, capsys):
+    """With prevent_sleep (the default) caffeinate runs during the queue, is reported, and is gone afterwards."""
+    code, ledger, status = _run(tmp_path, monkeypatch, _sequence("nominal"), "cooldown_seconds: 0")
+    assert code == 0
+    out = capsys.readouterr().out
+    # Started once and named by pid.
+    assert "sleep prevention on: caffeinate pid" in out
+    pid = int(out.split("caffeinate pid ")[1].split()[0])
+    # Terminated with the queue (give the signal a moment to land).
+    time.sleep(0.5)
+    assert not psutil.pid_exists(pid) or psutil.Process(pid).status() == psutil.STATUS_ZOMBIE
+    # The report keeps sleep time and restarts apart from cooldowns and holds.
+    assert "Sleep or forward clock jumps 0 s (0 event(s))" in status and "0 restart(s)" in status
+
+
+def test_prevent_sleep_false_starts_no_caffeinate_and_a_dead_one_is_restarted(tmp_path, monkeypatch, capsys):
+    """Switched off, nothing starts; switched on, a caffeinate that died is restarted and counted."""
+    # Off: no caffeinate line at all.
+    code, _ledger, _status = _run(
+        tmp_path, monkeypatch, _sequence("nominal"), "cooldown_seconds: 0, prevent_sleep: false"
+    )
+    assert code == 0 and "sleep prevention on" not in capsys.readouterr().out
+    # On, with a stand-in for caffeinate that exits at once: keep_awake notices and restarts it.
+    path = _write(tmp_path, TEMPLATE.format(seeds="0", group="ok", budget="cooldown_seconds: 0"))
+    orch = orchestrate.Orchestrator(mf.load_manifest(path), tmp_path / "r2", "true", 1, None)
+    monkeypatch.setattr(orchestrate.shutil, "which", lambda name: "/usr/bin/true")
+    real_popen = orchestrate.subprocess.Popen
+    # Every start runs `true` instead, which exits immediately like a dead assertion.
+    monkeypatch.setattr(orchestrate.subprocess, "Popen", lambda cmd, **kw: real_popen(["true"], **kw))
+    orch.keep_awake()
+    orch.caffeinate.wait()
+    # Past the 10 s restart limit.
+    orch.next_awake_check = 0.0
+    orch.keep_awake()
+    assert orch.totals["caffeinate_restarts"] == 1 and "restarted" in orch.totals["alerts"][-1]
+
+
+def test_the_assertion_and_the_power_source_are_verified_with_pmset(tmp_path, monkeypatch):
+    """verify_awake() reads pmset: our caffeinate's pid listed and mains power pass; otherwise an alert is raised."""
+    path = _write(tmp_path, TEMPLATE.format(seeds="0", group="ok", budget="cooldown_seconds: 0"))
+    orch = orchestrate.Orchestrator(mf.load_manifest(path), tmp_path / "r4", "true", 1, None)
+    orch.results.mkdir(parents=True)
+    # A stand-in caffeinate with a known pid.
+    orch.caffeinate = types.SimpleNamespace(pid=4242, poll=lambda: None)
+    outputs = {"assertions": "pid 4242(caffeinate): PreventUserIdleSystemSleep", "batt": "Now drawing from 'AC Power'"}
+
+    def fake(cmd, **kw):
+        """Each pmset query returns the prepared text for its last argument."""
+        return types.SimpleNamespace(stdout=outputs[cmd[-1]])
+
+    monkeypatch.setattr(orchestrate.subprocess, "run", fake)
+    orch.verify_awake()
+    assert orch.totals["awake_checked"]["assertion_held"] and orch.totals["awake_checked"]["ac_power"]
+    assert not orch.totals["alerts"]
+    # On battery and without our assertion: both flags false and one alert.
+    outputs.update(assertions="pid 1(powerd): PreventUserIdleSystemSleep", batt="Now drawing from 'Battery Power'")
+    orch.verify_awake()
+    checked = orch.totals["awake_checked"]
+    assert (
+        not checked["assertion_held"]
+        and not checked["ac_power"]
+        and "sleep prevention check" in orch.totals["alerts"][-1]
+    )
+
+
+def test_a_sleep_between_loop_passes_is_counted_as_sleep(tmp_path, monkeypatch):
+    """A jump of the wall clock against the monotonic clock over 2 s is downtime by sleep."""
+    path = _write(tmp_path, TEMPLATE.format(seeds="0", group="ok", budget="cooldown_seconds: 0"))
+    orch = orchestrate.Orchestrator(mf.load_manifest(path), tmp_path / "r3", "true", 1, None)
+    # Pretend 30 s of wall-clock time passed while the monotonic clock stood still.
+    orch.clock_offset -= 30.0
+    orch.note_sleep()
+    assert orch.totals["sleeps"] == 1 and orch.totals["sleep_seconds"] == pytest.approx(30.0, abs=0.5)
+    # A small jitter is not counted.
+    orch.note_sleep()
+    assert orch.totals["sleeps"] == 1
 
 
 def test_samples_during_a_cell_are_counted_and_critical_never_kills_it(tmp_path, monkeypatch, capsys):

@@ -35,3 +35,8 @@ The thermal policy has to be tested without a hot machine and without sleeping 2
 
 - Timings use tenths of a second, so the lower bounds allow for clock grain and the upper bounds are loose.
 - The tests prove the policy against scripted states. They do not show how a real hot machine reports; see the measured note in [thermal.md](../research/thermal.md).
+- `test_crossing_the_escalation_line_alerts_once_and_the_queue_continues`: with `escalate_hours` far below one cell's cost and a large enforced `max_hours`, both cells complete, `thermal.escalated` is set and the alert history holds exactly one escalation.
+- `test_the_queue_holds_a_sleep_assertion_and_releases_it` (macOS only): the run log names the caffeinate pid, the process is gone after the queue, and the report shows sleep time and restarts.
+- `test_prevent_sleep_false_starts_no_caffeinate_and_a_dead_one_is_restarted`: switched off, no caffeinate starts; with a stand-in that exits at once, `keep_awake()` restarts it and counts one restart with an alert.
+- `test_a_sleep_between_loop_passes_is_counted_as_sleep`: a 30 s jump of the wall clock against the monotonic clock is counted as one sleep of about 30 s; a small jitter is not.
+- `test_the_assertion_and_the_power_source_are_verified_with_pmset`: with stand-in pmset output, our caffeinate pid listed and mains power give a clean check; another pid and battery power give both flags false and one alert.
